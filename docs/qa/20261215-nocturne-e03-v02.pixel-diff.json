@@ -1,0 +1,2208 @@
+{
+  "tool": "pixel-diff",
+  "version": "0.2.0",
+  "generatedAt": "2026-12-14T23:25:39.036Z",
+  "status": "fail",
+  "acceptance": {
+    "id": "E-03",
+    "requirement": "视频抽帧与源 PNG 的色差 ΔE 在阈值内",
+    "source": "content/entries/remote-screen/nocturne-spec.md §2.5",
+    "thresholdFrozen": false
+  },
+  "inputs": {
+    "framesDir": "/tmp/nocturne/repo/out/nocturne-frames",
+    "source": "video",
+    "video": "/tmp/nocturne/repo/content/files/remote-screen/20261214/nocturne-master-4032x284.mp4",
+    "decodedDir": null,
+    "refFrameCount": 840,
+    "decodedFrameCount": 150,
+    "videoInfo": {
+      "frames": 840,
+      "width": 4032,
+      "height": 284,
+      "codec": "h264",
+      "pixFmt": "yuv420p",
+      "fps": "60/1"
+    }
+  },
+  "sampling": {
+    "from": 0,
+    "to": 839,
+    "step": 10,
+    "transition": [
+      564,
+      636
+    ],
+    "planned": 150,
+    "compared": 150,
+    "refMissingCount": 0,
+    "refMissing": [],
+    "decodedMissingCount": 0,
+    "decodedMissing": []
+  },
+  "criteria": {
+    "p95": {
+      "threshold": 3,
+      "status": "provisional-suggested",
+      "basis": "NOCTURNE 840 帧母版 150 帧抽样实测全局 p95=2.58；取 3.0 留约 16% 余量"
+    },
+    "highDelta": {
+      "delta": 20,
+      "maxRatioPercent": 0.05,
+      "status": "provisional-suggested",
+      "basis": "同批 ΔE>20 像素 185–459 px（占全画幅 0.016%–0.040%）；取 0.05% 留约 25% 余量"
+    },
+    "max": {
+      "threshold": null,
+      "status": "disabled",
+      "basis": "同批 max 70.68 来自深底白字 1px 笔画位移（白字像素掉到背景），max 天然爆表，默认只诊断"
+    }
+  },
+  "deltaE": {
+    "formula": "de2000",
+    "label": "CIEDE2000"
+  },
+  "summary": {
+    "framesCompared": 150,
+    "framesFailed": 28,
+    "framesOverP95": 0,
+    "framesOverHighRatio": 28,
+    "globalMaxDeltaE": 70.6822,
+    "globalP95DeltaE": 2.58,
+    "globalP99DeltaE": 4.25,
+    "globalMeanDeltaE": 1.1543,
+    "globalHighDeltaPixels": 32667,
+    "globalHighDeltaRatioPercent": 0.019
+  },
+  "overThresholdFrames": [
+    {
+      "index": 120,
+      "maxDeltaE": 50.8461,
+      "p95DeltaE": 2.38,
+      "p99DeltaE": 4.36,
+      "meanDeltaE": 1.0401,
+      "highDeltaPixels": 663,
+      "highDeltaRatioPercent": 0.0579,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 130,
+      "maxDeltaE": 50.8461,
+      "p95DeltaE": 2.4,
+      "p99DeltaE": 4.43,
+      "meanDeltaE": 1.0405,
+      "highDeltaPixels": 673,
+      "highDeltaRatioPercent": 0.0588,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 140,
+      "maxDeltaE": 50.8461,
+      "p95DeltaE": 2.35,
+      "p99DeltaE": 4.32,
+      "meanDeltaE": 1.0311,
+      "highDeltaPixels": 671,
+      "highDeltaRatioPercent": 0.0586,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 150,
+      "maxDeltaE": 51.4303,
+      "p95DeltaE": 2.41,
+      "p99DeltaE": 4.45,
+      "meanDeltaE": 1.0428,
+      "highDeltaPixels": 679,
+      "highDeltaRatioPercent": 0.0593,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 160,
+      "maxDeltaE": 51.6573,
+      "p95DeltaE": 2.37,
+      "p99DeltaE": 4.37,
+      "meanDeltaE": 1.0356,
+      "highDeltaPixels": 664,
+      "highDeltaRatioPercent": 0.058,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 170,
+      "maxDeltaE": 51.1436,
+      "p95DeltaE": 2.4,
+      "p99DeltaE": 4.49,
+      "meanDeltaE": 1.0416,
+      "highDeltaPixels": 680,
+      "highDeltaRatioPercent": 0.0594,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 270,
+      "maxDeltaE": 63.9362,
+      "p95DeltaE": 2.29,
+      "p99DeltaE": 4.01,
+      "meanDeltaE": 1.0341,
+      "highDeltaPixels": 589,
+      "highDeltaRatioPercent": 0.0514,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 280,
+      "maxDeltaE": 64.2992,
+      "p95DeltaE": 2.37,
+      "p99DeltaE": 4.18,
+      "meanDeltaE": 1.0652,
+      "highDeltaPixels": 593,
+      "highDeltaRatioPercent": 0.0518,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 290,
+      "maxDeltaE": 61.7424,
+      "p95DeltaE": 2.36,
+      "p99DeltaE": 4.1,
+      "meanDeltaE": 1.0604,
+      "highDeltaPixels": 593,
+      "highDeltaRatioPercent": 0.0518,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 300,
+      "maxDeltaE": 61.3048,
+      "p95DeltaE": 2.43,
+      "p99DeltaE": 4.2,
+      "meanDeltaE": 1.0851,
+      "highDeltaPixels": 576,
+      "highDeltaRatioPercent": 0.0503,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 310,
+      "maxDeltaE": 64.5474,
+      "p95DeltaE": 2.37,
+      "p99DeltaE": 4.05,
+      "meanDeltaE": 1.0726,
+      "highDeltaPixels": 590,
+      "highDeltaRatioPercent": 0.0515,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 450,
+      "maxDeltaE": 65.0773,
+      "p95DeltaE": 2.55,
+      "p99DeltaE": 4.03,
+      "meanDeltaE": 1.1212,
+      "highDeltaPixels": 600,
+      "highDeltaRatioPercent": 0.0524,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 490,
+      "maxDeltaE": 67.2685,
+      "p95DeltaE": 2.55,
+      "p99DeltaE": 4.08,
+      "meanDeltaE": 1.1254,
+      "highDeltaPixels": 596,
+      "highDeltaRatioPercent": 0.052,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 560,
+      "maxDeltaE": 62.8557,
+      "p95DeltaE": 2.45,
+      "p99DeltaE": 3.88,
+      "meanDeltaE": 1.1182,
+      "highDeltaPixels": 579,
+      "highDeltaRatioPercent": 0.0506,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 670,
+      "maxDeltaE": 51.6979,
+      "p95DeltaE": 2.57,
+      "p99DeltaE": 5.04,
+      "meanDeltaE": 1.2217,
+      "highDeltaPixels": 700,
+      "highDeltaRatioPercent": 0.0611,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 680,
+      "maxDeltaE": 52.0468,
+      "p95DeltaE": 2.56,
+      "p99DeltaE": 5.11,
+      "meanDeltaE": 1.2178,
+      "highDeltaPixels": 695,
+      "highDeltaRatioPercent": 0.0607,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 690,
+      "maxDeltaE": 51.2958,
+      "p95DeltaE": 2.53,
+      "p99DeltaE": 5.06,
+      "meanDeltaE": 1.2081,
+      "highDeltaPixels": 701,
+      "highDeltaRatioPercent": 0.0612,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 700,
+      "maxDeltaE": 51.7192,
+      "p95DeltaE": 2.53,
+      "p99DeltaE": 5.03,
+      "meanDeltaE": 1.2083,
+      "highDeltaPixels": 693,
+      "highDeltaRatioPercent": 0.0605,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 710,
+      "maxDeltaE": 52.6163,
+      "p95DeltaE": 2.5,
+      "p99DeltaE": 4.93,
+      "meanDeltaE": 1.2011,
+      "highDeltaPixels": 702,
+      "highDeltaRatioPercent": 0.0613,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 720,
+      "maxDeltaE": 52.0779,
+      "p95DeltaE": 2.51,
+      "p99DeltaE": 4.9,
+      "meanDeltaE": 1.2007,
+      "highDeltaPixels": 697,
+      "highDeltaRatioPercent": 0.0609,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 730,
+      "maxDeltaE": 52.435,
+      "p95DeltaE": 2.5,
+      "p99DeltaE": 4.85,
+      "meanDeltaE": 1.1963,
+      "highDeltaPixels": 699,
+      "highDeltaRatioPercent": 0.061,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 740,
+      "maxDeltaE": 52.4531,
+      "p95DeltaE": 2.49,
+      "p99DeltaE": 4.85,
+      "meanDeltaE": 1.1948,
+      "highDeltaPixels": 701,
+      "highDeltaRatioPercent": 0.0612,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 750,
+      "maxDeltaE": 52.8032,
+      "p95DeltaE": 2.19,
+      "p99DeltaE": 4.27,
+      "meanDeltaE": 1.1084,
+      "highDeltaPixels": 712,
+      "highDeltaRatioPercent": 0.0622,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 760,
+      "maxDeltaE": 52.9062,
+      "p95DeltaE": 2.34,
+      "p99DeltaE": 4.64,
+      "meanDeltaE": 1.1448,
+      "highDeltaPixels": 710,
+      "highDeltaRatioPercent": 0.062,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 770,
+      "maxDeltaE": 52.729,
+      "p95DeltaE": 2.31,
+      "p99DeltaE": 4.61,
+      "meanDeltaE": 1.1392,
+      "highDeltaPixels": 713,
+      "highDeltaRatioPercent": 0.0623,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 780,
+      "maxDeltaE": 52.9062,
+      "p95DeltaE": 2.37,
+      "p99DeltaE": 4.81,
+      "meanDeltaE": 1.1517,
+      "highDeltaPixels": 715,
+      "highDeltaRatioPercent": 0.0624,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 790,
+      "maxDeltaE": 52.729,
+      "p95DeltaE": 2.35,
+      "p99DeltaE": 4.79,
+      "meanDeltaE": 1.1477,
+      "highDeltaPixels": 713,
+      "highDeltaRatioPercent": 0.0623,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    },
+    {
+      "index": 800,
+      "maxDeltaE": 51.8756,
+      "p95DeltaE": 2.43,
+      "p99DeltaE": 4.98,
+      "meanDeltaE": 1.167,
+      "highDeltaPixels": 728,
+      "highDeltaRatioPercent": 0.0636,
+      "reasons": [
+        "highDeltaRatio"
+      ]
+    }
+  ],
+  "worstFrames": [
+    {
+      "index": 400,
+      "maxDeltaE": 70.6822,
+      "p95DeltaE": 2.47,
+      "p99DeltaE": 3.97,
+      "meanDeltaE": 1.0841,
+      "highDeltaPixels": 185,
+      "highDeltaRatioPercent": 0.0162,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 470,
+      "maxDeltaE": 68.3549,
+      "p95DeltaE": 2.48,
+      "p99DeltaE": 3.99,
+      "meanDeltaE": 1.1095,
+      "highDeltaPixels": 520,
+      "highDeltaRatioPercent": 0.0454,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 410,
+      "maxDeltaE": 68.1482,
+      "p95DeltaE": 2.48,
+      "p99DeltaE": 4.09,
+      "meanDeltaE": 1.1078,
+      "highDeltaPixels": 552,
+      "highDeltaRatioPercent": 0.0482,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 490,
+      "maxDeltaE": 67.2685,
+      "p95DeltaE": 2.55,
+      "p99DeltaE": 4.08,
+      "meanDeltaE": 1.1254,
+      "highDeltaPixels": 596,
+      "highDeltaRatioPercent": 0.052,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 440,
+      "maxDeltaE": 67.2392,
+      "p95DeltaE": 2.51,
+      "p99DeltaE": 4.06,
+      "meanDeltaE": 1.1221,
+      "highDeltaPixels": 489,
+      "highDeltaRatioPercent": 0.0427,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 390,
+      "maxDeltaE": 67.143,
+      "p95DeltaE": 2.47,
+      "p99DeltaE": 4.1,
+      "meanDeltaE": 1.0953,
+      "highDeltaPixels": 519,
+      "highDeltaRatioPercent": 0.0453,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 550,
+      "maxDeltaE": 66.8168,
+      "p95DeltaE": 2.46,
+      "p99DeltaE": 3.91,
+      "meanDeltaE": 1.0993,
+      "highDeltaPixels": 510,
+      "highDeltaRatioPercent": 0.0445,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 500,
+      "maxDeltaE": 65.9047,
+      "p95DeltaE": 2.2,
+      "p99DeltaE": 3.72,
+      "meanDeltaE": 1.0177,
+      "highDeltaPixels": 444,
+      "highDeltaRatioPercent": 0.0388,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 420,
+      "maxDeltaE": 65.2115,
+      "p95DeltaE": 2.48,
+      "p99DeltaE": 3.99,
+      "meanDeltaE": 1.1052,
+      "highDeltaPixels": 459,
+      "highDeltaRatioPercent": 0.0401,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 520,
+      "maxDeltaE": 65.1563,
+      "p95DeltaE": 2.38,
+      "p99DeltaE": 3.91,
+      "meanDeltaE": 1.0864,
+      "highDeltaPixels": 533,
+      "highDeltaRatioPercent": 0.0465,
+      "width": 4032,
+      "height": 284
+    }
+  ],
+  "frames": [
+    {
+      "index": 0,
+      "maxDeltaE": 0,
+      "p95DeltaE": 0,
+      "p99DeltaE": 0,
+      "meanDeltaE": 0,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 10,
+      "maxDeltaE": 16.6965,
+      "p95DeltaE": 1.44,
+      "p99DeltaE": 2.01,
+      "meanDeltaE": 0.7647,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 20,
+      "maxDeltaE": 20.2802,
+      "p95DeltaE": 1.83,
+      "p99DeltaE": 2.68,
+      "meanDeltaE": 0.8632,
+      "highDeltaPixels": 2,
+      "highDeltaRatioPercent": 0.0002,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 30,
+      "maxDeltaE": 21.2445,
+      "p95DeltaE": 1.83,
+      "p99DeltaE": 2.7,
+      "meanDeltaE": 0.858,
+      "highDeltaPixels": 8,
+      "highDeltaRatioPercent": 0.0007,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 40,
+      "maxDeltaE": 21.2159,
+      "p95DeltaE": 1.8,
+      "p99DeltaE": 2.68,
+      "meanDeltaE": 0.8512,
+      "highDeltaPixels": 2,
+      "highDeltaRatioPercent": 0.0002,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 50,
+      "maxDeltaE": 20.1621,
+      "p95DeltaE": 1.88,
+      "p99DeltaE": 2.91,
+      "meanDeltaE": 0.8727,
+      "highDeltaPixels": 1,
+      "highDeltaRatioPercent": 0.0001,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 60,
+      "maxDeltaE": 19.4642,
+      "p95DeltaE": 1.91,
+      "p99DeltaE": 3.08,
+      "meanDeltaE": 0.8803,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 70,
+      "maxDeltaE": 20.8494,
+      "p95DeltaE": 2.08,
+      "p99DeltaE": 3.51,
+      "meanDeltaE": 0.9255,
+      "highDeltaPixels": 2,
+      "highDeltaRatioPercent": 0.0002,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 80,
+      "maxDeltaE": 22.1466,
+      "p95DeltaE": 2.27,
+      "p99DeltaE": 3.87,
+      "meanDeltaE": 0.9763,
+      "highDeltaPixels": 6,
+      "highDeltaRatioPercent": 0.0005,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 90,
+      "maxDeltaE": 32.4045,
+      "p95DeltaE": 2.45,
+      "p99DeltaE": 4.33,
+      "meanDeltaE": 1.0261,
+      "highDeltaPixels": 55,
+      "highDeltaRatioPercent": 0.0048,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 100,
+      "maxDeltaE": 47.7073,
+      "p95DeltaE": 2.46,
+      "p99DeltaE": 4.49,
+      "meanDeltaE": 1.0446,
+      "highDeltaPixels": 439,
+      "highDeltaRatioPercent": 0.0383,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 110,
+      "maxDeltaE": 50.7845,
+      "p95DeltaE": 2.47,
+      "p99DeltaE": 4.56,
+      "meanDeltaE": 1.0547,
+      "highDeltaPixels": 534,
+      "highDeltaRatioPercent": 0.0466,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 120,
+      "maxDeltaE": 50.8461,
+      "p95DeltaE": 2.38,
+      "p99DeltaE": 4.36,
+      "meanDeltaE": 1.0401,
+      "highDeltaPixels": 663,
+      "highDeltaRatioPercent": 0.0579,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 130,
+      "maxDeltaE": 50.8461,
+      "p95DeltaE": 2.4,
+      "p99DeltaE": 4.43,
+      "meanDeltaE": 1.0405,
+      "highDeltaPixels": 673,
+      "highDeltaRatioPercent": 0.0588,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 140,
+      "maxDeltaE": 50.8461,
+      "p95DeltaE": 2.35,
+      "p99DeltaE": 4.32,
+      "meanDeltaE": 1.0311,
+      "highDeltaPixels": 671,
+      "highDeltaRatioPercent": 0.0586,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 150,
+      "maxDeltaE": 51.4303,
+      "p95DeltaE": 2.41,
+      "p99DeltaE": 4.45,
+      "meanDeltaE": 1.0428,
+      "highDeltaPixels": 679,
+      "highDeltaRatioPercent": 0.0593,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 160,
+      "maxDeltaE": 51.6573,
+      "p95DeltaE": 2.37,
+      "p99DeltaE": 4.37,
+      "meanDeltaE": 1.0356,
+      "highDeltaPixels": 664,
+      "highDeltaRatioPercent": 0.058,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 170,
+      "maxDeltaE": 51.1436,
+      "p95DeltaE": 2.4,
+      "p99DeltaE": 4.49,
+      "meanDeltaE": 1.0416,
+      "highDeltaPixels": 680,
+      "highDeltaRatioPercent": 0.0594,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 180,
+      "maxDeltaE": 29.2497,
+      "p95DeltaE": 2.41,
+      "p99DeltaE": 4.41,
+      "meanDeltaE": 1.0266,
+      "highDeltaPixels": 107,
+      "highDeltaRatioPercent": 0.0093,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 190,
+      "maxDeltaE": 20.3021,
+      "p95DeltaE": 2.31,
+      "p99DeltaE": 3.89,
+      "meanDeltaE": 0.9989,
+      "highDeltaPixels": 2,
+      "highDeltaRatioPercent": 0.0002,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 200,
+      "maxDeltaE": 20.7213,
+      "p95DeltaE": 2.2,
+      "p99DeltaE": 3.73,
+      "meanDeltaE": 0.9721,
+      "highDeltaPixels": 2,
+      "highDeltaRatioPercent": 0.0002,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 210,
+      "maxDeltaE": 19.312,
+      "p95DeltaE": 2.23,
+      "p99DeltaE": 3.84,
+      "meanDeltaE": 0.9804,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 220,
+      "maxDeltaE": 19.9457,
+      "p95DeltaE": 2.2,
+      "p99DeltaE": 3.72,
+      "meanDeltaE": 0.976,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 230,
+      "maxDeltaE": 19.8795,
+      "p95DeltaE": 2.25,
+      "p99DeltaE": 3.88,
+      "meanDeltaE": 0.9912,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 240,
+      "maxDeltaE": 52.3801,
+      "p95DeltaE": 2.25,
+      "p99DeltaE": 3.95,
+      "meanDeltaE": 1.0027,
+      "highDeltaPixels": 66,
+      "highDeltaRatioPercent": 0.0058,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 250,
+      "maxDeltaE": 64.521,
+      "p95DeltaE": 2.1,
+      "p99DeltaE": 3.69,
+      "meanDeltaE": 0.9631,
+      "highDeltaPixels": 503,
+      "highDeltaRatioPercent": 0.0439,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 260,
+      "maxDeltaE": 64.3078,
+      "p95DeltaE": 2.28,
+      "p99DeltaE": 4.05,
+      "meanDeltaE": 1.0204,
+      "highDeltaPixels": 531,
+      "highDeltaRatioPercent": 0.0464,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 270,
+      "maxDeltaE": 63.9362,
+      "p95DeltaE": 2.29,
+      "p99DeltaE": 4.01,
+      "meanDeltaE": 1.0341,
+      "highDeltaPixels": 589,
+      "highDeltaRatioPercent": 0.0514,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 280,
+      "maxDeltaE": 64.2992,
+      "p95DeltaE": 2.37,
+      "p99DeltaE": 4.18,
+      "meanDeltaE": 1.0652,
+      "highDeltaPixels": 593,
+      "highDeltaRatioPercent": 0.0518,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 290,
+      "maxDeltaE": 61.7424,
+      "p95DeltaE": 2.36,
+      "p99DeltaE": 4.1,
+      "meanDeltaE": 1.0604,
+      "highDeltaPixels": 593,
+      "highDeltaRatioPercent": 0.0518,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 300,
+      "maxDeltaE": 61.3048,
+      "p95DeltaE": 2.43,
+      "p99DeltaE": 4.2,
+      "meanDeltaE": 1.0851,
+      "highDeltaPixels": 576,
+      "highDeltaRatioPercent": 0.0503,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 310,
+      "maxDeltaE": 64.5474,
+      "p95DeltaE": 2.37,
+      "p99DeltaE": 4.05,
+      "meanDeltaE": 1.0726,
+      "highDeltaPixels": 590,
+      "highDeltaRatioPercent": 0.0515,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 320,
+      "maxDeltaE": 55.0168,
+      "p95DeltaE": 2.35,
+      "p99DeltaE": 4.06,
+      "meanDeltaE": 1.0546,
+      "highDeltaPixels": 159,
+      "highDeltaRatioPercent": 0.0139,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 330,
+      "maxDeltaE": 19.5321,
+      "p95DeltaE": 2.26,
+      "p99DeltaE": 3.59,
+      "meanDeltaE": 1.0149,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 340,
+      "maxDeltaE": 19.9295,
+      "p95DeltaE": 2.27,
+      "p99DeltaE": 3.51,
+      "meanDeltaE": 1.0122,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 350,
+      "maxDeltaE": 19.1772,
+      "p95DeltaE": 2.28,
+      "p99DeltaE": 3.56,
+      "meanDeltaE": 1.0174,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 360,
+      "maxDeltaE": 20.4036,
+      "p95DeltaE": 2.29,
+      "p99DeltaE": 3.64,
+      "meanDeltaE": 1.0251,
+      "highDeltaPixels": 3,
+      "highDeltaRatioPercent": 0.0003,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 370,
+      "maxDeltaE": 43.9267,
+      "p95DeltaE": 2.39,
+      "p99DeltaE": 4,
+      "meanDeltaE": 1.0714,
+      "highDeltaPixels": 178,
+      "highDeltaRatioPercent": 0.0155,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 380,
+      "maxDeltaE": 60.2119,
+      "p95DeltaE": 2.43,
+      "p99DeltaE": 3.92,
+      "meanDeltaE": 1.075,
+      "highDeltaPixels": 342,
+      "highDeltaRatioPercent": 0.0299,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 390,
+      "maxDeltaE": 67.143,
+      "p95DeltaE": 2.47,
+      "p99DeltaE": 4.1,
+      "meanDeltaE": 1.0953,
+      "highDeltaPixels": 519,
+      "highDeltaRatioPercent": 0.0453,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 400,
+      "maxDeltaE": 70.6822,
+      "p95DeltaE": 2.47,
+      "p99DeltaE": 3.97,
+      "meanDeltaE": 1.0841,
+      "highDeltaPixels": 185,
+      "highDeltaRatioPercent": 0.0162,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 410,
+      "maxDeltaE": 68.1482,
+      "p95DeltaE": 2.48,
+      "p99DeltaE": 4.09,
+      "meanDeltaE": 1.1078,
+      "highDeltaPixels": 552,
+      "highDeltaRatioPercent": 0.0482,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 420,
+      "maxDeltaE": 65.2115,
+      "p95DeltaE": 2.48,
+      "p99DeltaE": 3.99,
+      "meanDeltaE": 1.1052,
+      "highDeltaPixels": 459,
+      "highDeltaRatioPercent": 0.0401,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 430,
+      "maxDeltaE": 64.7599,
+      "p95DeltaE": 2.49,
+      "p99DeltaE": 4.05,
+      "meanDeltaE": 1.1121,
+      "highDeltaPixels": 554,
+      "highDeltaRatioPercent": 0.0484,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 440,
+      "maxDeltaE": 67.2392,
+      "p95DeltaE": 2.51,
+      "p99DeltaE": 4.06,
+      "meanDeltaE": 1.1221,
+      "highDeltaPixels": 489,
+      "highDeltaRatioPercent": 0.0427,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 450,
+      "maxDeltaE": 65.0773,
+      "p95DeltaE": 2.55,
+      "p99DeltaE": 4.03,
+      "meanDeltaE": 1.1212,
+      "highDeltaPixels": 600,
+      "highDeltaRatioPercent": 0.0524,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 460,
+      "maxDeltaE": 64.406,
+      "p95DeltaE": 2.56,
+      "p99DeltaE": 4.07,
+      "meanDeltaE": 1.1331,
+      "highDeltaPixels": 572,
+      "highDeltaRatioPercent": 0.05,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 470,
+      "maxDeltaE": 68.3549,
+      "p95DeltaE": 2.48,
+      "p99DeltaE": 3.99,
+      "meanDeltaE": 1.1095,
+      "highDeltaPixels": 520,
+      "highDeltaRatioPercent": 0.0454,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 480,
+      "maxDeltaE": 64.777,
+      "p95DeltaE": 2.51,
+      "p99DeltaE": 4.04,
+      "meanDeltaE": 1.1197,
+      "highDeltaPixels": 556,
+      "highDeltaRatioPercent": 0.0486,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 490,
+      "maxDeltaE": 67.2685,
+      "p95DeltaE": 2.55,
+      "p99DeltaE": 4.08,
+      "meanDeltaE": 1.1254,
+      "highDeltaPixels": 596,
+      "highDeltaRatioPercent": 0.052,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 500,
+      "maxDeltaE": 65.9047,
+      "p95DeltaE": 2.2,
+      "p99DeltaE": 3.72,
+      "meanDeltaE": 1.0177,
+      "highDeltaPixels": 444,
+      "highDeltaRatioPercent": 0.0388,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 510,
+      "maxDeltaE": 59.9282,
+      "p95DeltaE": 2.35,
+      "p99DeltaE": 3.77,
+      "meanDeltaE": 1.0645,
+      "highDeltaPixels": 501,
+      "highDeltaRatioPercent": 0.0438,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 520,
+      "maxDeltaE": 65.1563,
+      "p95DeltaE": 2.38,
+      "p99DeltaE": 3.91,
+      "meanDeltaE": 1.0864,
+      "highDeltaPixels": 533,
+      "highDeltaRatioPercent": 0.0465,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 530,
+      "maxDeltaE": 64.7563,
+      "p95DeltaE": 2.43,
+      "p99DeltaE": 3.91,
+      "meanDeltaE": 1.0938,
+      "highDeltaPixels": 562,
+      "highDeltaRatioPercent": 0.0491,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 540,
+      "maxDeltaE": 63.3627,
+      "p95DeltaE": 2.47,
+      "p99DeltaE": 3.94,
+      "meanDeltaE": 1.1102,
+      "highDeltaPixels": 537,
+      "highDeltaRatioPercent": 0.0469,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 550,
+      "maxDeltaE": 66.8168,
+      "p95DeltaE": 2.46,
+      "p99DeltaE": 3.91,
+      "meanDeltaE": 1.0993,
+      "highDeltaPixels": 510,
+      "highDeltaRatioPercent": 0.0445,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 560,
+      "maxDeltaE": 62.8557,
+      "p95DeltaE": 2.45,
+      "p99DeltaE": 3.88,
+      "meanDeltaE": 1.1182,
+      "highDeltaPixels": 579,
+      "highDeltaRatioPercent": 0.0506,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 564,
+      "maxDeltaE": 61.182,
+      "p95DeltaE": 2.6,
+      "p99DeltaE": 3.98,
+      "meanDeltaE": 1.1702,
+      "highDeltaPixels": 562,
+      "highDeltaRatioPercent": 0.0491,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 565,
+      "maxDeltaE": 60.2066,
+      "p95DeltaE": 2.56,
+      "p99DeltaE": 3.95,
+      "meanDeltaE": 1.1522,
+      "highDeltaPixels": 555,
+      "highDeltaRatioPercent": 0.0485,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 566,
+      "maxDeltaE": 60.23,
+      "p95DeltaE": 2.52,
+      "p99DeltaE": 3.99,
+      "meanDeltaE": 1.159,
+      "highDeltaPixels": 557,
+      "highDeltaRatioPercent": 0.0486,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 567,
+      "maxDeltaE": 60.2286,
+      "p95DeltaE": 2.55,
+      "p99DeltaE": 3.93,
+      "meanDeltaE": 1.1627,
+      "highDeltaPixels": 531,
+      "highDeltaRatioPercent": 0.0464,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 568,
+      "maxDeltaE": 60.8715,
+      "p95DeltaE": 2.57,
+      "p99DeltaE": 3.97,
+      "meanDeltaE": 1.1743,
+      "highDeltaPixels": 380,
+      "highDeltaRatioPercent": 0.0332,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 569,
+      "maxDeltaE": 55.5865,
+      "p95DeltaE": 2.61,
+      "p99DeltaE": 3.96,
+      "meanDeltaE": 1.1746,
+      "highDeltaPixels": 305,
+      "highDeltaRatioPercent": 0.0266,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 570,
+      "maxDeltaE": 46.242,
+      "p95DeltaE": 2.71,
+      "p99DeltaE": 4.1,
+      "meanDeltaE": 1.2061,
+      "highDeltaPixels": 196,
+      "highDeltaRatioPercent": 0.0171,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 571,
+      "maxDeltaE": 38.231,
+      "p95DeltaE": 2.67,
+      "p99DeltaE": 3.97,
+      "meanDeltaE": 1.1905,
+      "highDeltaPixels": 101,
+      "highDeltaRatioPercent": 0.0088,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 572,
+      "maxDeltaE": 24.1406,
+      "p95DeltaE": 2.73,
+      "p99DeltaE": 4.13,
+      "meanDeltaE": 1.2061,
+      "highDeltaPixels": 23,
+      "highDeltaRatioPercent": 0.002,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 573,
+      "maxDeltaE": 20.1563,
+      "p95DeltaE": 2.63,
+      "p99DeltaE": 3.96,
+      "meanDeltaE": 1.1825,
+      "highDeltaPixels": 1,
+      "highDeltaRatioPercent": 0.0001,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 574,
+      "maxDeltaE": 21.1733,
+      "p95DeltaE": 2.82,
+      "p99DeltaE": 4.14,
+      "meanDeltaE": 1.2487,
+      "highDeltaPixels": 2,
+      "highDeltaRatioPercent": 0.0002,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 575,
+      "maxDeltaE": 20.3382,
+      "p95DeltaE": 2.71,
+      "p99DeltaE": 4.03,
+      "meanDeltaE": 1.2052,
+      "highDeltaPixels": 1,
+      "highDeltaRatioPercent": 0.0001,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 576,
+      "maxDeltaE": 18.7102,
+      "p95DeltaE": 2.81,
+      "p99DeltaE": 4.1,
+      "meanDeltaE": 1.2413,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 577,
+      "maxDeltaE": 19.0965,
+      "p95DeltaE": 2.66,
+      "p99DeltaE": 4.01,
+      "meanDeltaE": 1.204,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 578,
+      "maxDeltaE": 19.1602,
+      "p95DeltaE": 2.85,
+      "p99DeltaE": 4.15,
+      "meanDeltaE": 1.2742,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 579,
+      "maxDeltaE": 19.8218,
+      "p95DeltaE": 2.77,
+      "p99DeltaE": 4.06,
+      "meanDeltaE": 1.2553,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 580,
+      "maxDeltaE": 19.0081,
+      "p95DeltaE": 2.8,
+      "p99DeltaE": 4.07,
+      "meanDeltaE": 1.2686,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 581,
+      "maxDeltaE": 19.2657,
+      "p95DeltaE": 2.69,
+      "p99DeltaE": 4.02,
+      "meanDeltaE": 1.2332,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 582,
+      "maxDeltaE": 17.3762,
+      "p95DeltaE": 2.76,
+      "p99DeltaE": 4.07,
+      "meanDeltaE": 1.2549,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 583,
+      "maxDeltaE": 16.5594,
+      "p95DeltaE": 2.82,
+      "p99DeltaE": 4.17,
+      "meanDeltaE": 1.2766,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 584,
+      "maxDeltaE": 16.6533,
+      "p95DeltaE": 2.72,
+      "p99DeltaE": 4.12,
+      "meanDeltaE": 1.2487,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 585,
+      "maxDeltaE": 16.9092,
+      "p95DeltaE": 2.67,
+      "p99DeltaE": 4.07,
+      "meanDeltaE": 1.2309,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 586,
+      "maxDeltaE": 15.5538,
+      "p95DeltaE": 2.76,
+      "p99DeltaE": 4.16,
+      "meanDeltaE": 1.2711,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 587,
+      "maxDeltaE": 16.3049,
+      "p95DeltaE": 2.75,
+      "p99DeltaE": 4.23,
+      "meanDeltaE": 1.2681,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 588,
+      "maxDeltaE": 16.7113,
+      "p95DeltaE": 2.8,
+      "p99DeltaE": 4.21,
+      "meanDeltaE": 1.2797,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 589,
+      "maxDeltaE": 17.7299,
+      "p95DeltaE": 2.8,
+      "p99DeltaE": 4.19,
+      "meanDeltaE": 1.277,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 590,
+      "maxDeltaE": 16.0934,
+      "p95DeltaE": 2.83,
+      "p99DeltaE": 4.22,
+      "meanDeltaE": 1.2874,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 591,
+      "maxDeltaE": 15.3154,
+      "p95DeltaE": 2.81,
+      "p99DeltaE": 4.31,
+      "meanDeltaE": 1.2837,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 592,
+      "maxDeltaE": 15.1962,
+      "p95DeltaE": 2.87,
+      "p99DeltaE": 4.27,
+      "meanDeltaE": 1.2977,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 593,
+      "maxDeltaE": 16.9662,
+      "p95DeltaE": 2.76,
+      "p99DeltaE": 4.19,
+      "meanDeltaE": 1.2644,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 594,
+      "maxDeltaE": 15.0682,
+      "p95DeltaE": 2.87,
+      "p99DeltaE": 4.36,
+      "meanDeltaE": 1.3039,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 595,
+      "maxDeltaE": 14.2406,
+      "p95DeltaE": 2.81,
+      "p99DeltaE": 4.4,
+      "meanDeltaE": 1.2861,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 596,
+      "maxDeltaE": 14.6018,
+      "p95DeltaE": 2.8,
+      "p99DeltaE": 4.37,
+      "meanDeltaE": 1.277,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 597,
+      "maxDeltaE": 15.595,
+      "p95DeltaE": 2.83,
+      "p99DeltaE": 4.47,
+      "meanDeltaE": 1.2952,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 598,
+      "maxDeltaE": 13.9961,
+      "p95DeltaE": 2.8,
+      "p99DeltaE": 4.38,
+      "meanDeltaE": 1.2774,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 599,
+      "maxDeltaE": 13.9774,
+      "p95DeltaE": 2.83,
+      "p99DeltaE": 4.44,
+      "meanDeltaE": 1.2879,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 600,
+      "maxDeltaE": 13.4913,
+      "p95DeltaE": 2.8,
+      "p99DeltaE": 4.44,
+      "meanDeltaE": 1.2869,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 601,
+      "maxDeltaE": 13.7981,
+      "p95DeltaE": 2.91,
+      "p99DeltaE": 4.54,
+      "meanDeltaE": 1.3199,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 602,
+      "maxDeltaE": 15.073,
+      "p95DeltaE": 2.83,
+      "p99DeltaE": 4.45,
+      "meanDeltaE": 1.2999,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 603,
+      "maxDeltaE": 15.0738,
+      "p95DeltaE": 2.82,
+      "p99DeltaE": 4.45,
+      "meanDeltaE": 1.2875,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 604,
+      "maxDeltaE": 14.5864,
+      "p95DeltaE": 2.83,
+      "p99DeltaE": 4.55,
+      "meanDeltaE": 1.2955,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 605,
+      "maxDeltaE": 15.6947,
+      "p95DeltaE": 2.85,
+      "p99DeltaE": 4.52,
+      "meanDeltaE": 1.302,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 606,
+      "maxDeltaE": 15.5331,
+      "p95DeltaE": 2.83,
+      "p99DeltaE": 4.52,
+      "meanDeltaE": 1.2942,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 607,
+      "maxDeltaE": 17.806,
+      "p95DeltaE": 2.78,
+      "p99DeltaE": 4.54,
+      "meanDeltaE": 1.2789,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 608,
+      "maxDeltaE": 17.6482,
+      "p95DeltaE": 2.83,
+      "p99DeltaE": 4.59,
+      "meanDeltaE": 1.3035,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 609,
+      "maxDeltaE": 18.3608,
+      "p95DeltaE": 2.84,
+      "p99DeltaE": 4.6,
+      "meanDeltaE": 1.3091,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 610,
+      "maxDeltaE": 18.2548,
+      "p95DeltaE": 2.82,
+      "p99DeltaE": 4.52,
+      "meanDeltaE": 1.3011,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 611,
+      "maxDeltaE": 18.8423,
+      "p95DeltaE": 2.82,
+      "p99DeltaE": 4.55,
+      "meanDeltaE": 1.2962,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 612,
+      "maxDeltaE": 16.6945,
+      "p95DeltaE": 2.82,
+      "p99DeltaE": 4.59,
+      "meanDeltaE": 1.296,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 613,
+      "maxDeltaE": 16.2236,
+      "p95DeltaE": 2.86,
+      "p99DeltaE": 4.59,
+      "meanDeltaE": 1.3132,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 614,
+      "maxDeltaE": 15.311,
+      "p95DeltaE": 2.82,
+      "p99DeltaE": 4.59,
+      "meanDeltaE": 1.3006,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 615,
+      "maxDeltaE": 14.5724,
+      "p95DeltaE": 2.79,
+      "p99DeltaE": 4.59,
+      "meanDeltaE": 1.2969,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 616,
+      "maxDeltaE": 13.9461,
+      "p95DeltaE": 2.82,
+      "p99DeltaE": 4.64,
+      "meanDeltaE": 1.309,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 617,
+      "maxDeltaE": 14.1217,
+      "p95DeltaE": 2.83,
+      "p99DeltaE": 4.62,
+      "meanDeltaE": 1.3106,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 618,
+      "maxDeltaE": 15.1258,
+      "p95DeltaE": 2.8,
+      "p99DeltaE": 4.65,
+      "meanDeltaE": 1.2978,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 619,
+      "maxDeltaE": 13.9842,
+      "p95DeltaE": 2.83,
+      "p99DeltaE": 4.7,
+      "meanDeltaE": 1.3153,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 620,
+      "maxDeltaE": 13.7545,
+      "p95DeltaE": 2.83,
+      "p99DeltaE": 4.67,
+      "meanDeltaE": 1.2999,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 621,
+      "maxDeltaE": 14.3516,
+      "p95DeltaE": 2.84,
+      "p99DeltaE": 4.73,
+      "meanDeltaE": 1.2893,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 622,
+      "maxDeltaE": 13.813,
+      "p95DeltaE": 2.81,
+      "p99DeltaE": 4.67,
+      "meanDeltaE": 1.2861,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 623,
+      "maxDeltaE": 15.5367,
+      "p95DeltaE": 2.81,
+      "p99DeltaE": 4.8,
+      "meanDeltaE": 1.2787,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 624,
+      "maxDeltaE": 14.7518,
+      "p95DeltaE": 2.82,
+      "p99DeltaE": 4.74,
+      "meanDeltaE": 1.2923,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 625,
+      "maxDeltaE": 13.7625,
+      "p95DeltaE": 2.82,
+      "p99DeltaE": 4.79,
+      "meanDeltaE": 1.2823,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 626,
+      "maxDeltaE": 14.7362,
+      "p95DeltaE": 2.8,
+      "p99DeltaE": 4.77,
+      "meanDeltaE": 1.2721,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 627,
+      "maxDeltaE": 14.0622,
+      "p95DeltaE": 2.8,
+      "p99DeltaE": 4.81,
+      "meanDeltaE": 1.2863,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 628,
+      "maxDeltaE": 16.1265,
+      "p95DeltaE": 2.83,
+      "p99DeltaE": 4.83,
+      "meanDeltaE": 1.2853,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 629,
+      "maxDeltaE": 14.2849,
+      "p95DeltaE": 2.79,
+      "p99DeltaE": 4.77,
+      "meanDeltaE": 1.2825,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 630,
+      "maxDeltaE": 13.5189,
+      "p95DeltaE": 2.73,
+      "p99DeltaE": 4.7,
+      "meanDeltaE": 1.2529,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 631,
+      "maxDeltaE": 14.2104,
+      "p95DeltaE": 2.76,
+      "p99DeltaE": 4.75,
+      "meanDeltaE": 1.2699,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 632,
+      "maxDeltaE": 13.9494,
+      "p95DeltaE": 2.75,
+      "p99DeltaE": 4.71,
+      "meanDeltaE": 1.268,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 633,
+      "maxDeltaE": 14.1512,
+      "p95DeltaE": 2.71,
+      "p99DeltaE": 4.63,
+      "meanDeltaE": 1.2545,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 634,
+      "maxDeltaE": 14.3009,
+      "p95DeltaE": 2.68,
+      "p99DeltaE": 4.54,
+      "meanDeltaE": 1.2352,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 635,
+      "maxDeltaE": 14.7744,
+      "p95DeltaE": 2.67,
+      "p99DeltaE": 4.54,
+      "meanDeltaE": 1.2321,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 636,
+      "maxDeltaE": 15.6737,
+      "p95DeltaE": 2.68,
+      "p99DeltaE": 4.52,
+      "meanDeltaE": 1.2388,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 640,
+      "maxDeltaE": 15.2816,
+      "p95DeltaE": 2.65,
+      "p99DeltaE": 4.54,
+      "meanDeltaE": 1.2358,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 650,
+      "maxDeltaE": 27.346,
+      "p95DeltaE": 2.67,
+      "p99DeltaE": 4.73,
+      "meanDeltaE": 1.2329,
+      "highDeltaPixels": 49,
+      "highDeltaRatioPercent": 0.0043,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 660,
+      "maxDeltaE": 51.8283,
+      "p95DeltaE": 2.61,
+      "p99DeltaE": 4.94,
+      "meanDeltaE": 1.23,
+      "highDeltaPixels": 344,
+      "highDeltaRatioPercent": 0.03,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 670,
+      "maxDeltaE": 51.6979,
+      "p95DeltaE": 2.57,
+      "p99DeltaE": 5.04,
+      "meanDeltaE": 1.2217,
+      "highDeltaPixels": 700,
+      "highDeltaRatioPercent": 0.0611,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 680,
+      "maxDeltaE": 52.0468,
+      "p95DeltaE": 2.56,
+      "p99DeltaE": 5.11,
+      "meanDeltaE": 1.2178,
+      "highDeltaPixels": 695,
+      "highDeltaRatioPercent": 0.0607,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 690,
+      "maxDeltaE": 51.2958,
+      "p95DeltaE": 2.53,
+      "p99DeltaE": 5.06,
+      "meanDeltaE": 1.2081,
+      "highDeltaPixels": 701,
+      "highDeltaRatioPercent": 0.0612,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 700,
+      "maxDeltaE": 51.7192,
+      "p95DeltaE": 2.53,
+      "p99DeltaE": 5.03,
+      "meanDeltaE": 1.2083,
+      "highDeltaPixels": 693,
+      "highDeltaRatioPercent": 0.0605,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 710,
+      "maxDeltaE": 52.6163,
+      "p95DeltaE": 2.5,
+      "p99DeltaE": 4.93,
+      "meanDeltaE": 1.2011,
+      "highDeltaPixels": 702,
+      "highDeltaRatioPercent": 0.0613,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 720,
+      "maxDeltaE": 52.0779,
+      "p95DeltaE": 2.51,
+      "p99DeltaE": 4.9,
+      "meanDeltaE": 1.2007,
+      "highDeltaPixels": 697,
+      "highDeltaRatioPercent": 0.0609,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 730,
+      "maxDeltaE": 52.435,
+      "p95DeltaE": 2.5,
+      "p99DeltaE": 4.85,
+      "meanDeltaE": 1.1963,
+      "highDeltaPixels": 699,
+      "highDeltaRatioPercent": 0.061,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 740,
+      "maxDeltaE": 52.4531,
+      "p95DeltaE": 2.49,
+      "p99DeltaE": 4.85,
+      "meanDeltaE": 1.1948,
+      "highDeltaPixels": 701,
+      "highDeltaRatioPercent": 0.0612,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 750,
+      "maxDeltaE": 52.8032,
+      "p95DeltaE": 2.19,
+      "p99DeltaE": 4.27,
+      "meanDeltaE": 1.1084,
+      "highDeltaPixels": 712,
+      "highDeltaRatioPercent": 0.0622,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 760,
+      "maxDeltaE": 52.9062,
+      "p95DeltaE": 2.34,
+      "p99DeltaE": 4.64,
+      "meanDeltaE": 1.1448,
+      "highDeltaPixels": 710,
+      "highDeltaRatioPercent": 0.062,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 770,
+      "maxDeltaE": 52.729,
+      "p95DeltaE": 2.31,
+      "p99DeltaE": 4.61,
+      "meanDeltaE": 1.1392,
+      "highDeltaPixels": 713,
+      "highDeltaRatioPercent": 0.0623,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 780,
+      "maxDeltaE": 52.9062,
+      "p95DeltaE": 2.37,
+      "p99DeltaE": 4.81,
+      "meanDeltaE": 1.1517,
+      "highDeltaPixels": 715,
+      "highDeltaRatioPercent": 0.0624,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 790,
+      "maxDeltaE": 52.729,
+      "p95DeltaE": 2.35,
+      "p99DeltaE": 4.79,
+      "meanDeltaE": 1.1477,
+      "highDeltaPixels": 713,
+      "highDeltaRatioPercent": 0.0623,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 800,
+      "maxDeltaE": 51.8756,
+      "p95DeltaE": 2.43,
+      "p99DeltaE": 4.98,
+      "meanDeltaE": 1.167,
+      "highDeltaPixels": 728,
+      "highDeltaRatioPercent": 0.0636,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 810,
+      "maxDeltaE": 15.0211,
+      "p95DeltaE": 2.4,
+      "p99DeltaE": 4.02,
+      "meanDeltaE": 1.1607,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 820,
+      "maxDeltaE": 8.615,
+      "p95DeltaE": 2.26,
+      "p99DeltaE": 3.26,
+      "meanDeltaE": 1.0827,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    },
+    {
+      "index": 830,
+      "maxDeltaE": 6.4967,
+      "p95DeltaE": 1.59,
+      "p99DeltaE": 2.16,
+      "meanDeltaE": 0.7089,
+      "highDeltaPixels": 0,
+      "highDeltaRatioPercent": 0,
+      "width": 4032,
+      "height": 284
+    }
+  ],
+  "warnings": [
+    "抽样范围：f0–f839；转场段 f564–636 全量"
+  ],
+  "notes": [
+    "E-03（nocturne-spec §2.5）只写「ΔE 在阈值内」；按 NOCTURNE 840 帧母版 150 帧抽样重新标定：max 不作合格判据，p95 + 高 ΔE 占比作回归门。",
+    "默认主判据：单帧 p95 ΔE ≤ 3；依据：NOCTURNE 840 帧母版 150 帧抽样实测全局 p95=2.58；取 3.0 留约 16% 余量。",
+    "默认补充判据：ΔE>20 像素占比 ≤ 0.05%；依据：同批 ΔE>20 像素 185–459 px（占全画幅 0.016%–0.040%）；取 0.05% 留约 25% 余量。",
+    "max ΔE 默认只诊断：同批 max 70.68 来自深底白字 1px 笔画位移（白字像素掉到背景），max 天然爆表，默认只诊断。传 --threshold 才启用。",
+    "结论：本片源逐像素 ΔE 只能做趋势 / 回归监控，不能单独做合格判定；绝对合格仍需人工目检或冻结取帧口径。",
+    "ΔE 公式：CIEDE2000；参考帧与解码帧均先转 CIE Lab(D65) 再计算。",
+    "p95 / p99 由 0.01 宽度 ΔE 直方图估算（取所在档下界）；均值与 max 为逐像素精确值。",
+    "比对前会校验两侧尺寸一致；尺寸不一致直接报错，不做缩放。",
+    "PNG 仅解 8-bit、非隔行、灰度/RGB/RGBA；忽略 alpha 通道。",
+    "抽样默认：全片每 10 帧取 1，转场段 f1240–f1430 全量；可用 --from/--to/--step/--transition 覆盖。",
+    "视频抽帧每批 ≤ 100 个帧号；多批写入同一目录并按全局序号对应源帧号。"
+  ],
+  "command": [
+    "/usr/local/bin/node",
+    "/tmp/nocturne/repo/scripts/verify/pixel-diff.mjs",
+    "--frames",
+    "out/nocturne-frames",
+    "--video",
+    "content/files/remote-screen/20261214/nocturne-master-4032x284.mp4",
+    "--transition",
+    "564-636",
+    "--out",
+    "out/pixel-diff/nocturne-t564"
+  ],
+  "elapsedMs": 108765
+}

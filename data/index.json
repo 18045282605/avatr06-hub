@@ -1,6 +1,6 @@
 {
   "schema": "avatr06.index/2",
-  "generated_at": "2026-12-14T23:07:00.930Z",
+  "generated_at": "2026-12-14T23:38:31.486Z",
   "count": 73,
   "modules": [
     {
@@ -916,7 +916,7 @@
       "source": "render/nocturne-film.html + render/capture-film.mjs + render/nocturne/*.js + fs-nocturne-film.md + fs-surge-film.md + 母版 ffprobe/framemd5 实测（只读）",
       "status": "draft",
       "updated": "2026-12-14",
-      "chars": 29292,
+      "chars": 34780,
       "path": "content/entries/remote-screen/nocturne-spec.md",
       "url": "/content/entries/remote-screen/nocturne-spec.md"
     },
