@@ -1,14 +1,15 @@
-# 改动清单 · avatr06-hub（2026-12-15，第六轮：合并红绿灯泳道 / 终版累计）
+# 改动清单 · avatr06-hub（2026-12-15，第七轮：rebase 到 588f649 / 终版）
 
 ## 结论
 
-- **本轮新增**：并入红绿灯泳道——新条目 `hmi-traffic-light-render`、探针包 `scripts/probe/*`、变更文档 `docs/changes/20261215-redlight.md`，并回写 `fs-surge-film` §15.9 与 `hmi-handoff-20261213` 第 4 条（见「四」）。
+- **本轮**：主分支前移到 `588f649`（其他机器推了 7 文件 / 665 行，含新条目 `hmi-nav-light-source`），补丁已 rebase 到 `588f649`，data 在 77 条上重建（见「十」）。
+- **上一轮**：并入红绿灯泳道——新条目 `hmi-traffic-light-render`、探针包 `scripts/probe/*`、变更文档 `docs/changes/20261215-redlight.md`，并回写 `fs-surge-film` §15.9 与 `hmi-handoff-20261213` 第 4 条（见「四」）。
 - **上一轮**：并入 NOCTURNE 的 `nocturne-spec` 改写与变更文档（见「三」）。
 - **上一轮**：`hmi-baidu-guide-signals` 入库前做三道核对，报出 4 处问题；按裁定四处订正改完（见「二·补」），其余未动。
 - 前三轮 7 条改动（远端屏 / 音乐 / 字号 / 工具入库）保持不动。
-- 构建：`node scripts/build.mjs` 退出码 0，条目 **74 → 75**、附件 **92**、标签 **234 → 236**。
-- 补丁：**终版累计** `content-entries-fix.patch`，基线 `322a639`，**21 个文件 / 5050 行**（前 16 个 + 本轮红绿灯 5 个）。
-- 基线状态：沙箱又自动提交了两次（`0494368`、`efe7de4`），现在历史是 `322a639 → 07935bc → 0494368 → efe7de4`。累计补丁始终以 `322a639` 为基线对比**工作树**、并剔除 `entries-patch/` 与 `.attachments/`，所以被打乱的是本地提交历史，不是补丁基线——这份补丁仍能一次落到 `322a639`（已在干净工作树复验，见五）。
+- 构建：`node scripts/build.mjs` 退出码 0，条目 **77**、附件 **92**、标签 **247**。
+- 补丁：**终版** `content-entries-fix.patch`，基线 **`588f649`**，**21 个文件 / 6555 行**，sha256 `b9179f39…38ef0`。
+- 基线变更：此前各轮的累计补丁基线是 `322a639`；主分支前移后已改为 **`588f649`**，旧基线补丁被这一份取代（内容相同 + 上游那 1 条新条目，data 重算）。前九节保留 `322a639` 时期的分轮记录，第十节是 rebase 后的终态。
 
 ---
 
@@ -100,7 +101,7 @@
 - 因此两个 `data/` 的 `counts.entries`（73 / 75）、`manifest`、`index`、`llms.txt` 必然不同；合并时只保留它的两个 Markdown，数据一律由本工作区重建。
 - 附带：它 `data/files.json` 里那处 `camera-line-receipt-v5.7.md` 的 sha/size 陈旧修正，本工作区 build 早已包含同样的修正（同源漂移），不因丢弃而丢失。
 
-## 四、红绿灯泳道合并（本轮）
+## 四、红绿灯泳道合并（上一轮）
 
 ### 取什么、跳过什么
 
@@ -237,3 +238,72 @@ docs: 信息层 v3、百度引导灯接口清单与红绿灯上屏方案入库�
 6. **红绿灯六条未知一条未清**：`hmi-traffic-light-render` 是 `draft`，`caps.endAt / caps.dist / caps.arc` 恒 `false`，探针只验过判读逻辑（合成事件），没上过车；`门禁`（六条未知未清前不实现）原样保留。
 7. **方向码与 `TurnInfo.turnKind` 的对应**是它另记的第七个口子，只有 smali 实证的码表，没有映射实证；探针会 dump `onTurnInfoUpdated` 供人工回填。
 8. `entries-patch/` 已被自动提交带入仓库多个提交；推前记得 `git rm -r --cached entries-patch`。
+
+## 十、基线迁移：rebase 到 `588f649`（其他机器已推 7 文件）
+
+### 上游变化清单（`git diff 322a639 588f649 --stat`）
+
+| 文件 | 变化 |
+| --- | --- |
+| `content/entries/hmi/hmi-nav-light-source.md` | **新增 151 行**（`type: spec`、`status: draft`、tags `[HMI, 导航, 红绿灯, 数据源, mojoxing, 百度, 高德, 契约]`） |
+| `data/entries.json` | 326 行 |
+| `data/entries.jsonl` | 147 行 |
+| `data/files.json` | 296 行 |
+| `data/index.json` | 182 行 |
+| `data/manifest.json` | 8 行 |
+| `llms.txt` | 10 行 |
+
+合计 7 个文件 / +665 −455。仓库 `588f649` 树内共 **211** 个文件（不是 210）。已确认 clone 的 HEAD `588f649f57761e1b3f1591e181c344a58d1db863` 与你说的一致，远端没有再次前移。
+
+### 怎么合的
+
+| 类别 | 处理 |
+| --- | --- |
+| `data/*.json`、`llms.txt` | 两边 diff 全丢，`588f649` 上的原样保留，最后按 77 条统一 `build` |
+| `content/files/**` | 我们的补丁本就不含，未动 |
+| `hmi-nav-light-source.md` | 保留原样，**一个字节没删**：`568c4845…71a2`，与 `588f649` 内版本 sha 相同 |
+| 我们改过的 5 个条目 | 上游**一个都没碰**（`git diff 322a639 588f649` 里没有 `fs-surge-film` / `fs-pd-unbounded-a` / `fs-widgets` / `music-lyrics` / `hmi-handoff-20261213`），因此全部干净落地，**没有逐 hunk 合并、没有冲突标记** |
+| 我们新增的 3 条 | 直接新增（`fs-info-layer`、`hmi-baidu-guide-signals`、`hmi-traffic-light-render`） |
+| `fs-surge-film.md` §15.9 | 上游没改过这段，按「用他们的措辞」的规则等价于**保留我们这版**；§7 dBTP、§11 ΔE 注、§13 显示口径三处原样在 |
+
+实际执行：`git checkout -b merge-588f649 588f649` → `git apply --exclude='data/*' --exclude='llms.txt'`（21 文件里 15 个走这条，其余 6 个 data/llms 被排除）→ 本地 build 重生成 data。
+
+### 需要你裁决的一条（不是文件冲突，是口径矛盾）
+
+上游新增的 `hmi-nav-light-source` 在 summary 里写「**无通道时不实现红绿灯层**」「SDK 与 hook 只能保证引导、不保证读秒」，而我们这轮刚把 `fs-surge-film` §15.9 改成「**通道已在 smali 层核实**（`IGuideInfoListener.onTrafficLightInfoUpdated` 四层灯结构）」「六条未知未清前不实现」。
+
+两者不构成文本冲突，但读起来像两种结论：他们强调「读秒没有通道」，我们强调「引导通道已核实、只是读秒待验」。目前按你的规则两边原文都保留（他们一字未动、我们 §15.9 原文保留），共存的字面口径是否要统一（比如在 §15.9 补一句「读秒通道仍未成立，见 `hmi-nav-light-source`」），等你定。
+
+### 构建与复验
+
+```
+$ git checkout merge-588f649 && git apply --exclude='data/*' --exclude='llms.txt' …
+$ node scripts/build.mjs
+构建完成：77 条内容，92 个附件（157037.76 KB），247 个标签
+$ echo $?
+0
+```
+
+- 条目 **76 → 77**（+`hmi-nav-light-source`）、附件仍 **92**、标签 **236 → 247**（上游 8 个 tag 里 5 个是新的：`红绿灯`、`数据源`、`mojoxing`、`百度`、`高德`；`HMI`/`导航`/`契约` 复用）。
+- `hmi-nav-light-source` 的 `status` 仍 `draft`，`hmi-traffic-light-render` 也仍 `draft`。
+
+**干净基线复验**（`git worktree add --detach 588f649` → `git apply --check` → `git apply` → `build`）：21 个文件全部 apply 通过，输出 `77 条内容，92 个附件（157037.76 KB），247 个标签`，exit 0；重建 data 与合并工作区逐字段一致（仅 `generated_at` / `modified` 不同）。临时工作树已删。
+
+### 终版补丁
+
+| 项 | 值 |
+| --- | --- |
+| 文件 | `content-entries-fix.patch` |
+| 基线 | **`588f649`**（不再是 `322a639`） |
+| 文件数 | **21** |
+| 行数 | **6555** |
+| sha256 | `b9179f391e6c785171887245b2a8a5e54de2572802752788f2c2ebb93dc38ef0` |
+
+组成：6 个改写条目（`fs-surge-film`、`fs-pd-unbounded-a`、`fs-widgets`、`music-lyrics`、`nocturne-spec`、`hmi-handoff-20261213`）+ 3 个新增条目（`fs-info-layer`、`hmi-baidu-guide-signals`、`hmi-traffic-light-render`）+ 2 份变更文档 + 4 个脚本（pixel-diff 及其 README、两个红绿灯探针）+ 6 个 data/llms 构建产物。
+
+```bash
+git checkout 588f649
+git apply --check content-entries-fix.patch
+git apply content-entries-fix.patch
+node scripts/build.mjs      # 期望：77 条内容，92 个附件，247 个标签
+```
