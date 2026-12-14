@@ -1,0 +1,64 @@
+# Avatr 06 车机资料库
+
+> AI 优先的个人资料库：远端屏、HMI 车机软件、音乐软件的规范、素材与知识。
+> 人类页面只是浏览入口，数据全部以静态 JSON 与 Markdown 发布，无需鉴权。
+
+生成时间：2026-12-14T12:05:41.324Z
+
+## 端点
+
+- `/data/manifest.json`：字段说明、模块/类型映射、统计与写入流程（建议首先读取）
+- `/data/index.json`：轻量索引，含 id、标题、模块、类型、标签、摘要、路径
+- `/data/entries.jsonl`：全文，一行一条 JSON，适合检索与流式读取
+- `/data/entries.json`：全文数组
+- `/data/files.json`：附件清单，含路径、类型、大小、sha256 与 URL
+- `/content/entries/**/*.md`：原始 Markdown 条目
+- `/content/files/**`：原始附件
+
+## 统计
+
+- 条目：73
+- 附件：92（合计 160815272 字节）
+- 标签：231
+- 远端屏：26 条
+- HMI 车机软件：19 条
+- 音乐软件：9 条
+- 通用：19 条
+
+## 条目字段
+
+| 字段 | 说明 |
+| --- | --- |
+| id | 稳定唯一标识，不再修改 |
+| title | 标题 |
+| module | `remote-screen` / `hmi` / `music` / `general` |
+| type | `spec` / `component` / `note` / `guide` / `checklist` / `asset` / `reference` / `meta` |
+| tags | 标签数组 |
+| summary | 一句话摘要 |
+| source | 来源 |
+| status | `ready` / `draft` / `sample` |
+| created / updated | 日期 |
+| files | 关联附件路径数组 |
+| url | 原始 Markdown 地址 |
+| body | 全文（仅 entries.json / entries.jsonl 中提供） |
+
+## 读取流程
+
+1. 读取 `/data/manifest.json` 或本文件，确认端点与统计。
+2. 用 `/data/index.json` 按模块、类型、标签、摘要筛选候选条目。
+3. 需要全文时读取 `/data/entries.jsonl`，或直接 GET 条目 `url` 指向的 Markdown。
+4. 需要附件时读取 `/data/files.json`，按 `url` 直接访问。
+
+## 写入流程
+
+1. 新建 `content/entries/<module>/<id>.md`，使用 frontmatter + Markdown 正文。
+2. 附件放入 `content/files/`，在 frontmatter 的 `files` 字段列出相对路径。
+3. 运行 `node scripts/build.mjs` 重新生成 `data/` 与 `llms.txt`。
+4. 重新部署站点。
+
+## 约束
+
+- id 唯一且稳定，作为引用键。
+- summary 必填，能独立说明内容。
+- 正文使用 Markdown，不写 HTML。
+- 不删除旧附件，迁移时保留并标注版本。

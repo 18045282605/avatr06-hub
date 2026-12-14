@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>原车设计语言验证帧 4032×284｜紫黑底 · 折线刃 · 排线暗部</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #000; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<script>
+/* ============================================================
+   原车设计语言验证帧 · 唯一常量表
+   验证三件事：纯紫黑底 / 折线刃母题 / 排线暗部是否读成噪点。
+   改数值只改这里。
+   ============================================================ */
+const AVATR_BLADE = {
+  canvas: { w: 4032, h: 284 },
+
+  /* 底：纯紫黑（自车内饰为纯深紫，不用蓝黑） */
+  base: { top: '#07050d', bottom: '#15101f' },
+
+  /* 破晓暖点：验证「紫 → 粉 → 橙」过渡是否自然，S+B ≤ 180 */
+  dawn: { x0: 3000, x1: 4032, color: '#e98f72', alpha: 0.20 },
+
+  /* 排线暗部：1px、≤8%、静止、只在暗部、避开文字区 */
+  hatch: {
+    color: 'rgba(200,190,230,0.07)',
+    lineWidth: 1,
+    spacing: 7,
+    angleDeg: 58,                       // 相对水平线，向右上倾斜
+    avoidText: { x: 1700, y: 16, w: 632, h: 190 },
+    fadeFromX: 3000                     // 亮部（破晓）自动淡出排线
+  },
+
+  /* 折线刃：仍是一条 1px 线，只改形状；两端上翘 */
+  blade: {
+    y: 178,
+    color: 'rgba(255,255,255,0.55)',
+    width: 1,
+    x0: 240, x1: 3792,
+    run: 220, rise: 74                  // 220px 内上升 74px ≈ 18.6°
+  },
+
+  text: {
+    label: { cx: 2016, size: 20, baseline: 45,  alpha: 0.66, track: 0.42, value: 'AVATR 06' },
+    main:  { cx: 2016, size: 116, baseline: 152, alpha: 1.00, track: 0.00, value: '06:12' },
+    sub:   { cx: 2016, size: 30, baseline: 192, alpha: 0.88, track: 0.20, value: '早安 · 晴 12°C', gap: 18 }
+  },
+
+  font: { family: '"Source Han Sans CN","Noto Sans SC","Microsoft YaHei",sans-serif' }
+};
+
+const C = AVATR_BLADE;
+const W = C.canvas.w, H = C.canvas.h;
+const cv = document.getElementById('stage');
+cv.width = W; cv.height = H;
+const ctx = cv.getContext('2d');
+
+/* 1. 纯紫黑底 */
+const bg = ctx.createLinearGradient(0, 0, 0, H);
+bg.addColorStop(0, C.base.top);
+bg.addColorStop(1, C.base.bottom);
+ctx.fillStyle = bg;
+ctx.fillRect(0, 0, W, H);
+
+/* 2. 破晓暖点 */
+const dg = ctx.createLinearGradient(C.dawn.x0, 0, C.dawn.x1, 0);
+dg.addColorStop(0, 'rgba(233,143,114,0)');
+dg.addColorStop(1, `rgba(233,143,114,${C.dawn.alpha})`);
+ctx.fillStyle = dg;
+ctx.fillRect(C.dawn.x0, 0, W - C.dawn.x0, H);
+
+/* 3. 排线暗部（离屏绘制后挖掉文字区与亮部） */
+const hc = document.createElement('canvas');
+hc.width = W; hc.height = H;
+const hx = hc.getContext('2d');
+hx.strokeStyle = C.hatch.color;
+hx.lineWidth = C.hatch.lineWidth;
+const rad = C.hatch.angleDeg * Math.PI / 180;
+const dx = H / Math.tan(rad);
+for (let x = -dx; x < W; x += C.hatch.spacing) {
+  hx.beginPath();
+  hx.moveTo(x, H);
+  hx.lineTo(x + dx, 0);
+  hx.stroke();
+}
+hx.globalCompositeOperation = 'destination-out';
+hx.fillStyle = '#000';
+hx.fillRect(C.hatch.avoidText.x, C.hatch.avoidText.y, C.hatch.avoidText.w, C.hatch.avoidText.h);
+const fg = hx.createLinearGradient(C.hatch.fadeFromX, 0, W, 0);
+fg.addColorStop(0, 'rgba(0,0,0,0)');
+fg.addColorStop(1, 'rgba(0,0,0,1)');
+hx.fillStyle = fg;
+hx.fillRect(C.hatch.fadeFromX, 0, W - C.hatch.fadeFromX, H);
+ctx.drawImage(hc, 0, 0);
+
+/* 4. 文字（逐字绘制以支持字距；返回总宽供折线刃断开用） */
+function drawTracked(t) {
+  ctx.font = `${t.size}px ${C.font.family}`;
+  ctx.fillStyle = `rgba(255,255,255,${t.alpha})`;
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+  const track = t.track * t.size;
+  const chars = [...t.value];
+  const widths = chars.map(ch => ctx.measureText(ch).width);
+  const total = widths.reduce((a, b) => a + b, 0) + track * (chars.length - 1);
+  let x = t.cx - total / 2;
+  chars.forEach((ch, i) => { ctx.fillText(ch, x, t.baseline); x += widths[i] + track; });
+  return total;
+}
+drawTracked(C.text.label);
+drawTracked(C.text.main);
+const subW = drawTracked(C.text.sub);
+
+/* 5. 折线刃：一条 1px 线，两端上翘，并在副标处断开 */
+const b = C.blade;
+const subLeft = C.text.sub.cx - subW / 2 - C.text.sub.gap;
+const subRight = C.text.sub.cx + subW / 2 + C.text.sub.gap;
+ctx.strokeStyle = b.color;
+ctx.lineWidth = b.width;
+ctx.lineJoin = 'miter';
+ctx.beginPath();
+ctx.moveTo(b.x0, b.y - b.rise);
+ctx.lineTo(b.x0 + b.run, b.y);
+ctx.lineTo(subLeft, b.y);
+ctx.stroke();
+ctx.beginPath();
+ctx.moveTo(subRight, b.y);
+ctx.lineTo(b.x1 - b.run, b.y);
+ctx.lineTo(b.x1, b.y - b.rise);
+ctx.stroke();
+
+document.title = 'ready';
+</script>
+</body>
+</html>

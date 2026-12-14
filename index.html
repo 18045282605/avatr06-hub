@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Avatr 06 · 车机资料库</title>
+<meta name="description" content="AI 优先的 Avatr 06 车机资料库：远端屏、HMI 车机软件与音乐软件的规范、素材与知识，以 Markdown 维护、JSON 发布。" />
+<meta name="theme-color" content="#0a0c10" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0c10'/%3E%3Ctext x='32' y='43' font-family='Helvetica,Arial' font-size='26' font-weight='700' fill='%23c9a86a' text-anchor='middle'%3E06%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top" aria-label="返回顶部">
+      <span class="brand-mark">06</span>
+      <span class="brand-text">AVATR <em>DATABASE</em></span>
+    </a>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="#entries">条目库</a>
+      <a href="#files">附件</a>
+      <a href="#ai">数据接口</a>
+      <a href="#write">写入约定</a>
+    </nav>
+    <div class="nav-status"><span class="dot"></span>AI 优先</div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="hero-grid" aria-hidden="true"></div>
+    <div class="hero-watermark" aria-hidden="true">06</div>
+    <div class="hero-inner">
+      <p class="eyebrow">AI-NATIVE · PERSONAL DATABASE</p>
+      <h1>车机资料库<span class="accent">_</span></h1>
+      <p class="lede">
+        远端屏、HMI 车机软件与音乐软件的一切素材与知识。
+        内容以 Markdown 维护，构建为结构化 JSON —— 读取与写入都面向 AI。
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#entries">浏览条目</a>
+        <a class="btn btn-ghost" href="data/manifest.json" target="_blank" rel="noopener">打开 manifest.json</a>
+      </div>
+      <dl class="stats" aria-label="资料库统计">
+        <div class="stat"><dt>条目</dt><dd data-stat="entries">—</dd></div>
+        <div class="stat"><dt>附件</dt><dd data-stat="files">—</dd></div>
+        <div class="stat"><dt>模块</dt><dd data-stat="modules">4</dd></div>
+        <div class="stat"><dt>最后构建</dt><dd class="stat-date" data-stat="updated">—</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="section" id="entries">
+    <div class="section-head">
+      <span class="section-index">01</span>
+      <div>
+        <h2>条目库</h2>
+        <p class="section-sub">搜索标题、标签与摘要；点击任意条目查看全文与原始 Markdown。数据源为 <code>data/index.json</code>。</p>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+        <input id="search" type="search" placeholder="搜索标题、标签、摘要…" autocomplete="off" aria-label="搜索条目" />
+      </div>
+      <div class="chips" id="module-chips" role="group" aria-label="按模块筛选"></div>
+    </div>
+    <div class="entry-list" id="entry-list" aria-live="polite"></div>
+    <p class="empty" id="entry-empty" hidden>没有匹配的条目。</p>
+  </section>
+
+  <section class="section" id="files">
+    <div class="section-head">
+      <span class="section-index">02</span>
+      <div>
+        <h2>附件库</h2>
+        <p class="section-sub">直接放进 <code>content/files/</code> 的素材会原样发布，并登记到 <code>data/files.json</code>。</p>
+      </div>
+    </div>
+    <div class="file-list" id="file-list"></div>
+    <p class="empty" id="file-empty" hidden>还没有附件。把素材放进 <code>content/files/</code> 后重新构建即可出现在这里。</p>
+  </section>
+
+  <section class="section" id="ai">
+    <div class="section-head">
+      <span class="section-index">03</span>
+      <div>
+        <h2>数据接口</h2>
+        <p class="section-sub">全部为静态只读文件，任何 AI 或脚本都可直接 GET，无需鉴权。</p>
+      </div>
+    </div>
+    <div class="ai-layout">
+      <div class="endpoint-list" id="endpoint-list"></div>
+      <div class="ai-code">
+        <div class="code-head"><span>读取示例</span><span class="code-lang">bash</span></div>
+        <pre><code id="curl-sample">curl -s https://example.com/data/manifest.json</code></pre>
+        <p class="code-note">AI 使用时先读 <code>llms.txt</code> 或 <code>data/manifest.json</code>，再用 <code>data/index.json</code> 检索，需要全文时读 <code>data/entries.jsonl</code>。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="write">
+    <div class="section-head">
+      <span class="section-index">04</span>
+      <div>
+        <h2>写入约定</h2>
+        <p class="section-sub">一份内容一个文件。新增、修改、删除都走同一套流程，AI 可独立完成。</p>
+      </div>
+    </div>
+    <div class="write-grid">
+      <div class="write-card">
+        <span class="write-step">STEP 1</span>
+        <h3>写条目</h3>
+        <p>在 <code>content/entries/&lt;模块&gt;/</code> 下新建 <code>&lt;id&gt;.md</code>，用 frontmatter 描述元信息，正文用 Markdown。</p>
+      </div>
+      <div class="write-card">
+        <span class="write-step">STEP 2</span>
+        <h3>放素材</h3>
+        <p>任意附件丢进 <code>content/files/</code>，在条目的 <code>files</code> 字段列出路径，构建时自动登记。</p>
+      </div>
+      <div class="write-card">
+        <span class="write-step">STEP 3</span>
+        <h3>构建并部署</h3>
+        <p>运行 <code>node scripts/build.mjs</code> 生成 <code>data/</code> 与 <code>llms.txt</code>，然后重新部署站点。</p>
+      </div>
+    </div>
+    <div class="dir-tree">
+      <div class="code-head"><span>目录结构</span><span class="code-lang">tree</span></div>
+      <pre><code>content/
+├── entries/
+│   ├── remote-screen/   # 远端屏
+│   ├── hmi/             # HMI 车机软件
+│   ├── music/           # 音乐软件
+│   └── general/         # 通用与索引说明
+└── files/               # 任意附件，原样发布
+data/                    # 构建产物，不要手改
+scripts/build.mjs        # 构建脚本
+llms.txt                 # 面向 AI 的使用说明</code></pre>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div>
+      <span class="brand-mark small">06</span>
+      <p>Avatr 06 车机资料库 · 个人维护</p>
+    </div>
+    <p class="footer-note">
+      数据以 Markdown 维护，由 <code>scripts/build.mjs</code> 构建。<br />
+      删除 <code>data/</code> 后重新构建即可完全重建索引。
+    </p>
+  </div>
+</footer>
+
+<div class="drawer" id="drawer" hidden>
+  <div class="drawer-backdrop" data-close></div>
+  <aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div class="drawer-head">
+      <div class="drawer-meta" id="drawer-meta"></div>
+      <h2 id="drawer-title">加载中…</h2>
+      <div class="drawer-actions">
+        <a class="btn btn-ghost btn-sm" id="drawer-raw" href="#" target="_blank" rel="noopener">原始 MD</a>
+        <button class="btn btn-ghost btn-sm" id="drawer-copy" type="button">复制链接</button>
+        <button class="btn btn-ghost btn-sm" id="drawer-close" type="button" data-close>关闭</button>
+      </div>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+</div>
+
+<script src="assets/js/app.js"></script>
+</body>
+</html>

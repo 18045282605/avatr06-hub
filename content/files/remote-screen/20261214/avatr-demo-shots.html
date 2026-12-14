@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>原车设计语言 demo 镜头 4032×284</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #000; }
+  canvas { display: block; width: 100%; height: auto; }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<script>
+/* ============================================================
+   原车设计语言 demo 镜头 · 唯一常量表
+   ?shot=night | ready | corridor | dawn
+   改数值只改这里。
+   ============================================================ */
+const AVATR_DEMO = {
+  canvas: { w: 4032, h: 284 },
+
+  base: { top: '#07050d', bottom: '#15101f' },      // 纯紫黑（自车内饰）
+
+  hatch: {                                           // 排线暗部
+    color: 'rgba(200,190,230,0.07)', lineWidth: 1, spacing: 7, angleDeg: 58,
+    avoidText: { x: 1700, y: 16, w: 632, h: 190 }
+  },
+
+  blade: {                                           // 折线刃
+    y: 178, width: 1,
+    bright: 'rgba(255,255,255,0.55)', dim: 'rgba(255,255,255,0.18)',
+    x0: 240, x1: 3792, run: 220, rise: 74
+  },
+
+  text: {
+    label: { cx: 2016, size: 20,  baseline: 45,  alpha: 0.75, track: 0.42 },
+    main:  { cx: 2016, size: 116, baseline: 152, alpha: 1.00, track: 0.00, weight: 500 },
+    sub:   { cx: 2016, size: 30,  baseline: 192, alpha: 0.88, track: 0.20, gap: 18 },
+    unit:  { x: 2190,  size: 22,  baseline: 158, alpha: 0.62, track: 0.16 }
+  },
+
+  font: { family: '"Source Han Sans CN","Noto Sans SC","Microsoft YaHei",sans-serif' },
+
+  shots: {
+    night: {
+      title: '雨夜',
+      base: { top: '#07050d', bottom: '#15101f' },
+      hatchFadeFromX: 4032,
+      blade: { rise: 0 },
+      rain: { seed: 7, count: 90, alpha: 0.06, len: 46, angleDeg: 72 },
+      bokeh: {
+        color: '#ffb45a',
+        items: [
+          { x: 520,  y: 96,  r: 46, a: 0.10 },
+          { x: 760,  y: 210, r: 30, a: 0.08 },
+          { x: 2880, y: 70,  r: 26, a: 0.07 },
+          { x: 3150, y: 120, r: 54, a: 0.10 },
+          { x: 3480, y: 220, r: 34, a: 0.08 }
+        ]
+      },
+      text: { label: 'AVATR 06', main: '21:47', sub: '晚上好 · 雨夜 18°C' }
+    },
+    ready: {
+      title: 'READY',
+      base: { top: '#07050d', bottom: '#15101f' },
+      hatchFadeFromX: 4032,
+      blade: { rise: 74 },
+      arc: { cx: 2016, halfW: 1500, apexY: 14, sag: 60, color: 'rgba(255,255,255,0.45)', width: 1 },
+      text: { label: 'AVATR 06', main: 'READY', mainSize: 62, mainTrack: 0.50, sub: '夜路有光' }
+    },
+    corridor: {
+      title: '光廊',
+      base: { top: '#05040a', bottom: '#0f0c18' },
+      hatchFadeFromX: 4032,
+      blade: { rise: 74, progress: 0.62 },
+      corridor: {
+        bandY: 22, bandH: 3, bandColor: 'rgba(232,241,255,0.55)',
+        mastColor: 'rgba(232,241,255,0.16)', mastW: 3, mastH: 150,
+        masts: [420, 1180, 2900, 3600]          // 中心窗口 1700–2332 内不设灯杆
+      },
+      text: { main: '86', mainSize: 150, mainWeight: 600, unit: 'km/h' }
+    },
+    dawn: {
+      title: '破晓',
+      base: { top: '#0b0816', bottom: '#1c1428' },
+      hatchFadeFromX: 2600,
+      blade: { rise: 0 },
+      dawn: {
+        x0: 2600, x1: 4032,
+        stops: [
+          [0.00, 'rgba(124,92,168,0)'],
+          [0.55, 'rgba(233,143,114,0.22)'],
+          [1.00, 'rgba(255,197,144,0.30)']
+        ]
+      },
+      sun: { x: 3300, y: 150, r: 60, color: '#fff4de', alpha: 0.55 },
+      text: { label: 'P · AVATR 06', main: '06:12', sub: '早安 · 晴 12°C' }
+    }
+  }
+};
+
+const C = AVATR_DEMO;
+const W = C.canvas.w, H = C.canvas.h;
+const key = new URLSearchParams(location.search).get('shot') || 'night';
+const S = C.shots[key] || C.shots.night;
+document.title = 'demo-' + key;
+
+const cv = document.getElementById('stage');
+cv.width = W; cv.height = H;
+const ctx = cv.getContext('2d');
+
+function hexA(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+
+/* 1. 纯紫黑底 */
+const base = S.base || C.base;
+const bg = ctx.createLinearGradient(0, 0, 0, H);
+bg.addColorStop(0, base.top);
+bg.addColorStop(1, base.bottom);
+ctx.fillStyle = bg;
+ctx.fillRect(0, 0, W, H);
+
+/* 2. 破晓渐变（紫 → 粉 → 橙） */
+if (S.dawn) {
+  const g = ctx.createLinearGradient(S.dawn.x0, 0, S.dawn.x1, 0);
+  S.dawn.stops.forEach(([p, c]) => g.addColorStop(p, c));
+  ctx.fillStyle = g;
+  ctx.fillRect(S.dawn.x0, 0, W - S.dawn.x0, H);
+}
+
+/* 3. 太阳 */
+if (S.sun) {
+  const g = ctx.createRadialGradient(S.sun.x, S.sun.y, S.sun.r * 0.15, S.sun.x, S.sun.y, S.sun.r);
+  g.addColorStop(0, hexA(S.sun.color, S.sun.alpha));
+  g.addColorStop(1, hexA(S.sun.color, 0));
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(S.sun.x, S.sun.y, S.sun.r, 0, Math.PI * 2); ctx.fill();
+}
+
+/* 4. 光廊顶棚灯带 + 灯杆（中心窗口不设灯杆） */
+if (S.corridor) {
+  const k = S.corridor;
+  ctx.fillStyle = k.bandColor;
+  ctx.fillRect(0, k.bandY, W, k.bandH);
+  ctx.fillStyle = k.mastColor;
+  k.masts.forEach(x => ctx.fillRect(x, k.bandY, k.mastW, k.mastH));
+}
+
+/* 5. 焦外暖点 */
+if (S.bokeh) {
+  S.bokeh.items.forEach(b => {
+    const g = ctx.createRadialGradient(b.x, b.y, b.r * 0.2, b.x, b.y, b.r);
+    g.addColorStop(0, hexA(S.bokeh.color, b.a));
+    g.addColorStop(1, hexA(S.bokeh.color, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+  });
+}
+
+/* 6. 雨丝 */
+if (S.rain) {
+  const r = rng(S.rain.seed);
+  const rad = S.rain.angleDeg * Math.PI / 180;
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = `rgba(232,241,255,${S.rain.alpha})`;
+  for (let i = 0; i < S.rain.count; i++) {
+    const x = r() * W, y = r() * H;
+    const len = S.rain.len * (0.6 + r() * 0.8);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + len * Math.cos(rad), y + len * Math.sin(rad));
+    ctx.stroke();
+  }
+}
+
+/* 7. 排线暗部（避开文字区，亮部淡出） */
+const hc = document.createElement('canvas');
+hc.width = W; hc.height = H;
+const hx = hc.getContext('2d');
+hx.strokeStyle = C.hatch.color;
+hx.lineWidth = C.hatch.lineWidth;
+const hrad = C.hatch.angleDeg * Math.PI / 180;
+const hdx = H / Math.tan(hrad);
+for (let x = -hdx; x < W; x += C.hatch.spacing) {
+  hx.beginPath(); hx.moveTo(x, H); hx.lineTo(x + hdx, 0); hx.stroke();
+}
+hx.globalCompositeOperation = 'destination-out';
+hx.fillStyle = '#000';
+const av = C.hatch.avoidText;
+hx.fillRect(av.x, av.y, av.w, av.h);
+const fx = S.hatchFadeFromX || W;
+if (fx < W) {
+  const fg = hx.createLinearGradient(fx, 0, W, 0);
+  fg.addColorStop(0, 'rgba(0,0,0,0)');
+  fg.addColorStop(1, 'rgba(0,0,0,1)');
+  hx.fillStyle = fg;
+  hx.fillRect(fx, 0, W - fx, H);
+}
+ctx.drawImage(hc, 0, 0);
+
+/* 8. 文字 */
+function role(name, over) {
+  const base = Object.assign({}, C.text[name]);
+  if (over) { for (const k in over) { if (over[k] !== undefined) base[k] = over[k]; } }
+  return base;
+}
+function drawTracked(t, value, weight) {
+  ctx.font = `${weight || t.weight || 400} ${t.size}px ${C.font.family}`;
+  ctx.fillStyle = `rgba(255,255,255,${t.alpha})`;
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+  const track = t.track * t.size;
+  const chars = [...value];
+  const widths = chars.map(ch => ctx.measureText(ch).width);
+  const total = widths.reduce((a, b) => a + b, 0) + track * (chars.length - 1);
+  const startX = t.cx !== undefined ? t.cx - total / 2 : t.x;
+  let x = startX;
+  chars.forEach((ch, i) => { ctx.fillText(ch, x, t.baseline); x += widths[i] + track; });
+  return { left: startX, right: startX + total };
+}
+
+const tx = S.text;
+let subSpan = null;
+if (tx.label) drawTracked(role('label'), tx.label);
+const mainRole = role('main', { size: tx.mainSize, track: tx.mainTrack, weight: tx.mainWeight });
+drawTracked(mainRole, tx.main, tx.mainWeight);
+if (tx.unit) drawTracked(role('unit'), tx.unit);
+if (tx.sub) subSpan = drawTracked(role('sub'), tx.sub);
+
+/* 9. 折线刃（一条 1px 线；两端上翘；副标处断开；量程进度） */
+const b = Object.assign({}, C.blade, S.blade || {});
+const subL = subSpan ? subSpan.left - C.text.sub.gap : null;
+const subR = subSpan ? subSpan.right + C.text.sub.gap : null;
+function bladePath() {
+  ctx.beginPath();
+  if (subL !== null) {
+    ctx.moveTo(b.x0, b.y - b.rise);
+    ctx.lineTo(b.x0 + b.run, b.y);
+    ctx.lineTo(subL, b.y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(subR, b.y);
+    ctx.lineTo(b.x1 - b.run, b.y);
+    ctx.lineTo(b.x1, b.y - b.rise);
+    ctx.stroke();
+  } else {
+    ctx.moveTo(b.x0, b.y - b.rise);
+    ctx.lineTo(b.x0 + b.run, b.y);
+    ctx.lineTo(b.x1 - b.run, b.y);
+    ctx.lineTo(b.x1, b.y - b.rise);
+    ctx.stroke();
+  }
+}
+ctx.lineWidth = b.width;
+ctx.lineJoin = 'miter';
+if (b.progress !== undefined) {
+  ctx.strokeStyle = b.dim;
+  bladePath();
+  const px = b.x0 + (b.x1 - b.x0) * b.progress;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, px, H); ctx.clip();
+  ctx.strokeStyle = b.bright;
+  bladePath();
+  ctx.restore();
+  ctx.strokeStyle = b.bright;
+  ctx.beginPath();
+  ctx.moveTo(px, b.y);
+  ctx.lineTo(px - 14 * Math.cos(hrad), b.y - 14 * Math.sin(hrad));
+  ctx.stroke();
+} else {
+  ctx.strokeStyle = b.bright;
+  bladePath();
+}
+
+/* 10. READY 光弧（apex 抬到 y=14，不压微标签） */
+if (S.arc) {
+  const a = S.arc;
+  ctx.strokeStyle = a.color;
+  ctx.lineWidth = a.width;
+  ctx.beginPath();
+  ctx.moveTo(a.cx - a.halfW, a.apexY + a.sag);
+  ctx.quadraticCurveTo(a.cx, a.apexY - a.sag, a.cx + a.halfW, a.apexY + a.sag);
+  ctx.stroke();
+}
+</script>
+</body>
+</html>

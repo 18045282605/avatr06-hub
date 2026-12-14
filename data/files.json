@@ -1,0 +1,1159 @@
+{
+  "schema": "avatr06.files/1",
+  "generated_at": "2026-12-14T12:05:41.324Z",
+  "count": 92,
+  "total_bytes": 160815272,
+  "items": [
+    {
+      "id": "general/20261213/camera-line-receipt-v5.7.md",
+      "name": "camera-line-receipt-v5.7.md",
+      "ext": "md",
+      "size_bytes": 156606,
+      "sha256": "84a4c2dee5fa245a693f66662119304b11d22f916084ceb6088e89a3aa0e8f56",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/general/20261213/camera-line-receipt-v5.7.md",
+      "url": "/content/files/general/20261213/camera-line-receipt-v5.7.md",
+      "referenced_by": [
+        "gen-verdict-archive"
+      ]
+    },
+    {
+      "id": "general/20261213/car-probe-checklist.md",
+      "name": "car-probe-checklist.md",
+      "ext": "md",
+      "size_bytes": 9937,
+      "sha256": "1f2994202b1588d4ecb480abf212dece03faf494728bd855a6714c5e1b6c7a59",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/general/20261213/car-probe-checklist.md",
+      "url": "/content/files/general/20261213/car-probe-checklist.md",
+      "referenced_by": [
+        "gen-oncar-playbook"
+      ]
+    },
+    {
+      "id": "general/20261213/chief-engineer-manual.md",
+      "name": "chief-engineer-manual.md",
+      "ext": "md",
+      "size_bytes": 30360,
+      "sha256": "048a699787076dc4a1f12d6cb989f85efde84b8d260a2e2cadac209ba7e891f7",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/general/20261213/chief-engineer-manual.md",
+      "url": "/content/files/general/20261213/chief-engineer-manual.md",
+      "referenced_by": [
+        "gen-engineering-manual"
+      ]
+    },
+    {
+      "id": "general/20261213/device-token-16416.md",
+      "name": "device-token-16416.md",
+      "ext": "md",
+      "size_bytes": 23934,
+      "sha256": "e8ba50af5f0f6eeeb60f8c5f8b69db661fd18677cd57b4de16aeb58d768a3556",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/general/20261213/device-token-16416.md",
+      "url": "/content/files/general/20261213/device-token-16416.md",
+      "referenced_by": [
+        "gen-device-token"
+      ]
+    },
+    {
+      "id": "general/20261213/eight-line-status-ledger.md",
+      "name": "eight-line-status-ledger.md",
+      "ext": "md",
+      "size_bytes": 46870,
+      "sha256": "254646256d73a713ee83611664f9c4e0940ce35bc41b247347379a1536a7c382",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/general/20261213/eight-line-status-ledger.md",
+      "url": "/content/files/general/20261213/eight-line-status-ledger.md",
+      "referenced_by": [
+        "gen-team-ledger"
+      ]
+    },
+    {
+      "id": "general/20261213/learning-line-settlement.md",
+      "name": "learning-line-settlement.md",
+      "ext": "md",
+      "size_bytes": 2611,
+      "sha256": "2cf124192f7f16a5874e5c11415e3c55bf502ee71ef94f48a9ab065c71363745",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/general/20261213/learning-line-settlement.md",
+      "url": "/content/files/general/20261213/learning-line-settlement.md",
+      "referenced_by": [
+        "gen-learning-settlement"
+      ]
+    },
+    {
+      "id": "general/20261213/pending-prune-ledger.md",
+      "name": "pending-prune-ledger.md",
+      "ext": "md",
+      "size_bytes": 6015,
+      "sha256": "27e4d7c8ccf29bf123eb3315326d8fde026fa56a7e3f377454e712f2131de59a",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/general/20261213/pending-prune-ledger.md",
+      "url": "/content/files/general/20261213/pending-prune-ledger.md",
+      "referenced_by": [
+        "gen-team-ledger"
+      ]
+    },
+    {
+      "id": "general/20261213/poster_avatr06.jpg",
+      "name": "poster_avatr06.jpg",
+      "ext": "jpg",
+      "size_bytes": 250354,
+      "sha256": "59cac9fe2aabaefc1066de94c2b0d49a695f87011c7a77a91b2697bde1eeddc4",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/general/20261213/poster_avatr06.jpg",
+      "url": "/content/files/general/20261213/poster_avatr06.jpg",
+      "referenced_by": [
+        "gen-brand-poster"
+      ]
+    },
+    {
+      "id": "general/20261213/verdict-camera.md",
+      "name": "verdict-camera.md",
+      "ext": "md",
+      "size_bytes": 104724,
+      "sha256": "87516c7c2ba8fc4d7226d2198ec37469c9bf66ca618c01ee138b2b462e341bcb",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/general/20261213/verdict-camera.md",
+      "url": "/content/files/general/20261213/verdict-camera.md",
+      "referenced_by": [
+        "gen-verdict-archive"
+      ]
+    },
+    {
+      "id": "general/20261213/verdict-engineering.md",
+      "name": "verdict-engineering.md",
+      "ext": "md",
+      "size_bytes": 153701,
+      "sha256": "897a39851480f8aac5c170e35f7050b71669e25f2e24a6b96f1749a540120db3",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/general/20261213/verdict-engineering.md",
+      "url": "/content/files/general/20261213/verdict-engineering.md",
+      "referenced_by": [
+        "gen-verdict-archive"
+      ]
+    },
+    {
+      "id": "general/20261213/verdict-learning.md",
+      "name": "verdict-learning.md",
+      "ext": "md",
+      "size_bytes": 194674,
+      "sha256": "fb20bef20c9e464507b4ec39289a551d1f0e2e9e9d1d6c75a61609d40e761909",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/general/20261213/verdict-learning.md",
+      "url": "/content/files/general/20261213/verdict-learning.md",
+      "referenced_by": [
+        "gen-verdict-archive"
+      ]
+    },
+    {
+      "id": "general/20261213/verdict-remote-screen.md",
+      "name": "verdict-remote-screen.md",
+      "ext": "md",
+      "size_bytes": 159074,
+      "sha256": "ed085cba84196e262a0fabf312c53626ca0ae2a293a569fcf4a307461a745bd6",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/general/20261213/verdict-remote-screen.md",
+      "url": "/content/files/general/20261213/verdict-remote-screen.md",
+      "referenced_by": [
+        "gen-verdict-archive"
+      ]
+    },
+    {
+      "id": "general/20261213/verdict-rendering.md",
+      "name": "verdict-rendering.md",
+      "ext": "md",
+      "size_bytes": 240291,
+      "sha256": "101f7e817130fe7ec241ceaa7657891396dade4f121800f7d21adbc5ee83febf",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/general/20261213/verdict-rendering.md",
+      "url": "/content/files/general/20261213/verdict-rendering.md",
+      "referenced_by": [
+        "gen-verdict-archive"
+      ]
+    },
+    {
+      "id": "general/20261213/verdict-sr.md",
+      "name": "verdict-sr.md",
+      "ext": "md",
+      "size_bytes": 94048,
+      "sha256": "a15f7388a0bb704288f264f818b6a43a1e8864cd8b7889c5b2f89cda95839a31",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/general/20261213/verdict-sr.md",
+      "url": "/content/files/general/20261213/verdict-sr.md",
+      "referenced_by": [
+        "gen-verdict-archive"
+      ]
+    },
+    {
+      "id": "general/20261213/verdict-ui.md",
+      "name": "verdict-ui.md",
+      "ext": "md",
+      "size_bytes": 191759,
+      "sha256": "c3612247c7a4c257b5e49a3ee7f229c7bfab2525cdab35cad81fbb86f6a896f9",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/general/20261213/verdict-ui.md",
+      "url": "/content/files/general/20261213/verdict-ui.md",
+      "referenced_by": [
+        "gen-verdict-archive"
+      ]
+    },
+    {
+      "id": "general/sample-icon.svg",
+      "name": "sample-icon.svg",
+      "ext": "svg",
+      "size_bytes": 353,
+      "sha256": "20d9e343b66d56b1d06b44073dab46c8638287044b16e92522c86bf84b5ebf7a",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/general/sample-icon.svg",
+      "url": "/content/files/general/sample-icon.svg",
+      "referenced_by": [
+        "sample-icon"
+      ]
+    },
+    {
+      "id": "hmi/20261213/avatr06_handoff_20261213.zip",
+      "name": "avatr06_handoff_20261213.zip",
+      "ext": "zip",
+      "size_bytes": 11404213,
+      "sha256": "d9c133a53f3a756024d8284be9a6376d5833a9649507d425a6d9e85f601533d6",
+      "modified": "2026-12-13T13:34:26.000Z",
+      "path": "content/files/hmi/20261213/avatr06_handoff_20261213.zip",
+      "url": "/content/files/hmi/20261213/avatr06_handoff_20261213.zip",
+      "referenced_by": []
+    },
+    {
+      "id": "hmi/20261213/avatr06-car-model-gltf-source.zip",
+      "name": "avatr06-car-model-gltf-source.zip",
+      "ext": "zip",
+      "size_bytes": 14267414,
+      "sha256": "7beea093a8ed06a3b599ecb7766d408ac6e69366507e50d1ac4b241e89ff8b4e",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/hmi/20261213/avatr06-car-model-gltf-source.zip",
+      "url": "/content/files/hmi/20261213/avatr06-car-model-gltf-source.zip",
+      "referenced_by": [
+        "hmi-car3d-assets"
+      ]
+    },
+    {
+      "id": "hmi/20261213/avatr06-cockpit-kb.html",
+      "name": "avatr06-cockpit-kb.html",
+      "ext": "html",
+      "size_bytes": 1284943,
+      "sha256": "03e8152cfc4fd83d3128adec549cf2d6997f83bcd8de4eae038d95241b383fb3",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/hmi/20261213/avatr06-cockpit-kb.html",
+      "url": "/content/files/hmi/20261213/avatr06-cockpit-kb.html",
+      "referenced_by": [
+        "hmi-cockpit-kb-html"
+      ]
+    },
+    {
+      "id": "hmi/20261213/car_full.html",
+      "name": "car_full.html",
+      "ext": "html",
+      "size_bytes": 451438,
+      "sha256": "7da06ba7090016076861ce6f5bc03f2aa9cd557857aa4fae5cf6a7709d5ff3a9",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/hmi/20261213/car_full.html",
+      "url": "/content/files/hmi/20261213/car_full.html",
+      "referenced_by": [
+        "hmi-design-md"
+      ]
+    },
+    {
+      "id": "hmi/20261213/DESIGN.md",
+      "name": "DESIGN.md",
+      "ext": "md",
+      "size_bytes": 131124,
+      "sha256": "311ea73a08d8258eba99d6e8c975d896d1252f31724d6481dd7b5cd6bb01cbe9",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/hmi/20261213/DESIGN.md",
+      "url": "/content/files/hmi/20261213/DESIGN.md",
+      "referenced_by": [
+        "hmi-design-md"
+      ]
+    },
+    {
+      "id": "hmi/20261213/oem-transition-teardown-notes.md",
+      "name": "oem-transition-teardown-notes.md",
+      "ext": "md",
+      "size_bytes": 6190,
+      "sha256": "445747974afe8e835e53d1a8b63716dd36072fa1f23d44b05c1ca014a492e1ff",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/hmi/20261213/oem-transition-teardown-notes.md",
+      "url": "/content/files/hmi/20261213/oem-transition-teardown-notes.md",
+      "referenced_by": [
+        "hmi-oem-transition"
+      ]
+    },
+    {
+      "id": "hmi/20261213/one-shot-incremental-handoff.md",
+      "name": "one-shot-incremental-handoff.md",
+      "ext": "md",
+      "size_bytes": 6626,
+      "sha256": "a7cfc6657cc847ba9b8b75a49bbb90d4c1e9b981a08b50359387562a207630ea",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/hmi/20261213/one-shot-incremental-handoff.md",
+      "url": "/content/files/hmi/20261213/one-shot-incremental-handoff.md",
+      "referenced_by": [
+        "hmi-camera-system"
+      ]
+    },
+    {
+      "id": "hmi/20261213/package-verification-checklist.md",
+      "name": "package-verification-checklist.md",
+      "ext": "md",
+      "size_bytes": 6428,
+      "sha256": "0023f19c11103cd55cb32096d1f13d5bed471ed06d1abdbc483cf0c8aaf941d4",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/hmi/20261213/package-verification-checklist.md",
+      "url": "/content/files/hmi/20261213/package-verification-checklist.md",
+      "referenced_by": [
+        "hmi-build-verify"
+      ]
+    },
+    {
+      "id": "hmi/20261213/sr_handoff.js",
+      "name": "sr_handoff.js",
+      "ext": "js",
+      "size_bytes": 16851,
+      "sha256": "c66a20cb79eb924335973812c9e0237ae070feb7118e17c6c984bed55e99121c",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/hmi/20261213/sr_handoff.js",
+      "url": "/content/files/hmi/20261213/sr_handoff.js",
+      "referenced_by": [
+        "hmi-sr-handoff"
+      ]
+    },
+    {
+      "id": "hmi/20261213/sr-closeout.md",
+      "name": "sr-closeout.md",
+      "ext": "md",
+      "size_bytes": 5045,
+      "sha256": "8f26054b65770cb951a7320d633edd7e0be2b5083aedfb0f42f15ebdcb1e5829",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/hmi/20261213/sr-closeout.md",
+      "url": "/content/files/hmi/20261213/sr-closeout.md",
+      "referenced_by": [
+        "hmi-sr-world-closeout"
+      ]
+    },
+    {
+      "id": "hmi/20261213/vc366_s0.png",
+      "name": "vc366_s0.png",
+      "ext": "png",
+      "size_bytes": 485303,
+      "sha256": "831983d5be80fb1205ce3bed1b86d464410f9c1b5adb7bd4628c528888278897",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/hmi/20261213/vc366_s0.png",
+      "url": "/content/files/hmi/20261213/vc366_s0.png",
+      "referenced_by": [
+        "hmi-version-matrix"
+      ]
+    },
+    {
+      "id": "hmi/20261213/vc366_s1.png",
+      "name": "vc366_s1.png",
+      "ext": "png",
+      "size_bytes": 609474,
+      "sha256": "ccca372ae39fc6dcffd15733a1ba1b41460d679afae2f29dd8bf6895da04943e",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/hmi/20261213/vc366_s1.png",
+      "url": "/content/files/hmi/20261213/vc366_s1.png",
+      "referenced_by": [
+        "hmi-font-pipeline",
+        "hmi-version-matrix"
+      ]
+    },
+    {
+      "id": "hmi/20261213/verdict-mijia.md",
+      "name": "verdict-mijia.md",
+      "ext": "md",
+      "size_bytes": 11170,
+      "sha256": "6f7584376feab1c2a68889eab80845f336126b625d7c0d74e11af5da8f71e141",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/hmi/20261213/verdict-mijia.md",
+      "url": "/content/files/hmi/20261213/verdict-mijia.md",
+      "referenced_by": [
+        "hmi-mijia-panel"
+      ]
+    },
+    {
+      "id": "music/20261213/criteria-music-page-interrupt-3tier.md",
+      "name": "criteria-music-page-interrupt-3tier.md",
+      "ext": "md",
+      "size_bytes": 3463,
+      "sha256": "0616635986323efc6c4da9e88ac01b32d3bb2051e88c0ab770640ca8b3d08618",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/music/20261213/criteria-music-page-interrupt-3tier.md",
+      "url": "/content/files/music/20261213/criteria-music-page-interrupt-3tier.md",
+      "referenced_by": [
+        "music-interrupt-bins"
+      ]
+    },
+    {
+      "id": "music/20261213/handoff_qqmusic_card_20261213.zip",
+      "name": "handoff_qqmusic_card_20261213.zip",
+      "ext": "zip",
+      "size_bytes": 20138141,
+      "sha256": "006f460c11846b99968683ccc9159a348d26dd189d1a0f30bc5fb0e3aaed7cbc",
+      "modified": "2026-12-13T13:34:26.000Z",
+      "path": "content/files/music/20261213/handoff_qqmusic_card_20261213.zip",
+      "url": "/content/files/music/20261213/handoff_qqmusic_card_20261213.zip",
+      "referenced_by": []
+    },
+    {
+      "id": "music/20261213/music-line-interface-constraints.md",
+      "name": "music-line-interface-constraints.md",
+      "ext": "md",
+      "size_bytes": 3190,
+      "sha256": "6a32c0c0aacce93fedc7d3e4809395fc8fb9175a678865dc18733262ea71ef7a",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/music/20261213/music-line-interface-constraints.md",
+      "url": "/content/files/music/20261213/music-line-interface-constraints.md",
+      "referenced_by": [
+        "music-device-contract"
+      ]
+    },
+    {
+      "id": "music/20261213/params-music-page-1000ms-3stage.md",
+      "name": "params-music-page-1000ms-3stage.md",
+      "ext": "md",
+      "size_bytes": 4407,
+      "sha256": "bf1af8fef0014976f006d1edb5c28fa7d58da652d983873d6e8caf9afb224a40",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/music/20261213/params-music-page-1000ms-3stage.md",
+      "url": "/content/files/music/20261213/params-music-page-1000ms-3stage.md",
+      "referenced_by": [
+        "music-page-1000ms"
+      ]
+    },
+    {
+      "id": "music/20261213/reverse-presets-music.md",
+      "name": "reverse-presets-music.md",
+      "ext": "md",
+      "size_bytes": 6508,
+      "sha256": "45d3fd472228ed890d6d91aa8bfc278d3ae5ab836ab9dcf98f427998e9d941cd",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/music/20261213/reverse-presets-music.md",
+      "url": "/content/files/music/20261213/reverse-presets-music.md",
+      "referenced_by": [
+        "music-presets-reverse"
+      ]
+    },
+    {
+      "id": "remote-screen/20261213/remote-screen-d-gear-v2.png",
+      "name": "remote-screen-d-gear-v2.png",
+      "ext": "png",
+      "size_bytes": 34012,
+      "sha256": "548d4d726674252b35316b29991b53239b7223af230968f57c07840b3c756adc",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/remote-screen/20261213/remote-screen-d-gear-v2.png",
+      "url": "/content/files/remote-screen/20261213/remote-screen-d-gear-v2.png",
+      "referenced_by": [
+        "fs-pd-card-forms"
+      ]
+    },
+    {
+      "id": "remote-screen/20261213/remote-screen-p-gear-unbounded-a-4032x284.png",
+      "name": "remote-screen-p-gear-unbounded-a-4032x284.png",
+      "ext": "png",
+      "size_bytes": 37729,
+      "sha256": "dff51302a8ae8d0c291d94a06561302b76235dc64afe37cd7add557725beeca1",
+      "modified": "2026-12-13T14:47:28.091Z",
+      "path": "content/files/remote-screen/20261213/remote-screen-p-gear-unbounded-a-4032x284.png",
+      "url": "/content/files/remote-screen/20261213/remote-screen-p-gear-unbounded-a-4032x284.png",
+      "referenced_by": [
+        "fs-pd-unbounded-a"
+      ]
+    },
+    {
+      "id": "remote-screen/20261213/remote-screen-p-gear-unbounded-a-zone30-compare.png",
+      "name": "remote-screen-p-gear-unbounded-a-zone30-compare.png",
+      "ext": "png",
+      "size_bytes": 35723,
+      "sha256": "99b5d06f06da3c6f8c8f9916115b0b6429c6c5df9787fda657cef6952413b9b0",
+      "modified": "2026-12-13T14:45:13.145Z",
+      "path": "content/files/remote-screen/20261213/remote-screen-p-gear-unbounded-a-zone30-compare.png",
+      "url": "/content/files/remote-screen/20261213/remote-screen-p-gear-unbounded-a-zone30-compare.png",
+      "referenced_by": [
+        "fs-pd-unbounded-a"
+      ]
+    },
+    {
+      "id": "remote-screen/20261213/remote-screen-p-gear-v3-diff-x16.png",
+      "name": "remote-screen-p-gear-v3-diff-x16.png",
+      "ext": "png",
+      "size_bytes": 120615,
+      "sha256": "c77268fa4154449dd0b91c8c69c35b2b47abb1ae7c6518db0afc1f5278ec815a",
+      "modified": "2026-12-13T13:53:10.000Z",
+      "path": "content/files/remote-screen/20261213/remote-screen-p-gear-v3-diff-x16.png",
+      "url": "/content/files/remote-screen/20261213/remote-screen-p-gear-v3-diff-x16.png",
+      "referenced_by": [
+        "fs-pd-card-forms",
+        "fs-remote-renderer"
+      ]
+    },
+    {
+      "id": "remote-screen/20261213/remote-screen-p-gear-v3-long-card.png",
+      "name": "remote-screen-p-gear-v3-long-card.png",
+      "ext": "png",
+      "size_bytes": 58635,
+      "sha256": "3a9fd400d0d1fe91d93735e706fedad6d8fb68a1eb3ff8a00a6b1dcb3f2d76bd",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/remote-screen/20261213/remote-screen-p-gear-v3-long-card.png",
+      "url": "/content/files/remote-screen/20261213/remote-screen-p-gear-v3-long-card.png",
+      "referenced_by": [
+        "fs-pd-card-forms"
+      ]
+    },
+    {
+      "id": "remote-screen/20261213/remote-screen-p-gear-v3-render-4032x284.png",
+      "name": "remote-screen-p-gear-v3-render-4032x284.png",
+      "ext": "png",
+      "size_bytes": 137703,
+      "sha256": "0aa7efc0f461f4dbbb928558f67c8ecf7a6b2768da20db38714b68d4ba550dde",
+      "modified": "2026-12-13T13:53:08.000Z",
+      "path": "content/files/remote-screen/20261213/remote-screen-p-gear-v3-render-4032x284.png",
+      "url": "/content/files/remote-screen/20261213/remote-screen-p-gear-v3-render-4032x284.png",
+      "referenced_by": [
+        "fs-pd-card-forms",
+        "fs-remote-renderer"
+      ]
+    },
+    {
+      "id": "remote-screen/20261213/ritual-frame-boot.png",
+      "name": "ritual-frame-boot.png",
+      "ext": "png",
+      "size_bytes": 25260,
+      "sha256": "7cd4ceaccd1819a60fa2da800db44723c78c12442d8706533566de473d41d9f1",
+      "modified": "2026-12-13T15:59:05.752Z",
+      "path": "content/files/remote-screen/20261213/ritual-frame-boot.png",
+      "url": "/content/files/remote-screen/20261213/ritual-frame-boot.png",
+      "referenced_by": [
+        "fs-ritual-sequence"
+      ]
+    },
+    {
+      "id": "remote-screen/20261213/ritual-frame-d.png",
+      "name": "ritual-frame-d.png",
+      "ext": "png",
+      "size_bytes": 31995,
+      "sha256": "980d3f5858e50d3058af8baae4cf3c070bd38e23a4c8ad8bde555a0ceb98f52a",
+      "modified": "2026-12-13T15:59:08.605Z",
+      "path": "content/files/remote-screen/20261213/ritual-frame-d.png",
+      "url": "/content/files/remote-screen/20261213/ritual-frame-d.png",
+      "referenced_by": [
+        "fs-ritual-sequence"
+      ]
+    },
+    {
+      "id": "remote-screen/20261213/ritual-frame-guide.png",
+      "name": "ritual-frame-guide.png",
+      "ext": "png",
+      "size_bytes": 31323,
+      "sha256": "640b0d35c29e3a260259e40a671501134eba93580163f10bdd0394ec6ce74bce",
+      "modified": "2026-12-13T16:11:43.454Z",
+      "path": "content/files/remote-screen/20261213/ritual-frame-guide.png",
+      "url": "/content/files/remote-screen/20261213/ritual-frame-guide.png",
+      "referenced_by": [
+        "fs-inspiration-yu7-modes"
+      ]
+    },
+    {
+      "id": "remote-screen/20261213/ritual-frame-o.png",
+      "name": "ritual-frame-o.png",
+      "ext": "png",
+      "size_bytes": 23623,
+      "sha256": "a2c71d041841179bc1ebef6aa1586f78e29f67984a9404c0bb3ce07930301651",
+      "modified": "2026-12-13T15:59:10.033Z",
+      "path": "content/files/remote-screen/20261213/ritual-frame-o.png",
+      "url": "/content/files/remote-screen/20261213/ritual-frame-o.png",
+      "referenced_by": [
+        "fs-ritual-sequence"
+      ]
+    },
+    {
+      "id": "remote-screen/20261213/ritual-frame-p.png",
+      "name": "ritual-frame-p.png",
+      "ext": "png",
+      "size_bytes": 37729,
+      "sha256": "dff51302a8ae8d0c291d94a06561302b76235dc64afe37cd7add557725beeca1",
+      "modified": "2026-12-13T15:59:07.221Z",
+      "path": "content/files/remote-screen/20261213/ritual-frame-p.png",
+      "url": "/content/files/remote-screen/20261213/ritual-frame-p.png",
+      "referenced_by": [
+        "fs-ritual-sequence"
+      ]
+    },
+    {
+      "id": "remote-screen/20261213/sketch-card-forms.png",
+      "name": "sketch-card-forms.png",
+      "ext": "png",
+      "size_bytes": 109272,
+      "sha256": "9eac2054d03c3a64041f4fe6f364b67ee6cd84d71a1aad86448233673bef20e5",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/remote-screen/20261213/sketch-card-forms.png",
+      "url": "/content/files/remote-screen/20261213/sketch-card-forms.png",
+      "referenced_by": [
+        "hmi-three-state"
+      ]
+    },
+    {
+      "id": "remote-screen/20261213/sketch-cockpit-status.png",
+      "name": "sketch-cockpit-status.png",
+      "ext": "png",
+      "size_bytes": 84358,
+      "sha256": "42c3897c5c1013b79ba3834846e2fd4031326c1ecbfeef56552fc4fb66e0885b",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/remote-screen/20261213/sketch-cockpit-status.png",
+      "url": "/content/files/remote-screen/20261213/sketch-cockpit-status.png",
+      "referenced_by": [
+        "hmi-three-state"
+      ]
+    },
+    {
+      "id": "remote-screen/20261213/sketch-three-state-home.png",
+      "name": "sketch-three-state-home.png",
+      "ext": "png",
+      "size_bytes": 113593,
+      "sha256": "5fcc2098c53eccae2c743de040879a59c353b14fbd2967ba43983e5e3642046e",
+      "modified": "2026-12-13T12:47:18.000Z",
+      "path": "content/files/remote-screen/20261213/sketch-three-state-home.png",
+      "url": "/content/files/remote-screen/20261213/sketch-three-state-home.png",
+      "referenced_by": [
+        "hmi-three-state"
+      ]
+    },
+    {
+      "id": "remote-screen/20261214/avatr-blade-test-4032x284.png",
+      "name": "avatr-blade-test-4032x284.png",
+      "ext": "png",
+      "size_bytes": 356137,
+      "sha256": "6b8a6dc2689142dbcc081bff3a7d2c404dd5b6b032535ad143dbb030ebe31689",
+      "modified": "2026-12-14T08:19:28.512Z",
+      "path": "content/files/remote-screen/20261214/avatr-blade-test-4032x284.png",
+      "url": "/content/files/remote-screen/20261214/avatr-blade-test-4032x284.png",
+      "referenced_by": [
+        "fs-inspiration-avatr-06-design-language"
+      ]
+    },
+    {
+      "id": "remote-screen/20261214/avatr-demo-corridor-4032x284.png",
+      "name": "avatr-demo-corridor-4032x284.png",
+      "ext": "png",
+      "size_bytes": 51973,
+      "sha256": "61e611ed4bdee8694ebf80d8e02456926a4b79343ed23b712107f1b1eea8c352",
+      "modified": "2026-12-14T08:32:35.002Z",
+      "path": "content/files/remote-screen/20261214/avatr-demo-corridor-4032x284.png",
+      "url": "/content/files/remote-screen/20261214/avatr-demo-corridor-4032x284.png",
+      "referenced_by": [
+        "fs-inspiration-avatr-06-design-language"
+      ]
+    },
+    {
+      "id": "remote-screen/20261214/avatr-demo-dawn-4032x284.png",
+      "name": "avatr-demo-dawn-4032x284.png",
+      "ext": "png",
+      "size_bytes": 449377,
+      "sha256": "08d98a07154b465a5a8882e55964228088895bd3cd9a2a563513bf51d7dff894",
+      "modified": "2026-12-14T08:32:36.443Z",
+      "path": "content/files/remote-screen/20261214/avatr-demo-dawn-4032x284.png",
+      "url": "/content/files/remote-screen/20261214/avatr-demo-dawn-4032x284.png",
+      "referenced_by": [
+        "fs-inspiration-avatr-06-design-language"
+      ]
+    },
+    {
+      "id": "remote-screen/20261214/avatr-demo-gallery.html",
+      "name": "avatr-demo-gallery.html",
+      "ext": "html",
+      "size_bytes": 7081,
+      "sha256": "3c14bc3f258d73b1d861b53d288afb61c7fda8a90659ed104be0b9bd3d27ae65",
+      "modified": "2026-12-14T08:39:45.955Z",
+      "path": "content/files/remote-screen/20261214/avatr-demo-gallery.html",
+      "url": "/content/files/remote-screen/20261214/avatr-demo-gallery.html",
+      "referenced_by": []
+    },
+    {
+      "id": "remote-screen/20261214/avatr-demo-night-4032x284.png",
+      "name": "avatr-demo-night-4032x284.png",
+      "ext": "png",
+      "size_bytes": 114763,
+      "sha256": "e4699766bfe832eca04b6378134b9d42ba6d0520049d515dc28a8831b0d1a8e3",
+      "modified": "2026-12-14T08:32:32.185Z",
+      "path": "content/files/remote-screen/20261214/avatr-demo-night-4032x284.png",
+      "url": "/content/files/remote-screen/20261214/avatr-demo-night-4032x284.png",
+      "referenced_by": [
+        "fs-inspiration-avatr-06-design-language"
+      ]
+    },
+    {
+      "id": "remote-screen/20261214/avatr-demo-ready-4032x284.png",
+      "name": "avatr-demo-ready-4032x284.png",
+      "ext": "png",
+      "size_bytes": 65090,
+      "sha256": "fc9db05e4dc7711a5279f73fc5a47e200f5d5e4dff9b4ee5c6acb8f0c7d90a51",
+      "modified": "2026-12-14T08:32:33.656Z",
+      "path": "content/files/remote-screen/20261214/avatr-demo-ready-4032x284.png",
+      "url": "/content/files/remote-screen/20261214/avatr-demo-ready-4032x284.png",
+      "referenced_by": [
+        "fs-inspiration-avatr-06-design-language"
+      ]
+    },
+    {
+      "id": "remote-screen/20261214/avatr-demo-shots.html",
+      "name": "avatr-demo-shots.html",
+      "ext": "html",
+      "size_bytes": 9601,
+      "sha256": "162b53e2b37f65c6ed3d90755d93c9c9453a5745e08f5cd1f615b620c7b8c6b1",
+      "modified": "2026-12-14T08:39:28.775Z",
+      "path": "content/files/remote-screen/20261214/avatr-demo-shots.html",
+      "url": "/content/files/remote-screen/20261214/avatr-demo-shots.html",
+      "referenced_by": []
+    },
+    {
+      "id": "remote-screen/20261214/lumina-emotional-film.mp4",
+      "name": "lumina-emotional-film.mp4",
+      "ext": "mp4",
+      "size_bytes": 4824635,
+      "sha256": "1db128ee85e0e8e21cb5dd4ea20338c926ceb7e7ea9f4708867b59b006afc63d",
+      "modified": "2026-12-13T23:15:03.084Z",
+      "path": "content/files/remote-screen/20261214/lumina-emotional-film.mp4",
+      "url": "/content/files/remote-screen/20261214/lumina-emotional-film.mp4",
+      "referenced_by": [
+        "fs-lumina-emotional-film"
+      ]
+    },
+    {
+      "id": "remote-screen/20261214/nocturne-contact-sheet.png",
+      "name": "nocturne-contact-sheet.png",
+      "ext": "png",
+      "size_bytes": 2140677,
+      "sha256": "17de58776beb81693817c989cd21136890a249707053ff365d1ecc47e254b0ab",
+      "modified": "2026-12-14T01:00:20.467Z",
+      "path": "content/files/remote-screen/20261214/nocturne-contact-sheet.png",
+      "url": "/content/files/remote-screen/20261214/nocturne-contact-sheet.png",
+      "referenced_by": [
+        "fs-nocturne-film"
+      ]
+    },
+    {
+      "id": "remote-screen/20261214/nocturne-master-4032x284.mp4",
+      "name": "nocturne-master-4032x284.mp4",
+      "ext": "mp4",
+      "size_bytes": 7857782,
+      "sha256": "e5ae0d7aa7a0b3670c777b284f5c1dabad1fbedafbfcad7dfa68471b4626a757",
+      "modified": "2026-12-14T01:01:57.688Z",
+      "path": "content/files/remote-screen/20261214/nocturne-master-4032x284.mp4",
+      "url": "/content/files/remote-screen/20261214/nocturne-master-4032x284.mp4",
+      "referenced_by": [
+        "fs-nocturne-film"
+      ]
+    },
+    {
+      "id": "remote-screen/20261214/nocturne-poster-4032x284.png",
+      "name": "nocturne-poster-4032x284.png",
+      "ext": "png",
+      "size_bytes": 2013657,
+      "sha256": "45014b530f13c632d32792bb5d7e855b6278a1ee74d8fdea3510f22a5dc22f02",
+      "modified": "2026-12-14T00:59:35.443Z",
+      "path": "content/files/remote-screen/20261214/nocturne-poster-4032x284.png",
+      "url": "/content/files/remote-screen/20261214/nocturne-poster-4032x284.png",
+      "referenced_by": [
+        "fs-nocturne-film"
+      ]
+    },
+    {
+      "id": "remote-screen/20261214/nocturne-preview-2016x142.mp4",
+      "name": "nocturne-preview-2016x142.mp4",
+      "ext": "mp4",
+      "size_bytes": 2332017,
+      "sha256": "0d5b3233be6852c21dad6ef1dae49c7dd367efbda7801a5ba095262503aa7b09",
+      "modified": "2026-12-14T01:00:19.316Z",
+      "path": "content/files/remote-screen/20261214/nocturne-preview-2016x142.mp4",
+      "url": "/content/files/remote-screen/20261214/nocturne-preview-2016x142.mp4",
+      "referenced_by": [
+        "fs-nocturne-film"
+      ]
+    },
+    {
+      "id": "remote-screen/20261214/nocturne-type-specimen.png",
+      "name": "nocturne-type-specimen.png",
+      "ext": "png",
+      "size_bytes": 249958,
+      "sha256": "d5dc0bc60a44fc4aa5b7b1630bb974178233a023ff12e58d08903b9d213f0afc",
+      "modified": "2026-12-14T00:54:42.565Z",
+      "path": "content/files/remote-screen/20261214/nocturne-type-specimen.png",
+      "url": "/content/files/remote-screen/20261214/nocturne-type-specimen.png",
+      "referenced_by": [
+        "fs-nocturne-film"
+      ]
+    },
+    {
+      "id": "remote-screen/20261214/scene-b-boot.png",
+      "name": "scene-b-boot.png",
+      "ext": "png",
+      "size_bytes": 61271,
+      "sha256": "2bf4080d0f86f7e5628f564b2ff5ced3e596a514d0188bdaf4c100e47d09a95e",
+      "modified": "2026-12-13T22:37:31.146Z",
+      "path": "content/files/remote-screen/20261214/scene-b-boot.png",
+      "url": "/content/files/remote-screen/20261214/scene-b-boot.png",
+      "referenced_by": [
+        "fs-scene-immersive-b"
+      ]
+    },
+    {
+      "id": "remote-screen/20261214/scene-b-p.png",
+      "name": "scene-b-p.png",
+      "ext": "png",
+      "size_bytes": 72857,
+      "sha256": "c920c1ed0095383775433dafa4831ceb97418e361a6d43301d48196f4b865572",
+      "modified": "2026-12-13T22:42:32.703Z",
+      "path": "content/files/remote-screen/20261214/scene-b-p.png",
+      "url": "/content/files/remote-screen/20261214/scene-b-p.png",
+      "referenced_by": [
+        "fs-scene-immersive-b"
+      ]
+    },
+    {
+      "id": "remote-screen/20261214/scene-b-scene.png",
+      "name": "scene-b-scene.png",
+      "ext": "png",
+      "size_bytes": 31054,
+      "sha256": "1bda4d232139aef1fc973644d30a203bf0d68a465a9fa89344e2448280e4c658",
+      "modified": "2026-12-13T22:42:34.228Z",
+      "path": "content/files/remote-screen/20261214/scene-b-scene.png",
+      "url": "/content/files/remote-screen/20261214/scene-b-scene.png",
+      "referenced_by": [
+        "fs-scene-immersive-b"
+      ]
+    },
+    {
+      "id": "remote-screen/20261214/surge-composite-poster-4032x284.png",
+      "name": "surge-composite-poster-4032x284.png",
+      "ext": "png",
+      "size_bytes": 910848,
+      "sha256": "b4815cac11d7463792d2f42f35fa53c127c0be8ac25d5c882245ac4cdf55d4aa",
+      "modified": "2026-12-14T04:23:30.668Z",
+      "path": "content/files/remote-screen/20261214/surge-composite-poster-4032x284.png",
+      "url": "/content/files/remote-screen/20261214/surge-composite-poster-4032x284.png",
+      "referenced_by": []
+    },
+    {
+      "id": "remote-screen/20261214/surge-composite-preview-2016x142.mp4",
+      "name": "surge-composite-preview-2016x142.mp4",
+      "ext": "mp4",
+      "size_bytes": 1116224,
+      "sha256": "ac9a4396b82f25a14f09a84006def5d758ddf90385d7958ee61250a385786e67",
+      "modified": "2026-12-14T04:25:14.875Z",
+      "path": "content/files/remote-screen/20261214/surge-composite-preview-2016x142.mp4",
+      "url": "/content/files/remote-screen/20261214/surge-composite-preview-2016x142.mp4",
+      "referenced_by": []
+    },
+    {
+      "id": "remote-screen/20261214/surge-contact-sheet.png",
+      "name": "surge-contact-sheet.png",
+      "ext": "png",
+      "size_bytes": 985451,
+      "sha256": "5bb9bcf1cf2fa0869ffd203e8140d30438ff1dee0fffe401fd1ef427be04ffce",
+      "modified": "2026-12-14T04:25:15.737Z",
+      "path": "content/files/remote-screen/20261214/surge-contact-sheet.png",
+      "url": "/content/files/remote-screen/20261214/surge-contact-sheet.png",
+      "referenced_by": []
+    },
+    {
+      "id": "remote-screen/20261214/surge-master-4032x284.mp4",
+      "name": "surge-master-4032x284.mp4",
+      "ext": "mp4",
+      "size_bytes": 4161101,
+      "sha256": "4387f52392e6725b51f8cef3ae5a3fd1ef3fa76e8c5844bec650d78f964b8a7f",
+      "modified": "2026-12-14T04:24:43.338Z",
+      "path": "content/files/remote-screen/20261214/surge-master-4032x284.mp4",
+      "url": "/content/files/remote-screen/20261214/surge-master-4032x284.mp4",
+      "referenced_by": []
+    },
+    {
+      "id": "remote-screen/20261214/surge-phone-1344x564.mp4",
+      "name": "surge-phone-1344x564.mp4",
+      "ext": "mp4",
+      "size_bytes": 3309256,
+      "sha256": "2e3eaebff9440b7338c5447baee138dde40bc761b20aa1252df2bd0deca45b27",
+      "modified": "2026-12-14T04:48:52.341Z",
+      "path": "content/files/remote-screen/20261214/surge-phone-1344x564.mp4",
+      "url": "/content/files/remote-screen/20261214/surge-phone-1344x564.mp4",
+      "referenced_by": []
+    },
+    {
+      "id": "remote-screen/20261214/surge-phone-composite-1344x564.mp4",
+      "name": "surge-phone-composite-1344x564.mp4",
+      "ext": "mp4",
+      "size_bytes": 2614858,
+      "sha256": "b2b9587f77316d22ec70faaba04cdb81209aa4accabd894438a43389d889de60",
+      "modified": "2026-12-14T04:48:55.303Z",
+      "path": "content/files/remote-screen/20261214/surge-phone-composite-1344x564.mp4",
+      "url": "/content/files/remote-screen/20261214/surge-phone-composite-1344x564.mp4",
+      "referenced_by": []
+    },
+    {
+      "id": "remote-screen/20261214/surge-poster-4032x284.png",
+      "name": "surge-poster-4032x284.png",
+      "ext": "png",
+      "size_bytes": 901864,
+      "sha256": "61caa8b4bc23f23e9caa8a552cc48418fce29d8e9c59c7743d7be8b13caa3960",
+      "modified": "2026-12-14T04:21:57.032Z",
+      "path": "content/files/remote-screen/20261214/surge-poster-4032x284.png",
+      "url": "/content/files/remote-screen/20261214/surge-poster-4032x284.png",
+      "referenced_by": []
+    },
+    {
+      "id": "remote-screen/20261214/surge-preview-2016x142.mp4",
+      "name": "surge-preview-2016x142.mp4",
+      "ext": "mp4",
+      "size_bytes": 1173707,
+      "sha256": "2ab281c6e75ff388cab3942ba626c5edd016b1dd5fc8c819022942c906d39b03",
+      "modified": "2026-12-14T04:24:59.156Z",
+      "path": "content/files/remote-screen/20261214/surge-preview-2016x142.mp4",
+      "url": "/content/files/remote-screen/20261214/surge-preview-2016x142.mp4",
+      "referenced_by": []
+    },
+    {
+      "id": "remote-screen/20261214/surge-v4-composite-poster-4032x284.png",
+      "name": "surge-v4-composite-poster-4032x284.png",
+      "ext": "png",
+      "size_bytes": 1333378,
+      "sha256": "7e3af539220c947209af189d3828b34fb24a1314fb92d85ca9112c8e7c8249b4",
+      "modified": "2026-12-14T06:15:42.051Z",
+      "path": "content/files/remote-screen/20261214/surge-v4-composite-poster-4032x284.png",
+      "url": "/content/files/remote-screen/20261214/surge-v4-composite-poster-4032x284.png",
+      "referenced_by": []
+    },
+    {
+      "id": "remote-screen/20261214/surge-v4-composite-preview-2016x142.mp4",
+      "name": "surge-v4-composite-preview-2016x142.mp4",
+      "ext": "mp4",
+      "size_bytes": 4930835,
+      "sha256": "0aa870a0aac8d3edca2020f1fdbbfc619104d1336aada07dd2471143a5d6198e",
+      "modified": "2026-12-14T06:20:46.074Z",
+      "path": "content/files/remote-screen/20261214/surge-v4-composite-preview-2016x142.mp4",
+      "url": "/content/files/remote-screen/20261214/surge-v4-composite-preview-2016x142.mp4",
+      "referenced_by": []
+    },
+    {
+      "id": "remote-screen/20261214/surge-v4-contact-sheet.png",
+      "name": "surge-v4-contact-sheet.png",
+      "ext": "png",
+      "size_bytes": 3088613,
+      "sha256": "259f44829e1b2caa5054b201abe7b821d012d4de7752fe63f8f1eed50f90f291",
+      "modified": "2026-12-14T06:20:51.764Z",
+      "path": "content/files/remote-screen/20261214/surge-v4-contact-sheet.png",
+      "url": "/content/files/remote-screen/20261214/surge-v4-contact-sheet.png",
+      "referenced_by": []
+    },
+    {
+      "id": "remote-screen/20261214/surge-v4-master-4032x284.mp4",
+      "name": "surge-v4-master-4032x284.mp4",
+      "ext": "mp4",
+      "size_bytes": 9395153,
+      "sha256": "cf3a32a1a7e4ab3534cbfef4f0284bddc58313f7df2803f6f4c94731166c7eb5",
+      "modified": "2026-12-14T06:19:59.223Z",
+      "path": "content/files/remote-screen/20261214/surge-v4-master-4032x284.mp4",
+      "url": "/content/files/remote-screen/20261214/surge-v4-master-4032x284.mp4",
+      "referenced_by": []
+    },
+    {
+      "id": "remote-screen/20261214/surge-v4-poster-4032x284.png",
+      "name": "surge-v4-poster-4032x284.png",
+      "ext": "png",
+      "size_bytes": 1320334,
+      "sha256": "66339112556b4d602ce8b6ad1237eed0c7da3c5bc5708e77d4b97d7c7e9fd2fb",
+      "modified": "2026-12-14T06:15:38.337Z",
+      "path": "content/files/remote-screen/20261214/surge-v4-poster-4032x284.png",
+      "url": "/content/files/remote-screen/20261214/surge-v4-poster-4032x284.png",
+      "referenced_by": []
+    },
+    {
+      "id": "remote-screen/20261214/surge-v4-preview-2016x142.mp4",
+      "name": "surge-v4-preview-2016x142.mp4",
+      "ext": "mp4",
+      "size_bytes": 5390139,
+      "sha256": "e5f7b85c8b28c6e7ec5abe50cf00ba41f1f7ec8d5e31cc6b1f27fc6752d455c0",
+      "modified": "2026-12-14T06:20:33.684Z",
+      "path": "content/files/remote-screen/20261214/surge-v4-preview-2016x142.mp4",
+      "url": "/content/files/remote-screen/20261214/surge-v4-preview-2016x142.mp4",
+      "referenced_by": []
+    },
+    {
+      "id": "remote-screen/20261214/surge-v5-composite-poster-4032x284.png",
+      "name": "surge-v5-composite-poster-4032x284.png",
+      "ext": "png",
+      "size_bytes": 1329490,
+      "sha256": "c88885fe42033b7cd380382046e31d4d0fec6de45248c072303b762328d1f81e",
+      "modified": "2026-12-14T07:23:31.563Z",
+      "path": "content/files/remote-screen/20261214/surge-v5-composite-poster-4032x284.png",
+      "url": "/content/files/remote-screen/20261214/surge-v5-composite-poster-4032x284.png",
+      "referenced_by": []
+    },
+    {
+      "id": "remote-screen/20261214/surge-v5-composite-preview-2016x142.mp4",
+      "name": "surge-v5-composite-preview-2016x142.mp4",
+      "ext": "mp4",
+      "size_bytes": 4680276,
+      "sha256": "ac837226ed764511b62b397bffd195dad4808f305ad84c91e18749d076f5aac4",
+      "modified": "2026-12-14T07:29:27.866Z",
+      "path": "content/files/remote-screen/20261214/surge-v5-composite-preview-2016x142.mp4",
+      "url": "/content/files/remote-screen/20261214/surge-v5-composite-preview-2016x142.mp4",
+      "referenced_by": []
+    },
+    {
+      "id": "remote-screen/20261214/surge-v5-contact-sheet.png",
+      "name": "surge-v5-contact-sheet.png",
+      "ext": "png",
+      "size_bytes": 776311,
+      "sha256": "3f0d1d760a38ddb76d3c619c8581f8901afe55881bbcc5b3d8826b4f071287e5",
+      "modified": "2026-12-14T07:30:11.018Z",
+      "path": "content/files/remote-screen/20261214/surge-v5-contact-sheet.png",
+      "url": "/content/files/remote-screen/20261214/surge-v5-contact-sheet.png",
+      "referenced_by": []
+    },
+    {
+      "id": "remote-screen/20261214/surge-v5-master-4032x284.mp4",
+      "name": "surge-v5-master-4032x284.mp4",
+      "ext": "mp4",
+      "size_bytes": 9195244,
+      "sha256": "c2424f30d998cd40419a638c95ccb194509b0725379f54b21faac51117d178e3",
+      "modified": "2026-12-14T07:29:04.853Z",
+      "path": "content/files/remote-screen/20261214/surge-v5-master-4032x284.mp4",
+      "url": "/content/files/remote-screen/20261214/surge-v5-master-4032x284.mp4",
+      "referenced_by": []
+    },
+    {
+      "id": "remote-screen/20261214/surge-v5-poster-4032x284.png",
+      "name": "surge-v5-poster-4032x284.png",
+      "ext": "png",
+      "size_bytes": 1317561,
+      "sha256": "f1daa78aa799d90219a357babc0e20fac3889bb9f2c1658efa8024e29ba9d691",
+      "modified": "2026-12-14T07:23:31.127Z",
+      "path": "content/files/remote-screen/20261214/surge-v5-poster-4032x284.png",
+      "url": "/content/files/remote-screen/20261214/surge-v5-poster-4032x284.png",
+      "referenced_by": []
+    },
+    {
+      "id": "remote-screen/20261214/surge-v5-preview-2016x142.mp4",
+      "name": "surge-v5-preview-2016x142.mp4",
+      "ext": "mp4",
+      "size_bytes": 5094115,
+      "sha256": "5496f735ec12760ae7be19402a04b72df3856571befd74a7efc647794cc00852",
+      "modified": "2026-12-14T07:29:16.414Z",
+      "path": "content/files/remote-screen/20261214/surge-v5-preview-2016x142.mp4",
+      "url": "/content/files/remote-screen/20261214/surge-v5-preview-2016x142.mp4",
+      "referenced_by": []
+    },
+    {
+      "id": "remote-screen/20261214/surge-v6-composite-poster-4032x284.png",
+      "name": "surge-v6-composite-poster-4032x284.png",
+      "ext": "png",
+      "size_bytes": 1354203,
+      "sha256": "2ac5126459dd4750c3effb57fa9df384419efce15a0b56ba8d0fc0fbf42a8501",
+      "modified": "2026-12-14T11:38:25.816Z",
+      "path": "content/files/remote-screen/20261214/surge-v6-composite-poster-4032x284.png",
+      "url": "/content/files/remote-screen/20261214/surge-v6-composite-poster-4032x284.png",
+      "referenced_by": [
+        "fs-surge-film"
+      ]
+    },
+    {
+      "id": "remote-screen/20261214/surge-v6-composite-preview-2016x142.mp4",
+      "name": "surge-v6-composite-preview-2016x142.mp4",
+      "ext": "mp4",
+      "size_bytes": 3372757,
+      "sha256": "f9731e37ba62ccd8b8d1b3db1f203ec112a1ffe40df50852faed568769f2add4",
+      "modified": "2026-12-14T11:43:58.852Z",
+      "path": "content/files/remote-screen/20261214/surge-v6-composite-preview-2016x142.mp4",
+      "url": "/content/files/remote-screen/20261214/surge-v6-composite-preview-2016x142.mp4",
+      "referenced_by": [
+        "fs-surge-film"
+      ]
+    },
+    {
+      "id": "remote-screen/20261214/surge-v6-contact-sheet.png",
+      "name": "surge-v6-contact-sheet.png",
+      "ext": "png",
+      "size_bytes": 2997723,
+      "sha256": "6b12dab3c7a54498c7aa199cd794476422da7157643bc9cdec48b1c1237d24d6",
+      "modified": "2026-12-14T11:45:00.077Z",
+      "path": "content/files/remote-screen/20261214/surge-v6-contact-sheet.png",
+      "url": "/content/files/remote-screen/20261214/surge-v6-contact-sheet.png",
+      "referenced_by": [
+        "fs-surge-film"
+      ]
+    },
+    {
+      "id": "remote-screen/20261214/surge-v6-day-poster-4032x284.png",
+      "name": "surge-v6-day-poster-4032x284.png",
+      "ext": "png",
+      "size_bytes": 1672741,
+      "sha256": "226115bc9daa6c9159d6d449d2961b488f53057cd97c559132f5d388cdf3bc18",
+      "modified": "2026-12-14T11:39:19.569Z",
+      "path": "content/files/remote-screen/20261214/surge-v6-day-poster-4032x284.png",
+      "url": "/content/files/remote-screen/20261214/surge-v6-day-poster-4032x284.png",
+      "referenced_by": [
+        "fs-surge-film"
+      ]
+    },
+    {
+      "id": "remote-screen/20261214/surge-v6-day-preview-2016x142.mp4",
+      "name": "surge-v6-day-preview-2016x142.mp4",
+      "ext": "mp4",
+      "size_bytes": 3496610,
+      "sha256": "e0960376d768feea61f7730c1031a25eaa2d44cf8b2697a578526626d022ae81",
+      "modified": "2026-12-14T11:44:17.166Z",
+      "path": "content/files/remote-screen/20261214/surge-v6-day-preview-2016x142.mp4",
+      "url": "/content/files/remote-screen/20261214/surge-v6-day-preview-2016x142.mp4",
+      "referenced_by": [
+        "fs-surge-film"
+      ]
+    },
+    {
+      "id": "remote-screen/20261214/surge-v6-master-4032x284.mp4",
+      "name": "surge-v6-master-4032x284.mp4",
+      "ext": "mp4",
+      "size_bytes": 7875462,
+      "sha256": "34826386eac70bae747ce24b58ca65336c84abeffeac2613d53a1aefc35e11b0",
+      "modified": "2026-12-14T11:43:26.199Z",
+      "path": "content/files/remote-screen/20261214/surge-v6-master-4032x284.mp4",
+      "url": "/content/files/remote-screen/20261214/surge-v6-master-4032x284.mp4",
+      "referenced_by": [
+        "fs-surge-film"
+      ]
+    },
+    {
+      "id": "remote-screen/20261214/surge-v6-poster-4032x284.png",
+      "name": "surge-v6-poster-4032x284.png",
+      "ext": "png",
+      "size_bytes": 1344251,
+      "sha256": "51248ac5e037fb1c5241576b82e14cbb09be8063ebad87e7536cf1798b30fe07",
+      "modified": "2026-12-14T11:38:24.643Z",
+      "path": "content/files/remote-screen/20261214/surge-v6-poster-4032x284.png",
+      "url": "/content/files/remote-screen/20261214/surge-v6-poster-4032x284.png",
+      "referenced_by": [
+        "fs-surge-film"
+      ]
+    },
+    {
+      "id": "remote-screen/20261214/surge-v6-preview-2016x142.mp4",
+      "name": "surge-v6-preview-2016x142.mp4",
+      "ext": "mp4",
+      "size_bytes": 3650028,
+      "sha256": "9f9bce9d3c897147bdfa14d0cab5b852c353be2ffb1539a5ac378e56c67008a0",
+      "modified": "2026-12-14T11:43:42.495Z",
+      "path": "content/files/remote-screen/20261214/surge-v6-preview-2016x142.mp4",
+      "url": "/content/files/remote-screen/20261214/surge-v6-preview-2016x142.mp4",
+      "referenced_by": [
+        "fs-surge-film"
+      ]
+    }
+  ]
+}

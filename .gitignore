@@ -1,0 +1,13 @@
+# 构建 / 导出产物
+out/
+
+# Trae IDE 缓存
+.trae/
+
+# 打包快照（与 render/ scripts/ 重复）
+*.7z
+
+# 系统
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>候选 B · 场景氛围 4032×284</title>
+<style>
+  html, body { margin: 0; background: #000; }
+  #stage { position: relative; width: 4032px; height: 284px; overflow: hidden; background: #000; }
+  #scene { position: absolute; left: 0; top: 48px; width: 4032px; height: 188px; }
+  .item, .rule-segment { position: absolute; white-space: nowrap; }
+  .item { line-height: 1; font-variant-numeric: tabular-nums; }
+  .rule-segment { height: 1px; background: rgba(255,255,255,.16); }
+  #audit { display: none; }
+</style>
+</head>
+<body>
+<div id="stage"><svg id="scene" viewBox="0 0 4032 188" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+<pre id="audit"></pre>
+<script>
+/* 候选 B：场景只负责氛围，UI 只保留白色层级。file:///.../scene-immersive.html#boot|p|scene */
+const A = {
+  canvas: { w: 4032, h: 284 },
+  band: { top: 48, h: 188 },
+  margin: 88,
+  lineY: 141,
+  font: {
+    family: '"Source Han Sans CN","Noto Sans SC","Microsoft YaHei",sans-serif',
+    capRatio: .73,
+    ascentRatio: .885
+  },
+  colors: { primary: '#FFFFFF', secondary: 'rgba(255,255,255,.82)' },
+  sceneImage: ''
+};
+
+const FRAMES = {
+  boot: {
+    items: [
+      { id: 'clock', text: '09:41', size: 140, weight: 300, color: 'primary', ls: '-.025em', center: true, baseline: 162 },
+      { id: 'greeting', text: '你好，智美   ·   晴 18°C   ·   今日限行尾号 3 和 8', size: 30, weight: 400, color: 'secondary', center: true, baseline: 211 }
+    ]
+  },
+  p: {
+    items: [
+      { id: 'speed', text: '0', size: 156, weight: 300, color: 'primary', ls: '-.03em', x: 120, baseline: 200, hero: true },
+      { id: 'unit', text: 'km/h', size: 28, weight: 400, color: 'secondary', x: 270, baseline: 200 },
+      { id: 'mode', text: 'P · 舒适模式', size: 30, weight: 400, color: 'primary', x: 590, baseline: 190 },
+      { id: 'clock', text: '09:41', size: 76, weight: 300, color: 'primary', ls: '-.02em', x: 1120, baseline: 192 },
+      { id: 'env', text: '周一 · 晴 18°C', size: 28, weight: 400, color: 'secondary', x: 1480, baseline: 190 },
+      { id: 'destination', text: '滨江公园', size: 40, weight: 400, color: 'primary', x: 2150, baseline: 174 },
+      { id: 'distance', text: '6.4 km · 出发前已确认', size: 28, weight: 400, color: 'secondary', x: 2150, baseline: 214 },
+      { id: 'music', text: '夜航西飞', size: 36, weight: 400, color: 'primary', x: 3210, baseline: 174 },
+      { id: 'artist', text: '昨日派对', size: 26, weight: 400, color: 'secondary', x: 3210, baseline: 212 }
+    ]
+  },
+  scene: { items: [] }
+};
+
+const frame = (location.hash.slice(1) || 'boot').toLowerCase();
+const F = FRAMES[frame] || FRAMES.boot;
+const stage = document.getElementById('stage');
+const scene = document.getElementById('scene');
+
+/* 单张静态 SVG 场景。正式照片到位时仅需设置 A.sceneImage。 */
+const procedural = `
+  <rect width="4032" height="188" fill="url(#sky)"/>
+  <circle cx="2940" cy="54" r="27" fill="#C89A8C" opacity=".48"/>
+  <path d="M0 69 L270 44 L440 63 L720 36 L990 67 L1260 51 L1530 70 L1840 43 L2110 70 L2440 54 L2720 70 L3060 46 L3370 67 L3660 50 L4032 66 L4032 104 L0 104Z" fill="#101B26" opacity=".88"/>
+  <path d="M0 82 L390 67 L730 79 L1120 64 L1530 83 L1970 67 L2390 82 L2800 69 L3240 83 L3650 68 L4032 80 L4032 110 L0 110Z" fill="#0A141E"/>
+  <rect y="82" width="4032" height="106" fill="url(#sea)"/>
+  <path d="M2850 91 H3030 M2880 101 H3010 M2910 112 H2990" stroke="#C89A8C" stroke-width="1" opacity=".16"/>
+  <path d="M0 125 H4032 M420 151 H1650 M2350 139 H3730" stroke="#B9CFDA" stroke-width="1" opacity=".055"/>
+  <rect width="4032" height="188" fill="url(#shade)"/>`;
+const imageLayer = A.sceneImage ? `<image href="${A.sceneImage}" width="4032" height="188" preserveAspectRatio="xMidYMid slice"/><rect width="4032" height="188" fill="url(#shade)"/>` : procedural;
+scene.innerHTML = `
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#07111C"/><stop offset=".58" stop-color="#182633"/><stop offset="1" stop-color="#32313C"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1A2834"/><stop offset=".45" stop-color="#101C28"/><stop offset="1" stop-color="#060B11"/>
+    </linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#02060A" stop-opacity=".18"/><stop offset=".52" stop-color="#02060A" stop-opacity=".06"/><stop offset="1" stop-color="#02060A" stop-opacity=".66"/>
+    </linearGradient>
+  </defs>${imageLayer}`;
+
+const nodes = [];
+for (const it of F.items) {
+  const d = document.createElement('div');
+  d.className = 'item';
+  d.textContent = it.text;
+  Object.assign(d.style, {
+    fontFamily: A.font.family,
+    fontSize: it.size + 'px',
+    fontWeight: it.weight,
+    color: A.colors[it.color],
+    letterSpacing: it.ls || '0',
+    top: (it.baseline - Math.round(it.size * A.font.ascentRatio)) + 'px'
+  });
+  stage.appendChild(d);
+  const w = d.offsetWidth;
+  const left = it.center ? Math.round((A.canvas.w - w) / 2) : it.x;
+  d.style.left = left + 'px';
+  nodes.push({ def: it, left, w, top: d.offsetTop, h: d.offsetHeight });
+}
+
+/* 横线不做文字底色遮罩；只画文字之间的真实线段。 */
+if (frame !== 'scene') {
+  const intervals = nodes
+    .filter(n => n.top - 5 <= A.lineY && n.top + n.h + 5 >= A.lineY)
+    .map(n => ({ start: n.left - 12, end: n.left + n.w + 12 }))
+    .sort((a, b) => a.start - b.start);
+  let x = A.margin;
+  for (const gap of intervals) {
+    if (gap.start > x) addRule(x, gap.start);
+    x = Math.max(x, gap.end);
+  }
+  if (x < A.canvas.w - A.margin) addRule(x, A.canvas.w - A.margin);
+}
+function addRule(start, end) {
+  const d = document.createElement('div');
+  d.className = 'rule-segment';
+  d.style.left = start + 'px';
+  d.style.width = (end - start) + 'px';
+  d.style.top = A.lineY + 'px';
+  stage.appendChild(d);
+}
+
+const audit = {
+  frame,
+  canvas: '4032x284',
+  contentBand: 'y48..235 (188)',
+  backgroundLayers: 1,
+  backgroundType: A.sceneImage ? 'authorized-image' : 'original-procedural-svg',
+  backdropFilter: false,
+  shadows: false,
+  cards: 0,
+  uiAccentColors: 0,
+  lineY: A.lineY,
+  items: nodes.map(n => ({ id: n.def.id, left: n.left, width: n.w, top: n.top, height: n.h, size: n.def.size, weight: n.def.weight, baseline: n.def.baseline }))
+};
+document.getElementById('audit').textContent = JSON.stringify(audit, null, 2);
+window.__audit = audit;
+</script>
+</body>
+</html>

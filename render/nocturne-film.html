@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>夜曲 NOCTURNE · 远端屏 4032×284 一镜到底</title>
+<style>
+  html, body { margin: 0; background: #000; color: #8a8f9a; font: 12px/1.4 "Saira", "Microsoft YaHei", sans-serif; }
+  #cv { display: block; width: 100vw; height: auto; background: #000; }
+  #ui { display: flex; gap: 12px; align-items: center; padding: 8px 12px; }
+  #bar { flex: 1; }
+  #lab { width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<canvas id="cv" width="4032" height="284"></canvas>
+<div id="ui"><input id="bar" type="range" min="0" max="14" step="0.0166" value="0"><span id="lab">0.00s</span></div>
+<script src="nocturne/core.js"></script>
+<script src="nocturne/world.js"></script>
+<script src="nocturne/ground.js"></script>
+<script src="nocturne/main.js"></script>
+</body>
+</html>

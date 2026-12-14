@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>夜曲 NOCTURNE · 字体样张 4032×284</title>
+<style>
+  html, body { margin: 0; background: #000; }
+  #cv { display: block; width: 4032px; height: 284px; }
+</style>
+</head>
+<body>
+<canvas id="cv" width="4032" height="284"></canvas>
+<script src="nocturne/core.js"></script>
+<script>
+/* 字体样张：主角数字 / READY / 车速 / 副标骑线 / 微标签，全部取自 NOCTURNE 的实际字阶 */
+const cv = document.getElementById('cv'), m = cv.getContext('2d');
+window.__init = async () => { await loadFonts(); return fontProbe(); };
+window.__frame = () => {
+  m.fillStyle = '#06090d';
+  m.fillRect(0, 0, W, H);
+  const items = [
+    { t: '21:47', x: 560, y: 148, lab: '116 / 500 / wdth 125', o: { size: 116, wght: 500, track: 0.02, color: '#fff3e2', glow: 'rgba(255,196,130,0.55)', glowBlur: 30 } },
+    { t: 'READY', x: 1380, y: 142, lab: '62 / 500 / +.50em', o: { size: 62, wght: 500, track: 0.5, color: '#eef4ff', glow: 'rgba(190,216,255,0.55)', glowBlur: 26 } },
+    { t: '86', x: 2320, y: 158, lab: '150 / 600 / 等宽格', o: { size: 150, wght: 600, track: 0, color: '#f4f8ff', glow: 'rgba(200,222,255,0.5)', glowBlur: 34 } },
+    { t: '06:12', x: 3380, y: 148, lab: '116 / 500 / wdth 125', o: { size: 116, wght: 500, track: 0.02, color: '#fff6ea', glow: 'rgba(255,190,140,0.5)', glowBlur: 30 } }
+  ];
+  const lab = { size: 18, wght: 400, track: 0.3, color: 'rgba(255,255,255,0.5)' };
+  for (const it of items) {
+    drawSprite(m, makeTextSprite(it.t, it.o), it.x, it.y, 1);
+    drawSprite(m, makeTextSprite(it.lab, lab), it.x, 44, 1);
+  }
+  const cap = makeTextSprite('晚上好 · 雨夜 18°C', { size: 30, wght: 400, track: 0.2, color: 'rgba(255,255,255,0.88)' });
+  const gap = cap.visW / 2 + 34;
+  m.fillStyle = 'rgba(255,236,214,0.2)';
+  m.fillRect(0, HZ, CX - gap, 1);
+  m.fillRect(CX + gap, HZ, W - CX - gap, 1);
+  drawSprite(m, cap, CX, HZ + 11, 1);
+  drawSprite(m, makeTextSprite('Saira Variable · wdth 125 · wght 400–600 · 中文 Noto Sans SC Light · 副标骑在发丝地平线上', { size: 20, wght: 400, track: 0.24, color: 'rgba(255,255,255,0.6)' }), CX, 250, 1);
+  return cv.toDataURL('image/png');
+};
+</script>
+</body>
+</html>
