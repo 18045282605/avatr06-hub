@@ -1,0 +1,3 @@
+* text=auto eol=lf
+content/files/** -text
+*.patch -text
