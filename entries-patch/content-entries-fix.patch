@@ -1,3 +1,62 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+new file mode 100644
+index 0000000..eed2d55
+--- /dev/null
++++ b/.github/workflows/ci.yml
+@@ -0,0 +1,53 @@
++# 本仓库无 package.json / lockfile / 测试脚本，scripts/build.mjs 是零依赖纯 Node，
++# 因此 CI 只跑构建与「构建产物必须与提交一致」这一条硬校验，不引入 npm ci 或占位 package.json。
++name: CI
++
++on:
++  push:
++    branches: [main]
++  pull_request:
++
++permissions:
++  contents: read
++
++jobs:
++  build:
++    name: build & verify artifacts are committed
++    runs-on: ubuntu-latest
++    steps:
++      - uses: actions/checkout@v4
++        with:
++          # files[].modified 取自各附件的最后一次提交时间，需要完整历史
++          fetch-depth: 0
++
++      - uses: actions/setup-node@v4
++        with:
++          # build.mjs 使用全局 WebSocket，Node 20 没有该全局对象
++          node-version: 22
++
++      - name: Print node version
++        run: node --version
++
++      - name: Freeze build timestamp
++        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
++
++      - name: Build
++        run: node scripts/build.mjs
++
++      - name: Verify build output is committed
++        run: |
++          if ! git diff --exit-code; then
++            echo "::error::构建产物与提交内容不一致（上方为差异）。可能原因只有两类："
++            echo "::error::  1. 改了 content/entries 或 content/files 但忘记提交重建后的 data/ 与 llms.txt；"
++            echo "::error::  2. 手工修改了 data/*.json 或 llms.txt，未经 node scripts/build.mjs 重建。"
++            echo "::error::请在本地运行 node scripts/build.mjs 并提交生成结果。"
++            exit 1
++          fi
++
++      - name: Upload build artifacts
++        uses: actions/upload-artifact@v4
++        with:
++          name: build-data
++          path: |
++            data/
++            llms.txt
 diff --git a/content/entries/hmi/hmi-baidu-guide-signals.md b/content/entries/hmi/hmi-baidu-guide-signals.md
 new file mode 100644
 index 0000000..513c005
@@ -1444,7 +1503,7 @@ index a11e93b..d9a7404 100644
 +- 且 NOCTURNE 本身已被 SURGE 取代为主方向（`fs-nocturne-film.md:17`「本条保留为过程稿」），规格再冻结也不改变它作为过程稿的定位。
 +- 升 `ready` 需要的三件事：① 在渲染机跑一遍 `capture-film.mjs --all` 生成 PNG 序列，补齐 T-02 / TY-* / V-03/04/06；② 补 Edge 与 ffmpeg 编码机版本进 `tool-versions.txt`；③ §5 的 6 条至少给出 1–2 条结论（尤其第 1、4 条）。三者齐了即可升。
 diff --git a/data/entries.json b/data/entries.json
-index b622779..35af551 100644
+index b622779..e223001 100644
 --- a/data/entries.json
 +++ b/data/entries.json
 @@ -1,17 +1,17 @@
@@ -1452,7 +1511,7 @@ index b622779..35af551 100644
    "schema": "avatr06.entries/2",
 -  "generated_at": "2026-12-14T16:09:25.302Z",
 -  "count": 74,
-+  "generated_at": "2026-12-14T22:49:38.636Z",
++  "generated_at": "2026-12-14T16:09:58.000Z",
 +  "count": 77,
    "modules": [
      {
@@ -2553,14 +2612,14 @@ index 5c1474e..e4859f1 100644
 +{"id":"sample-icon","title":"示例图标（方向盘）","module":"general","module_label":"通用","type":"asset","type_label":"素材","tags":["通用","图标","示例"],"summary":"演示 content/files 附件登记流程的示例 SVG 图标，可随时删除。","source":"个人整理","status":"sample","created":"2026-12-13","updated":"2026-12-13","files":["content/files/general/sample-icon.svg"],"path":"content/entries/general/sample-icon.md","url":"/content/entries/general/sample-icon.md","chars":189,"body":"# 示例图标（方向盘）\n\n这是一个用于演示附件登记流程的示例文件。\n\n- 文件位置：`content/files/general/sample-icon.svg`\n- 构建后会出现在 `data/files.json` 中，并可通过 `/content/files/general/sample-icon.svg` 访问。\n- 换成你自己的素材时，直接删除本条目与对应文件即可。"}
 +{"id":"type-scale","title":"车机字号层级表","module":"general","module_label":"通用","type":"spec","type_label":"规范","tags":["通用","字号","可读性","层级"],"summary":"基于驾驶场景可读性的字号阶梯，覆盖标题、正文、辅助信息与数值展示。","source":"个人整理","status":"ready","created":"2026-12-13","updated":"2026-12-13","files":[],"path":"content/entries/general/type-scale.md","url":"/content/entries/general/type-scale.md","chars":472,"body":"# 车机字号层级表\n\n## 阶梯\n\n| 层级 | 字号 | 行高 | 字重 | 用途 |\n| --- | --- | --- | --- | --- |\n| Display | 56 px | 1.1 | 700 | 车速、核心数值 |\n| H1 | 32 px | 1.3 | 600 | 页面标题 |\n| H2 | 24 px | 1.4 | 600 | 卡片标题 |\n| Body | 20 px | 1.6 | 400 | 正文 |\n| Caption | 16 px | 1.5 | 400 | 辅助说明 |\n| Micro | 14 px | 1.4 | 500 | 标签、时间 |\n\n## 规则\n\n- 行车场景正文不小于 20 px。\n- 数值类信息使用等宽数字（tabular figures），避免跳动。\n- 中英文混排时统一行高，不单独调整。\n- 字重只使用 400 / 500 / 600 / 700 四档。\n\n## 适配\n\n分辨率变化时按比例缩放，但正文不得低于 16 px；低于该值时改为减少信息量而不是继续缩小字号。"}
 diff --git a/data/files.json b/data/files.json
-index d58f87f..ed3274d 100644
+index d58f87f..cffe7d6 100644
 --- a/data/files.json
 +++ b/data/files.json
 @@ -1,16 +1,16 @@
  {
    "schema": "avatr06.files/1",
 -  "generated_at": "2026-12-14T16:09:25.302Z",
-+  "generated_at": "2026-12-14T22:49:38.636Z",
++  "generated_at": "2026-12-14T16:09:58.000Z",
    "count": 92,
 -  "total_bytes": 160831676,
 +  "total_bytes": 160806662,
@@ -2574,7 +2633,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.392Z",
 +      "size_bytes": 156598,
 +      "sha256": "fbc72f56e3754679d47943ad8cbe280e9bc18d260120842372b33ceb33f5959f",
-+      "modified": "2026-12-14T22:48:10.038Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/general/20261213/camera-line-receipt-v5.7.md",
        "url": "/content/files/general/20261213/camera-line-receipt-v5.7.md",
        "referenced_by": [
@@ -2587,7 +2646,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.392Z",
 +      "size_bytes": 9937,
 +      "sha256": "1f2994202b1588d4ecb480abf212dece03faf494728bd855a6714c5e1b6c7a59",
-+      "modified": "2026-12-14T22:48:10.038Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/general/20261213/car-probe-checklist.md",
        "url": "/content/files/general/20261213/car-probe-checklist.md",
        "referenced_by": [
@@ -2600,7 +2659,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.393Z",
 +      "size_bytes": 30360,
 +      "sha256": "048a699787076dc4a1f12d6cb989f85efde84b8d260a2e2cadac209ba7e891f7",
-+      "modified": "2026-12-14T22:48:10.038Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/general/20261213/chief-engineer-manual.md",
        "url": "/content/files/general/20261213/chief-engineer-manual.md",
        "referenced_by": [
@@ -2613,7 +2672,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.393Z",
 +      "size_bytes": 23933,
 +      "sha256": "63acfa611daedd87eda5b8cd8ce29d7fa612713a6079f876ea5f5dc40c0b1a1e",
-+      "modified": "2026-12-14T22:48:10.042Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/general/20261213/device-token-16416.md",
        "url": "/content/files/general/20261213/device-token-16416.md",
        "referenced_by": [
@@ -2626,7 +2685,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.394Z",
 +      "size_bytes": 46870,
 +      "sha256": "254646256d73a713ee83611664f9c4e0940ce35bc41b247347379a1536a7c382",
-+      "modified": "2026-12-14T22:48:10.042Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/general/20261213/eight-line-status-ledger.md",
        "url": "/content/files/general/20261213/eight-line-status-ledger.md",
        "referenced_by": [
@@ -2639,7 +2698,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.394Z",
 +      "size_bytes": 2611,
 +      "sha256": "2cf124192f7f16a5874e5c11415e3c55bf502ee71ef94f48a9ab065c71363745",
-+      "modified": "2026-12-14T22:48:10.042Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/general/20261213/learning-line-settlement.md",
        "url": "/content/files/general/20261213/learning-line-settlement.md",
        "referenced_by": [
@@ -2652,7 +2711,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.395Z",
 +      "size_bytes": 6015,
 +      "sha256": "27e4d7c8ccf29bf123eb3315326d8fde026fa56a7e3f377454e712f2131de59a",
-+      "modified": "2026-12-14T22:48:10.042Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/general/20261213/pending-prune-ledger.md",
        "url": "/content/files/general/20261213/pending-prune-ledger.md",
        "referenced_by": [
@@ -2661,7 +2720,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 250354,
        "sha256": "59cac9fe2aabaefc1066de94c2b0d49a695f87011c7a77a91b2697bde1eeddc4",
 -      "modified": "2026-12-14T14:18:17.395Z",
-+      "modified": "2026-12-14T22:48:10.042Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/general/20261213/poster_avatr06.jpg",
        "url": "/content/files/general/20261213/poster_avatr06.jpg",
        "referenced_by": [
@@ -2674,7 +2733,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.396Z",
 +      "size_bytes": 104534,
 +      "sha256": "53a6a8a5eba4db69a2140db074396d557ab7dd569f3655f276be675b2829b6b9",
-+      "modified": "2026-12-14T22:48:10.042Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/general/20261213/verdict-camera.md",
        "url": "/content/files/general/20261213/verdict-camera.md",
        "referenced_by": [
@@ -2683,7 +2742,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 153701,
        "sha256": "897a39851480f8aac5c170e35f7050b71669e25f2e24a6b96f1749a540120db3",
 -      "modified": "2026-12-14T14:18:17.398Z",
-+      "modified": "2026-12-14T22:48:10.046Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/general/20261213/verdict-engineering.md",
        "url": "/content/files/general/20261213/verdict-engineering.md",
        "referenced_by": [
@@ -2696,7 +2755,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.399Z",
 +      "size_bytes": 194674,
 +      "sha256": "fb20bef20c9e464507b4ec39289a551d1f0e2e9e9d1d6c75a61609d40e761909",
-+      "modified": "2026-12-14T22:48:10.046Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/general/20261213/verdict-learning.md",
        "url": "/content/files/general/20261213/verdict-learning.md",
        "referenced_by": [
@@ -2709,7 +2768,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.399Z",
 +      "size_bytes": 158632,
 +      "sha256": "cc4105d2a86adb8ae3dfae37d6f545360e92eeaf1e09683aa9ae332f6b908cd4",
-+      "modified": "2026-12-14T22:48:10.046Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/general/20261213/verdict-remote-screen.md",
        "url": "/content/files/general/20261213/verdict-remote-screen.md",
        "referenced_by": [
@@ -2722,7 +2781,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.402Z",
 +      "size_bytes": 240291,
 +      "sha256": "101f7e817130fe7ec241ceaa7657891396dade4f121800f7d21adbc5ee83febf",
-+      "modified": "2026-12-14T22:48:10.050Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/general/20261213/verdict-rendering.md",
        "url": "/content/files/general/20261213/verdict-rendering.md",
        "referenced_by": [
@@ -2735,7 +2794,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.403Z",
 +      "size_bytes": 93875,
 +      "sha256": "eb8c912161b509dcd4da32b3457b53b1c4eff71217a370289f2ee48e321c047e",
-+      "modified": "2026-12-14T22:48:10.050Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/general/20261213/verdict-sr.md",
        "url": "/content/files/general/20261213/verdict-sr.md",
        "referenced_by": [
@@ -2748,7 +2807,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.404Z",
 +      "size_bytes": 191759,
 +      "sha256": "c3612247c7a4c257b5e49a3ee7f229c7bfab2525cdab35cad81fbb86f6a896f9",
-+      "modified": "2026-12-14T22:48:10.050Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/general/20261213/verdict-ui.md",
        "url": "/content/files/general/20261213/verdict-ui.md",
        "referenced_by": [
@@ -2761,7 +2820,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.404Z",
 +      "size_bytes": 353,
 +      "sha256": "20d9e343b66d56b1d06b44073dab46c8638287044b16e92522c86bf84b5ebf7a",
-+      "modified": "2026-12-14T22:48:10.050Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/general/sample-icon.svg",
        "url": "/content/files/general/sample-icon.svg",
        "referenced_by": [
@@ -2770,7 +2829,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 11404213,
        "sha256": "d9c133a53f3a756024d8284be9a6376d5833a9649507d425a6d9e85f601533d6",
 -      "modified": "2026-12-14T14:18:17.488Z",
-+      "modified": "2026-12-14T22:48:10.170Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/hmi/20261213/avatr06_handoff_20261213.zip",
        "url": "/content/files/hmi/20261213/avatr06_handoff_20261213.zip",
        "referenced_by": []
@@ -2779,7 +2838,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 14267414,
        "sha256": "7beea093a8ed06a3b599ecb7766d408ac6e69366507e50d1ac4b241e89ff8b4e",
 -      "modified": "2026-12-14T14:18:17.450Z",
-+      "modified": "2026-12-14T22:48:10.118Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/hmi/20261213/avatr06-car-model-gltf-source.zip",
        "url": "/content/files/hmi/20261213/avatr06-car-model-gltf-source.zip",
        "referenced_by": [
@@ -2792,7 +2851,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.455Z",
 +      "size_bytes": 1284608,
 +      "sha256": "b920fe694b3d7d46e00756a8cf9477e12654aa41b77f70527d2af166c8cf772f",
-+      "modified": "2026-12-14T22:48:10.126Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/hmi/20261213/avatr06-cockpit-kb.html",
        "url": "/content/files/hmi/20261213/avatr06-cockpit-kb.html",
        "referenced_by": [
@@ -2805,7 +2864,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.490Z",
 +      "size_bytes": 443977,
 +      "sha256": "da98154ddb3b0d6df27c72707be838cd544750ae0c6eb28705e3a926e632b8a6",
-+      "modified": "2026-12-14T22:48:10.174Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/hmi/20261213/car_full.html",
        "url": "/content/files/hmi/20261213/car_full.html",
        "referenced_by": [
@@ -2818,7 +2877,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.405Z",
 +      "size_bytes": 131124,
 +      "sha256": "311ea73a08d8258eba99d6e8c975d896d1252f31724d6481dd7b5cd6bb01cbe9",
-+      "modified": "2026-12-14T22:48:10.054Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/hmi/20261213/DESIGN.md",
        "url": "/content/files/hmi/20261213/DESIGN.md",
        "referenced_by": [
@@ -2831,7 +2890,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.491Z",
 +      "size_bytes": 6190,
 +      "sha256": "445747974afe8e835e53d1a8b63716dd36072fa1f23d44b05c1ca014a492e1ff",
-+      "modified": "2026-12-14T22:48:10.174Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/hmi/20261213/oem-transition-teardown-notes.md",
        "url": "/content/files/hmi/20261213/oem-transition-teardown-notes.md",
        "referenced_by": [
@@ -2844,7 +2903,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.492Z",
 +      "size_bytes": 6626,
 +      "sha256": "a7cfc6657cc847ba9b8b75a49bbb90d4c1e9b981a08b50359387562a207630ea",
-+      "modified": "2026-12-14T22:48:10.174Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/hmi/20261213/one-shot-incremental-handoff.md",
        "url": "/content/files/hmi/20261213/one-shot-incremental-handoff.md",
        "referenced_by": [
@@ -2857,7 +2916,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.492Z",
 +      "size_bytes": 6428,
 +      "sha256": "0023f19c11103cd55cb32096d1f13d5bed471ed06d1abdbc483cf0c8aaf941d4",
-+      "modified": "2026-12-14T22:48:10.174Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/hmi/20261213/package-verification-checklist.md",
        "url": "/content/files/hmi/20261213/package-verification-checklist.md",
        "referenced_by": [
@@ -2870,7 +2929,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.493Z",
 +      "size_bytes": 16851,
 +      "sha256": "c66a20cb79eb924335973812c9e0237ae070feb7118e17c6c984bed55e99121c",
-+      "modified": "2026-12-14T22:48:10.174Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/hmi/20261213/sr_handoff.js",
        "url": "/content/files/hmi/20261213/sr_handoff.js",
        "referenced_by": [
@@ -2883,7 +2942,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.493Z",
 +      "size_bytes": 5045,
 +      "sha256": "8f26054b65770cb951a7320d633edd7e0be2b5083aedfb0f42f15ebdcb1e5829",
-+      "modified": "2026-12-14T22:48:10.174Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/hmi/20261213/sr-closeout.md",
        "url": "/content/files/hmi/20261213/sr-closeout.md",
        "referenced_by": [
@@ -2892,7 +2951,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 485303,
        "sha256": "831983d5be80fb1205ce3bed1b86d464410f9c1b5adb7bd4628c528888278897",
 -      "modified": "2026-12-14T14:18:17.496Z",
-+      "modified": "2026-12-14T22:48:10.178Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/hmi/20261213/vc366_s0.png",
        "url": "/content/files/hmi/20261213/vc366_s0.png",
        "referenced_by": [
@@ -2901,7 +2960,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 609474,
        "sha256": "ccca372ae39fc6dcffd15733a1ba1b41460d679afae2f29dd8bf6895da04943e",
 -      "modified": "2026-12-14T14:18:17.500Z",
-+      "modified": "2026-12-14T22:48:10.182Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/hmi/20261213/vc366_s1.png",
        "url": "/content/files/hmi/20261213/vc366_s1.png",
        "referenced_by": [
@@ -2914,7 +2973,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.500Z",
 +      "size_bytes": 11170,
 +      "sha256": "6f7584376feab1c2a68889eab80845f336126b625d7c0d74e11af5da8f71e141",
-+      "modified": "2026-12-14T22:48:10.182Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/hmi/20261213/verdict-mijia.md",
        "url": "/content/files/hmi/20261213/verdict-mijia.md",
        "referenced_by": [
@@ -2927,7 +2986,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.501Z",
 +      "size_bytes": 3463,
 +      "sha256": "0616635986323efc6c4da9e88ac01b32d3bb2051e88c0ab770640ca8b3d08618",
-+      "modified": "2026-12-14T22:48:10.182Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/music/20261213/criteria-music-page-interrupt-3tier.md",
        "url": "/content/files/music/20261213/criteria-music-page-interrupt-3tier.md",
        "referenced_by": [
@@ -2936,7 +2995,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 20138141,
        "sha256": "006f460c11846b99968683ccc9159a348d26dd189d1a0f30bc5fb0e3aaed7cbc",
 -      "modified": "2026-12-14T14:18:17.560Z",
-+      "modified": "2026-12-14T22:48:10.258Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/music/20261213/handoff_qqmusic_card_20261213.zip",
        "url": "/content/files/music/20261213/handoff_qqmusic_card_20261213.zip",
        "referenced_by": []
@@ -2949,7 +3008,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.562Z",
 +      "size_bytes": 3190,
 +      "sha256": "6a32c0c0aacce93fedc7d3e4809395fc8fb9175a678865dc18733262ea71ef7a",
-+      "modified": "2026-12-14T22:48:10.262Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/music/20261213/music-line-interface-constraints.md",
        "url": "/content/files/music/20261213/music-line-interface-constraints.md",
        "referenced_by": [
@@ -2962,7 +3021,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.563Z",
 +      "size_bytes": 4407,
 +      "sha256": "bf1af8fef0014976f006d1edb5c28fa7d58da652d983873d6e8caf9afb224a40",
-+      "modified": "2026-12-14T22:48:10.262Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/music/20261213/params-music-page-1000ms-3stage.md",
        "url": "/content/files/music/20261213/params-music-page-1000ms-3stage.md",
        "referenced_by": [
@@ -2975,7 +3034,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.563Z",
 +      "size_bytes": 6508,
 +      "sha256": "45d3fd472228ed890d6d91aa8bfc278d3ae5ab836ab9dcf98f427998e9d941cd",
-+      "modified": "2026-12-14T22:48:10.262Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/music/20261213/reverse-presets-music.md",
        "url": "/content/files/music/20261213/reverse-presets-music.md",
        "referenced_by": [
@@ -2984,7 +3043,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 34012,
        "sha256": "548d4d726674252b35316b29991b53239b7223af230968f57c07840b3c756adc",
 -      "modified": "2026-12-14T14:18:17.564Z",
-+      "modified": "2026-12-14T22:48:10.262Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261213/remote-screen-d-gear-v2.png",
        "url": "/content/files/remote-screen/20261213/remote-screen-d-gear-v2.png",
        "referenced_by": [
@@ -2993,7 +3052,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 37729,
        "sha256": "dff51302a8ae8d0c291d94a06561302b76235dc64afe37cd7add557725beeca1",
 -      "modified": "2026-12-14T14:18:17.565Z",
-+      "modified": "2026-12-14T22:48:10.262Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261213/remote-screen-p-gear-unbounded-a-4032x284.png",
        "url": "/content/files/remote-screen/20261213/remote-screen-p-gear-unbounded-a-4032x284.png",
        "referenced_by": [
@@ -3002,7 +3061,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 35723,
        "sha256": "99b5d06f06da3c6f8c8f9916115b0b6429c6c5df9787fda657cef6952413b9b0",
 -      "modified": "2026-12-14T14:18:17.566Z",
-+      "modified": "2026-12-14T22:48:10.262Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261213/remote-screen-p-gear-unbounded-a-zone30-compare.png",
        "url": "/content/files/remote-screen/20261213/remote-screen-p-gear-unbounded-a-zone30-compare.png",
        "referenced_by": [
@@ -3011,7 +3070,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 120615,
        "sha256": "c77268fa4154449dd0b91c8c69c35b2b47abb1ae7c6518db0afc1f5278ec815a",
 -      "modified": "2026-12-14T14:18:17.567Z",
-+      "modified": "2026-12-14T22:48:10.266Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261213/remote-screen-p-gear-v3-diff-x16.png",
        "url": "/content/files/remote-screen/20261213/remote-screen-p-gear-v3-diff-x16.png",
        "referenced_by": [
@@ -3020,7 +3079,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 58635,
        "sha256": "3a9fd400d0d1fe91d93735e706fedad6d8fb68a1eb3ff8a00a6b1dcb3f2d76bd",
 -      "modified": "2026-12-14T14:18:17.568Z",
-+      "modified": "2026-12-14T22:48:10.266Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261213/remote-screen-p-gear-v3-long-card.png",
        "url": "/content/files/remote-screen/20261213/remote-screen-p-gear-v3-long-card.png",
        "referenced_by": [
@@ -3029,7 +3088,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 137703,
        "sha256": "0aa7efc0f461f4dbbb928558f67c8ecf7a6b2768da20db38714b68d4ba550dde",
 -      "modified": "2026-12-14T14:18:17.569Z",
-+      "modified": "2026-12-14T22:48:10.266Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261213/remote-screen-p-gear-v3-render-4032x284.png",
        "url": "/content/files/remote-screen/20261213/remote-screen-p-gear-v3-render-4032x284.png",
        "referenced_by": [
@@ -3038,7 +3097,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 25260,
        "sha256": "7cd4ceaccd1819a60fa2da800db44723c78c12442d8706533566de473d41d9f1",
 -      "modified": "2026-12-14T14:18:17.569Z",
-+      "modified": "2026-12-14T22:48:10.266Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261213/ritual-frame-boot.png",
        "url": "/content/files/remote-screen/20261213/ritual-frame-boot.png",
        "referenced_by": [
@@ -3047,7 +3106,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 31995,
        "sha256": "980d3f5858e50d3058af8baae4cf3c070bd38e23a4c8ad8bde555a0ceb98f52a",
 -      "modified": "2026-12-14T14:18:17.569Z",
-+      "modified": "2026-12-14T22:48:10.266Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261213/ritual-frame-d.png",
        "url": "/content/files/remote-screen/20261213/ritual-frame-d.png",
        "referenced_by": [
@@ -3056,7 +3115,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 31323,
        "sha256": "640b0d35c29e3a260259e40a671501134eba93580163f10bdd0394ec6ce74bce",
 -      "modified": "2026-12-14T14:18:17.570Z",
-+      "modified": "2026-12-14T22:48:10.266Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261213/ritual-frame-guide.png",
        "url": "/content/files/remote-screen/20261213/ritual-frame-guide.png",
        "referenced_by": [
@@ -3065,7 +3124,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 23623,
        "sha256": "a2c71d041841179bc1ebef6aa1586f78e29f67984a9404c0bb3ce07930301651",
 -      "modified": "2026-12-14T14:18:17.570Z",
-+      "modified": "2026-12-14T22:48:10.266Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261213/ritual-frame-o.png",
        "url": "/content/files/remote-screen/20261213/ritual-frame-o.png",
        "referenced_by": [
@@ -3074,7 +3133,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 37729,
        "sha256": "dff51302a8ae8d0c291d94a06561302b76235dc64afe37cd7add557725beeca1",
 -      "modified": "2026-12-14T14:18:17.572Z",
-+      "modified": "2026-12-14T22:48:10.266Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261213/ritual-frame-p.png",
        "url": "/content/files/remote-screen/20261213/ritual-frame-p.png",
        "referenced_by": [
@@ -3083,7 +3142,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 109272,
        "sha256": "9eac2054d03c3a64041f4fe6f364b67ee6cd84d71a1aad86448233673bef20e5",
 -      "modified": "2026-12-14T14:18:17.573Z",
-+      "modified": "2026-12-14T22:48:10.270Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261213/sketch-card-forms.png",
        "url": "/content/files/remote-screen/20261213/sketch-card-forms.png",
        "referenced_by": [
@@ -3092,7 +3151,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 84358,
        "sha256": "42c3897c5c1013b79ba3834846e2fd4031326c1ecbfeef56552fc4fb66e0885b",
 -      "modified": "2026-12-14T14:18:17.574Z",
-+      "modified": "2026-12-14T22:48:10.270Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261213/sketch-cockpit-status.png",
        "url": "/content/files/remote-screen/20261213/sketch-cockpit-status.png",
        "referenced_by": [
@@ -3101,7 +3160,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 113593,
        "sha256": "5fcc2098c53eccae2c743de040879a59c353b14fbd2967ba43983e5e3642046e",
 -      "modified": "2026-12-14T14:18:17.575Z",
-+      "modified": "2026-12-14T22:48:10.270Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261213/sketch-three-state-home.png",
        "url": "/content/files/remote-screen/20261213/sketch-three-state-home.png",
        "referenced_by": [
@@ -3110,7 +3169,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 356137,
        "sha256": "6b8a6dc2689142dbcc081bff3a7d2c404dd5b6b032535ad143dbb030ebe31689",
 -      "modified": "2026-12-14T14:18:17.578Z",
-+      "modified": "2026-12-14T22:48:10.274Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/avatr-blade-test-4032x284.png",
        "url": "/content/files/remote-screen/20261214/avatr-blade-test-4032x284.png",
        "referenced_by": [
@@ -3119,7 +3178,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 51973,
        "sha256": "61e611ed4bdee8694ebf80d8e02456926a4b79343ed23b712107f1b1eea8c352",
 -      "modified": "2026-12-14T14:18:17.578Z",
-+      "modified": "2026-12-14T22:48:10.274Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/avatr-demo-corridor-4032x284.png",
        "url": "/content/files/remote-screen/20261214/avatr-demo-corridor-4032x284.png",
        "referenced_by": [
@@ -3128,7 +3187,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 449377,
        "sha256": "08d98a07154b465a5a8882e55964228088895bd3cd9a2a563513bf51d7dff894",
 -      "modified": "2026-12-14T14:18:17.581Z",
-+      "modified": "2026-12-14T22:48:10.278Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/avatr-demo-dawn-4032x284.png",
        "url": "/content/files/remote-screen/20261214/avatr-demo-dawn-4032x284.png",
        "referenced_by": [
@@ -3141,7 +3200,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.582Z",
 +      "size_bytes": 7081,
 +      "sha256": "3c14bc3f258d73b1d861b53d288afb61c7fda8a90659ed104be0b9bd3d27ae65",
-+      "modified": "2026-12-14T22:48:10.278Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/avatr-demo-gallery.html",
        "url": "/content/files/remote-screen/20261214/avatr-demo-gallery.html",
        "referenced_by": []
@@ -3150,7 +3209,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 114763,
        "sha256": "e4699766bfe832eca04b6378134b9d42ba6d0520049d515dc28a8831b0d1a8e3",
 -      "modified": "2026-12-14T14:18:17.583Z",
-+      "modified": "2026-12-14T22:48:10.278Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/avatr-demo-night-4032x284.png",
        "url": "/content/files/remote-screen/20261214/avatr-demo-night-4032x284.png",
        "referenced_by": [
@@ -3159,7 +3218,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 65090,
        "sha256": "fc9db05e4dc7711a5279f73fc5a47e200f5d5e4dff9b4ee5c6acb8f0c7d90a51",
 -      "modified": "2026-12-14T14:18:17.583Z",
-+      "modified": "2026-12-14T22:48:10.278Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/avatr-demo-ready-4032x284.png",
        "url": "/content/files/remote-screen/20261214/avatr-demo-ready-4032x284.png",
        "referenced_by": [
@@ -3172,7 +3231,7 @@ index d58f87f..ed3274d 100644
 -      "modified": "2026-12-14T14:18:17.584Z",
 +      "size_bytes": 9601,
 +      "sha256": "162b53e2b37f65c6ed3d90755d93c9c9453a5745e08f5cd1f615b620c7b8c6b1",
-+      "modified": "2026-12-14T22:48:10.278Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/avatr-demo-shots.html",
        "url": "/content/files/remote-screen/20261214/avatr-demo-shots.html",
        "referenced_by": []
@@ -3181,7 +3240,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 4824635,
        "sha256": "1db128ee85e0e8e21cb5dd4ea20338c926ceb7e7ea9f4708867b59b006afc63d",
 -      "modified": "2026-12-14T14:18:17.601Z",
-+      "modified": "2026-12-14T22:48:10.294Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/lumina-emotional-film.mp4",
        "url": "/content/files/remote-screen/20261214/lumina-emotional-film.mp4",
        "referenced_by": [
@@ -3190,7 +3249,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 2140677,
        "sha256": "17de58776beb81693817c989cd21136890a249707053ff365d1ecc47e254b0ab",
 -      "modified": "2026-12-14T14:18:17.610Z",
-+      "modified": "2026-12-14T22:48:10.302Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/nocturne-contact-sheet.png",
        "url": "/content/files/remote-screen/20261214/nocturne-contact-sheet.png",
        "referenced_by": [
@@ -3199,7 +3258,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 7857782,
        "sha256": "e5ae0d7aa7a0b3670c777b284f5c1dabad1fbedafbfcad7dfa68471b4626a757",
 -      "modified": "2026-12-14T14:18:17.633Z",
-+      "modified": "2026-12-14T22:48:10.334Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/nocturne-master-4032x284.mp4",
        "url": "/content/files/remote-screen/20261214/nocturne-master-4032x284.mp4",
        "referenced_by": [
@@ -3208,7 +3267,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 2013657,
        "sha256": "45014b530f13c632d32792bb5d7e855b6278a1ee74d8fdea3510f22a5dc22f02",
 -      "modified": "2026-12-14T14:18:17.643Z",
-+      "modified": "2026-12-14T22:48:10.346Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/nocturne-poster-4032x284.png",
        "url": "/content/files/remote-screen/20261214/nocturne-poster-4032x284.png",
        "referenced_by": [
@@ -3217,7 +3276,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 2332017,
        "sha256": "0d5b3233be6852c21dad6ef1dae49c7dd367efbda7801a5ba095262503aa7b09",
 -      "modified": "2026-12-14T14:18:17.651Z",
-+      "modified": "2026-12-14T22:48:10.354Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/nocturne-preview-2016x142.mp4",
        "url": "/content/files/remote-screen/20261214/nocturne-preview-2016x142.mp4",
        "referenced_by": [
@@ -3226,7 +3285,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 249958,
        "sha256": "d5dc0bc60a44fc4aa5b7b1630bb974178233a023ff12e58d08903b9d213f0afc",
 -      "modified": "2026-12-14T14:18:17.653Z",
-+      "modified": "2026-12-14T22:48:10.358Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/nocturne-type-specimen.png",
        "url": "/content/files/remote-screen/20261214/nocturne-type-specimen.png",
        "referenced_by": [
@@ -3235,7 +3294,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 61271,
        "sha256": "2bf4080d0f86f7e5628f564b2ff5ced3e596a514d0188bdaf4c100e47d09a95e",
 -      "modified": "2026-12-14T14:18:17.653Z",
-+      "modified": "2026-12-14T22:48:10.358Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/scene-b-boot.png",
        "url": "/content/files/remote-screen/20261214/scene-b-boot.png",
        "referenced_by": [
@@ -3244,7 +3303,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 72857,
        "sha256": "c920c1ed0095383775433dafa4831ceb97418e361a6d43301d48196f4b865572",
 -      "modified": "2026-12-14T14:18:17.655Z",
-+      "modified": "2026-12-14T22:48:10.358Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/scene-b-p.png",
        "url": "/content/files/remote-screen/20261214/scene-b-p.png",
        "referenced_by": [
@@ -3253,7 +3312,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 31054,
        "sha256": "1bda4d232139aef1fc973644d30a203bf0d68a465a9fa89344e2448280e4c658",
 -      "modified": "2026-12-14T14:18:17.656Z",
-+      "modified": "2026-12-14T22:48:10.358Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/scene-b-scene.png",
        "url": "/content/files/remote-screen/20261214/scene-b-scene.png",
        "referenced_by": [
@@ -3262,7 +3321,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 910848,
        "sha256": "b4815cac11d7463792d2f42f35fa53c127c0be8ac25d5c882245ac4cdf55d4aa",
 -      "modified": "2026-12-14T14:18:17.660Z",
-+      "modified": "2026-12-14T22:48:10.362Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-composite-poster-4032x284.png",
        "url": "/content/files/remote-screen/20261214/surge-composite-poster-4032x284.png",
        "referenced_by": []
@@ -3271,7 +3330,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 1116224,
        "sha256": "ac9a4396b82f25a14f09a84006def5d758ddf90385d7958ee61250a385786e67",
 -      "modified": "2026-12-14T14:18:17.665Z",
-+      "modified": "2026-12-14T22:48:10.370Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-composite-preview-2016x142.mp4",
        "url": "/content/files/remote-screen/20261214/surge-composite-preview-2016x142.mp4",
        "referenced_by": []
@@ -3280,7 +3339,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 985451,
        "sha256": "5bb9bcf1cf2fa0869ffd203e8140d30438ff1dee0fffe401fd1ef427be04ffce",
 -      "modified": "2026-12-14T14:18:17.670Z",
-+      "modified": "2026-12-14T22:48:10.374Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-contact-sheet.png",
        "url": "/content/files/remote-screen/20261214/surge-contact-sheet.png",
        "referenced_by": []
@@ -3289,7 +3348,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 4161101,
        "sha256": "4387f52392e6725b51f8cef3ae5a3fd1ef3fa76e8c5844bec650d78f964b8a7f",
 -      "modified": "2026-12-14T14:18:17.685Z",
-+      "modified": "2026-12-14T22:48:10.390Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-master-4032x284.mp4",
        "url": "/content/files/remote-screen/20261214/surge-master-4032x284.mp4",
        "referenced_by": []
@@ -3298,7 +3357,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 3309256,
        "sha256": "2e3eaebff9440b7338c5447baee138dde40bc761b20aa1252df2bd0deca45b27",
 -      "modified": "2026-12-14T14:18:17.695Z",
-+      "modified": "2026-12-14T22:48:10.406Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-phone-1344x564.mp4",
        "url": "/content/files/remote-screen/20261214/surge-phone-1344x564.mp4",
        "referenced_by": []
@@ -3307,7 +3366,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 2614858,
        "sha256": "b2b9587f77316d22ec70faaba04cdb81209aa4accabd894438a43389d889de60",
 -      "modified": "2026-12-14T14:18:17.705Z",
-+      "modified": "2026-12-14T22:48:10.414Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-phone-composite-1344x564.mp4",
        "url": "/content/files/remote-screen/20261214/surge-phone-composite-1344x564.mp4",
        "referenced_by": []
@@ -3316,7 +3375,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 901864,
        "sha256": "61caa8b4bc23f23e9caa8a552cc48418fce29d8e9c59c7743d7be8b13caa3960",
 -      "modified": "2026-12-14T14:18:17.710Z",
-+      "modified": "2026-12-14T22:48:10.422Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-poster-4032x284.png",
        "url": "/content/files/remote-screen/20261214/surge-poster-4032x284.png",
        "referenced_by": []
@@ -3325,7 +3384,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 1173707,
        "sha256": "2ab281c6e75ff388cab3942ba626c5edd016b1dd5fc8c819022942c906d39b03",
 -      "modified": "2026-12-14T14:18:17.715Z",
-+      "modified": "2026-12-14T22:48:10.426Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-preview-2016x142.mp4",
        "url": "/content/files/remote-screen/20261214/surge-preview-2016x142.mp4",
        "referenced_by": []
@@ -3334,7 +3393,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 1333378,
        "sha256": "7e3af539220c947209af189d3828b34fb24a1314fb92d85ca9112c8e7c8249b4",
 -      "modified": "2026-12-14T14:18:17.722Z",
-+      "modified": "2026-12-14T22:48:10.434Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-v4-composite-poster-4032x284.png",
        "url": "/content/files/remote-screen/20261214/surge-v4-composite-poster-4032x284.png",
        "referenced_by": []
@@ -3343,7 +3402,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 4930835,
        "sha256": "0aa870a0aac8d3edca2020f1fdbbfc619104d1336aada07dd2471143a5d6198e",
 -      "modified": "2026-12-14T14:18:17.739Z",
-+      "modified": "2026-12-14T22:48:10.450Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-v4-composite-preview-2016x142.mp4",
        "url": "/content/files/remote-screen/20261214/surge-v4-composite-preview-2016x142.mp4",
        "referenced_by": []
@@ -3352,7 +3411,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 3088613,
        "sha256": "259f44829e1b2caa5054b201abe7b821d012d4de7752fe63f8f1eed50f90f291",
 -      "modified": "2026-12-14T14:18:17.757Z",
-+      "modified": "2026-12-14T22:48:10.474Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-v4-contact-sheet.png",
        "url": "/content/files/remote-screen/20261214/surge-v4-contact-sheet.png",
        "referenced_by": []
@@ -3361,7 +3420,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 9395153,
        "sha256": "cf3a32a1a7e4ab3534cbfef4f0284bddc58313f7df2803f6f4c94731166c7eb5",
 -      "modified": "2026-12-14T14:18:17.786Z",
-+      "modified": "2026-12-14T22:48:10.514Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-v4-master-4032x284.mp4",
        "url": "/content/files/remote-screen/20261214/surge-v4-master-4032x284.mp4",
        "referenced_by": []
@@ -3370,7 +3429,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 1320334,
        "sha256": "66339112556b4d602ce8b6ad1237eed0c7da3c5bc5708e77d4b97d7c7e9fd2fb",
 -      "modified": "2026-12-14T14:18:17.795Z",
-+      "modified": "2026-12-14T22:48:10.522Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-v4-poster-4032x284.png",
        "url": "/content/files/remote-screen/20261214/surge-v4-poster-4032x284.png",
        "referenced_by": []
@@ -3379,7 +3438,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 5390139,
        "sha256": "e5f7b85c8b28c6e7ec5abe50cf00ba41f1f7ec8d5e31cc6b1f27fc6752d455c0",
 -      "modified": "2026-12-14T14:18:17.811Z",
-+      "modified": "2026-12-14T22:48:10.542Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-v4-preview-2016x142.mp4",
        "url": "/content/files/remote-screen/20261214/surge-v4-preview-2016x142.mp4",
        "referenced_by": []
@@ -3388,7 +3447,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 1329490,
        "sha256": "c88885fe42033b7cd380382046e31d4d0fec6de45248c072303b762328d1f81e",
 -      "modified": "2026-12-14T14:18:17.819Z",
-+      "modified": "2026-12-14T22:48:10.554Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-v5-composite-poster-4032x284.png",
        "url": "/content/files/remote-screen/20261214/surge-v5-composite-poster-4032x284.png",
        "referenced_by": []
@@ -3397,7 +3456,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 4680276,
        "sha256": "ac837226ed764511b62b397bffd195dad4808f305ad84c91e18749d076f5aac4",
 -      "modified": "2026-12-14T14:18:17.834Z",
-+      "modified": "2026-12-14T22:48:10.570Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-v5-composite-preview-2016x142.mp4",
        "url": "/content/files/remote-screen/20261214/surge-v5-composite-preview-2016x142.mp4",
        "referenced_by": []
@@ -3406,7 +3465,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 776311,
        "sha256": "3f0d1d760a38ddb76d3c619c8581f8901afe55881bbcc5b3d8826b4f071287e5",
 -      "modified": "2026-12-14T14:18:17.839Z",
-+      "modified": "2026-12-14T22:48:10.574Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-v5-contact-sheet.png",
        "url": "/content/files/remote-screen/20261214/surge-v5-contact-sheet.png",
        "referenced_by": []
@@ -3415,7 +3474,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 9195244,
        "sha256": "c2424f30d998cd40419a638c95ccb194509b0725379f54b21faac51117d178e3",
 -      "modified": "2026-12-14T14:18:17.868Z",
-+      "modified": "2026-12-14T22:48:10.610Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-v5-master-4032x284.mp4",
        "url": "/content/files/remote-screen/20261214/surge-v5-master-4032x284.mp4",
        "referenced_by": []
@@ -3424,7 +3483,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 1317561,
        "sha256": "f1daa78aa799d90219a357babc0e20fac3889bb9f2c1658efa8024e29ba9d691",
 -      "modified": "2026-12-14T14:18:17.875Z",
-+      "modified": "2026-12-14T22:48:10.618Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-v5-poster-4032x284.png",
        "url": "/content/files/remote-screen/20261214/surge-v5-poster-4032x284.png",
        "referenced_by": []
@@ -3433,7 +3492,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 5094115,
        "sha256": "5496f735ec12760ae7be19402a04b72df3856571befd74a7efc647794cc00852",
 -      "modified": "2026-12-14T14:18:17.891Z",
-+      "modified": "2026-12-14T22:48:10.634Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-v5-preview-2016x142.mp4",
        "url": "/content/files/remote-screen/20261214/surge-v5-preview-2016x142.mp4",
        "referenced_by": []
@@ -3442,7 +3501,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 1354203,
        "sha256": "2ac5126459dd4750c3effb57fa9df384419efce15a0b56ba8d0fc0fbf42a8501",
 -      "modified": "2026-12-14T14:18:17.898Z",
-+      "modified": "2026-12-14T22:48:10.642Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-v6-composite-poster-4032x284.png",
        "url": "/content/files/remote-screen/20261214/surge-v6-composite-poster-4032x284.png",
        "referenced_by": [
@@ -3451,7 +3510,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 3372757,
        "sha256": "f9731e37ba62ccd8b8d1b3db1f203ec112a1ffe40df50852faed568769f2add4",
 -      "modified": "2026-12-14T14:18:17.911Z",
-+      "modified": "2026-12-14T22:48:10.662Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-v6-composite-preview-2016x142.mp4",
        "url": "/content/files/remote-screen/20261214/surge-v6-composite-preview-2016x142.mp4",
        "referenced_by": [
@@ -3460,7 +3519,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 2997723,
        "sha256": "6b12dab3c7a54498c7aa199cd794476422da7157643bc9cdec48b1c1237d24d6",
 -      "modified": "2026-12-14T14:18:17.927Z",
-+      "modified": "2026-12-14T22:48:10.682Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-v6-contact-sheet.png",
        "url": "/content/files/remote-screen/20261214/surge-v6-contact-sheet.png",
        "referenced_by": [
@@ -3469,7 +3528,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 1672741,
        "sha256": "226115bc9daa6c9159d6d449d2961b488f53057cd97c559132f5d388cdf3bc18",
 -      "modified": "2026-12-14T14:18:17.939Z",
-+      "modified": "2026-12-14T22:48:10.694Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-v6-day-poster-4032x284.png",
        "url": "/content/files/remote-screen/20261214/surge-v6-day-poster-4032x284.png",
        "referenced_by": [
@@ -3478,7 +3537,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 3496610,
        "sha256": "e0960376d768feea61f7730c1031a25eaa2d44cf8b2697a578526626d022ae81",
 -      "modified": "2026-12-14T14:18:17.953Z",
-+      "modified": "2026-12-14T22:48:10.710Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-v6-day-preview-2016x142.mp4",
        "url": "/content/files/remote-screen/20261214/surge-v6-day-preview-2016x142.mp4",
        "referenced_by": [
@@ -3487,7 +3546,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 7875462,
        "sha256": "34826386eac70bae747ce24b58ca65336c84abeffeac2613d53a1aefc35e11b0",
 -      "modified": "2026-12-14T14:18:17.981Z",
-+      "modified": "2026-12-14T22:48:10.750Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-v6-master-4032x284.mp4",
        "url": "/content/files/remote-screen/20261214/surge-v6-master-4032x284.mp4",
        "referenced_by": [
@@ -3496,7 +3555,7 @@ index d58f87f..ed3274d 100644
        "size_bytes": 1344251,
        "sha256": "51248ac5e037fb1c5241576b82e14cbb09be8063ebad87e7536cf1798b30fe07",
 -      "modified": "2026-12-14T14:18:17.989Z",
-+      "modified": "2026-12-14T22:48:10.758Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-v6-poster-4032x284.png",
        "url": "/content/files/remote-screen/20261214/surge-v6-poster-4032x284.png",
        "referenced_by": [
@@ -3505,12 +3564,12 @@ index d58f87f..ed3274d 100644
        "size_bytes": 3650028,
        "sha256": "9f9bce9d3c897147bdfa14d0cab5b852c353be2ffb1539a5ac378e56c67008a0",
 -      "modified": "2026-12-14T14:18:18.002Z",
-+      "modified": "2026-12-14T22:48:10.774Z",
++      "modified": "2026-12-14T14:18:18.000Z",
        "path": "content/files/remote-screen/20261214/surge-v6-preview-2016x142.mp4",
        "url": "/content/files/remote-screen/20261214/surge-v6-preview-2016x142.mp4",
        "referenced_by": [
 diff --git a/data/index.json b/data/index.json
-index 232548f..b97623a 100644
+index 232548f..1cb5f58 100644
 --- a/data/index.json
 +++ b/data/index.json
 @@ -1,17 +1,17 @@
@@ -3518,7 +3577,7 @@ index 232548f..b97623a 100644
    "schema": "avatr06.index/2",
 -  "generated_at": "2026-12-14T16:09:25.302Z",
 -  "count": 74,
-+  "generated_at": "2026-12-14T22:49:38.636Z",
++  "generated_at": "2026-12-14T16:09:58.000Z",
 +  "count": 77,
    "modules": [
      {
@@ -4367,7 +4426,7 @@ index 232548f..b97623a 100644
        "url": "/content/entries/general/type-scale.md"
      }
 diff --git a/data/manifest.json b/data/manifest.json
-index 708e941..2deb725 100644
+index 708e941..7caaa14 100644
 --- a/data/manifest.json
 +++ b/data/manifest.json
 @@ -3,13 +3,13 @@
@@ -4375,7 +4434,7 @@ index 708e941..2deb725 100644
    "description": "AI 优先的车机个人资料库：远端屏、HMI 车机软件与音乐软件的规范、素材与知识，以 Markdown 与静态 JSON 发布。",
    "language": "zh-CN",
 -  "generated_at": "2026-12-14T16:09:25.302Z",
-+  "generated_at": "2026-12-14T22:49:38.636Z",
++  "generated_at": "2026-12-14T16:09:58.000Z",
    "updated": "2026-12-14",
    "counts": {
 -    "entries": 74,
@@ -4665,7 +4724,7 @@ index 0000000..49ec30c
 +git apply --binary /workspace/redlight-patch/redlight.patch
 +```
 diff --git a/llms.txt b/llms.txt
-index 6d4655b..22122f3 100644
+index 6d4655b..14a831f 100644
 --- a/llms.txt
 +++ b/llms.txt
 @@ -3,7 +3,7 @@
@@ -4673,7 +4732,7 @@ index 6d4655b..22122f3 100644
  > 人类页面只是浏览入口，数据全部以静态 JSON 与 Markdown 发布，无需鉴权。
  
 -生成时间：2026-12-14T16:09:25.302Z
-+生成时间：2026-12-14T22:49:38.636Z
++生成时间：2026-12-14T16:09:58.000Z
  
  ## 端点
  
@@ -4693,6 +4752,74 @@ index 6d4655b..22122f3 100644
 +- HMI 车机软件：22 条
  - 音乐软件：9 条
  - 通用：19 条
+ 
+diff --git a/scripts/build.mjs b/scripts/build.mjs
+index 0956153..624916c 100644
+--- a/scripts/build.mjs
++++ b/scripts/build.mjs
+@@ -8,6 +8,7 @@
+ import fs from "node:fs";
+ import path from "node:path";
+ import crypto from "node:crypto";
++import { execFileSync } from "node:child_process";
+ import { fileURLToPath } from "node:url";
+ 
+ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+@@ -110,9 +111,35 @@ function sha256File(abs) {
+   });
+ }
+ 
++function collectGitCommitTimes() {
++  const times = new Map();
++  let out;
++  try {
++    out = execFileSync(
++      "git",
++      ["log", "--format=@@%cI", "--name-only", "--relative", "--", "content/files"],
++      { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 }
++    );
++  } catch {
++    return times;
++  }
++  let stamp = "";
++  for (const raw of out.split("\n")) {
++    const line = raw.trim();
++    if (!line) continue;
++    if (line.startsWith("@@")) {
++      stamp = line.slice(2);
++      continue;
++    }
++    if (stamp && !times.has(line)) times.set(line, new Date(stamp).toISOString());
++  }
++  return times;
++}
++
+ async function collectFiles() {
+   const items = [];
+   let totalBytes = 0;
++  const gitTimes = collectGitCommitTimes();
+ 
+   for (const abs of walk(FILES_DIR)) {
+     const rel = toPosix(path.relative(FILES_DIR, abs));
+@@ -125,7 +152,7 @@ async function collectFiles() {
+       ext: path.extname(rel).replace(".", "").toLowerCase(),
+       size_bytes: stat.size,
+       sha256: digest,
+-      modified: stat.mtime.toISOString(),
++      modified: gitTimes.get(`content/files/${rel}`) || stat.mtime.toISOString(),
+       path: `content/files/${rel}`,
+       url: `/content/files/${rel}`,
+       referenced_by: []
+@@ -270,7 +297,9 @@ async function main() {
+     throw new Error(`内容目录不存在：${ENTRIES_DIR}`);
+   }
+ 
+-  const generatedAt = new Date().toISOString();
++  const generatedAt = process.env.SOURCE_DATE_EPOCH
++    ? new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000).toISOString()
++    : new Date().toISOString();
+   const entries = collectEntries();
+   const { items: files, totalBytes } = await collectFiles();
  
 diff --git a/scripts/probe/traffic-light-probe.js b/scripts/probe/traffic-light-probe.js
 new file mode 100644

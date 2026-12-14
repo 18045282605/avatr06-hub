@@ -357,3 +357,66 @@ node scripts/build.mjs      # 期望：77 条内容，92 个附件，247 个标�
 3. **接受现状**：CI 只当构建冒烟测试（`build.mjs` 退出码 0），不校验产物一致性——但这样就丢掉你想要的那两类保护。
 
 第 1 条要动 `build.mjs` 约 10 行、并会重写 `data/*` 一次；等你点头我再做，并会连带更新 21 文件补丁里的 data。
+
+## 十二、可复现构建改造 + CI 合并入终版补丁
+
+`ci-workflow.patch` 已删除，CI workflow 与 21 文件补丁合成**一份**：`content-entries-fix.patch`，基线 `588f649`，**23 文件 / 6682 行**（21 + `scripts/build.mjs` + `.github/workflows/ci.yml`），sha256 `aa1ad8ab9f12906f4ee7ae8603d3e1821ac440b4cd19f72134e220c392feaa0b`。你说「21 → 22」，实际是 23，因为 `build.mjs` 本身也进了补丁。
+
+### `scripts/build.mjs` 改了哪几行（共 4 处、约 30 行）
+
+| 位置（改后行号） | 改动 |
+| --- | --- |
+| L8 | 新增 `import { execFileSync } from "node:child_process";` |
+| L114–137 | 新增 `collectGitCommitTimes()`：一次 `git log --format=@@%cI --name-only --relative -- content/files` 建「路径 → 最后提交时间」映射（输出按新到旧，首次命中即最新；`maxBuffer` 64 MB；git 不可用/非仓库时返回空 Map，不抛错） |
+| L139 / L155 | `collectFiles()` 里取一次映射，`modified: gitTimes.get(...) || stat.mtime.toISOString()` —— 92 个附件只起 **1 个** git 进程 |
+| L300–302 | `generatedAt`：有 `SOURCE_DATE_EPOCH` 取它（Unix 秒 → ISO8601），否则仍 `new Date()`，本地行为不变 |
+
+### workflow 加了什么
+
+- checkout 增加 `fetch-depth: 0`（`modified` 依赖各附件的最后一次提交时间，浅克隆只有 HEAD 一个提交，大部分文件会退回 mtime）。
+- `node --version` 之后、`Build` 之前插入：
+
+```yaml
+      - name: Freeze build timestamp
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+```
+
+### 三条验收测试的实际结果
+
+**测试 1（干净树重建一致性）**：干净 `588f649` → apply 本补丁 → 提交 → 再 build → `git diff --exit-code`。**分两种口径，结论不同，必须说明**：
+
+| 口径 | 结果 |
+| --- | --- |
+| 按你的步骤原样（构建时**不**设 SDE，CI 时 SDE=HEAD 提交时间） | **exit 1**，但差异只剩 `generated_at` 一行 × 5 个文件（`entries.json`/`files.json`/`index.json`/`manifest.json`/`llms.txt`）。原因是提交里的 `generated_at` 是构建当时的时间，CI 用的是**提交时间**，两者必然差几秒 |
+| 构建与提交用同一个 SDE（`SOURCE_DATE_EPOCH=X` build，`GIT_COMMITTER_DATE=@X` 提交，CI 里 `SDE=$(git log -1)` 正好等于 X） | **exit 0** |
+| `git diff -I'"generated_at"' -I'生成时间' --exit-code` | **exit 0** |
+
+改造前 `files.json` 一次重建会变 186 行（92 条 mtime 全漂），改造后 **1 行**（只有 `generated_at`）——92 个附件的 mtime 漂移已被彻底消除，git 时间映射生效（验证：92 条 `modified` 全部取自提交时间，无一条等于 checkout 的 mtime）。
+
+留下的问题只有一个：**`generated_at` 与「HEAD 提交时间」自指**。任何提交都无法在自己被构建之前知道自己的提交时间，所以按 workflow 现在的写法，日常流程（本地 build → commit → push）在 CI 里会红，且错的只是那一行时间戳，不是内容。两条已验证的修法，等你选：
+
+- **A（一行改动，推荐）**：`Verify build output is committed` 里把 `git diff --exit-code` 换成 `git diff -I'"generated_at"' -I'生成时间' --exit-code`。已测：正式场景 exit 0，测试 3/4 仍 exit 1，两类错都抓得住。
+- **B（保持严格 diff）**：`Freeze build timestamp` 改为从**已提交的** `data/manifest.json` 读 `generated_at` 作为 SDE（`node -e` 取时间戳），而不是 `git log -1`。这样「已提交的产物」就是基准，重建可复现；代价是 `generated_at` 本身不再被校验。
+
+我没有擅自选 A 或 B，workflow 现在按你的原文（`git log -1 --format=%ct`）交付。
+
+**测试 3（改 content 忘记重建）**：改 `hmi-traffic-light-render.md` 正文一个字、不 build → `git diff --exit-code` **exit 1**，`1 file changed, 1 insertion(+)`。
+
+**测试 4（手改 data）**：直接改 `data/index.json` 一个 `title` 字段 → `git diff --exit-code` **exit 1**，`1 file changed, 2 insertions(+), 2 deletions(-)`。
+
+### 干净基线复验
+
+干净 `588f649` worktree → `git apply`（23 文件全过）→ 提交 → `SOURCE_DATE_EPOCH=1797264598 node scripts/build.mjs`：
+
+```
+构建完成：77 条内容，92 个附件（157037.76 KB），247 个标签
+build exit=0
+diff exit=0
+```
+
+即带本补丁的基线上「应用 → 构建 → 与提交无差异」成立（`1797264598` 就是补丁里 `generated_at` 对应的秒值）。
+
+### 仍然没有做的事
+
+- **没有跑过 GitHub Actions**（沙箱无 runner）。CI 相关的结论只到「YAML 语法合法（venv 里 pyyaml 解析通过）、命令在本地依次跑通、三条负向/正向测试结果如上」。
+- 未验证 CI 上 `actions/upload-artifact@v4` 的实际产物，仅确认步骤配置合法。
