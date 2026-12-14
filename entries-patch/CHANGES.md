@@ -2,10 +2,10 @@
 
 ## 结论
 
-- **本轮新增**：`hmi-baidu-guide-signals` 入库（`status: draft` 保持）。入库前做了三道核对，发现 4 处问题，**按你的要求没有改内容**，全部列在下面。
+- **本轮新增**：`hmi-baidu-guide-signals` 入库（`status: draft` 保持）。入库前做了三道核对，报出 4 处问题；收到你的裁定后按四处订正改完（见「二·补」），其余未动。
 - 前三轮 7 条改动（远端屏 / 音乐 / 字号 / 工具入库）保持不动。
 - 构建：`node scripts/build.mjs` 退出码 0，条目 **74 → 75**、附件 **92**、标签 **234 → 236**。
-- 补丁：累计版 `content-entries-fix.patch`，基线 `322a639`，**14 个文件 / 2698 行**（含之前 13 个 + 本条新条目）。
+- 补丁：累计版 `content-entries-fix.patch`，基线 `322a639`，**14 个文件 / 2731 行**（含之前 13 个 + 本条新条目）。
 - 基线状态：沙箱又自动提交了两次（`0494368`、`efe7de4`），现在历史是 `322a639 → 07935bc → 0494368 → efe7de4`。累计补丁始终以 `322a639` 为基线对比**工作树**、并剔除 `entries-patch/` 与 `.attachments/`，所以被打乱的是本地提交历史，不是补丁基线——这份补丁仍能一次落到 `322a639`（已在干净工作树复验，见三）。
 
 ---
@@ -16,10 +16,11 @@
 | --- | --- |
 | 源文件 | `.attachments/file_jw88.sarqt2s-t-bd4b5b89/file_jw88.sarqt2s-t_hmi-baidu-guide-signals.md` |
 | 落点 | `content/entries/hmi/hmi-baidu-guide-signals.md` |
-| 字节一致 | 源与副本 sha256 同为 `3ddc4180569efc517c5f3771016015788bdb72351ec2e9ad0d32d5321670840f`（未改一字） |
+| 入库时字节 | 源与副本 sha256 同为 `3ddc4180569efc517c5f3771016015788bdb72351ec2e9ad0d32d5321670840f`（原样拷入） |
+| 订正后 | 按「二·补」改了 4 处，现 sha256 `aac66393d1b0d900f006f4c473ed106b5de61accfeb0ac0064ea27f09a418cd9`（chars 9489 → 10869） |
 | 状态 | `draft` 保持原样 |
 
-## 二、三道核对（只报，未改）
+## 二、三道核对（修复前记录）
 
 ### A. §7 六条未决有没有被写成结论 —— **没有滑成断言**，2 处倾向性表述
 
@@ -45,10 +46,32 @@
 ### C. frontmatter —— 6 项合规，1 项不合规
 
 - ✅ `id: hmi-baidu-guide-signals` 全库唯一；`title` / `module: hmi` / `type: reference` / `tags` / `summary` / `status: draft` / `created` / `updated` 齐全；`files: []` 合法（build 解析为空数组）。
-- ❌ **`tags` 首个不是模块中文名**：本条是 `百度改包`，而库内 19 条 hmi 条目的首个 tag 全是 `HMI`（`hmi-adb-debug`、`hmi-architecture` 等无一例外）。`module_label` 落成「HMI 车机软件」，但 tags 首位不跟随。
+- ❌ **`tags` 首个不是模块中文名**：本条是 `百度改包`，而库内 19 条 hmi 条目的首个 tag 全是 `HMI`（`hmi-adb-debug`、`hmi-architecture` 等无一例外）。`module_label` 落成「HMI 车机软件」，但 tags 首位不跟随。（**已订正**，见二·补 1）
 - 标签重复检查：7 个 tag 里 5 个是库内已有（`百度改包`、`导航`、`红绿灯倒计时`、`接口`、`反解`），2 个新增（`巡航`、`自绘地图`）；没有另造与既有标签同义的近重复（最接近的既有标签是 `微地图`，语义不同）。标签总数 234 → 236。
 
 ---
+
+## 二·补、按核对结果做的四处订正（只改这四处，其余未动）
+
+### 1. tags 首位改 `HMI`（L6）
+
+- 改前：`tags: [百度改包, 导航, 红绿灯倒计时, 接口, 反解, 巡航, 自绘地图]`
+- 改后：`tags: [HMI, 百度改包, 导航, 红绿灯倒计时, 接口, 反解, 巡航, 自绘地图]`
+- 依据：与库内另外 19 条 hmi 条目统一，后面标签全部保留。标签总数不变（`HMI` 已是既有标签），仍是 236。
+
+### 2. 两处偏硬措辞软化
+
+- **§4.4（L130）**：改前「序列化时取哪一套（车机自绘拓扑通常用 gcj02）需车上 dump 后定档」→ 改后「序列化时取哪一套，需车上 dump 后定档；**推断**车机自绘拓扑可能用 gcj02，**未 dump 验证**；不要直接假设字段就是经纬度」。
+- **§7.2（L217）**：改前「自绘地图意味着百度不出图，但数据只在它导航/巡航态才有」→ 改后「自绘地图意味着百度不出图；按现状**假设**数据只在它导航/巡航态才有，**待验证**」。同段后半句「若不持续，则……」保持。
+
+### 3. §8 四处可执行性修复（L223–279 整节重写）
+
+| 问题 | 改法 |
+| --- | --- |
+| 判据依赖「grep 回调方法名」 | §8 开头新增**前置说明**：Java 回调默认不写 logcat，直接 grep 方法名抓不到；必须先定位百度进程 log tag，并给出定位命令（`adb shell pidof com.baidu.naviauto` + `adb logcat -v time \| grep -iE "navi\|baidu\|mapauto\|traffic\|guide"`），再 `-s <TAG>` 抓 |
+| POSIX / Windows 口径不一致 | 注明 `grep`/管道是 POSIX；Windows 走 git-bash，或换 `Select-String`（给了等价命令），与库里 PowerShell 风格对齐 |
+| `listenter` 笔误 + 搜索范围过窄 | 命令路径改 `.../guide/listener/`；`onTrafficLightInfoUpdated` 的搜索从只在 `smali_classes2` 扩到**全树搜**，覆盖 `classes.dex` / `classes2.dex` / `classes4.dex`，与 §1 的注册点分布一致 |
+| 双源校验无取数手段、前提未成立 | ①§7.6 与 §8 判据都改成**可选**，写明前置条件是先确认 mojoxing 能读到秒，并注明它「读秒至今没被观测到」（`fs-surge-film` §15.9），对照源成立前不作判据；②补**取字段值手段**：在 §6 代理的 `InvocationHandler` 里反射打印回调参数（`dump()` + `Log.i("PXPROBE", …)`），并给出 `adb logcat -s PXPROBE` 抓取；③判据补上单位与基准的量化对照（`mRemainDist` 差 1000 倍量级→厘米/毫米；`mEndCountdownTime` 与 `System.currentTimeMillis()` 差 10³/10¹² 量级→秒/毫秒） |
 
 ## 三、构建与验证
 
@@ -68,16 +91,16 @@ $ echo $?
 | 标签 | 234 | 236 | — |
 | hmi 条目 | 19 | 20 | — |
 
-`data/index.json` 新条目字段（逐项核对，无缺失）：`id`、`title`、`module: hmi`、`module_label: HMI 车机软件`、`type: reference`、`type_label: 参考`、`tags`（7 个）、`summary`、`source`、`status: draft`、`updated: 2026-12-14`、`chars: 9489`、`path`、`url`（`/content/entries/hmi/hmi-baidu-guide-signals.md`）。`entries.json` 侧 `files: []`、`body` 完整。
+`data/index.json` 新条目字段（逐项核对，无缺失）：`id`、`title`、`module: hmi`、`module_label: HMI 车机软件`、`type: reference`、`type_label: 参考`、`tags`（8 个，首位 `HMI`）、`summary`、`source`、`status: draft`、`updated: 2026-12-14`、`chars: 10869`、`path`、`url`（`/content/entries/hmi/hmi-baidu-guide-signals.md`）。`entries.json` 侧 `files: []`、`body` 完整。
 
-补丁独立复验（干净工作树 `git worktree add --detach 322a639` → `git apply` → `build`）：`75 条内容，92 个附件（157037.76 KB），236 个标签`，exit 0；补丁带出的新条目 sha256 与上传件一致（`3ddc4180…`），`pixel-diff.mjs` 仍是 `8a9bec0e…`；重建 data 与工作区逐字段一致。临时工作树已删。
+补丁独立复验（干净工作树 `git worktree add --detach 322a639` → `git apply` → `build`）：`75 条内容，92 个附件（157037.76 KB），236 个标签`，exit 0；补丁带出的条目 sha256 为订正后的 `aac66393…18cd9`（上传原件是 `3ddc4180…0840f`，差异即二·补那四处），`pixel-diff.mjs` 仍是 `8a9bec0e…`；重建 data 与工作区逐字段一致。临时工作树已删。
 
 ---
 
 ## 四、`data/` 差异
 
-- 本轮（相对 `efe7de4`）：`entries.json` +33/−3、`index.json` +32/−3、`manifest.json` 8 行（entries 75、tags 236、hmi 20）、`llms.txt` 8 行、`entries.jsonl` +1、`files.json` 1 行（`generated_at`）。
-- 累计（`322a639` → 现在）：`entries.json` 81 行、`entries.jsonl` 10 行、`index.json` 72 行、`manifest.json` 10 行、`llms.txt` 12 行、`files.json` 216 行。
+- 本轮（条目入库 + 四处订正）：`entries.json` +4/−3、`index.json` +3/−2、`entries.jsonl` +1/−1，`manifest.json` / `llms.txt` / `files.json` 各 1 行（均为 `generated_at`）。
+- 累计（`322a639` → 现在）：`entries.json` 82 行、`entries.jsonl` 10 行、`index.json` 73 行、`manifest.json` 10 行、`llms.txt` 12 行、`files.json` 216 行。
 - 条目层：新增 2 条（`fs-info-layer`、`hmi-baidu-guide-signals`）、修改 4 条、其余 69 条零变化。
 - `files.json` 的 216 行仍是既有漂移（92 个附件 `modified` 刷新、7 个 `size_bytes`/`sha256` 变化、`total_bytes` −8610）；证据与处理见第三轮清单，本轮未新增变化（只有 `generated_at`）。
 
@@ -85,7 +108,7 @@ $ echo $?
 
 ## 五、补丁
 
-`content-entries-fix.patch`，基线 `322a639`，14 个文件 / 2698 行：
+`content-entries-fix.patch`，基线 `322a639`，14 个文件 / 2731 行：
 
 | 类别 | 文件 |
 | --- | --- |
@@ -116,8 +139,8 @@ docs: 信息层 v3 与百度引导灯接口清单入库，字号收敛撤回，�
 
 ## 七、遗留风险
 
-1. `hmi-baidu-guide-signals` 的 tags 首位不合库内约定（`百度改包` 而非 `HMI`），未改；要不要统一由你定。
-2. §8 的判据依赖方法名进 logcat、依赖 `com.mojoxing.light` 可读秒，两点目前都不成立（二·B 1、4）。
+1. `hmi-baidu-guide-signals` 的 tags 首位已按库内约定改为 `HMI`；`status` 仍是 `draft`，六条待探针项一条未删。
+2. §8 的可执行性已修（tag 定位、平台口径、listener 路径与搜索范围、双源校验改可选 + 反射打印取数），但**探针尚未在车上跑过**：百度进程真实 tag 名、巡航态是否回调、单位与时间基准仍全部未知。
 3. 工具 `pixel-diff.mjs` 仍是重建版（原件丢失，33083 → 33082 字节差 1），ΔE 阈值仍是建议值、报告标「待确认」。
 4. `fs-info-layer` 的 88 / 66 / 42 仍作为「提案，未采用」保留在正文里。
 5. 「信息层三份文档」的指向仍未确认（第二轮清单二·B）。

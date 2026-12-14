@@ -3,7 +3,7 @@ id: hmi-baidu-guide-signals
 title: 百度 mapautosdk 引导/导航灯/巡航灯接口清单（自绘地图数据接入）
 module: hmi
 type: reference
-tags: [百度改包, 导航, 红绿灯倒计时, 接口, 反解, 巡航, 自绘地图]
+tags: [HMI, 百度改包, 导航, 红绿灯倒计时, 接口, 反解, 巡航, 自绘地图]
 summary: 基于 bd_v6/dec_full smali 逐条核实：BMAGuidanceController 单例与两个监听器，导航引导、导航红绿灯、巡航红绿灯三类数据的回调签名、四层灯结构与字段表；标注已实证项与待车上探针确认项（巡航回调是否触发、距离单位、时间戳基准、坐标体系），附不改包探针命令。
 source: 百度车机版 com.baidu.naviauto 22.2.1 / mapautosdk 反编译树 dec_full（宝宝机），smali 逐条核实；车上行为与单位/基准待探针确认
 status: draft
@@ -127,7 +127,7 @@ BMATrafficLightInfo.mTrafficLights : List<BDTrafficLightInfo>
 
 ### 4.4 GeoPoint 坐标体系
 
-`mPos:GeoPoint`，内部持多套体系的 `Point`：`gcjll`、`wgsll`、`bdll`、`bdmc`，另有 `defaultType:I`。序列化时取哪一套（车机自绘拓扑通常用 gcj02）需车上 dump 后定档；不要直接假设字段就是经纬度。
+`mPos:GeoPoint`，内部持多套体系的 `Point`：`gcjll`、`wgsll`、`bdll`、`bdmc`，另有 `defaultType:I`。序列化时取哪一套，需车上 dump 后定档；**推断**车机自绘拓扑可能用 gcj02，**未 dump 验证**；不要直接假设字段就是经纬度。
 
 ### 4.5 颜色码 / 方向码
 
@@ -214,38 +214,69 @@ BMATrafficLightInfo.mTrafficLights : List<BDTrafficLightInfo>
 ## 7. 风险与待探针项（本条 status=draft 的原因）
 
 1. **巡航灯是否回调**：巡航态 `onTrafficLightInfoUpdated` 到底触不触发、`mRemainDist` 单位是否米，不改包先 logcat 验。
-2. **后台回调持续性**：自绘地图意味着百度不出图，但数据只在它导航/巡航态才有。退后台后回调是否持续未验；不持续则把百度留前台（1×1 或不可见 display），别指望后台喂数据。
+2. **后台回调持续性**：自绘地图意味着百度不出图；按现状**假设**数据只在它导航/巡航态才有，**待验证**。退后台后回调是否持续未验；若不持续，则把百度留前台（1×1 或不可见 display），别指望后台喂数据。
 3. **城市覆盖**：巡航红绿灯依赖联网与城市覆盖，不是所有路都有；没灯时 UI 整块消失。
 4. **多监听器叠加**：内部已注册监听，我方代理挂上后回调是否双到达，挂载点实测确认。
 5. **单位与基准**：`mRemainDist` 单位、`mEndCountdownTime` 毫秒/秒与绝对/相对、`GeoPoint` 坐标体系，均需车上 dump 后定档。
-6. **双源校验**：同一路口与 `com.mojoxing.light` 秒数比对，差 ≤1 才算可信。
+6. **双源校验（可选，前置条件未成立）**：同一路口与 `com.mojoxing.light` 秒数比对，差 ≤1 才算可信。前置条件是先确认 mojoxing 能稳定读到秒——它「读秒至今没被观测到」（见 `fs-surge-film` §15.9），对照源成立前不执行此项、也不作为判据。
 
 ## 8. 第一步探针命令（不改包）
 
 连接口径见 `hmi-adb-debug`（`adb devices` / `adb connect <车机IP>:5555`）。
 
+**前置说明（先看这条，否则整段探针空跑）**：Java 回调默认不写 logcat，直接「grep 回调方法名」抓不到东西。必须先定位百度导航进程真实使用的 log tag，再用 `-s` 抓；拿不到 tag 就退到 §6 的代理自打日志（tag 用自家的 `PXPROBE`）。
+
 ```bash
-# 清缓存
+# 0) 定位 log tag：跑一段导航，边跑边看百度进程在打什么
 adb logcat -c
-
-# 跑一段真实导航，再跑一段无目的地巡航，同时抓日志
-adb logcat -v time | grep -iE \
-  "TrafficLight|CruiseInfoListener|GuideInfoListener|GuidanceModule|onTrafficLightInfoUpdated|onCruiseSpeedLimit"
+adb shell pidof com.baidu.naviauto        # 没有 pidof 就用 ps -A | grep baidu
+adb logcat -v time | grep -iE "navi|baidu|mapauto|traffic|guide" | head -80
 ```
 
-回调类与调用点在反编译树内定位（已确认内部注册点分布在 `classes.dex` / `classes4.dex`）：
+从输出里抄下真实的 tag，替换下面命令里的 `<TAG>`。
+
+> 平台：以上是 POSIX 语法。库里其它复现命令是 PowerShell；Windows 下用 git-bash 跑，或把管道换成 `Select-String`，例如 `adb logcat -v time | Select-String -Pattern "navi|baidu|mapauto"`，保持与既有脚本同一风格。
 
 ```bash
-# 在 dec_full 根目录下按方法名找调用点
-grep -rn "addGuideInfoListenerOnMainThread\|addCruiseInfoListenerOnMainThread" .
-grep -rn "onTrafficLightInfoUpdated" smali_classes2/com/baidu/mapautosdk/autoapi/guide/listenter/
+# 1) 抓回调日志（tag 换成第 0 步实测值）
+adb logcat -c
+# 跑一段真实导航，再跑一段无目的地巡航，然后再看
+adb logcat -v time -s <TAG>
 ```
+
+回调类与调用点在反编译树内定位（全树搜，覆盖 `classes.dex` / `classes2.dex` / `classes4.dex`，与 §1 的注册点分布一致）：
+
+```bash
+# 在 dec_full 根目录下按方法名找注册调用点
+grep -rn "addGuideInfoListenerOnMainThread\|addCruiseInfoListenerOnMainThread" .
+# 找接口定义与回调实现；接口目录是 listener（此处原文拼写有误，已订正）
+grep -rn "onTrafficLightInfoUpdated" .
+ls smali_classes2/com/baidu/mapautosdk/autoapi/guide/listener/
+```
+
+**取字段值（判据要读值，光靠日志拿不到）**：在 §6 的代理 `InvocationHandler` 里把回调参数反射打成一行日志，tag 用自家的 `PXPROBE`，不依赖百度自己有没有打印：
+
+```java
+static String dump(Object o) {
+  StringBuilder sb = new StringBuilder(o.getClass().getSimpleName()).append('{');
+  for (java.lang.reflect.Field f : o.getClass().getDeclaredFields()) {
+    f.setAccessible(true);
+    try { sb.append(f.getName()).append('=').append(f.get(o)).append(' '); } catch (Exception ignored) {}
+  }
+  return sb.append('}').toString();
+}
+// 回调入口：Log.i("PXPROBE", dump(info));
+```
+
+抓取：`adb logcat -s PXPROBE`。
 
 **判据**
 
-- 导航态出现 `onTrafficLightInfoUpdated` / `onUnifiedGuideInfoUpdate` → 导航灯与引导通道成立。
-- 巡航态（无目的地巡航）出现 `onTrafficLightInfoUpdated` → 巡航灯成立；完全不回调 → 巡航灯走 `com.mojoxing.light` 备选。
-- 记录 `mRemainDist` 与路牌实际距离对照定单位；`mEndCountdownTime` 与系统时钟对照定基准（毫秒/秒、绝对/相对）。
+- 导航态 `adb logcat -s PXPROBE` 出现 `onTrafficLightInfoUpdated` / `onUnifiedGuideInfoUpdate` → 导航灯与引导通道成立。
+- 巡航态（无目的地巡航）出现 `onTrafficLightInfoUpdated` → 巡航灯成立；完全不出现 → 巡航灯走 `com.mojoxing.light` 备选。
+- 单位：dump 里的 `mRemainDist` 与路牌 / 地图剩余距离对照；差 1000 倍量级说明是厘米或毫米，不是米。
+- 基准：dump 里同时打 `mEndCountdownTime` 与 `System.currentTimeMillis()`；差值 10³ 量级为秒、10¹² 量级为毫秒，再看是绝对还是相对。
+- 双源校验为可选项：先确认 mojoxing 能读到秒（见 §7.6），再比同一路口、同一秒的差值 ≤1。
 
 ## 9. 备选路线
 

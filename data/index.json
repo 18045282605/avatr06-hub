@@ -1,6 +1,6 @@
 {
   "schema": "avatr06.index/2",
-  "generated_at": "2026-12-14T15:53:19.482Z",
+  "generated_at": "2026-12-14T15:55:31.813Z",
   "count": 75,
   "modules": [
     {
@@ -1000,6 +1000,7 @@
       "type": "reference",
       "type_label": "参考",
       "tags": [
+        "HMI",
         "百度改包",
         "导航",
         "红绿灯倒计时",
@@ -1012,7 +1013,7 @@
       "source": "百度车机版 com.baidu.naviauto 22.2.1 / mapautosdk 反编译树 dec_full（宝宝机），smali 逐条核实；车上行为与单位/基准待探针确认",
       "status": "draft",
       "updated": "2026-12-14",
-      "chars": 9489,
+      "chars": 10865,
       "path": "content/entries/hmi/hmi-baidu-guide-signals.md",
       "url": "/content/entries/hmi/hmi-baidu-guide-signals.md"
     },
