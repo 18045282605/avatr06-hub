@@ -1,13 +1,14 @@
-# 改动清单 · avatr06-hub（2026-12-14，第五轮：合并 NOCTURNE 泳道 / 累计）
+# 改动清单 · avatr06-hub（2026-12-15，第六轮：合并红绿灯泳道 / 终版累计）
 
 ## 结论
 
-- **本轮新增**：`hmi-baidu-guide-signals` 入库（`status: draft` 保持），并入 NOCTURNE 泳道的 `nocturne-spec` 改写与变更文档（见「三」）。
+- **本轮新增**：并入红绿灯泳道——新条目 `hmi-traffic-light-render`、探针包 `scripts/probe/*`、变更文档 `docs/changes/20261215-redlight.md`，并回写 `fs-surge-film` §15.9 与 `hmi-handoff-20261213` 第 4 条（见「四」）。
+- **上一轮**：并入 NOCTURNE 的 `nocturne-spec` 改写与变更文档（见「三」）。
 - **上一轮**：`hmi-baidu-guide-signals` 入库前做三道核对，报出 4 处问题；按裁定四处订正改完（见「二·补」），其余未动。
 - 前三轮 7 条改动（远端屏 / 音乐 / 字号 / 工具入库）保持不动。
 - 构建：`node scripts/build.mjs` 退出码 0，条目 **74 → 75**、附件 **92**、标签 **234 → 236**。
-- 补丁：累计版 `content-entries-fix.patch`，基线 `322a639`，**16 个文件 / 3391 行**（前 14 个 + NOCTURNE 的 2 个）。
-- 基线状态：沙箱又自动提交了两次（`0494368`、`efe7de4`），现在历史是 `322a639 → 07935bc → 0494368 → efe7de4`。累计补丁始终以 `322a639` 为基线对比**工作树**、并剔除 `entries-patch/` 与 `.attachments/`，所以被打乱的是本地提交历史，不是补丁基线——这份补丁仍能一次落到 `322a639`（已在干净工作树复验，见四）。
+- 补丁：**终版累计** `content-entries-fix.patch`，基线 `322a639`，**21 个文件 / 5050 行**（前 16 个 + 本轮红绿灯 5 个）。
+- 基线状态：沙箱又自动提交了两次（`0494368`、`efe7de4`），现在历史是 `322a639 → 07935bc → 0494368 → efe7de4`。累计补丁始终以 `322a639` 为基线对比**工作树**、并剔除 `entries-patch/` 与 `.attachments/`，所以被打乱的是本地提交历史，不是补丁基线——这份补丁仍能一次落到 `322a639`（已在干净工作树复验，见五）。
 
 ---
 
@@ -74,7 +75,7 @@
 | `listenter` 笔误 + 搜索范围过窄 | 命令路径改 `.../guide/listener/`；`onTrafficLightInfoUpdated` 的搜索从只在 `smali_classes2` 扩到**全树搜**，覆盖 `classes.dex` / `classes2.dex` / `classes4.dex`，与 §1 的注册点分布一致 |
 | 双源校验无取数手段、前提未成立 | ①§7.6 与 §8 判据都改成**可选**，写明前置条件是先确认 mojoxing 能读到秒，并注明它「读秒至今没被观测到」（`fs-surge-film` §15.9），对照源成立前不作判据；②补**取字段值手段**：在 §6 代理的 `InvocationHandler` 里反射打印回调参数（`dump()` + `Log.i("PXPROBE", …)`），并给出 `adb logcat -s PXPROBE` 抓取；③判据补上单位与基准的量化对照（`mRemainDist` 差 1000 倍量级→厘米/毫米；`mEndCountdownTime` 与 `System.currentTimeMillis()` 差 10³/10¹² 量级→秒/毫秒） |
 
-## 三、NOCTURNE 泳道合并（本轮）
+## 三、NOCTURNE 泳道合并（上一轮）
 
 ### 取什么、丢什么
 
@@ -99,12 +100,63 @@
 - 因此两个 `data/` 的 `counts.entries`（73 / 75）、`manifest`、`index`、`llms.txt` 必然不同；合并时只保留它的两个 Markdown，数据一律由本工作区重建。
 - 附带：它 `data/files.json` 里那处 `camera-line-receipt-v5.7.md` 的 sha/size 陈旧修正，本工作区 build 早已包含同样的修正（同源漂移），不因丢弃而丢失。
 
-## 四、构建与验证
+## 四、红绿灯泳道合并（本轮）
+
+### 取什么、跳过什么
+
+来源目录 `/trae/shared/agv2_ac275a…/redlight-files/`，8 个文件逐个对过 sha256：
+
+| 文件 | sha256 | 处理 |
+| --- | --- | --- |
+| `content/entries/hmi/hmi-baidu-guide-signals.md` | `aac66393…18cd9` | 与现有一致，跳过 |
+| `content/entries/remote-screen/fs-info-layer.md` | `6cf5795c…3793f` | 与现有一致，跳过 |
+| `content/entries/hmi/hmi-traffic-light-render.md` | `900fb4da…ee39` | 新增，原样落入 |
+| `content/entries/hmi/hmi-handoff-20261213.md` | `fd3346e6…2c18` | 整文件替换（差异只有 `updated` 与第 4 条那一句） |
+| `content/entries/remote-screen/fs-surge-film.md` | `fb6f0392…0d2f` | **只合 §15.9 那一处**，其余不动 |
+| `scripts/probe/traffic-light-probe.js` | `95b55628…156f` | 新增 |
+| `scripts/probe/traffic-light-probe.ps1` | `97a4391d…f062` | 新增 |
+| `docs/changes/redlight-changes.md` | `9a403887…f30e` | 改名为 `docs/changes/20261215-redlight.md`（日期前缀与库内命名一致），内容未改 |
+
+### `fs-surge-film` 的合并口径（关键）
+
+它那份 `fs-surge-film.md` 是**基于原始 322a639** 改的，整文件覆盖会把前几轮的改动全冲掉。实际只合了 §15.9「红绿灯」一段：
+
+- 改前：`…已知线索是 com.mojoxing.light（红绿灯领航）浮窗与百度导航图层，读秒至今没被观测到。在拿到可读的数据通道之前，红绿灯层不实现。`
+- 改后：`…通道已在 com.baidu.naviauto 22.2.1 的 smali 层核实（IGuideInfoListener.onTrafficLightInfoUpdated 的四层灯结构，见 hmi-baidu-guide-signals），字段语义与回调时机待探针确认；六条未知未清前，红绿灯层不实现（门禁不放宽）。com.mojoxing.light 浮窗仍是巡航灯备选。`
+- 另取它 frontmatter 的 `updated: 2026-12-15`（它原文就是这天）。
+
+核对结果（逐项确认没被覆盖）：
+
+- frontmatter `files:` 仍是 **8 个附件**（`surge-v6-*` 全套 mp4/png），一项没少；
+- §11「音画同步」那一行（`母版音轨与 WAV 互相关最佳偏移 0 采样、r 0.9916……`）原样在；
+- 前几轮改动全在：§7 电平 `−3.28 dBTP`、§11 逐像素 ΔE 注、§13 显示口径 4032×284 与信息分工指向 `fs-info-layer`；
+- `git diff 322a639` 对本文件只有 5 个 hunk：`updated`、§7、§11 注、§13、§15.9——没有整段删除或大范围重排。
+
+### 新增了什么
+
+1. **条目** `hmi-traffic-light-render`（`type: spec`、`status: draft`、tags 9 个、`chars` 16193）：四层选路（`mTrafficLights → mCrossLights → mDirectionLights → mPeriodLights`）、同路口多方向择一、颜色码映射、缺数整层不出（`stale` 3 s）、独立车道锚在 HUD 卡右缘外 24 px、环心 y=172，尺寸只引用 `fs-surge-film` §5/§8 的已验收值。
+2. **探针包** `scripts/probe/traffic-light-probe.ps1`（PowerShell + adb）与 `traffic-light-probe.js`（Frida 动态代理 + 反射），六条未知各有阶段、判据、输出；结果只写 `scripts/probe/out/verdicts.json`，不自动改 Markdown。
+3. **回写**：`fs-surge-film` §15.9、`hmi-handoff-20261213` 第 4 条（「待取证」→「通道已核实、未实测」）；`hmi-sr-handoff` 按它的说明未动。
+
+### `caps.*` 为什么恒 `false`
+
+契约里 `caps.endAt / caps.dist / caps.arc` 在探针确认前**恒为 `false`**，`endAtRaw / distRaw` 只透传、渲染层不解释。原因是 `mRemainDist` 的单位（U2）与 `mEndCountdownTime` 的秒/毫秒基准（U3）都还没验：一旦把这些 caps 置 `true`，渲染层就会把未知单位的裸数当米、把未知基准的时间戳当秒用，等于把未验数据伪装成已验数据。`false` 是留白机制，不是功能缺失。
+
+### 探针的验证边界（只验了判读逻辑）
+
+- 已做：`traffic-light-probe.ps1` 过 PowerShell 解析器 `ParseFile`（0 error）；`traffic-light-probe.js` 过 `node --check`；用合成事件把 U1–U6 判读链路跑通（六项全 PASS、`verdicts.json` 正常生成、退出码 0）。
+- **没做**：没连真车、没真跑 Frida、没有一条实车事件。合成数据只证明「判读逻辑对不对」，**不代表真车结论**；U1–U6 的真实结果仍需按条目 §7.8 在车机上执行。
+
+### data 的重新生成核对
+
+按要求把 `data/` 的改动 strip 掉重来：删除 `data/*.json` 与 `llms.txt` 后重跑 `node scripts/build.mjs`，四份产物与删前逐字段一致（仅 `generated_at` / `modified` 时间戳不同），说明 data 完全是本工作区 76 条基线的构建产物，没有夹带任何泳道的旧产物。
+
+## 五、构建与验证
 
 ```
 $ cd /workspace/avatr06-hub-9nhdgyil
 $ node scripts/build.mjs
-构建完成：75 条内容，92 个附件（157037.76 KB），236 个标签
+构建完成：76 条内容，92 个附件（157037.76 KB），242 个标签
 $ echo $?
 0
 ```
@@ -112,63 +164,76 @@ $ echo $?
 | 指标 | 改前 | 改后 | 期望 |
 | --- | --- | --- | --- |
 | 退出码 | 0 | 0 | 0 |
-| 条目 | 74 | **75** | 75 |
+| 条目 | 75 | **76** | 76 |
 | 附件 | 92 | **92** | 92 |
-| 标签 | 234 | 236 | — |
-| hmi 条目 | 19 | 20 | — |
+| 标签 | 236 | 242 | — |
+| hmi 条目 | 20 | 21 | — |
 
-`data/index.json` 新条目字段（逐项核对，无缺失）：`id`、`title`、`module: hmi`、`module_label: HMI 车机软件`、`type: reference`、`type_label: 参考`、`tags`（8 个，首位 `HMI`）、`summary`、`source`、`status: draft`、`updated: 2026-12-14`、`chars: 10869`、`path`、`url`（`/content/entries/hmi/hmi-baidu-guide-signals.md`）。`entries.json` 侧 `files: []`、`body` 完整。
+本轮新条目 `hmi-traffic-light-render` 在 `data/index.json` 的字段（逐项核对，无缺失）：`id`、`title`、`module: hmi`、`module_label: HMI 车机软件`、`type: spec`、`type_label: 规范`、`tags`（9 个，首位 `HMI`）、`summary`、`source`、`status: draft`、`updated: 2026-12-15`、`chars: 16193`、`path`、`url`（`/content/entries/hmi/hmi-traffic-light-render.md`）。`entries.json` 侧 `files: []`、`body` 完整。
 
-补丁独立复验（干净工作树：`git worktree add --detach 322a639` → `git apply --check` → `git apply` → `node scripts/build.mjs`）：**16 个文件全部 apply 通过，build 输出 `75 条内容，92 个附件（157037.76 KB），236 个标签`，exit 0**。带出的文件 sha256：`nocturne-spec.md` = `f8d803f0…c99987`、`docs/changes/20261214-nocturne-spec.md` = `a5477bed…c6fa52`（均与 NOCTURNE APPLY.txt 记录一致）、`hmi-baidu-guide-signals.md` = `aac66393…18cd9`、`pixel-diff.mjs` = `8a9bec0e…`；重建 data 与工作区逐字段一致。临时工作树已删。
+**终版补丁独立复验**（干净工作树：`git worktree add --detach 322a639` → `git apply --check` → `git apply` → `node scripts/build.mjs`）：
+
+```
+$ git apply --check content-entries-fix.patch     # 21 个文件全部通过
+$ git apply content-entries-fix.patch
+$ node scripts/build.mjs
+构建完成：76 条内容，92 个附件（157037.76 KB），242 个标签
+$ echo $?
+0
+```
+
+带出的文件 sha256 与各方来源逐一吻合：`hmi-traffic-light-render.md` = `900fb4da…ee39`、`traffic-light-probe.js` = `95b55628…156f`、`traffic-light-probe.ps1` = `97a4391d…f062`（均与 redlight 源文件一致）、`hmi-baidu-guide-signals.md` = `aac66393…18cd9`、`fs-info-layer.md` = `6cf5795c…3793f`、`fs-surge-film.md` = `8e14d158…3457`、`nocturne-spec.md` = `f8d803f0…c99987`、`pixel-diff.mjs` = `8a9bec0e…`；重建 data 与工作区逐字段一致。临时工作树已删。
 
 ---
 
-## 五、`data/` 差异
+## 六、`data/` 差异
 
-- 本轮：`nocturne-spec.md` +255/−178；`data/entries.json` +5/−5、`index.json` +4/−4、`entries.jsonl` 1 行、`manifest.json` / `llms.txt` / `files.json` 各 1 行（后三者均为 `generated_at`）。
-- 累计（`322a639` → 现在）：`entries.json` 90 行、`entries.jsonl` 12 行、`index.json` 79 行、`manifest.json` 10 行、`llms.txt` 12 行、`files.json` 216 行。
-- 条目层：新增 2 条（`fs-info-layer`、`hmi-baidu-guide-signals`）、改写 5 条（`fs-surge-film`、`fs-pd-unbounded-a`、`fs-widgets`、`music-lyrics`、`nocturne-spec`）、其余 68 条零变化。
+- 本轮：`data/entries.json` +38/−9、`index.json` +39/−7、`entries.jsonl` +3/−2、`manifest.json` +4/−4（entries 75→76、tags 236→242、hmi 20→21）、`llms.txt` +4/−4、`files.json` 1 行（`generated_at`）。
+- 累计（`322a639` → 现在）：`entries.json` 127 行、`entries.jsonl` 15 行、`index.json` 117 行、`manifest.json` 10 行、`llms.txt` 12 行、`files.json` 216 行。
+- 条目层：新增 3 条（`fs-info-layer`、`hmi-baidu-guide-signals`、`hmi-traffic-light-render`）、改写 7 条（`fs-surge-film`、`fs-pd-unbounded-a`、`fs-widgets`、`music-lyrics`、`nocturne-spec`、`hmi-handoff-20261213`）、其余 66 条零变化。
 - `files.json` 的 216 行仍是既有漂移（92 个附件 `modified` 刷新、7 个 `size_bytes`/`sha256` 变化、`total_bytes` −8610）；证据与处理见第三轮清单，本轮未新增变化（只有 `generated_at`）。
 
 ---
 
-## 六、补丁
+## 七、补丁
 
-`content-entries-fix.patch`，基线 `322a639`，16 个文件 / 3391 行：
+`content-entries-fix.patch`，基线 `322a639`，**21 个文件 / 5050 行**：
 
 | 类别 | 文件 |
 | --- | --- |
-| 条目 | `hmi-baidu-guide-signals.md`（新增）、`fs-info-layer.md`（新增）、`nocturne-spec.md`（改写）、`fs-surge-film.md`、`fs-pd-unbounded-a.md`、`fs-widgets.md`、`music-lyrics.md` |
-| 文档 | `docs/changes/20261214-nocturne-spec.md`（新增） |
+| 条目 | `hmi-traffic-light-render.md`（新增）、`hmi-baidu-guide-signals.md`（新增）、`fs-info-layer.md`（新增）、`nocturne-spec.md`（改写）、`hmi-handoff-20261213.md`、`fs-surge-film.md`、`fs-pd-unbounded-a.md`、`fs-widgets.md`、`music-lyrics.md` |
+| 文档 | `docs/changes/20261215-redlight.md`（新增）、`docs/changes/20261214-nocturne-spec.md`（新增） |
 | 数据 | `data/entries.json`、`entries.jsonl`、`index.json`、`manifest.json`、`files.json`、`llms.txt` |
-| 工具 | `scripts/verify/pixel-diff.mjs`（新增）、`scripts/verify/README.md`（新增） |
+| 工具 | `scripts/verify/pixel-diff.mjs`（新增）、`scripts/verify/README.md`（新增）、`scripts/probe/traffic-light-probe.ps1`（新增）、`scripts/probe/traffic-light-probe.js`（新增） |
 
 ```bash
 git checkout 322a639
 git apply --check content-entries-fix.patch
 git apply content-entries-fix.patch
-node scripts/build.mjs                     # 期望：75 条内容，92 个附件，236 个标签
+node scripts/build.mjs                     # 期望：76 条内容，92 个附件，242 个标签
 node scripts/verify/pixel-diff.mjs --help
 ```
 
 补丁不含 `entries-patch/`（交付物本身）与 `.attachments/`（上传件）。建议 commit message：
 
 ```
-docs: 信息层 v3 与百度引导灯接口清单入库，字号收敛撤回，电平口径统一 dBTP
+docs: 信息层 v3、百度引导灯接口清单与红绿灯上屏方案入库；电平口径统一 dBTP
 ```
 
-## 七、证据强度：本条 vs「历史对话记录」（只写事实）
+## 八、证据强度：本条 vs「历史对话记录」（只写事实）
 
 - **本条**：每条实质结论都指向可回查的代码位置——类名（`BMAGuidanceController`）、方法名（`addGuideInfoListenerOnMainThread`、`onTrafficLightInfoUpdated`）、字段名（`mRemainDist`、`mEndCountdownTime`、`mPos`）、以及两个静态数组的索引取值规则，来源写死为 `com.baidu.naviauto 22.2.1` 的 `dec_full` 反编译树（宝宝机）。可以拿同一棵树 grep 复核。未验的四类（是否触发、单位、时间基准、坐标体系）单列在 §7，并在 §0 表里逐行标「待探针」；§8 给了复跑命令；status=draft。
 - **「历史对话记录」那类来源**：结论来自对话里的陈述，没有代码位置、原始文件或可复跑命令可回查；本轮在仓库与共享盘里没有找到名为「历史对话记录」的条目或文件（`content/entries/` 全文无「历史对话」「对话记录」字样），因此只能按来源形态对比，不能逐句核。
 - **共同点**：两者都没有车上实测。本条缺「巡航回调是否触发 / 距离单位 / 时间戳基准 / 坐标体系」四项；对话记录类缺任何代码级凭据。
 - 若「历史对话记录」指某份具体条目或文件，给我 id / 路径，我按原文重写这一段。
 
-## 八、遗留风险
+## 九、遗留风险
 
 1. `hmi-baidu-guide-signals` 的 tags 首位已按库内约定改为 `HMI`；`status` 仍是 `draft`，六条待探针项一条未删。
 2. §8 的可执行性已修（tag 定位、平台口径、listener 路径与搜索范围、双源校验改可选 + 反射打印取数），但**探针尚未在车上跑过**：百度进程真实 tag 名、巡航态是否回调、单位与时间基准仍全部未知。
 3. 工具 `pixel-diff.mjs` 仍是重建版（原件丢失，33083 → 33082 字节差 1），ΔE 阈值仍是建议值、报告标「待确认」。
 4. `fs-info-layer` 的 88 / 66 / 42 仍作为「提案，未采用」保留在正文里。
 5. 「信息层三份文档」的指向仍未确认（第二轮清单二·B）。
-6. `entries-patch/` 已被自动提交带入仓库多个提交；推前记得 `git rm -r --cached entries-patch`。
+6. **红绿灯六条未知一条未清**：`hmi-traffic-light-render` 是 `draft`，`caps.endAt / caps.dist / caps.arc` 恒 `false`，探针只验过判读逻辑（合成事件），没上过车；`门禁`（六条未知未清前不实现）原样保留。
+7. **方向码与 `TurnInfo.turnKind` 的对应**是它另记的第七个口子，只有 smali 实证的码表，没有映射实证；探针会 dump `onTurnInfoUpdated` 供人工回填。
+8. `entries-patch/` 已被自动提交带入仓库多个提交；推前记得 `git rm -r --cached entries-patch`。
