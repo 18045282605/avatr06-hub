@@ -1,12 +1,12 @@
 {
   "schema": "avatr06.index/2",
-  "generated_at": "2026-12-14T12:05:41.324Z",
-  "count": 73,
+  "generated_at": "2026-12-14T15:38:33.125Z",
+  "count": 74,
   "modules": [
     {
       "token": "remote-screen",
       "label": "远端屏",
-      "entry_count": 26
+      "entry_count": 27
     },
     {
       "token": "hmi",
@@ -89,6 +89,7 @@
     "三角母题",
     "上车",
     "专辑封面",
+    "主体分配",
     "主题",
     "交互",
     "交互载体",
@@ -96,6 +97,7 @@
     "交接包",
     "仪式感",
     "保活",
+    "信息层",
     "信息层级",
     "候选B",
     "借鉴",
@@ -153,6 +155,7 @@
     "对比度",
     "导航",
     "封面",
+    "封面卡",
     "层级",
     "展示台",
     "工作流",
@@ -292,6 +295,31 @@
     "高级感"
   ],
   "items": [
+    {
+      "id": "fs-info-layer",
+      "title": "远端屏信息层 v3｜四态驱动的主体分配与呈现纪律",
+      "module": "remote-screen",
+      "module_label": "远端屏",
+      "type": "spec",
+      "type_label": "规范",
+      "tags": [
+        "远端屏",
+        "信息层",
+        "状态机",
+        "主体分配",
+        "字号",
+        "封面卡",
+        "导航",
+        "一镜到底"
+      ],
+      "summary": "信息层 v3 定稿：由静默 / 导航当家 / 歌词当家 / 执行窗口四态驱动主体分配、字号档位与封面卡去留；导航卡走外部 HUD 卡接口，数字逐跳进位，一镜到底优先于一切。",
+      "source": "用户方向确认（信息层 v3）+ 本库 fs-surge-film（悬浮信息层）、fs-layout-spec（布局与安全区）、fs-widgets（卡片结构）",
+      "status": "ready",
+      "updated": "2026-12-14",
+      "chars": 1904,
+      "path": "content/entries/remote-screen/fs-info-layer.md",
+      "url": "/content/entries/remote-screen/fs-info-layer.md"
+    },
     {
       "id": "fs-inspiration-anti-plastic",
       "title": "灵感台账 004｜为什么 AI 界面有塑料感：诊断可取，但处方与我们冲突",
@@ -694,11 +722,11 @@
         "几何基线",
         "验收"
       ],
-      "summary": "候选 A「无界仪表」拍板为 P 档现行方向：188 内容带内单主角（车速 ink 高占带 67%）+ 一条 1px 内高光横线 + 零卡片壳/零描边/零投影/零分割线/零弧；白底 19.6:1、次 11.3:1 对比度达标。几何基线改为真机口径（内容带 y48..235=188、左右边距 88），原「按 4032×284 脚本基线图量卡宽」判据作废——该图实为脚本自身输出。",
+      "summary": "候选 A「无界仪表」拍板为 P 档现行方向：188 内容带内单主角（车速 ink 高占带 67%）+ 一条 1px 内高光横线 + 零卡片壳/零描边/零投影/零分割线/零弧；白底 19.6:1、次 11.3:1 对比度达标。几何基线改为真机口径（内容带 y48–236=188、左右边距 88），原「按 4032×284 脚本基线图量卡宽」判据作废——该图实为脚本自身输出。",
       "source": "本库 DESIGN.md / design-tokens / type-scale 真源 + 真机 v17 扫边几何 + 本轮渲染器实测",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 2503,
+      "chars": 2501,
       "path": "content/entries/remote-screen/fs-pd-unbounded-a.md",
       "url": "/content/entries/remote-screen/fs-pd-unbounded-a.md"
     },
@@ -828,7 +856,7 @@
       "source": "用户方向确认（v3 创意确认 + v4 增补：强度随车速与油门、爆表打闪电、音效、背景贴近蔚来并加阿维塔小元素、驾驶中叠加无壳的歌词 / 专辑封面 / 导航 / 微地图 / 红绿灯倒计时 + v5 增补：信息层放大并做出悬浮感、新增驾驶模式显示与切换联动、行车歌词合理 + v6 增补：封面与歌名移到边缘、背景随音乐轻微律动且顾虑车机性能、按原车不可覆盖三处重新标定构图、反馈以加速急缓为主、日夜主题由我判断）+ 真机 R3258H241597 分区实测 + 用户授权素材（2026-12-14，个人学习不商用：两张实拍、三张原车 4032×284 截图）+ 本轮程序化渲染与合成音效",
       "status": "ready",
       "updated": "2026-12-14",
-      "chars": 22496,
+      "chars": 22814,
       "path": "content/entries/remote-screen/fs-surge-film.md",
       "url": "/content/entries/remote-screen/fs-surge-film.md"
     },
@@ -891,7 +919,7 @@
       "source": "个人整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 505,
+      "chars": 567,
       "path": "content/entries/remote-screen/fs-widgets.md",
       "url": "/content/entries/remote-screen/fs-widgets.md"
     },
@@ -1405,7 +1433,7 @@
       "source": "个人整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 436,
+      "chars": 579,
       "path": "content/entries/music/music-lyrics.md",
       "url": "/content/entries/music/music-lyrics.md"
     },
