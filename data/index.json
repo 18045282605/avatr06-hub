@@ -1,6 +1,6 @@
 {
   "schema": "avatr06.index/2",
-  "generated_at": "2026-12-14T15:55:31.813Z",
+  "generated_at": "2026-12-14T15:58:40.216Z",
   "count": 75,
   "modules": [
     {
@@ -942,11 +942,11 @@
         "雨夜",
         "破晓"
       ],
-      "summary": "NOCTURNE 远端屏短片的规格冻结表、可执行验收表、关键帧抽帧计划与交付目录建议；已确认项落库，缺失项标 TBD 并附建议与影响，不替主控拍板。",
-      "source": "主控交接说明（本次任务输入）+ 本库现有文件与环境实测（只读）",
+      "summary": "NOCTURNE 远端屏短片的规格冻结表、可执行验收表、关键帧抽帧计划与交付目录；本轮以 render/ 与母版实测回填全部可回填 TBD（每条附文件:行号），剩余 6 项收敛为用户决策清单，不留裸 TBD。",
+      "source": "render/nocturne-film.html + render/capture-film.mjs + render/nocturne/*.js + fs-nocturne-film.md + fs-surge-film.md + 母版 ffprobe/framemd5 实测（只读）",
       "status": "draft",
       "updated": "2026-12-14",
-      "chars": 12827,
+      "chars": 29292,
       "path": "content/entries/remote-screen/nocturne-spec.md",
       "url": "/content/entries/remote-screen/nocturne-spec.md"
     },
