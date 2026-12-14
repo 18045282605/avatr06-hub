@@ -1,6 +1,6 @@
 {
   "schema": "avatr06.index/2",
-  "generated_at": "2026-12-14T15:38:33.125Z",
+  "generated_at": "2026-12-14T15:39:43.047Z",
   "count": 74,
   "modules": [
     {
@@ -316,7 +316,7 @@
       "source": "用户方向确认（信息层 v3）+ 本库 fs-surge-film（悬浮信息层）、fs-layout-spec（布局与安全区）、fs-widgets（卡片结构）",
       "status": "ready",
       "updated": "2026-12-14",
-      "chars": 1904,
+      "chars": 2015,
       "path": "content/entries/remote-screen/fs-info-layer.md",
       "url": "/content/entries/remote-screen/fs-info-layer.md"
     },
@@ -856,7 +856,7 @@
       "source": "用户方向确认（v3 创意确认 + v4 增补：强度随车速与油门、爆表打闪电、音效、背景贴近蔚来并加阿维塔小元素、驾驶中叠加无壳的歌词 / 专辑封面 / 导航 / 微地图 / 红绿灯倒计时 + v5 增补：信息层放大并做出悬浮感、新增驾驶模式显示与切换联动、行车歌词合理 + v6 增补：封面与歌名移到边缘、背景随音乐轻微律动且顾虑车机性能、按原车不可覆盖三处重新标定构图、反馈以加速急缓为主、日夜主题由我判断）+ 真机 R3258H241597 分区实测 + 用户授权素材（2026-12-14，个人学习不商用：两张实拍、三张原车 4032×284 截图）+ 本轮程序化渲染与合成音效",
       "status": "ready",
       "updated": "2026-12-14",
-      "chars": 22814,
+      "chars": 22815,
       "path": "content/entries/remote-screen/fs-surge-film.md",
       "url": "/content/entries/remote-screen/fs-surge-film.md"
     },
