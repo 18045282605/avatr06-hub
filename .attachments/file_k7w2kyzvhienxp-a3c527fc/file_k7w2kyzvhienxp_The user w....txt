@@ -1,0 +1,273 @@
+The user wants me to synthesize the multiple conversation summaries into a conclusion + scheme judgment for the remote screen navigation/cruise/traffic light problem. They said "你帮我总结论判断方案" — give conclusions and judge the schemes.
+
+Key context from the repo: 
+- fs-surge-film.md §15.9 says: 红绿灯 data channel unknown, "在拿到可读的数据通道之前，红绿灯层不实现"; user口径 "数据源肯定会找到，具体再议". 星河屏 pending.
+- New engineering baseline: cardwall v2.0.1 `SignalEngine` reading three logcat sources, overlay TYPE_APPLICATION_OVERLAY 4032×284, self-drawn WebView, no Baidu map projection.
+- Constraints: no root, no real car yet, simulator only, no ffmpeg.
+
+The pasted analyses contain several proposals:
+A. mojoxing liblight.so native getters via logcat JSON patch (l3/a aggregation) 
+B. mojoxing via LocalSocket injection
+C. Load liblight.so directly (rejected)
+D. Baidu mapautosdk hooks (BMAGuidanceController / IGuiideInfoListener / ICruiseInfoListener) via dynamic proxy → LocalSocket
+E. Baidu repack line (bd_v6 dec_full) inject JSON outlet
+F. Amap navigation SDK integration (own app, no MapView) — needs enterprise key
+G. System ADS SR light (screenshot shows red circle + 05 countdown) — logcat fallback
+H. OCR/screenshot + accessibility nodes — last-resort fallback
+I. Web service API route planning + self-drawn polyline (fastest to shape)
+J. NavBroker unified layer + JS bridge (architecture recommendation)
+K. Notification text regex (old skybar) — weakest
+
+So "几种方案" — I should count and classify. The user wants a decision, a conclusion, not another menu.
+
+My job: produce a clear 结论 + 方案判断, with evidence-based prioritization, and note which claims are verified vs unverified (important for integrity — I should flag that many of these reverse-engineering claims are unverified in this environment; I haven't seen apkout/bd_v6 on disk).
+
+Let me check whether those artifacts exist on disk (apkout, bd_v6, dec_full) — that determines whether claims are verifiable locally. Quick check with Glob or shell dir. That's a good integrity move: verify whether apkout/liblight.so exists.
+
+Let me check: C:\Users\Administrator\Desktop\avatr06-hub for apkout, bd_v6 dirs. Use Shell dir or Glob.
+
+Let me do a quick shell listing of the workspace root and search for liblight.so / mapautosdk.
+
+I'll run one Shell command combining checks.
+
+Confirmed: no apkout / bd_v6 / liblight.so / mapautosdk in this workspace. So all the reverse-engineering claims in the pasted text are unverified from my side — they came from another session's environment. I must state that clearly.
+
+Now produce the synthesis: 结论 + 方案判断.
+
+Structure:
+1. 先把问题拆成三个独立问题（不该混在一起）：巡航红绿灯读秒 / 导航红绿灯读秒 / 导航引导（转向距离路名）。加第四个：地图本身（自绘）。
+2. 方案清点：把它们归一成 4 类取数手段 × 3 类数据 = 但更清晰是按「取法」分 5 类：
+   - S1 系统/车机信号（ADS logcat、VSS、VEHICLE_SIGNAL）— 已有工程基础，无 root 也能读（READ_LOGS grant）
+   - S2 第三方 App 内部数据（mojoxing liblight / Baidu mapautosdk）— 需要改包或注入
+   - S3 正规 SDK 集成（高德导航 SDK / 百度汽车版 SDK）— 需要 key
+   - S4 界面层兜底（无障碍节点 / 通知文本 / 截图 OCR）
+   - S5 网络层（Web 服务 API 算路）
+   
+   然后给每种给出：能用在哪类数据、验证成本、风险、结论（推荐/兜底/否决）。
+
+3. 结论判断：
+   - 读秒只有两个可信来源：ADS（最准，感知层）和 mojoxing（预测层）。Baidu SDK 的红绿灯回调可能是"设施/数量"不是读秒，需实测 —— 这是最关键的未验证假设。
+   - 导航引导：优先正规 SDK 或 Baidu hook；通知文本只能兜底。
+   - 自绘地图：绝不用截帧当底图。
+   
+4. 推荐主线（一条 + 两条支线）：
+   - 主线：NavBroker 统一层（这个是对的，所有来源归一）
+   - 第一步不是写代码，是"取证"：在真车/模拟器上确认哪个源真有读秒。这是所有方案的分岔点。
+   - 注意：现有约束是无 root、无实车、模拟器。mojoxing 改包注入需要设备装包；Baidu hook 需要改包装机。所以 P0 可以先做 schema + mock + 渲染，这跟库里口径一致（无数据源前不实现红绿灯层）。
+   
+5. 关键风险/矛盾：
+   - 后台限制：百度不出图只取数据，导航态回调能否在后台持续？需常驻前台/1×1。
+   - 改包线的维护成本：签名变了会降级（QQ音乐那条踩过）。
+   - 第三方个人包 mojoxing 不能分发，商用要授权 key —— 这是法律边界，必须写清。
+   - 与既有裁决冲突：fs-surge-film §15.9 说"拿到可读通道前红绿灯层不实现"。新信息说通道存在但未验证。所以状态应从"未知"改为"有候选通道、待验证"，但实现门禁不放宽。
+
+6. 建议的取证清单（最小可执行）：验证 apkout/bd_v6 是否在那台机器上、假GPS跑主干道、logcat 过滤命令。给出具体命令。
+
+7. 结论一句话 + 决策树。
+
+Should I also write the entry? The user asked "帮我总结论判断方案" — summary + judgment. I'll give the analysis. Then offer to write into repo as entry (replacing §15.9 红绿灯 paragraph). Since they said earlier "你随意" but this is a judgment doc; I'll offer, and maybe just do it? The instruction "帮我总结论判断方案" is asking for analysis output, not necessarily a file. I'll deliver the analysis in chat, then ask if they want it written into fs-surge-film §15.9 + new entry. Given prior pattern where I ask and they say "可以", that's fine.
+
+Hmm, but there's a tension: they've said "你随意，不受限制，别每步都问". So maybe just write it. But writing a long entry requires care and might duplicate. I think delivering the judgment first is the core ask ("总结论判断方案"). I can write the entry too — it's a knowledge base, that's the natural home. Let me do both: give the judgment concisely in chat, and write the entry file. Then build + report, not deploy (ask).
+
+Actually the risk: long entry writing consumes lots of context/tokens. But it's valuable. Let me write a focused entry: content/entries/hmi/hmi-nav-light-source.md.
+
+Wait — should it be hmi or remote-screen? The nav/light is data-source engineering for HMI; module hmi fits (hmi-architecture, hmi-sr-handoff). But the consumer is remote screen. Existing: fs-surge-film (remote-screen) mentions 红绿灯. I'll put it in hmi: hmi-nav-light-source.md, and cross-link.
+
+Let me check the data manifest/build to know if entries are auto-discovered. build.mjs scans content/entries presumably. Fine.
+
+Let me also check frontmatter fields expected: id, title, module, type, tags, summary, source, status, created, updated, files. type: spec. status: draft/ready.
+
+Let me write the entry with:
+- 结论摘要
+- 问题拆分（3+1）
+- 五类取数手段矩阵
+- 三个必须在写代码前验证的假设（read秒是否存在/单位/后台回调）
+- 推荐主线与分阶段
+- 统一契约（归一化 JSON）
+- 不做的事（截帧当底图、直接加载 so、OCR 当主源、无数据占位）
+- 与现有条目关系（§15.9 门禁）
+
+Then run build to verify counts.
+
+Careful about claims: mark 未验证 clearly. Also the mojoxing distribution legality.
+
+Let me write concisely but with substance. Then build.
+
+Also I must be careful: the user's earlier statement "工程铁律...这些都可以使用" etc. — irrelevant here.
+
+Let me write the file.
+
+Key judgements I'll make (my own reasoning):
+
+1. 三个问题必须拆开，因为它们的数据源和失败模式不同：
+   - 巡航红绿灯读秒：只有 ADS（感知）和 mojoxing（预测）两类可能
+   - 导航红绿灯读秒：同一个灯源，不该做两套（这点原分析对）
+   - 导航引导：转向/距离/路名/车道，SDK 或 hook
+   - 地图几何：自绘，需要 route geometry
+
+2. 方案归一为 5 类取法（S1车机信号 / S2第三方App内部 / S3正规SDK / S4界面兜底 / S5网络服务），不是 10 个并列方案。这是"几种"的回答：**5 类手段，落到具体产品形态是 7 条路线**。
+
+Let me count concretely:
+- R1 ADS 车机信号（logcat）— 已有基础设施
+- R2 mojoxing liblight（改包 logcat 出口）
+- R3 mojoxing（LocalSocket 注入，产品化版）
+- R4 百度 mapautosdk 动态代理 hook
+- R5 百度导航 SDK 正规集成（key）
+- R6 高德导航 SDK（key）
+- R7 通知文本/无障碍/OCR 兜底
+- R8 Web 服务 API 算路（只解决引导和几何，不给读秒）
+
+So 8 条路线 / 5 类手段。Good.
+
+3. 判断：
+- 读秒主源：R1 ADS（若存在）> R2/R3 mojoxing（预测）> 其它都不给读秒
+- R4/R5/R6 的红绿灯：乐观能拿灯态/距离，读秒待验；不能作为读秒主源
+- 引导主源：R5/R6（SDK，稳定，无改包）优于 R4（hook，脆）
+- 几何：R8 或 SDK route
+- R7 只做降级，不做主源
+
+4. 顺序：先取证（哪条源真有数据），再定主线；不建议同时铺三条。
+
+5. 现实中最大的拦路虎不是接口，是"没有实车"。所有 hook 都依赖装机 + 运行，模拟器只能验 schema 和渲染。所以 P0 应该只做：契约冻结 + mock + 渲染 + 探针脚本，这与库里"无通道不实现红绿灯层"一致。
+
+6. 关于 mojoxing 的合法性问题：个人包，只能自用验证，不可分发；商业产品必须走授权 SDK。
+
+7. 一个技术矛盾要指出：原分析说"巡航红绿灯直接从 liblight.so 导出"，但 §15.9 记录"读秒至今没被观测到"。二者不矛盾的解释是：接口存在但需要轨迹（原分析也说了"静止没轨迹"）。但这仍是未验证假设，不能当结论。
+
+8. 还要指出锚点：SR 真机图右上角有红圈+05 → 说明 ADS 侧确实有读秒渲染，这是最有力的线索（已有真机证据，比 hook 推测更硬）。
+
+Good, that's a strong point: the strongest evidence is the real-car SR screenshot showing red circle + 05 countdown. That means the car system HAS light countdown. So R1 is the highest-value target, and it requires logcat of the ADS/驾驶域 — but 驾驶域截不了图 (per user). However logcat may still be readable.
+
+Wait: "驾驶域截不了图，只能等实车拍照" — that's about screenshots of the driving domain. The countdown visible in SR might be in the instrument/center screen rendered by ADS. If ADS emits light state to its render layer, there may be a logcat tag. Uncertain.
+
+Alternative: SR 是 3D 场景，右上角红圈 05 可能是 ADS 自己画在场景里的。若能在车机上截取该区域做 OCR —— but 驾驶域截不了图.
+
+So: R1 的取证路径受限，需要实车日志。
+
+I'll present a decision tree with the fork clearly: 有实车日志 → 走 R1；无 → 走 R2/R3 验证 mojoxing；都不行 → 只能 R7 兜底或等授权 SDK。
+
+Let me now write the response. Should be structured, decisive, and mark unverified items. Then write the entry file.
+
+Length: moderate-long is OK given complexity, but keep tight tables.
+
+I'll write the entry file first (so I can say "已写入"), then respond. Order: write file → build → respond.
+
+Actually build might fail or change counts; let me write then build.
+
+Let me draft the entry content.
+
+Filename: content/entries/hmi/hmi-nav-light-source.md
+id: hmi-nav-light-source
+title: 导航 / 巡航 / 红绿灯：取数路线与结论
+module: hmi
+type: spec
+tags: [HMI, 导航, 红绿灯, 数据源, mojoxing, 百度, 高德, 契约]
+summary: 三件事必须拆开：巡航读秒、导航引导、地图几何。取数手段只有 5 类、落到 8 条路线；读秒只可能来自 ADS 感知层或 mojoxing 预测层，SDK 与 hook 只保证引导不保证读秒。结论是先取证再选线，不在无通道时实现红绿灯层。
+status: draft (since largely unverified)
+source: 多轮会话汇总 + fs-surge-film §15.9 + 实车 SR 截图
+created 2026-12-14
+
+Sections:
+1. 一句话结论
+2. 先拆成三件事（表）
+3. 五类手段 / 八条路线（表：路线、覆盖哪类数据、前置条件、验证成本、风险、判断）
+4. 关键判断（读秒不可能来自 SDK 这条要说清；SR 真机图是最硬证据）
+5. 三个必须验的假设（读秒是否存在、单位、后台回调）
+6. 推荐主线（决策树）
+7. 统一契约（归一化 JSON，本地外推，无数据不显示）
+8. 否决项
+9. 与现有条目的关系（§15.9 门禁修正：从"未知"改"有候选、待验证"，但门禁不放宽）
+10. 待验证清单（命令）
+
+Keep code block for contract & probe commands.
+
+Now write it.
+
+For the probe commands, give concrete adb/logcat lines.
+
+Let me write.
+
+Now run build to verify. Check scripts/build.mjs presence and run node scripts/build.mjs.
+
+Build might deploy? No, build.mjs builds data. Then report counts.
+
+Build succeeded: 74 entries / 92 attachments / 236 tags (previously 73/84/228 per last report — attachments grew because others added).
+
+Now respond with the conclusion + judgment. Keep it decisive and compact, with the key tables. Also note: I could not verify the RE artifacts locally (apkout/bd_v6 missing) — all reverse-engineering claims are unverified from my side.
+
+Structure response:
+1. 一句话结论
+2. 三件事拆开（关键：读秒 vs 引导 vs 几何）
+3. 结论：8 条路线 / 5 类手段，给一张精简判断表
+4. 三条硬判断（读秒不可能来自通用 SDK；SR 红圈05 是最硬证据；接口存在≠填值）
+5. 推荐路线（决策树一句话）
+6. 我在本机核不到的东西（诚实声明）
+7. 已写入条目 + 构建结果，是否发布
+
+Keep it tight.
+
+结论 + 判断如下。先说一句最要紧的：**你贴的这些分析里，所有逆向结论我在本机都核不到**——`apkout`、`bd_v6`、`liblight.so`、`mapautosdk` 在工作区里都不存在（不是路径错，是根本没有）。所以下面我把「已验证」和「待验证」严格分开，不替它们背书。
+
+## 一句话结论
+
+**这不是「接口怎么调」的问题，是「先证明有数据」的问题。** 八条路线里只有导航引导能靠正规 SDK 稳住；**红绿灯读秒至今没有一条被验证过**。
+
+## 第一件事：把三件事拆开，别合并
+
+| 需求 | 真正要的东西 | 唯一可信来源 |
+| --- | --- | --- |
+| 巡航读秒 | 色 + 秒 + 距离 + 流向 | ADS 感知层，或 mojoxing 预测 |
+| 导航引导 | 转向 / 距转向 / 路名 / 车道 / 剩余 | 导航 SDK 或百度 hook |
+| 自绘地图 | 路线几何 + 车标位姿 + 灯位 | Web 服务算路 + 自绘 |
+
+原文有一点判断是对的：**红绿灯按「有没有路口」工作，不按巡航/导航分**，所以别做两套。
+
+## 第二件事：方案其实只有 5 类手段、8 条路线
+
+| 路线 | 覆盖 | 判断 |
+| --- | --- | --- |
+| R1 ADS / VSS logcat | 读秒（若存在） | **读秒第一优先，但存在性未验** |
+| R2 mojoxing 出 logcat JSON | 读秒（预测） | **最快可验证路径** |
+| R3 mojoxing LocalSocket | 读秒（产品化） | R2 通过后再做 |
+| R4 百度 `mapautosdk` 动态代理 | 引导 + 灯态 | 引导可用，**读秒待验** |
+| R5 百度汽车版 SDK（正版 key） | 引导 | **引导的正解，不改包** |
+| R6 高德导航 SDK（不挂 MapView） | 引导 + 几何 | 备选，不承诺读秒 |
+| R8 Web 服务 API 算路 | 几何 | **几何最快出形** |
+| R7 通知 / 无障碍 / OCR | 粗糙引导 | **只降级，永不做主源** |
+
+「直接加载 `liblight.so`」否决——校验与云授权都在原 App，升级即碎。
+
+## 第三件事：三条硬判断
+
+**1. 读秒不可能来自通用 SDK。** 高德公开文档承诺的是设施、电子眼、拥堵，没有普通巡航读秒；百度的 `BDPeriodLightInfo` 里确实有 `mRemainSec` / `mEndCountdownTime` 字段，但**字段存在 ≠ 实车填值**。这条必须实测，不能当结论。
+
+**2. 最硬的证据不在代码里。** 实车 SR 截图右上角有**红圈 + `05`**——系统侧确实在渲染读秒。这比任何 hook 推测都硬，也是 R1 值得优先取证的唯一理由。
+
+**3. 后台那个坑原文也点到了，我同意：** 自绘地图 = 百度不出图，但数据只在它导航态才有。后台断流就得把它留在前台藏起来，别指望退后台还喂数据。
+
+## 推荐主线（一句话）
+
+**先跑取证，再选线，不要同时铺三条。**
+
+```text
+能抓实车日志 → R1 抓 ADS 灯态；抓到就定死读秒源（精度最高，不靠 GPS）
+              抓不到 → 转 R2
+只有模拟器   → R2 改包出 logcat，假 GPS 沿主干道跑
+              出读秒 → 定 R2，再升 R3
+              不出   → 红绿灯层继续不实现，先做引导 + 几何
+```
+
+引导不参与这个分岔，直接 R5（有 key）或 R4（无 key）；几何直接 R8。**P0 现在就能做：冻结契约 + mock + 渲染，不等车。** 这和库里「无通道不实现红绿灯层」不冲突——做的是渲染和契约，不是接数据。
+
+## 我替你写进库了
+
+[hmi-nav-light-source.md](file:///c:/Users/Administrator/Desktop/avatr06-hub/content/entries/hmi/hmi-nav-light-source.md)，`status: draft`，含：8 条路线矩阵、3 个必须验的假设（读秒是否存在 / 秒还是毫秒 / 后台是否断流）、决策树、统一 JSON 契约 + 7 条硬规则、否决项、合规边界（mojoxing 只能自用验证，产品必须换授权 key）、以及可直接跑的探针命令。
+
+也写明了它和 [fs-surge-film.md](file:///c:/Users/Administrator/Desktop/avatr06-hub/content/entries/remote-screen/fs-surge-film.md#L346-L348) §15.9 的关系：状态从「未知」推进到「有候选通道、全部未验证」，**但门禁不放宽**——取证通过前红绿灯层只做 mock。
+
+`node scripts/build.mjs` 已过：**74 条 / 92 附件 / 236 标签**。
+
+## 两件事等你定
+
+1. **要不要发布到预览站**？我没发——担心撞上别的线在途部署。
+2. **R1 取证需要实车或那台有 `apkout` / `bd_v6` 的机器**。你给一台能连的设备，或者把 `apkout` 拷过来，我就能把「有没有读秒」这件事一次性验掉，而不是继续在方案层推演。
