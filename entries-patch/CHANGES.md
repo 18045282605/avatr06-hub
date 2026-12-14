@@ -313,3 +313,47 @@ git apply --check content-entries-fix.patch
 git apply content-entries-fix.patch
 node scripts/build.mjs      # 期望：77 条内容，92 个附件，247 个标签
 ```
+
+## 十一、CI workflow（独立小补丁 `ci-workflow.patch`）
+
+### 内容
+
+`.github/workflows/ci.yml`，1 文件 / 53 行，基线 `588f649`，sha256 `d494bc3a7d67df0d8328410398107c9f09cd18e5f86499ec87923b38e88c1eba`。与 21 文件那份并存，未合并。
+
+- 触发：`push` → `main`、`pull_request`；`runs-on: ubuntu-latest`；`permissions: contents: read`。
+- `actions/checkout@v4` → `actions/setup-node@v4`（`node-version: 22`，注释说明 `build.mjs` 用全局 `WebSocket`）→ `node --version` → `node scripts/build.mjs` → `git diff --exit-code`（失败时用 `::error::` 打出两类可能原因）→ `actions/upload-artifact@v4`（`data/` + `llms.txt`）。
+- 文件头一行注释说明「无 package.json / lock / 测试脚本，build.mjs 零依赖」，未造空 package.json，未用 `|| true`。
+
+### 验证到什么程度（不夸大）
+
+- YAML 语法：本沙箱系统 python 无 pyyaml，已装到 `/tmp/yv` venv 后 `yaml.safe_load` 通过；解析出的触发事件是 `push` / `pull_request`，步骤 6 个顺序正确，`permissions.contents=read`。
+- 补丁在干净 `588f649` worktree 上 `git apply --check` 通过。
+- **没有跑过 GitHub Actions**：本沙箱无 runner、无远端执行环境。只能说「YAML 语法合法、命令可在本地跑通」，不能说「CI 已通过」。
+
+### 本地跑 `node scripts/build.mjs && git diff --exit-code` 的结果：**不干净**
+
+在干净 `588f649` worktree 上应用 21 文件补丁并**提交**，再跑 `node scripts/build.mjs && git diff --exit-code`：构建成功（77 / 92 / 247），但 `git diff` 立刻报出 5 个文件差异，**退出码 1**：
+
+```
+ data/entries.json  |   2 +-
+ data/files.json    | 186 ++++++++++++++++++++-------------------
+ data/index.json    |   2 +-
+ data/manifest.json |   2 +-
+ llms.txt           |   2 +-
+ 5 files changed, 97 insertions(+), 97 deletions(-)
+```
+
+逐行分类：除时间戳外**没有任何内容差异**——唯一的非时间戳差异是 `llms.txt` 的「生成时间」那一行。也就是说，**补丁里的 data 与内容是同一条 build 出来的、彼此同步**，不是「忘记重建」也不是「手改 data」。
+
+根因在 `scripts/build.mjs` 本身不确定：
+
+- L273 `const generatedAt = new Date().toISOString();` → 每次构建都取当前时间，写进 `entries.json` / `files.json` / `index.json` / `manifest.json` 与 `llms.txt`；
+- L128 `modified: stat.mtime.toISOString()` → 92 个附件的 mtime，CI 里 checkout 出来的 mtime 永远等于 checkout 时间，因此 `files.json` 每次必然大面积变化。
+
+结论：**按你给的这条 CI 写法，`git diff --exit-code` 在每次运行都会失败**，包括内容完全正确的时候。我没有擅自改 `build.mjs`（超出「只做 CI」范围），也没在 workflow 里用 `|| true` 或放宽校验。三条可选路线，等你定：
+
+1. **让 build 确定化**（推荐，治本）：`generatedAt` 依次取 `SOURCE_DATE_EPOCH` → 环境变量 → 若在 git 仓库内取 HEAD 提交时间，否则退回当前时间；`modified` 改用 `git log -1 --format=%ct` 或干脆从 `files.json` 里读取旧值保留。改完后 `git diff --exit-code` 才有意义。
+2. **CI 里只比对内容**：`git diff --exit-code` 之前先把时间戳行归一化（如 `git diff -- data llms.txt | grep -vE 'generated_at|生成时间|"modified"'`），能抓「忘重建 / 手改 data」，但抓不到 mtime 漂移。
+3. **接受现状**：CI 只当构建冒烟测试（`build.mjs` 退出码 0），不校验产物一致性——但这样就丢掉你想要的那两类保护。
+
+第 1 条要动 `build.mjs` 约 10 行、并会重写 `data/*` 一次；等你点头我再做，并会连带更新 21 文件补丁里的 data。
