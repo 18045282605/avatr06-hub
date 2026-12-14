@@ -8,7 +8,7 @@
 - **上一轮**：`hmi-baidu-guide-signals` 入库前做三道核对，报出 4 处问题；按裁定四处订正改完（见「二·补」），其余未动。
 - 前三轮 7 条改动（远端屏 / 音乐 / 字号 / 工具入库）保持不动。
 - 构建：`node scripts/build.mjs` 退出码 0，条目 **77**、附件 **92**、标签 **247**。
-- 补丁：**终版** `content-entries-fix.patch`，基线 **`588f649`**，**21 个文件 / 6555 行**，sha256 `b9179f39…38ef0`。
+- 补丁：**终版** `content-entries-fix.patch`，基线 **`588f649`**，**21 个文件 / 6555 行**，sha256 `675e09d9c0ba92a82fb8a4ddd85d309d8b82248c57fbd7016bba50ecd1bbdb0b`。
 - 基线变更：此前各轮的累计补丁基线是 `322a639`；主分支前移后已改为 **`588f649`**，旧基线补丁被这一份取代（内容相同 + 上游那 1 条新条目，data 重算）。前九节保留 `322a639` 时期的分轮记录，第十节是 rebase 后的终态。
 
 ---
@@ -268,7 +268,13 @@ docs: 信息层 v3、百度引导灯接口清单与红绿灯上屏方案入库�
 
 实际执行：`git checkout -b merge-588f649 588f649` → `git apply --exclude='data/*' --exclude='llms.txt'`（21 文件里 15 个走这条，其余 6 个 data/llms 被排除）→ 本地 build 重生成 data。
 
-### 需要你裁决的一条（不是文件冲突，是口径矛盾）
+### 口径矛盾已裁决：§15.9 补了一句限定
+
+上一版列出的「读秒通道」口径矛盾，按裁定在 `fs-surge-film` §15.9 里补了一句限定（只动这一行）：在「通道已在 smali 层核实」之后写明——核实范围仅限**引导通道与四层灯结构接口存在**，**读秒通道仍未成立**（`SDK` 与 hook 只能保证引导、不保证读秒），详见 `hmi-nav-light-source`。门禁「六条未知未清前，红绿灯层不实现」原样保留，`hmi-nav-light-source` 未改一字。
+
+改后 build 仍 `77 条内容，92 个附件，247 个标签`（exit 0），补丁 21 文件 / 6555 行（行数不变，是同一行内改写），sha256 更新为上表值；在干净 `588f649` 上重新 apply + build 复验通过，重建 data 与工作区逐字段一致。
+
+### 原待裁决项记录（已按上条处理）
 
 上游新增的 `hmi-nav-light-source` 在 summary 里写「**无通道时不实现红绿灯层**」「SDK 与 hook 只能保证引导、不保证读秒」，而我们这轮刚把 `fs-surge-film` §15.9 改成「**通道已在 smali 层核实**（`IGuideInfoListener.onTrafficLightInfoUpdated` 四层灯结构）」「六条未知未清前不实现」。
 
@@ -297,7 +303,7 @@ $ echo $?
 | 基线 | **`588f649`**（不再是 `322a639`） |
 | 文件数 | **21** |
 | 行数 | **6555** |
-| sha256 | `b9179f391e6c785171887245b2a8a5e54de2572802752788f2c2ebb93dc38ef0` |
+| sha256 | `675e09d9c0ba92a82fb8a4ddd85d309d8b82248c57fbd7016bba50ecd1bbdb0b` |
 
 组成：6 个改写条目（`fs-surge-film`、`fs-pd-unbounded-a`、`fs-widgets`、`music-lyrics`、`nocturne-spec`、`hmi-handoff-20261213`）+ 3 个新增条目（`fs-info-layer`、`hmi-baidu-guide-signals`、`hmi-traffic-light-render`）+ 2 份变更文档 + 4 个脚本（pixel-diff 及其 README、两个红绿灯探针）+ 6 个 data/llms 构建产物。
 
