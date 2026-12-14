@@ -1,7 +1,7 @@
 {
   "schema": "avatr06.index/2",
-  "generated_at": "2026-12-14T12:05:41.324Z",
-  "count": 73,
+  "generated_at": "2026-12-14T16:09:25.302Z",
+  "count": 74,
   "modules": [
     {
       "token": "remote-screen",
@@ -11,7 +11,7 @@
     {
       "token": "hmi",
       "label": "HMI 车机软件",
-      "entry_count": 19
+      "entry_count": 20
     },
     {
       "token": "music",
@@ -83,6 +83,7 @@
     "UX",
     "WM",
     "glTF",
+    "mojoxing",
     "skybar",
     "一镜到底",
     "三态",
@@ -180,6 +181,7 @@
     "播放器",
     "数据库",
     "数据模型",
+    "数据源",
     "方向",
     "方法论",
     "无卡片",
@@ -226,6 +228,7 @@
     "状态管理",
     "留白",
     "白色黑顶",
+    "百度",
     "百度改包",
     "相机",
     "真机",
@@ -238,6 +241,7 @@
     "素材",
     "素材管理",
     "索引",
+    "红绿灯",
     "红绿灯倒计时",
     "线性",
     "线稿",
@@ -289,6 +293,7 @@
     "驻车场景",
     "驾驶模式",
     "验收",
+    "高德",
     "高级感"
   ],
   "items": [
@@ -313,7 +318,7 @@
       "source": "小红书方法论文字（用户粘贴，无图，授权不明仅参考）+ 本库 DESIGN.md 质感三板斧 / 减法优先 / design-aesthetic-criteria",
       "status": "draft",
       "updated": "2026-12-14",
-      "chars": 2339,
+      "chars": 2399,
       "path": "content/entries/remote-screen/fs-inspiration-anti-plastic.md",
       "url": "/content/entries/remote-screen/fs-inspiration-anti-plastic.md"
     },
@@ -340,7 +345,7 @@
       "source": "小红书用户笔记（座舱渲染 6 张 + 外观铅笔线稿 7 张 + 官方风格海报 2 张 + 座舱线稿 3 张，共 18 张）；用户 2026-12-14 提供并声明已授权、仅个人学习不商用；用户 2026-12-14 补充自车事实：外观白色黑顶、内饰纯深紫",
       "status": "draft",
       "updated": "2026-12-14",
-      "chars": 6261,
+      "chars": 6420,
       "path": "content/entries/remote-screen/fs-inspiration-avatr-06-design-language.md",
       "url": "/content/entries/remote-screen/fs-inspiration-avatr-06-design-language.md"
     },
@@ -366,7 +371,7 @@
       "source": "小红书用户笔记（CopilotJim）「阿维塔带鱼屏更新 界面视觉设计分析」，共 9 图含 2 张座舱实拍；用户 2026-12-14 提供并声明已授权、仅个人学习不商用",
       "status": "draft",
       "updated": "2026-12-14",
-      "chars": 2511,
+      "chars": 2580,
       "path": "content/entries/remote-screen/fs-inspiration-avatr-strip-screen.md",
       "url": "/content/entries/remote-screen/fs-inspiration-avatr-strip-screen.md"
     },
@@ -392,7 +397,7 @@
       "source": "小红书用户《HMI基础手册 EP14》（5图，授权不明，仅参考不贴图）+ 本库 design-aesthetic-criteria 对照",
       "status": "draft",
       "updated": "2026-12-14",
-      "chars": 2930,
+      "chars": 3003,
       "path": "content/entries/remote-screen/fs-inspiration-car-not-phone.md",
       "url": "/content/entries/remote-screen/fs-inspiration-car-not-phone.md"
     },
@@ -418,7 +423,7 @@
       "source": "小红书两篇用户概念稿（账号 646131725「暗调」5 图 + 账号 95226903299「设计理念」2 图）；2026-12-14 用户声明所供素材与项目数据库素材均已授权、仅个人学习研究不商用，可按既定审美口径复用或重绘",
       "status": "draft",
       "updated": "2026-12-14",
-      "chars": 3467,
+      "chars": 3542,
       "path": "content/entries/remote-screen/fs-inspiration-dark-scene-immersive.md",
       "url": "/content/entries/remote-screen/fs-inspiration-dark-scene-immersive.md"
     },
@@ -444,7 +449,7 @@
       "source": "小红书用户笔记（CopilotJim）「极越汽车的休闲舱 3D 空间感设计思考」，共 2 图；用户 2026-12-14 提供并声明已授权、仅个人学习不商用",
       "status": "draft",
       "updated": "2026-12-14",
-      "chars": 1758,
+      "chars": 1817,
       "path": "content/entries/remote-screen/fs-inspiration-jiyue-3d-space.md",
       "url": "/content/entries/remote-screen/fs-inspiration-jiyue-3d-space.md"
     },
@@ -470,7 +475,7 @@
       "source": "用户提供的小红书截图与实拍照片（共 5 张，其中 1 张磁盘缺失未读到）；用户 2026-12-14 声明素材已授权、仅个人学习不商用，并说明「仅供参考，流程与氛围由设计方定」",
       "status": "ready",
       "updated": "2026-12-14",
-      "chars": 2126,
+      "chars": 2195,
       "path": "content/entries/remote-screen/fs-inspiration-rain-night-glass.md",
       "url": "/content/entries/remote-screen/fs-inspiration-rain-night-glass.md"
     },
@@ -495,7 +500,7 @@
       "source": "小红书用户方法论笔记（4图，授权不明，仅参考不贴图）+ 本库现状核查（远端屏控制硬件记录为空白）",
       "status": "draft",
       "updated": "2026-12-14",
-      "chars": 2637,
+      "chars": 2709,
       "path": "content/entries/remote-screen/fs-inspiration-ux-interior.md",
       "url": "/content/entries/remote-screen/fs-inspiration-ux-interior.md"
     },
@@ -520,7 +525,7 @@
       "source": "小红书用户概念设计稿（授权不明，仅参考，不进公开库）+ 本库 DESIGN.md / verdict-remote-screen / fs-pd-unbounded-a / fs-ritual-sequence 既有口径",
       "status": "draft",
       "updated": "2026-12-14",
-      "chars": 4395,
+      "chars": 4505,
       "path": "content/entries/remote-screen/fs-inspiration-yu7-modes.md",
       "url": "/content/entries/remote-screen/fs-inspiration-yu7-modes.md"
     },
@@ -541,7 +546,7 @@
       "source": "个人整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 580,
+      "chars": 612,
       "path": "content/entries/remote-screen/fs-layout-spec.md",
       "url": "/content/entries/remote-screen/fs-layout-spec.md"
     },
@@ -566,7 +571,7 @@
       "source": "用户方向确认 + 已授权灵感素材；视频为本项目 AI 生成原创概念片",
       "status": "ready",
       "updated": "2026-12-14",
-      "chars": 1161,
+      "chars": 1214,
       "path": "content/entries/remote-screen/fs-lumina-emotional-film.md",
       "url": "/content/entries/remote-screen/fs-lumina-emotional-film.md"
     },
@@ -587,7 +592,7 @@
       "source": "个人整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 476,
+      "chars": 502,
       "path": "content/entries/remote-screen/fs-motion-spec.md",
       "url": "/content/entries/remote-screen/fs-motion-spec.md"
     },
@@ -613,7 +618,7 @@
       "source": "用户方向确认（情绪展示台优先，流程与氛围由设计方定）+ 已授权灵感素材 006 + 本轮程序化渲染",
       "status": "ready",
       "updated": "2026-12-14",
-      "chars": 4070,
+      "chars": 4175,
       "path": "content/entries/remote-screen/fs-nocturne-film.md",
       "url": "/content/entries/remote-screen/fs-nocturne-film.md"
     },
@@ -634,7 +639,7 @@
       "source": "真机实验记录",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 783,
+      "chars": 816,
       "path": "content/entries/remote-screen/fs-occlusion-and-recovery.md",
       "url": "/content/entries/remote-screen/fs-occlusion-and-recovery.md"
     },
@@ -654,7 +659,7 @@
       "source": "个人整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 489,
+      "chars": 509,
       "path": "content/entries/remote-screen/fs-overview.md",
       "url": "/content/entries/remote-screen/fs-overview.md"
     },
@@ -675,7 +680,7 @@
       "source": "draw_remote 系列脚本产出 + 本次 4032×284 扫边实测",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 1376,
+      "chars": 1421,
       "path": "content/entries/remote-screen/fs-pd-card-forms.md",
       "url": "/content/entries/remote-screen/fs-pd-card-forms.md"
     },
@@ -698,7 +703,7 @@
       "source": "本库 DESIGN.md / design-tokens / type-scale 真源 + 真机 v17 扫边几何 + 本轮渲染器实测",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 2503,
+      "chars": 2579,
       "path": "content/entries/remote-screen/fs-pd-unbounded-a.md",
       "url": "/content/entries/remote-screen/fs-pd-unbounded-a.md"
     },
@@ -719,7 +724,7 @@
       "source": "真机投屏实验",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 1257,
+      "chars": 1304,
       "path": "content/entries/remote-screen/fs-projection-methods.md",
       "url": "/content/entries/remote-screen/fs-projection-methods.md"
     },
@@ -741,7 +746,7 @@
       "source": "本次会话实测，Edge headless 截图 + PowerShell 扫边",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 2370,
+      "chars": 2439,
       "path": "content/entries/remote-screen/fs-remote-renderer.md",
       "url": "/content/entries/remote-screen/fs-remote-renderer.md"
     },
@@ -764,7 +769,7 @@
       "source": "本库 DESIGN.md 铁律 + fs-motion-spec + 候选 A 无界仪表（fs-pd-unbounded-a）+ 用户需求",
       "status": "draft",
       "updated": "2026-12-13",
-      "chars": 5278,
+      "chars": 5414,
       "path": "content/entries/remote-screen/fs-ritual-sequence.md",
       "url": "/content/entries/remote-screen/fs-ritual-sequence.md"
     },
@@ -788,7 +793,7 @@
       "source": "fs-inspiration-dark-scene-immersive + design-aesthetic-criteria + fs-ritual-sequence；场景为本项目原创程序化 SVG，非外部图片",
       "status": "archived",
       "updated": "2026-12-14",
-      "chars": 2267,
+      "chars": 2351,
       "path": "content/entries/remote-screen/fs-scene-immersive-b.md",
       "url": "/content/entries/remote-screen/fs-scene-immersive-b.md"
     },
@@ -828,7 +833,7 @@
       "source": "用户方向确认（v3 创意确认 + v4 增补：强度随车速与油门、爆表打闪电、音效、背景贴近蔚来并加阿维塔小元素、驾驶中叠加无壳的歌词 / 专辑封面 / 导航 / 微地图 / 红绿灯倒计时 + v5 增补：信息层放大并做出悬浮感、新增驾驶模式显示与切换联动、行车歌词合理 + v6 增补：封面与歌名移到边缘、背景随音乐轻微律动且顾虑车机性能、按原车不可覆盖三处重新标定构图、反馈以加速急缓为主、日夜主题由我判断）+ 真机 R3258H241597 分区实测 + 用户授权素材（2026-12-14，个人学习不商用：两张实拍、三张原车 4032×284 截图）+ 本轮程序化渲染与合成音效",
       "status": "ready",
       "updated": "2026-12-14",
-      "chars": 22496,
+      "chars": 22877,
       "path": "content/entries/remote-screen/fs-surge-film.md",
       "url": "/content/entries/remote-screen/fs-surge-film.md"
     },
@@ -849,7 +854,7 @@
       "source": "基于 fs-overview / fs-projection-methods / fs-pd-card-forms 的现状分析",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 3249,
+      "chars": 3401,
       "path": "content/entries/remote-screen/fs-trae-workbench.md",
       "url": "/content/entries/remote-screen/fs-trae-workbench.md"
     },
@@ -870,7 +875,7 @@
       "source": "个人整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 359,
+      "chars": 391,
       "path": "content/entries/remote-screen/fs-troubleshooting.md",
       "url": "/content/entries/remote-screen/fs-troubleshooting.md"
     },
@@ -891,7 +896,7 @@
       "source": "个人整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 505,
+      "chars": 534,
       "path": "content/entries/remote-screen/fs-widgets.md",
       "url": "/content/entries/remote-screen/fs-widgets.md"
     },
@@ -916,7 +921,7 @@
       "source": "主控交接说明（本次任务输入）+ 本库现有文件与环境实测（只读）",
       "status": "draft",
       "updated": "2026-12-14",
-      "chars": 12827,
+      "chars": 13070,
       "path": "content/entries/remote-screen/nocturne-spec.md",
       "url": "/content/entries/remote-screen/nocturne-spec.md"
     },
@@ -937,7 +942,7 @@
       "source": "个人整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 551,
+      "chars": 597,
       "path": "content/entries/hmi/hmi-adb-debug.md",
       "url": "/content/entries/hmi/hmi-adb-debug.md"
     },
@@ -958,7 +963,7 @@
       "source": "个人整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 420,
+      "chars": 447,
       "path": "content/entries/hmi/hmi-architecture.md",
       "url": "/content/entries/hmi/hmi-architecture.md"
     },
@@ -980,7 +985,7 @@
       "source": "工程线回执 / 验包清单 / 真机实测",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 1624,
+      "chars": 1664,
       "path": "content/entries/hmi/hmi-build-verify.md",
       "url": "/content/entries/hmi/hmi-build-verify.md"
     },
@@ -1001,7 +1006,7 @@
       "source": "car_full.html 源码 / 一镜到底交接单",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 1974,
+      "chars": 2028,
       "path": "content/entries/hmi/hmi-camera-system.md",
       "url": "/content/entries/hmi/hmi-camera-system.md"
     },
@@ -1022,7 +1027,7 @@
       "source": "glTF 源包 / car_full.html 资源引用",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 906,
+      "chars": 938,
       "path": "content/entries/hmi/hmi-car3d-assets.md",
       "url": "/content/entries/hmi/hmi-car3d-assets.md"
     },
@@ -1043,7 +1048,7 @@
       "source": "阿维塔座舱知识库.html",
       "status": "draft",
       "updated": "2026-12-13",
-      "chars": 672,
+      "chars": 693,
       "path": "content/entries/hmi/hmi-cockpit-kb-html.md",
       "url": "/content/entries/hmi/hmi-cockpit-kb-html.md"
     },
@@ -1065,7 +1070,7 @@
       "source": "个人整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 487,
+      "chars": 519,
       "path": "content/entries/hmi/hmi-control-panel.md",
       "url": "/content/entries/hmi/hmi-control-panel.md"
     },
@@ -1086,7 +1091,7 @@
       "source": "DESIGN.md",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 633,
+      "chars": 656,
       "path": "content/entries/hmi/hmi-design-md.md",
       "url": "/content/entries/hmi/hmi-design-md.md"
     },
@@ -1107,7 +1112,7 @@
       "source": "字体实验记录 / 真机帧",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 884,
+      "chars": 910,
       "path": "content/entries/hmi/hmi-font-pipeline.md",
       "url": "/content/entries/hmi/hmi-font-pipeline.md"
     },
@@ -1129,7 +1134,7 @@
       "source": "2026-12-13 三机交接包（宝宝机 / 旧笔记本 / 云主机）",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 3069,
+      "chars": 3150,
       "path": "content/entries/hmi/hmi-handoff-20261213.md",
       "url": "/content/entries/hmi/hmi-handoff-20261213.md"
     },
@@ -1151,7 +1156,7 @@
       "source": "个人整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 437,
+      "chars": 470,
       "path": "content/entries/hmi/hmi-interaction-checklist.md",
       "url": "/content/entries/hmi/hmi-interaction-checklist.md"
     },
@@ -1173,7 +1178,7 @@
       "source": "个人整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 474,
+      "chars": 501,
       "path": "content/entries/hmi/hmi-launcher.md",
       "url": "/content/entries/hmi/hmi-launcher.md"
     },
@@ -1194,9 +1199,34 @@
       "source": "裁决_米家 §一–§三",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 1337,
+      "chars": 1375,
       "path": "content/entries/hmi/hmi-mijia-panel.md",
       "url": "/content/entries/hmi/hmi-mijia-panel.md"
+    },
+    {
+      "id": "hmi-nav-light-source",
+      "title": "导航 / 巡航 / 红绿灯：取数路线与结论",
+      "module": "hmi",
+      "module_label": "HMI 车机软件",
+      "type": "spec",
+      "type_label": "规范",
+      "tags": [
+        "HMI",
+        "导航",
+        "红绿灯",
+        "数据源",
+        "mojoxing",
+        "百度",
+        "高德",
+        "契约"
+      ],
+      "summary": "三件事必须拆开——巡航读秒、导航引导、地图几何，它们的数据源与失败模式都不同。取数手段只有 5 类、落到 8 条路线；读秒只可能来自 ADS 感知层或 mojoxing 预测层，SDK 与 hook 只能保证引导、不保证读秒。结论是先取证再选线，无通道时不实现红绿灯层。",
+      "source": "多轮会话汇总 + fs-surge-film §15.9 + 实车 SR 截图",
+      "status": "draft",
+      "updated": "2026-12-14",
+      "chars": 4841,
+      "path": "content/entries/hmi/hmi-nav-light-source.md",
+      "url": "/content/entries/hmi/hmi-nav-light-source.md"
     },
     {
       "id": "hmi-oem-transition",
@@ -1215,7 +1245,7 @@
       "source": "原厂录像逐帧 PTS 分析",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 1157,
+      "chars": 1188,
       "path": "content/entries/hmi/hmi-oem-transition.md",
       "url": "/content/entries/hmi/hmi-oem-transition.md"
     },
@@ -1236,7 +1266,7 @@
       "source": "个人整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 356,
+      "chars": 383,
       "path": "content/entries/hmi/hmi-performance.md",
       "url": "/content/entries/hmi/hmi-performance.md"
     },
@@ -1257,7 +1287,7 @@
       "source": "sr_handoff.js / 真机实测",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 1067,
+      "chars": 1099,
       "path": "content/entries/hmi/hmi-sr-handoff.md",
       "url": "/content/entries/hmi/hmi-sr-handoff.md"
     },
@@ -1278,7 +1308,7 @@
       "source": "sr_结项书 §五十二",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 1360,
+      "chars": 1400,
       "path": "content/entries/hmi/hmi-sr-world-closeout.md",
       "url": "/content/entries/hmi/hmi-sr-world-closeout.md"
     },
@@ -1300,7 +1330,7 @@
       "source": "裁决 v5.5 / 真机逐帧量像素",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 825,
+      "chars": 859,
       "path": "content/entries/hmi/hmi-three-state.md",
       "url": "/content/entries/hmi/hmi-three-state.md"
     },
@@ -1321,7 +1351,7 @@
       "source": "工程线回执与设备记录",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 976,
+      "chars": 1008,
       "path": "content/entries/hmi/hmi-version-matrix.md",
       "url": "/content/entries/hmi/hmi-version-matrix.md"
     },
@@ -1342,7 +1372,7 @@
       "source": "个人整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 544,
+      "chars": 577,
       "path": "content/entries/music/music-architecture.md",
       "url": "/content/entries/music/music-architecture.md"
     },
@@ -1363,7 +1393,7 @@
       "source": "交给音乐线_接口约束",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 1157,
+      "chars": 1200,
       "path": "content/entries/music/music-device-contract.md",
       "url": "/content/entries/music/music-device-contract.md"
     },
@@ -1384,7 +1414,7 @@
       "source": "判据 §四十九③",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 1378,
+      "chars": 1408,
       "path": "content/entries/music/music-interrupt-bins.md",
       "url": "/content/entries/music/music-interrupt-bins.md"
     },
@@ -1405,7 +1435,7 @@
       "source": "个人整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 436,
+      "chars": 464,
       "path": "content/entries/music/music-lyrics.md",
       "url": "/content/entries/music/music-lyrics.md"
     },
@@ -1426,7 +1456,7 @@
       "source": "个人整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 428,
+      "chars": 461,
       "path": "content/entries/music/music-media-session.md",
       "url": "/content/entries/music/music-media-session.md"
     },
@@ -1447,7 +1477,7 @@
       "source": "镜头线参数表 §四十九",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 1660,
+      "chars": 1706,
       "path": "content/entries/music/music-page-1000ms.md",
       "url": "/content/entries/music/music-page-1000ms.md"
     },
@@ -1468,7 +1498,7 @@
       "source": "反解记录 §四十九①",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 1372,
+      "chars": 1414,
       "path": "content/entries/music/music-presets-reverse.md",
       "url": "/content/entries/music/music-presets-reverse.md"
     },
@@ -1490,7 +1520,7 @@
       "source": "2026-12-13 QQ 音乐卡片工程交接包",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 2573,
+      "chars": 2655,
       "path": "content/entries/music/music-qqmusic-card-handoff.md",
       "url": "/content/entries/music/music-qqmusic-card-handoff.md"
     },
@@ -1511,7 +1541,7 @@
       "source": "个人整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 597,
+      "chars": 630,
       "path": "content/entries/music/music-sources.md",
       "url": "/content/entries/music/music-sources.md"
     },
@@ -1532,7 +1562,7 @@
       "source": "个人整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 465,
+      "chars": 497,
       "path": "content/entries/general/asset-naming.md",
       "url": "/content/entries/general/asset-naming.md"
     },
@@ -1553,7 +1583,7 @@
       "source": "个人整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 1260,
+      "chars": 1319,
       "path": "content/entries/general/db-guide.md",
       "url": "/content/entries/general/db-guide.md"
     },
@@ -1576,7 +1606,7 @@
       "source": "本库既有真源汇总（DESIGN.md 132KB、design-tokens、type-scale、fs-layout-spec、verdict-remote-screen、fs-pd-unbounded-a、fs-ritual-sequence、hmi-interaction-checklist）",
       "status": "ready",
       "updated": "2026-12-14",
-      "chars": 4781,
+      "chars": 4922,
       "path": "content/entries/general/design-aesthetic-criteria.md",
       "url": "/content/entries/general/design-aesthetic-criteria.md"
     },
@@ -1598,7 +1628,7 @@
       "source": "个人整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 742,
+      "chars": 776,
       "path": "content/entries/general/design-tokens.md",
       "url": "/content/entries/general/design-tokens.md"
     },
@@ -1625,7 +1655,7 @@
       "source": "小红书用户笔记（CopilotJim）三篇：动效曲线、Munsell Color 原理、华为鸿蒙车机设计规范中的色彩定义；用户 2026-12-14 提供并声明已授权、仅个人学习不商用",
       "status": "draft",
       "updated": "2026-12-14",
-      "chars": 1821,
+      "chars": 1878,
       "path": "content/entries/general/fs-inspiration-motion-color-method.md",
       "url": "/content/entries/general/fs-inspiration-motion-color-method.md"
     },
@@ -1651,7 +1681,7 @@
       "source": "小红书用户笔记两篇（CopilotJim 场景叙事 1 图；另一账号 AVATR 符号延伸与车图 3 图）；用户 2026-12-14 提供并声明已授权、仅个人学习不商用",
       "status": "draft",
       "updated": "2026-12-14",
-      "chars": 2322,
+      "chars": 2396,
       "path": "content/entries/general/fs-inspiration-scenario-brand.md",
       "url": "/content/entries/general/fs-inspiration-scenario-brand.md"
     },
@@ -1673,7 +1703,7 @@
       "source": "本次会话讨论整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 3182,
+      "chars": 3297,
       "path": "content/entries/general/gen-ai-ops.md",
       "url": "/content/entries/general/gen-ai-ops.md"
     },
@@ -1694,7 +1724,7 @@
       "source": "用户上传官方海报",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 480,
+      "chars": 500,
       "path": "content/entries/general/gen-brand-poster.md",
       "url": "/content/entries/general/gen-brand-poster.md"
     },
@@ -1715,7 +1745,7 @@
       "source": "设备令牌_16416.md",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 650,
+      "chars": 671,
       "path": "content/entries/general/gen-device-token.md",
       "url": "/content/entries/general/gen-device-token.md"
     },
@@ -1736,7 +1766,7 @@
       "source": "工程总设计师手册",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 592,
+      "chars": 622,
       "path": "content/entries/general/gen-engineering-manual.md",
       "url": "/content/entries/general/gen-engineering-manual.md"
     },
@@ -1757,7 +1787,7 @@
       "source": "学习线清算表 2026-12-10",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 995,
+      "chars": 1017,
       "path": "content/entries/general/gen-learning-settlement.md",
       "url": "/content/entries/general/gen-learning-settlement.md"
     },
@@ -1778,7 +1808,7 @@
       "source": "上车作战包 / 车机实测-探测清单",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 1608,
+      "chars": 1659,
       "path": "content/entries/general/gen-oncar-playbook.md",
       "url": "/content/entries/general/gen-oncar-playbook.md"
     },
@@ -1800,7 +1830,7 @@
       "source": "本次会话讨论整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 2176,
+      "chars": 2275,
       "path": "content/entries/general/gen-shared-memory.md",
       "url": "/content/entries/general/gen-shared-memory.md"
     },
@@ -1821,7 +1851,7 @@
       "source": "八线状态账本 / 待裁台账",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 510,
+      "chars": 539,
       "path": "content/entries/general/gen-team-ledger.md",
       "url": "/content/entries/general/gen-team-ledger.md"
     },
@@ -1842,7 +1872,7 @@
       "source": "裁决_*.md / 镜头线回执",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 672,
+      "chars": 699,
       "path": "content/entries/general/gen-verdict-archive.md",
       "url": "/content/entries/general/gen-verdict-archive.md"
     },
@@ -1863,7 +1893,7 @@
       "source": "个人整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 437,
+      "chars": 467,
       "path": "content/entries/general/icon-pack.md",
       "url": "/content/entries/general/icon-pack.md"
     },
@@ -1886,7 +1916,7 @@
       "source": "本库 design-aesthetic-criteria（评估尺子）+ 各灵感条目",
       "status": "ready",
       "updated": "2026-12-14",
-      "chars": 10115,
+      "chars": 10280,
       "path": "content/entries/general/inspiration-ledger.md",
       "url": "/content/entries/general/inspiration-ledger.md"
     },
@@ -1906,7 +1936,7 @@
       "source": "个人整理",
       "status": "sample",
       "updated": "2026-12-13",
-      "chars": 189,
+      "chars": 195,
       "path": "content/entries/general/sample-icon.md",
       "url": "/content/entries/general/sample-icon.md"
     },
@@ -1927,7 +1957,7 @@
       "source": "个人整理",
       "status": "ready",
       "updated": "2026-12-13",
-      "chars": 472,
+      "chars": 494,
       "path": "content/entries/general/type-scale.md",
       "url": "/content/entries/general/type-scale.md"
     }
