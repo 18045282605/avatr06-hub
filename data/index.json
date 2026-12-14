@@ -1,17 +1,17 @@
 {
   "schema": "avatr06.index/2",
-  "generated_at": "2026-12-14T12:05:41.324Z",
-  "count": 73,
+  "generated_at": "2026-12-14T16:18:41.645Z",
+  "count": 76,
   "modules": [
     {
       "token": "remote-screen",
       "label": "远端屏",
-      "entry_count": 26
+      "entry_count": 27
     },
     {
       "token": "hmi",
       "label": "HMI 车机软件",
-      "entry_count": 19
+      "entry_count": 21
     },
     {
       "token": "music",
@@ -88,7 +88,9 @@
     "三态",
     "三角母题",
     "上车",
+    "不改包",
     "专辑封面",
+    "主体分配",
     "主题",
     "交互",
     "交互载体",
@@ -96,6 +98,7 @@
     "交接包",
     "仪式感",
     "保活",
+    "信息层",
     "信息层级",
     "候选B",
     "借鉴",
@@ -114,6 +117,7 @@
     "刷新",
     "副屏",
     "加速度",
+    "动态代理",
     "动效",
     "动画",
     "协议",
@@ -143,6 +147,7 @@
     "契约",
     "字体",
     "字号",
+    "字段映射",
     "学习线",
     "安全",
     "安全区",
@@ -153,8 +158,10 @@
     "对比度",
     "导航",
     "封面",
+    "封面卡",
     "层级",
     "展示台",
+    "巡航",
     "工作流",
     "已判死",
     "布局",
@@ -176,6 +183,8 @@
     "排程",
     "排线",
     "探测",
+    "探针",
+    "接入方案",
     "接口",
     "播放器",
     "数据库",
@@ -226,6 +235,7 @@
     "状态管理",
     "留白",
     "白色黑顶",
+    "百度导航",
     "百度改包",
     "相机",
     "真机",
@@ -245,6 +255,7 @@
     "结项",
     "缓动",
     "缺口",
+    "自绘地图",
     "色彩",
     "裁决",
     "装机",
@@ -292,6 +303,31 @@
     "高级感"
   ],
   "items": [
+    {
+      "id": "fs-info-layer",
+      "title": "远端屏信息层 v3｜四态驱动的主体分配与呈现纪律",
+      "module": "remote-screen",
+      "module_label": "远端屏",
+      "type": "spec",
+      "type_label": "规范",
+      "tags": [
+        "远端屏",
+        "信息层",
+        "状态机",
+        "主体分配",
+        "字号",
+        "封面卡",
+        "导航",
+        "一镜到底"
+      ],
+      "summary": "信息层 v3 定稿：由静默 / 导航当家 / 歌词当家 / 执行窗口四态驱动主体分配、字号档位与封面卡去留；导航卡走外部 HUD 卡接口，数字逐跳进位，一镜到底优先于一切。",
+      "source": "用户方向确认（信息层 v3）+ 本库 fs-surge-film（悬浮信息层）、fs-layout-spec（布局与安全区）、fs-widgets（卡片结构）",
+      "status": "ready",
+      "updated": "2026-12-14",
+      "chars": 2015,
+      "path": "content/entries/remote-screen/fs-info-layer.md",
+      "url": "/content/entries/remote-screen/fs-info-layer.md"
+    },
     {
       "id": "fs-inspiration-anti-plastic",
       "title": "灵感台账 004｜为什么 AI 界面有塑料感：诊断可取，但处方与我们冲突",
@@ -827,8 +863,8 @@
       "summary": "远端屏情绪主方向第六版。34.2 秒、4032×284、60fps 一镜到底：发丝地平线上立着一把光之刻度尺，光场强弱由油门深度与纵向加速度决定，急加速触发爆表（闪电），车速只作上限（50→100）；按实拍标定让出原车车速块与左下条，其余原车元素皆被覆盖；封面与曲名收进右边缘小卡；背景随音乐每拍轻微一亮；附日间「提亮皮」。",
       "source": "用户方向确认（v3 创意确认 + v4 增补：强度随车速与油门、爆表打闪电、音效、背景贴近蔚来并加阿维塔小元素、驾驶中叠加无壳的歌词 / 专辑封面 / 导航 / 微地图 / 红绿灯倒计时 + v5 增补：信息层放大并做出悬浮感、新增驾驶模式显示与切换联动、行车歌词合理 + v6 增补：封面与歌名移到边缘、背景随音乐轻微律动且顾虑车机性能、按原车不可覆盖三处重新标定构图、反馈以加速急缓为主、日夜主题由我判断）+ 真机 R3258H241597 分区实测 + 用户授权素材（2026-12-14，个人学习不商用：两张实拍、三张原车 4032×284 截图）+ 本轮程序化渲染与合成音效",
       "status": "ready",
-      "updated": "2026-12-14",
-      "chars": 22496,
+      "updated": "2026-12-15",
+      "chars": 22619,
       "path": "content/entries/remote-screen/fs-surge-film.md",
       "url": "/content/entries/remote-screen/fs-surge-film.md"
     },
@@ -961,6 +997,31 @@
       "chars": 420,
       "path": "content/entries/hmi/hmi-architecture.md",
       "url": "/content/entries/hmi/hmi-architecture.md"
+    },
+    {
+      "id": "hmi-baidu-guide-signals",
+      "title": "百度 mapautosdk 引导/导航灯/巡航灯接口清单（自绘地图数据接入）",
+      "module": "hmi",
+      "module_label": "HMI 车机软件",
+      "type": "reference",
+      "type_label": "参考",
+      "tags": [
+        "HMI",
+        "百度改包",
+        "导航",
+        "红绿灯倒计时",
+        "接口",
+        "反解",
+        "巡航",
+        "自绘地图"
+      ],
+      "summary": "基于 bd_v6/dec_full smali 逐条核实：BMAGuidanceController 单例与两个监听器，导航引导、导航红绿灯、巡航红绿灯三类数据的回调签名、四层灯结构与字段表；标注已实证项与待车上探针确认项（巡航回调是否触发、距离单位、时间戳基准、坐标体系），附不改包探针命令。",
+      "source": "百度车机版 com.baidu.naviauto 22.2.1 / mapautosdk 反编译树 dec_full（宝宝机），smali 逐条核实；车上行为与单位/基准待探针确认",
+      "status": "draft",
+      "updated": "2026-12-14",
+      "chars": 10865,
+      "path": "content/entries/hmi/hmi-baidu-guide-signals.md",
+      "url": "/content/entries/hmi/hmi-baidu-guide-signals.md"
     },
     {
       "id": "hmi-build-verify",
@@ -1128,8 +1189,8 @@
       "summary": "两条巡航路线的现状与判死记录：百度地图整窗投副屏做底图、skybar WebView 做半透明叠层，附完整工程源码、装机授权、像素常量与四条待取证。",
       "source": "2026-12-13 三机交接包（宝宝机 / 旧笔记本 / 云主机）",
       "status": "ready",
-      "updated": "2026-12-13",
-      "chars": 3069,
+      "updated": "2026-12-15",
+      "chars": 3153,
       "path": "content/entries/hmi/hmi-handoff-20261213.md",
       "url": "/content/entries/hmi/hmi-handoff-20261213.md"
     },
@@ -1303,6 +1364,32 @@
       "chars": 825,
       "path": "content/entries/hmi/hmi-three-state.md",
       "url": "/content/entries/hmi/hmi-three-state.md"
+    },
+    {
+      "id": "hmi-traffic-light-render",
+      "title": "百度红绿灯上屏接入：四层定位、字段映射与不改包探针",
+      "module": "hmi",
+      "module_label": "HMI 车机软件",
+      "type": "spec",
+      "type_label": "规范",
+      "tags": [
+        "HMI",
+        "红绿灯倒计时",
+        "百度导航",
+        "接入方案",
+        "字段映射",
+        "探针",
+        "动态代理",
+        "远端屏",
+        "不改包"
+      ],
+      "summary": "把已核实的 BMAGuidanceController 红绿灯通道落到远端屏独立车道：四层结构选路、同路口多方向灯择一、颜色码映射、缺数隐藏规则，以及 PowerShell + adb 的不改包探针包（巡航触发、距离单位、倒计时基准、坐标体系、后台持续、监听叠加）。",
+      "source": "`hmi-baidu-guide-signals`（com.baidu.naviauto 22.2.1 / mapautosdk dec_full smali 逐条核实）+ `fs-info-layer`（信息层 v3 四态与 HUD 卡接口）+ `fs-surge-film` §5/§8（红绿灯环与字号真源）",
+      "status": "draft",
+      "updated": "2026-12-15",
+      "chars": 16193,
+      "path": "content/entries/hmi/hmi-traffic-light-render.md",
+      "url": "/content/entries/hmi/hmi-traffic-light-render.md"
     },
     {
       "id": "hmi-version-matrix",

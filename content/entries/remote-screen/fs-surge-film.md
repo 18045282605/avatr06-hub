@@ -9,7 +9,7 @@ source: 用户方向确认（v3 创意确认 + v4 增补：强度随车速与油
 files: [content/files/remote-screen/20261214/surge-v6-master-4032x284.mp4, content/files/remote-screen/20261214/surge-v6-preview-2016x142.mp4, content/files/remote-screen/20261214/surge-v6-composite-preview-2016x142.mp4, content/files/remote-screen/20261214/surge-v6-day-preview-2016x142.mp4, content/files/remote-screen/20261214/surge-v6-poster-4032x284.png, content/files/remote-screen/20261214/surge-v6-composite-poster-4032x284.png, content/files/remote-screen/20261214/surge-v6-day-poster-4032x284.png, content/files/remote-screen/20261214/surge-v6-contact-sheet.png]
 status: ready
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 # 驭光 SURGE｜远端屏情绪短片 v6
@@ -345,7 +345,7 @@ ffmpeg -framerate 60 -i out/surge-v6-frames/frame_%05d.png -i out/surge-v6-audio
 
 **红绿灯**
 
-- 用户口径：数据源肯定会找到，具体再议。已知线索是 `com.mojoxing.light`（红绿灯领航）浮窗与百度导航图层，读秒至今没被观测到。在拿到可读的数据通道之前，红绿灯层不实现。
+- 用户口径：数据源肯定会找到，具体再议。通道已在 `com.baidu.naviauto 22.2.1` 的 smali 层核实（`IGuideInfoListener.onTrafficLightInfoUpdated` 的四层灯结构，见 `hmi-baidu-guide-signals`），字段语义与回调时机待探针确认；六条未知未清前，红绿灯层不实现（门禁不放宽）。`com.mojoxing.light` 浮窗仍是巡航灯备选。
 
 **媒体与导航**
 
