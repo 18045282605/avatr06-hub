@@ -1,9 +1,9 @@
 diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
 new file mode 100644
-index 0000000..eed2d55
+index 0000000..67d460c
 --- /dev/null
 +++ b/.github/workflows/ci.yml
-@@ -0,0 +1,53 @@
+@@ -0,0 +1,54 @@
 +# 本仓库无 package.json / lockfile / 测试脚本，scripts/build.mjs 是零依赖纯 Node，
 +# 因此 CI 只跑构建与「构建产物必须与提交一致」这一条硬校验，不引入 npm ci 或占位 package.json。
 +name: CI
@@ -42,7 +42,8 @@ index 0000000..eed2d55
 +
 +      - name: Verify build output is committed
 +        run: |
-+          if ! git diff --exit-code; then
++          # 只忽略构建时间戳那一行（generated_at / llms.txt 的「生成时间」），其余逐字节严格比。
++          if ! git diff -I'"generated_at"' -I'生成时间' --exit-code; then
 +            echo "::error::构建产物与提交内容不一致（上方为差异）。可能原因只有两类："
 +            echo "::error::  1. 改了 content/entries 或 content/files 但忘记提交重建后的 data/ 与 llms.txt；"
 +            echo "::error::  2. 手工修改了 data/*.json 或 llms.txt，未经 node scripts/build.mjs 重建。"

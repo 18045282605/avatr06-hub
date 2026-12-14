@@ -420,3 +420,32 @@ diff exit=0
 
 - **没有跑过 GitHub Actions**（沙箱无 runner）。CI 相关的结论只到「YAML 语法合法（venv 里 pyyaml 解析通过）、命令在本地依次跑通、三条负向/正向测试结果如上」。
 - 未验证 CI 上 `actions/upload-artifact@v4` 的实际产物，仅确认步骤配置合法。
+
+## 十三、校验改为忽略时间戳行（选 A）
+
+`content-entries-fix.patch` 已按 A 重出：基线 `588f649`，**23 文件 / 6683 行**，sha256 `0bb65ddafc48cdd041768ec26e42fd129f7da78001cdce671fbbedb43e38e6d8`（比上一版多 1 行，是新增的一行注释）。
+
+workflow 里只改校验步（其余不动）：
+
+```yaml
+      - name: Verify build output is committed
+        run: |
+          # 只忽略构建时间戳那一行（generated_at / llms.txt 的「生成时间」），其余逐字节严格比。
+          if ! git diff -I'"generated_at"' -I'生成时间' --exit-code; then
+```
+
+`Freeze build timestamp`（`SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)`）、`fetch-depth: 0`、artifact 上传、失败提示文字都保持原样。YAML 用 venv 里的 pyyaml 重新解析通过。
+
+复核结果（干净 `588f649` worktree，apply → 提交 → 按 CI 顺序跑）：
+
+| 场景 | 命令 | 退出码 |
+| --- | --- | --- |
+| 正常（时间戳差几秒） | build → `git diff -I… --exit-code` | **0** |
+| 改 content 忘记重建（把 `hmi-traffic-light-render` 标题里「红绿灯」改成「红绿灯（测试）」后**只提交 md**，再 build） | 同上 | **1**（`6 files changed, 10 insertions(+), 10 deletions(-)`，差异在 `entries.json` / `index.json` / `entries.jsonl` / `llms.txt` 等正文与索引行） |
+| 手改 data（给 `data/index.json` 首个 `title` 加 `X` 并提交，再 build） | 同上 | **1**（`5 files changed, 7 insertions(+), 7 deletions(-)`） |
+
+补记一处自测纠正：第一次做「忘记重建」时只往 md 末尾加了一个空行，md 提交后 build 出来的产物与原来完全一致，退出码 0——那是**探针本身无效**（空行不进正文），不是校验失效；换成真实改一个字之后按预期变红。这条写在这里，免得后人把那次 0 当成校验漏检。
+
+**干净基线复验**：`git apply`（23 文件全过）→ 提交 → `SOURCE_DATE_EPOCH=1797264598 node scripts/build.mjs` → `77 条内容，92 个附件，247 个标签`，build exit 0、校验 exit **0**。
+
+**仍未做**：没有跑过 GitHub Actions（沙箱无 runner），以上全部是本地按 CI 步骤顺序复跑的结果。
