@@ -1,3 +1,268 @@
+diff --git a/content/entries/hmi/hmi-baidu-guide-signals.md b/content/entries/hmi/hmi-baidu-guide-signals.md
+new file mode 100644
+index 0000000..a315caa
+--- /dev/null
++++ b/content/entries/hmi/hmi-baidu-guide-signals.md
+@@ -0,0 +1,259 @@
++---
++id: hmi-baidu-guide-signals
++title: 百度 mapautosdk 引导/导航灯/巡航灯接口清单（自绘地图数据接入）
++module: hmi
++type: reference
++tags: [百度改包, 导航, 红绿灯倒计时, 接口, 反解, 巡航, 自绘地图]
++summary: 基于 bd_v6/dec_full smali 逐条核实：BMAGuidanceController 单例与两个监听器，导航引导、导航红绿灯、巡航红绿灯三类数据的回调签名、四层灯结构与字段表；标注已实证项与待车上探针确认项（巡航回调是否触发、距离单位、时间戳基准、坐标体系），附不改包探针命令。
++source: 百度车机版 com.baidu.naviauto 22.2.1 / mapautosdk 反编译树 dec_full（宝宝机），smali 逐条核实；车上行为与单位/基准待探针确认
++status: draft
++created: 2026-12-14
++updated: 2026-12-14
++files: []
++---
++
++# 百度 mapautosdk 引导/导航灯/巡航灯接口清单
++
++## 0. 结论速览
++
++| 数据类 | 通道（监听器 → 回调） | smali 实证 | 车上行为 |
++| --- | --- | --- | --- |
++| 导航引导（转向/距离/路名/剩余/ETA/车道/限速） | `IGuideInfoListener`：`onUnifiedGuideInfoUpdate` / `onTurnInfoUpdated` / `onRemainInfoUpdated` / `onLaneInfoUpdated` / `onGuideSpeedLimitInfoUpdated` / `onRoadCrossEtaUpdate` | 回调与字段均在反编译树内核实 | 待探针 |
++| 导航红绿灯 | `IGuideInfoListener.onTrafficLightInfoUpdated(BMATrafficLightInfo)` | 回调与四层结构核实 | 待探针 |
++| 巡航红绿灯 | `ICruiseInfoListener.onTrafficLightInfoUpdated(BMATrafficLightInfo)` | 回调签名核实；**巡航态是否真回调未实证** | 待探针 |
++
++> 口径：条目内「实测」= 反编译 smali 读到了类/方法/字段；「待探针」= 车上是否触发、单位、时间基准、坐标体系还没验，不能当已实测事实用。
++
++## 1. 控制器与注册方法
++
++`com.baidu.mapautosdk.autoapi.guide.BMAGuidanceController`
++
++- `public static getInstance() : BMAGuidanceController` — 静态单例（LazyHolder），内部封装 `com.baidu.mapautosdk.c.x.c`。
++- 注册方法（均返回 `com.baidu.mapautosdk.autoapi.common.error.BaseError`）：
++
++| 方法 | 监听器 | 线程 |
++| --- | --- | --- |
++| `addGuideInfoListenerOnMainThread(IGuideInfoListener)` | 引导/导航灯 | 主线程 |
++| `addGuideInfoListenerOnSubThread(IGuideInfoListener)` | 引导/导航灯 | 子线程 |
++| `addCruiseInfoListenerOnMainThread(ICruiseInfoListener)` | 巡航灯/巡航限速 | 主线程 |
++| `addCruiseInfoListenerOnSubThread(ICruiseInfoListener)` | 巡航灯/巡航限速 | 子线程 |
++
++- 内部已有多处注册调用点（`classes.dex` / `classes4.dex` 内）。我方代理作为第二个监听器叠加；**是否支持多监听器叠加未在 smali 层实证**，挂上后需验两类回调是否都到达。
++
++## 2. IGuideInfoListener（抽象方法实测 76 个）
++
++自绘地图初期只接下表这几项，其余 60+ 回调（路口图、服务区、收费站、事件面板等）先不接。
++
++| 回调签名 | 载荷结构 | 用途 | 状态 |
++| --- | --- | --- | --- |
++| `onUnifiedGuideInfoUpdate(BDUnifiedGuideInfo)` | `BDUnifiedGuideInfo` | 统一引导面板 | 实测 |
++| `onTrafficLightInfoUpdated(BMATrafficLightInfo)` | `BMATrafficLightInfo` | 导航红绿灯 | 实测 |
++| `onRawTrafficLightInfoUpdated(BMATrafficLightInfo)` | `BMATrafficLightInfo` | 原始红绿灯（备选通道） | 实测 |
++| `onLaneInfoUpdated(I, LaneInfo)` | `LaneInfo` | 车道箭头 | 实测 |
++| `onRemainInfoUpdated(RemainInfo)` | `RemainInfo` | 剩余里程/时间 | 实测 |
++| `onGuideSpeedLimitInfoUpdated(BDGuideSpeedLimitInfo)` | `BDGuideSpeedLimitInfo` | 引导限速 | 实测 |
++| `onTurnInfoUpdated(ArrayList)` | `ArrayList<TurnInfo>` | 转向列表（转向/距离/路名） | 实测 |
++| `onRoadCrossEtaUpdate(BDRoadCrossETAData)` | `BDRoadCrossETAData` | 路口 ETA | 实测 |
++| `onTrafficLightPilotInfoUpdate(I, TrafficLightPilotInfo)` | `TrafficLightPilotInfo` | 领航灯（备选） | 实测 |
++
++### 2.1 BDUnifiedGuideInfo 载荷边界
++
++- 直接可访问的只有 `getFollow() : BDUnifiedFollowInfo` 与 `getPanelType() : I`。
++- `BDUnifiedFollowInfo` 字段：`followDistance:I`、`followDistanceUnit:String`、`followTurnKindType:I`。
++- **路名、转向名不在 Unified 载荷里**：转向/路名从 `onTurnInfoUpdated` 的 `TurnInfo` 取，不要从 `BDUnifiedGuideInfo` 硬扒。
++- 同族另有 `BDUnifiedNormalGuideInfo`（`currentRoadName`/`nextRoadName`/`displayDistance`/`distance`/`turnKind`/`position` 等）、`BDUnifiedFuzzyGuideInfo`、`BDUnifiedFollowInfo`，挂载后按实际下发的子对象读取。
++
++## 3. ICruiseInfoListener（抽象方法实测 22 个）
++
++| 回调签名 | 载荷结构 | 用途 | 状态 |
++| --- | --- | --- | --- |
++| `onTrafficLightInfoUpdated(BMATrafficLightInfo)` | `BMATrafficLightInfo` | **巡航红绿灯**（是否触发待探针） | 签名实测 |
++| `onCruiseSpeedLimitUpdated(I, Z)` | — | 巡航限速 + 超速标志 | 实测 |
++| `onCruiseSpeedLimitInfoUpdated(BDGuideSpeedLimitInfo)` | `BDGuideSpeedLimitInfo` | 巡航限速详情 | 实测 |
++| `onCameraInfoUpdated(I, CameraInfo)` | `CameraInfo` | 测速/电子眼 | 实测 |
++| `onLaneInfoUpdated(I, LaneInfo)` | `LaneInfo` | 巡航车道 | 实测 |
++| `onTransCruiseNetModeUpdated(Z)` | — | 巡航联网模式 | 实测 |
++| `onTrafficLightPilotInfoUpdate(I, TrafficLightPilotInfo)` | `TrafficLightPilotInfo` | 领航灯（备选） | 实测 |
++
++其余为路况、区间测速、巡航状态类，自绘初期可不接。
++
++## 4. 红绿灯四层结构与字段
++
++### 4.1 层级链（字段名实测）
++
++```
++BMATrafficLightInfo.mTrafficLights : List<BDTrafficLightInfo>
++└ BDTrafficLightInfo.mCrossLights : List<BDCrossLightInfo>
++  └ BDCrossLightInfo.mDirectionLights : List<BDDirectionLightInfo>
++    └ BDDirectionLightInfo.mPeriodLights : List<BDPeriodLightInfo>
++```
++
++### 4.2 方向层 BDDirectionLightInfo（字段实测）
++
++| 字段 | 类型 | 含义 | 备注 |
++| --- | --- | --- | --- |
++| `mLightDirection` | I | 方向码（见 4.5） | |
++| `mRemainDist` | I | 到灯距离 | **单位待探针确认** |
++| `mPos` | GeoPoint | 灯位坐标 | 坐标体系待确认，见 4.4 |
++| `isCurCross` | Z | 是否当前路口 | 布尔字段，getter `isCurCross()` |
++| `mTargetDirection` | Z | 是否目标方向 | |
++| `mLightId` | String | 灯 ID | |
++| `mAddDist` | I | 附加距离 | |
++| `mCrossIndex` | I | 路口序号 | |
++| `mPassCount` | I | 通行计数 | |
++| `mPassCountStatus` | I | 通行计数状态 | |
++| `mPassCountValid` | Z | 通行计数有效 | |
++| `mShowFlow` | Z | 是否展示流向 | |
++| `mShowIndex` | I | 展示序号 | 比较器按它排序 |
++| `mTimestamp` | J | 时间戳 | 基准待确认 |
++| `isHotLight` | Z | 热点灯 | |
++| `linkID` / `linkIndex` / `pathID` / `segmentIndex` | J | 链路/路径/段索引 | 内部定位用 |
++
++### 4.3 叶子层 BDPeriodLightInfo（字段实测）
++
++| 字段 | 类型 | 含义 | 备注 |
++| --- | --- | --- | --- |
++| `mLightType` | I | 颜色码（见 4.5） | |
++| `mRemainSec` | I | 剩余秒数 | |
++| `mEndCountdownTime` | J | 绝对到期时间戳 | **毫秒/秒基准待探针确认** |
++| `mShowCountDown` | Z | 是否展示倒数 | |
++| `mPeriod` | I | 灯色周期 | |
++| `mBlinkPeriod` | I | 闪烁周期 | |
++| `mBlinkShowCountDown` | Z | 闪烁态是否倒数 | |
++| `mBlinkText` | String | 闪烁文案 | |
++| `mBackupText` | String | 兜底文案 | |
++
++> `mEndCountdownTime` 若确认为绝对时间戳，前端用 `endAt - now` 做平滑倒数，不必跟着 1Hz 推送逐帧跳。
++
++### 4.4 GeoPoint 坐标体系
++
++`mPos:GeoPoint`，内部持多套体系的 `Point`：`gcjll`、`wgsll`、`bdll`、`bdmc`，另有 `defaultType:I`。序列化时取哪一套（车机自绘拓扑通常用 gcj02）需车上 dump 后定档；不要直接假设字段就是经纬度。
++
++### 4.5 颜色码 / 方向码
++
++`BMATrafficLightInfo` 两个静态字符串数组，getter 按索引取值，越界或负值回退 `"*"`。
++
++**颜色码 `LIGHT_COLOR`（`colorName(I)`）**
++
++| 索引 | 码 | 含义 |
++| --- | --- | --- |
++| 0 | `*` | 未知 / 无灯 |
++| 1 | `R` | 红 |
++| 2 | `Y` | 黄 |
++| 3 | `G` | 绿 |
++| 4 | `YB` | 黄闪 |
++
++**方向码 `LIGHT_DIRECTION`（`dirName(I)`）**
++
++| 索引 | 码 | 含义 |
++| --- | --- | --- |
++| 0 | `S` | 直行 |
++| 1 | `L` | 左转 |
++| 2 | `R` | 右转 |
++| 3 | `U` | 掉头 |
++
++> 方向码索引顺序由 smali 填充数组读出，装车前用 getter 复核一次；枚举类 `BMALightType` / `BDLightType` 实为注解接口，不是枚举。
++
++## 5. 引导相关结构体字段（实测）
++
++### 5.1 TurnInfo（`onTurnInfoUpdated(ArrayList)` 元素）
++
++`turnKind:I`、`turnKindType:I`、`directionName:String`、`roadName:String`、`nextRoadName:String`、`distanceToNextTurn:I`、`remainDistance:I`、`remainTime:I`、`position:GeoPoint`、`isStraight:Z`、`isRightRudder:Z`、`showStraightIcon:Z`、`boardRemainDist:I`、`boardAddDist:I`、`boardStartDist:I`、`broadType:I`、`exitName:String`、`parkingFloor:String`、`gpLength:I`、`roadLevel:I`、`roadLength:I`。
++
++### 5.2 RemainInfo（`onRemainInfoUpdated`）
++
++`remainDistance:I`、`remainTime:I`、`wayList:ArrayList`、`auxRemainDist:[I`、`auxRemainTime:[I`、`auxLabelInfo:[String`、`auxTollInfo:[String`、`remainTrafficLight:[I`。
++
++### 5.3 BDGuideSpeedLimitInfo（引导/巡航限速共用）
++
++`linkSpeedLimit:I`、`pointSpeedLimit:I`、`overSpeed:Z`、`overSpeedStatus:I`。
++
++### 5.4 BDRoadCrossETAData（`onRoadCrossEtaUpdate`）
++
++`lightId:String`、`duration:I`、`durationTime:J`、`crossEtaDataList:List`、`stopCarSource:Z`。
++
++### 5.5 LaneInfo / LaneItem（`onLaneInfoUpdated`）
++
++- `LaneInfo`：`itemList:ArrayList<LaneItem>`、`position:GeoPoint`、`remainDistance:I`、`addDist:I`、`isRightRudder:Z`。
++- `LaneItem`：`directionList:ArrayList`、`laneTypeInfo:LaneTypeInfo`、`laneVariationType:I`、`styleId:I`。
++
++## 6. 接入设想（改包线）
++
++1. **动态代理**：在百度进程内用 `Proxy.newProxyInstance` 挂两个监听器；`InvocationHandler` 只认上表列出的方法名，其余直接返回 `null`，免手写 76 / 22 个空方法。
++2. **通道**：回调序列化后走 abstract LocalSocket 推自家 HMI；不用广播（绕 Android 8.0 后台广播限制，一条连接持续推）。
++3. **挂载点**：`SlashActivity` 冷启路径（sr8 已在此注入）或更前的 `Application.onCreate`。
++4. **dex 约束**：只动 `classes.dex` 的 smali；`smali_classes2` 原样保留——v6 节拍器补丁在 `classes2.dex` 偏移 6,768,866，重建 classes2 会丢补丁。接口虽定义在 classes2，smali 汇编跨 dex 引用可行。
++5. **新类产物**：javac 对着自写 stub 编一遍 → d8 → baksmali 转 smali 进 `classes.dex`，省手写 smali。
++6. **数据纪律**：无数据发 `idle` + 空数组，不用 `0` 或上一帧残留冒充（沿用音乐桥口径）。
++
++### 6.1 建议契约（JSON）
++
++```json
++{
++  "ts": 1765700000123,
++  "seq": 8421,
++  "mode": "guide",
++  "guide": {
++    "turn": 12,
++    "turnDist": 180,
++    "roadName": "xx路",
++    "remainDist": 12300,
++    "remainTime": 960,
++    "eta": 1765700960,
++    "speedLimit": 80,
++    "lanes": [{ "dir": 1, "valid": true }]
++  },
++  "lights": [
++    { "id": "L8821", "dist": 210, "dir": 2, "cur": true, "color": "red", "remain": 23, "endAt": 1765700024456 }
++  ]
++}
++```
++
++`mode` 取 `guide | cruise | idle`；`lights` 为空时整块隐藏，不留空框。
++
++## 7. 风险与待探针项（本条 status=draft 的原因）
++
++1. **巡航灯是否回调**：巡航态 `onTrafficLightInfoUpdated` 到底触不触发、`mRemainDist` 单位是否米，不改包先 logcat 验。
++2. **后台回调持续性**：自绘地图意味着百度不出图，但数据只在它导航/巡航态才有。退后台后回调是否持续未验；不持续则把百度留前台（1×1 或不可见 display），别指望后台喂数据。
++3. **城市覆盖**：巡航红绿灯依赖联网与城市覆盖，不是所有路都有；没灯时 UI 整块消失。
++4. **多监听器叠加**：内部已注册监听，我方代理挂上后回调是否双到达，挂载点实测确认。
++5. **单位与基准**：`mRemainDist` 单位、`mEndCountdownTime` 毫秒/秒与绝对/相对、`GeoPoint` 坐标体系，均需车上 dump 后定档。
++6. **双源校验**：同一路口与 `com.mojoxing.light` 秒数比对，差 ≤1 才算可信。
++
++## 8. 第一步探针命令（不改包）
++
++连接口径见 `hmi-adb-debug`（`adb devices` / `adb connect <车机IP>:5555`）。
++
++```bash
++# 清缓存
++adb logcat -c
++
++# 跑一段真实导航，再跑一段无目的地巡航，同时抓日志
++adb logcat -v time | grep -iE \
++  "TrafficLight|CruiseInfoListener|GuideInfoListener|GuidanceModule|onTrafficLightInfoUpdated|onCruiseSpeedLimit"
++```
++
++回调类与调用点在反编译树内定位（已确认内部注册点分布在 `classes.dex` / `classes4.dex`）：
++
++```bash
++# 在 dec_full 根目录下按方法名找调用点
++grep -rn "addGuideInfoListenerOnMainThread\|addCruiseInfoListenerOnMainThread" .
++grep -rn "onTrafficLightInfoUpdated" smali_classes2/com/baidu/mapautosdk/autoapi/guide/listenter/
++```
++
++**判据**
++
++- 导航态出现 `onTrafficLightInfoUpdated` / `onUnifiedGuideInfoUpdate` → 导航灯与引导通道成立。
++- 巡航态（无目的地巡航）出现 `onTrafficLightInfoUpdated` → 巡航灯成立；完全不回调 → 巡航灯走 `com.mojoxing.light` 备选。
++- 记录 `mRemainDist` 与路牌实际距离对照定单位；`mEndCountdownTime` 与系统时钟对照定基准（毫秒/秒、绝对/相对）。
++
++## 9. 备选路线
++
++- **正规集成百度地图汽车版 SDK**：就是这套 `mapautosdk`，接口一致、不改包、升级不跟版本；需授权 key，商用要谈。
++- **巡航灯补 `com.mojoxing.light`**：已改过包，色 + 秒现成；导航线走百度，先跑通一半。
++
++## 10. 与既有条目衔接
++
++- `hmi-adb-debug`：日志抓取、`dumpsys activity/window` 口径。
++- `hmi-handoff-20261213`：百度整窗投屏与 skybar 叠层既有打法。
++- 路线裁决（不回退）：路线 A 原厂 ADS 巡航底图 + 我方叠红绿灯/车道指引；路线 B 覆盖原厂 ADS、百度整窗投副屏。车道线/红绿灯归百度原生图层，WebView 不自绘主层只兜底，禁止两层叠影；分屏（双实例、地图与抽屉拆两屏）搁置。
 diff --git a/content/entries/music/music-lyrics.md b/content/entries/music/music-lyrics.md
 index 096c3ac..a1c6691 100644
 --- a/content/entries/music/music-lyrics.md
@@ -193,16 +458,16 @@ index a6c4ec6..dd5d5ad 100644
  - 不使用超过两种强调色。
  - 不在行车场景展示需要连续点击的交互。
 diff --git a/data/entries.json b/data/entries.json
-index 0e7f31c..cd9c853 100644
+index 0e7f31c..c0436a4 100644
 --- a/data/entries.json
 +++ b/data/entries.json
-@@ -1,12 +1,12 @@
+@@ -1,17 +1,17 @@
  {
    "schema": "avatr06.entries/2",
 -  "generated_at": "2026-12-14T12:05:41.324Z",
 -  "count": 73,
-+  "generated_at": "2026-12-14T15:45:43.509Z",
-+  "count": 74,
++  "generated_at": "2026-12-14T15:53:19.482Z",
++  "count": 75,
    "modules": [
      {
        "token": "remote-screen",
@@ -212,6 +477,12 @@ index 0e7f31c..cd9c853 100644
      },
      {
        "token": "hmi",
+       "label": "HMI 车机软件",
+-      "entry_count": 19
++      "entry_count": 20
+     },
+     {
+       "token": "music",
 @@ -59,6 +59,34 @@
      }
    ],
@@ -289,7 +560,41 @@ index 0e7f31c..cd9c853 100644
      },
      {
        "id": "nocturne-spec",
-@@ -1397,8 +1425,8 @@
+@@ -858,6 +886,33 @@
+       "chars": 420,
+       "body": "# 车机软件分层架构\n\n## 分层\n\n1. **系统能力层**：车辆信号、音频、显示、网络等原生能力。\n2. **服务层**：车控服务、媒体服务、导航服务、账号与设置。\n3. **状态层**：全局状态仓（车辆状态、播放状态、页面栈），单向数据流。\n4. **表现层**：主屏、远端屏、仪表各自的页面与组件。\n\n## 边界原则\n\n- 表现层只读状态、只发意图，不直接调用系统能力。\n- 服务层负责把系统回调转成稳定的领域事件。\n- 跨屏同步只走状态层，禁止页面之间直接通信。\n\n## 状态模型\n\n```\n用户操作 → 意图(Intent) → 服务处理 → 状态变更(State) → 各屏渲染\n```\n\n状态必须可序列化，便于快照、重连补发与问题复现。\n\n## 落地建议\n\n- 为每个领域（车控、媒体、导航）建立独立状态仓，避免巨型全局对象。\n- 状态变更必须带版本号，远端屏用版本号丢弃过期消息。\n- 重连时先拉全量快照，再恢复增量订阅。"
+     },
++    {
++      "id": "hmi-baidu-guide-signals",
++      "title": "百度 mapautosdk 引导/导航灯/巡航灯接口清单（自绘地图数据接入）",
++      "module": "hmi",
++      "module_label": "HMI 车机软件",
++      "type": "reference",
++      "type_label": "参考",
++      "tags": [
++        "百度改包",
++        "导航",
++        "红绿灯倒计时",
++        "接口",
++        "反解",
++        "巡航",
++        "自绘地图"
++      ],
++      "summary": "基于 bd_v6/dec_full smali 逐条核实：BMAGuidanceController 单例与两个监听器，导航引导、导航红绿灯、巡航红绿灯三类数据的回调签名、四层灯结构与字段表；标注已实证项与待车上探针确认项（巡航回调是否触发、距离单位、时间戳基准、坐标体系），附不改包探针命令。",
++      "source": "百度车机版 com.baidu.naviauto 22.2.1 / mapautosdk 反编译树 dec_full（宝宝机），smali 逐条核实；车上行为与单位/基准待探针确认",
++      "status": "draft",
++      "created": "2026-12-14",
++      "updated": "2026-12-14",
++      "files": [],
++      "path": "content/entries/hmi/hmi-baidu-guide-signals.md",
++      "url": "/content/entries/hmi/hmi-baidu-guide-signals.md",
++      "chars": 9489,
++      "body": "# 百度 mapautosdk 引导/导航灯/巡航灯接口清单\n\n## 0. 结论速览\n\n| 数据类 | 通道（监听器 → 回调） | smali 实证 | 车上行为 |\n| --- | --- | --- | --- |\n| 导航引导（转向/距离/路名/剩余/ETA/车道/限速） | `IGuideInfoListener`：`onUnifiedGuideInfoUpdate` / `onTurnInfoUpdated` / `onRemainInfoUpdated` / `onLaneInfoUpdated` / `onGuideSpeedLimitInfoUpdated` / `onRoadCrossEtaUpdate` | 回调与字段均在反编译树内核实 | 待探针 |\n| 导航红绿灯 | `IGuideInfoListener.onTrafficLightInfoUpdated(BMATrafficLightInfo)` | 回调与四层结构核实 | 待探针 |\n| 巡航红绿灯 | `ICruiseInfoListener.onTrafficLightInfoUpdated(BMATrafficLightInfo)` | 回调签名核实；**巡航态是否真回调未实证** | 待探针 |\n\n> 口径：条目内「实测」= 反编译 smali 读到了类/方法/字段；「待探针」= 车上是否触发、单位、时间基准、坐标体系还没验，不能当已实测事实用。\n\n## 1. 控制器与注册方法\n\n`com.baidu.mapautosdk.autoapi.guide.BMAGuidanceController`\n\n- `public static getInstance() : BMAGuidanceController` — 静态单例（LazyHolder），内部封装 `com.baidu.mapautosdk.c.x.c`。\n- 注册方法（均返回 `com.baidu.mapautosdk.autoapi.common.error.BaseError`）：\n\n| 方法 | 监听器 | 线程 |\n| --- | --- | --- |\n| `addGuideInfoListenerOnMainThread(IGuideInfoListener)` | 引导/导航灯 | 主线程 |\n| `addGuideInfoListenerOnSubThread(IGuideInfoListener)` | 引导/导航灯 | 子线程 |\n| `addCruiseInfoListenerOnMainThread(ICruiseInfoListener)` | 巡航灯/巡航限速 | 主线程 |\n| `addCruiseInfoListenerOnSubThread(ICruiseInfoListener)` | 巡航灯/巡航限速 | 子线程 |\n\n- 内部已有多处注册调用点（`classes.dex` / `classes4.dex` 内）。我方代理作为第二个监听器叠加；**是否支持多监听器叠加未在 smali 层实证**，挂上后需验两类回调是否都到达。\n\n## 2. IGuideInfoListener（抽象方法实测 76 个）\n\n自绘地图初期只接下表这几项，其余 60+ 回调（路口图、服务区、收费站、事件面板等）先不接。\n\n| 回调签名 | 载荷结构 | 用途 | 状态 |\n| --- | --- | --- | --- |\n| `onUnifiedGuideInfoUpdate(BDUnifiedGuideInfo)` | `BDUnifiedGuideInfo` | 统一引导面板 | 实测 |\n| `onTrafficLightInfoUpdated(BMATrafficLightInfo)` | `BMATrafficLightInfo` | 导航红绿灯 | 实测 |\n| `onRawTrafficLightInfoUpdated(BMATrafficLightInfo)` | `BMATrafficLightInfo` | 原始红绿灯（备选通道） | 实测 |\n| `onLaneInfoUpdated(I, LaneInfo)` | `LaneInfo` | 车道箭头 | 实测 |\n| `onRemainInfoUpdated(RemainInfo)` | `RemainInfo` | 剩余里程/时间 | 实测 |\n| `onGuideSpeedLimitInfoUpdated(BDGuideSpeedLimitInfo)` | `BDGuideSpeedLimitInfo` | 引导限速 | 实测 |\n| `onTurnInfoUpdated(ArrayList)` | `ArrayList<TurnInfo>` | 转向列表（转向/距离/路名） | 实测 |\n| `onRoadCrossEtaUpdate(BDRoadCrossETAData)` | `BDRoadCrossETAData` | 路口 ETA | 实测 |\n| `onTrafficLightPilotInfoUpdate(I, TrafficLightPilotInfo)` | `TrafficLightPilotInfo` | 领航灯（备选） | 实测 |\n\n### 2.1 BDUnifiedGuideInfo 载荷边界\n\n- 直接可访问的只有 `getFollow() : BDUnifiedFollowInfo` 与 `getPanelType() : I`。\n- `BDUnifiedFollowInfo` 字段：`followDistance:I`、`followDistanceUnit:String`、`followTurnKindType:I`。\n- **路名、转向名不在 Unified 载荷里**：转向/路名从 `onTurnInfoUpdated` 的 `TurnInfo` 取，不要从 `BDUnifiedGuideInfo` 硬扒。\n- 同族另有 `BDUnifiedNormalGuideInfo`（`currentRoadName`/`nextRoadName`/`displayDistance`/`distance`/`turnKind`/`position` 等）、`BDUnifiedFuzzyGuideInfo`、`BDUnifiedFollowInfo`，挂载后按实际下发的子对象读取。\n\n## 3. ICruiseInfoListener（抽象方法实测 22 个）\n\n| 回调签名 | 载荷结构 | 用途 | 状态 |\n| --- | --- | --- | --- |\n| `onTrafficLightInfoUpdated(BMATrafficLightInfo)` | `BMATrafficLightInfo` | **巡航红绿灯**（是否触发待探针） | 签名实测 |\n| `onCruiseSpeedLimitUpdated(I, Z)` | — | 巡航限速 + 超速标志 | 实测 |\n| `onCruiseSpeedLimitInfoUpdated(BDGuideSpeedLimitInfo)` | `BDGuideSpeedLimitInfo` | 巡航限速详情 | 实测 |\n| `onCameraInfoUpdated(I, CameraInfo)` | `CameraInfo` | 测速/电子眼 | 实测 |\n| `onLaneInfoUpdated(I, LaneInfo)` | `LaneInfo` | 巡航车道 | 实测 |\n| `onTransCruiseNetModeUpdated(Z)` | — | 巡航联网模式 | 实测 |\n| `onTrafficLightPilotInfoUpdate(I, TrafficLightPilotInfo)` | `TrafficLightPilotInfo` | 领航灯（备选） | 实测 |\n\n其余为路况、区间测速、巡航状态类，自绘初期可不接。\n\n## 4. 红绿灯四层结构与字段\n\n### 4.1 层级链（字段名实测）\n\n```\nBMATrafficLightInfo.mTrafficLights : List<BDTrafficLightInfo>\n└ BDTrafficLightInfo.mCrossLights : List<BDCrossLightInfo>\n  └ BDCrossLightInfo.mDirectionLights : List<BDDirectionLightInfo>\n    └ BDDirectionLightInfo.mPeriodLights : List<BDPeriodLightInfo>\n```\n\n### 4.2 方向层 BDDirectionLightInfo（字段实测）\n\n| 字段 | 类型 | 含义 | 备注 |\n| --- | --- | --- | --- |\n| `mLightDirection` | I | 方向码（见 4.5） | |\n| `mRemainDist` | I | 到灯距离 | **单位待探针确认** |\n| `mPos` | GeoPoint | 灯位坐标 | 坐标体系待确认，见 4.4 |\n| `isCurCross` | Z | 是否当前路口 | 布尔字段，getter `isCurCross()` |\n| `mTargetDirection` | Z | 是否目标方向 | |\n| `mLightId` | String | 灯 ID | |\n| `mAddDist` | I | 附加距离 | |\n| `mCrossIndex` | I | 路口序号 | |\n| `mPassCount` | I | 通行计数 | |\n| `mPassCountStatus` | I | 通行计数状态 | |\n| `mPassCountValid` | Z | 通行计数有效 | |\n| `mShowFlow` | Z | 是否展示流向 | |\n| `mShowIndex` | I | 展示序号 | 比较器按它排序 |\n| `mTimestamp` | J | 时间戳 | 基准待确认 |\n| `isHotLight` | Z | 热点灯 | |\n| `linkID` / `linkIndex` / `pathID` / `segmentIndex` | J | 链路/路径/段索引 | 内部定位用 |\n\n### 4.3 叶子层 BDPeriodLightInfo（字段实测）\n\n| 字段 | 类型 | 含义 | 备注 |\n| --- | --- | --- | --- |\n| `mLightType` | I | 颜色码（见 4.5） | |\n| `mRemainSec` | I | 剩余秒数 | |\n| `mEndCountdownTime` | J | 绝对到期时间戳 | **毫秒/秒基准待探针确认** |\n| `mShowCountDown` | Z | 是否展示倒数 | |\n| `mPeriod` | I | 灯色周期 | |\n| `mBlinkPeriod` | I | 闪烁周期 | |\n| `mBlinkShowCountDown` | Z | 闪烁态是否倒数 | |\n| `mBlinkText` | String | 闪烁文案 | |\n| `mBackupText` | String | 兜底文案 | |\n\n> `mEndCountdownTime` 若确认为绝对时间戳，前端用 `endAt - now` 做平滑倒数，不必跟着 1Hz 推送逐帧跳。\n\n### 4.4 GeoPoint 坐标体系\n\n`mPos:GeoPoint`，内部持多套体系的 `Point`：`gcjll`、`wgsll`、`bdll`、`bdmc`，另有 `defaultType:I`。序列化时取哪一套（车机自绘拓扑通常用 gcj02）需车上 dump 后定档；不要直接假设字段就是经纬度。\n\n### 4.5 颜色码 / 方向码\n\n`BMATrafficLightInfo` 两个静态字符串数组，getter 按索引取值，越界或负值回退 `\"*\"`。\n\n**颜色码 `LIGHT_COLOR`（`colorName(I)`）**\n\n| 索引 | 码 | 含义 |\n| --- | --- | --- |\n| 0 | `*` | 未知 / 无灯 |\n| 1 | `R` | 红 |\n| 2 | `Y` | 黄 |\n| 3 | `G` | 绿 |\n| 4 | `YB` | 黄闪 |\n\n**方向码 `LIGHT_DIRECTION`（`dirName(I)`）**\n\n| 索引 | 码 | 含义 |\n| --- | --- | --- |\n| 0 | `S` | 直行 |\n| 1 | `L` | 左转 |\n| 2 | `R` | 右转 |\n| 3 | `U` | 掉头 |\n\n> 方向码索引顺序由 smali 填充数组读出，装车前用 getter 复核一次；枚举类 `BMALightType` / `BDLightType` 实为注解接口，不是枚举。\n\n## 5. 引导相关结构体字段（实测）\n\n### 5.1 TurnInfo（`onTurnInfoUpdated(ArrayList)` 元素）\n\n`turnKind:I`、`turnKindType:I`、`directionName:String`、`roadName:String`、`nextRoadName:String`、`distanceToNextTurn:I`、`remainDistance:I`、`remainTime:I`、`position:GeoPoint`、`isStraight:Z`、`isRightRudder:Z`、`showStraightIcon:Z`、`boardRemainDist:I`、`boardAddDist:I`、`boardStartDist:I`、`broadType:I`、`exitName:String`、`parkingFloor:String`、`gpLength:I`、`roadLevel:I`、`roadLength:I`。\n\n### 5.2 RemainInfo（`onRemainInfoUpdated`）\n\n`remainDistance:I`、`remainTime:I`、`wayList:ArrayList`、`auxRemainDist:[I`、`auxRemainTime:[I`、`auxLabelInfo:[String`、`auxTollInfo:[String`、`remainTrafficLight:[I`。\n\n### 5.3 BDGuideSpeedLimitInfo（引导/巡航限速共用）\n\n`linkSpeedLimit:I`、`pointSpeedLimit:I`、`overSpeed:Z`、`overSpeedStatus:I`。\n\n### 5.4 BDRoadCrossETAData（`onRoadCrossEtaUpdate`）\n\n`lightId:String`、`duration:I`、`durationTime:J`、`crossEtaDataList:List`、`stopCarSource:Z`。\n\n### 5.5 LaneInfo / LaneItem（`onLaneInfoUpdated`）\n\n- `LaneInfo`：`itemList:ArrayList<LaneItem>`、`position:GeoPoint`、`remainDistance:I`、`addDist:I`、`isRightRudder:Z`。\n- `LaneItem`：`directionList:ArrayList`、`laneTypeInfo:LaneTypeInfo`、`laneVariationType:I`、`styleId:I`。\n\n## 6. 接入设想（改包线）\n\n1. **动态代理**：在百度进程内用 `Proxy.newProxyInstance` 挂两个监听器；`InvocationHandler` 只认上表列出的方法名，其余直接返回 `null`，免手写 76 / 22 个空方法。\n2. **通道**：回调序列化后走 abstract LocalSocket 推自家 HMI；不用广播（绕 Android 8.0 后台广播限制，一条连接持续推）。\n3. **挂载点**：`SlashActivity` 冷启路径（sr8 已在此注入）或更前的 `Application.onCreate`。\n4. **dex 约束**：只动 `classes.dex` 的 smali；`smali_classes2` 原样保留——v6 节拍器补丁在 `classes2.dex` 偏移 6,768,866，重建 classes2 会丢补丁。接口虽定义在 classes2，smali 汇编跨 dex 引用可行。\n5. **新类产物**：javac 对着自写 stub 编一遍 → d8 → baksmali 转 smali 进 `classes.dex`，省手写 smali。\n6. **数据纪律**：无数据发 `idle` + 空数组，不用 `0` 或上一帧残留冒充（沿用音乐桥口径）。\n\n### 6.1 建议契约（JSON）\n\n```json\n{\n  \"ts\": 1765700000123,\n  \"seq\": 8421,\n  \"mode\": \"guide\",\n  \"guide\": {\n    \"turn\": 12,\n    \"turnDist\": 180,\n    \"roadName\": \"xx路\",\n    \"remainDist\": 12300,\n    \"remainTime\": 960,\n    \"eta\": 1765700960,\n    \"speedLimit\": 80,\n    \"lanes\": [{ \"dir\": 1, \"valid\": true }]\n  },\n  \"lights\": [\n    { \"id\": \"L8821\", \"dist\": 210, \"dir\": 2, \"cur\": true, \"color\": \"red\", \"remain\": 23, \"endAt\": 1765700024456 }\n  ]\n}\n```\n\n`mode` 取 `guide | cruise | idle`；`lights` 为空时整块隐藏，不留空框。\n\n## 7. 风险与待探针项（本条 status=draft 的原因）\n\n1. **巡航灯是否回调**：巡航态 `onTrafficLightInfoUpdated` 到底触不触发、`mRemainDist` 单位是否米，不改包先 logcat 验。\n2. **后台回调持续性**：自绘地图意味着百度不出图，但数据只在它导航/巡航态才有。退后台后回调是否持续未验；不持续则把百度留前台（1×1 或不可见 display），别指望后台喂数据。\n3. **城市覆盖**：巡航红绿灯依赖联网与城市覆盖，不是所有路都有；没灯时 UI 整块消失。\n4. **多监听器叠加**：内部已注册监听，我方代理挂上后回调是否双到达，挂载点实测确认。\n5. **单位与基准**：`mRemainDist` 单位、`mEndCountdownTime` 毫秒/秒与绝对/相对、`GeoPoint` 坐标体系，均需车上 dump 后定档。\n6. **双源校验**：同一路口与 `com.mojoxing.light` 秒数比对，差 ≤1 才算可信。\n\n## 8. 第一步探针命令（不改包）\n\n连接口径见 `hmi-adb-debug`（`adb devices` / `adb connect <车机IP>:5555`）。\n\n```bash\n# 清缓存\nadb logcat -c\n\n# 跑一段真实导航，再跑一段无目的地巡航，同时抓日志\nadb logcat -v time | grep -iE \\\n  \"TrafficLight|CruiseInfoListener|GuideInfoListener|GuidanceModule|onTrafficLightInfoUpdated|onCruiseSpeedLimit\"\n```\n\n回调类与调用点在反编译树内定位（已确认内部注册点分布在 `classes.dex` / `classes4.dex`）：\n\n```bash\n# 在 dec_full 根目录下按方法名找调用点\ngrep -rn \"addGuideInfoListenerOnMainThread\\|addCruiseInfoListenerOnMainThread\" .\ngrep -rn \"onTrafficLightInfoUpdated\" smali_classes2/com/baidu/mapautosdk/autoapi/guide/listenter/\n```\n\n**判据**\n\n- 导航态出现 `onTrafficLightInfoUpdated` / `onUnifiedGuideInfoUpdate` → 导航灯与引导通道成立。\n- 巡航态（无目的地巡航）出现 `onTrafficLightInfoUpdated` → 巡航灯成立；完全不回调 → 巡航灯走 `com.mojoxing.light` 备选。\n- 记录 `mRemainDist` 与路牌实际距离对照定单位；`mEndCountdownTime` 与系统时钟对照定基准（毫秒/秒、绝对/相对）。\n\n## 9. 备选路线\n\n- **正规集成百度地图汽车版 SDK**：就是这套 `mapautosdk`，接口一致、不改包、升级不跟版本；需授权 key，商用要谈。\n- **巡航灯补 `com.mojoxing.light`**：已改过包，色 + 秒现成；导航线走百度，先跑通一半。\n\n## 10. 与既有条目衔接\n\n- `hmi-adb-debug`：日志抓取、`dumpsys activity/window` 口径。\n- `hmi-handoff-20261213`：百度整窗投屏与 skybar 叠层既有打法。\n- 路线裁决（不回退）：路线 A 原厂 ADS 巡航底图 + 我方叠红绿灯/车道指引；路线 B 覆盖原厂 ADS、百度整窗投副屏。车道线/红绿灯归百度原生图层，WebView 不自绘主层只兜底，禁止两层叠影；分屏（双实例、地图与抽屉拆两屏）搁置。"
++    },
+     {
+       "id": "hmi-build-verify",
+       "title": "编译打包与 HDB 直装验收口径",
+@@ -1397,8 +1452,8 @@
        "files": [],
        "path": "content/entries/music/music-lyrics.md",
        "url": "/content/entries/music/music-lyrics.md",
@@ -301,7 +606,7 @@ index 0e7f31c..cd9c853 100644
      {
        "id": "music-media-session",
 diff --git a/data/entries.jsonl b/data/entries.jsonl
-index 113ce3b..62c6bf6 100644
+index 113ce3b..8bd0d10 100644
 --- a/data/entries.jsonl
 +++ b/data/entries.jsonl
 @@ -1,3 +1,4 @@
@@ -309,7 +614,7 @@ index 113ce3b..62c6bf6 100644
  {"id":"fs-inspiration-anti-plastic","title":"灵感台账 004｜为什么 AI 界面有塑料感：诊断可取，但处方与我们冲突","module":"remote-screen","module_label":"远端屏","type":"note","type_label":"笔记","tags":["远端屏","灵感","台账","方法论","质感","减法","材质","冲突裁决"],"summary":"拆解一篇《AI界面为何塑料感》方法论。诊断（均匀=无材质/无光/太完整）与我们完全对齐；但处方（叠磨砂玻璃/模糊/光效穿过卡片）与项目铁律正面冲突（车机禁backdrop-filter、车厢变光下叠材质必穿帮、质感三板斧已选定明度路线）。裁决：取诊断不取处方，并论证我们的明度+减法方案是同一诊断的更优解——塑料感的解药不唯一，context 决定处方。另提炼一个可探索方向：受控的元素裁切/溢出增加呼吸感。","source":"小红书方法论文字（用户粘贴，无图，授权不明仅参考）+ 本库 DESIGN.md 质感三板斧 / 减法优先 / design-aesthetic-criteria","status":"draft","created":"2026-12-14","updated":"2026-12-14","files":[],"path":"content/entries/remote-screen/fs-inspiration-anti-plastic.md","url":"/content/entries/remote-screen/fs-inspiration-anti-plastic.md","chars":2339,"body":"# 灵感台账 004｜AI 界面塑料感：诊断对，处方不对\n\n## 0. 素材口径与类型\n\n参考：小红书方法论文字《How to｜为什么 AI 生成的界面一眼塑料感》（用户粘贴，无附图）。`gen-ai-ops` 红线：仅文字分析。\n\n**方法论类**素材，用 `inspiration-ledger` §3.1 相关性评估表。台账第 004 条。\n\n## 1. 评估：诊断对齐，处方冲突\n\n| # | 原文论点 | 对本项目 | 判定 |\n| --- | --- | --- | --- |\n| D1 | 塑料感本质是「均匀」：颜色平、圆角默认、阴影平均，所有元素同一模具压出，没有重量 | **完全认同**——这正是我们做候选 A 要解决的问题 | 可取 ✅ |\n| D2 | 只有形状没有材质：玻璃折射、磨砂透光、雾面若隐若现，AI 只给颜色和圆角 | 诊断认同；**但处方与我们冲突**（见 §2） | 诊断取、处方否 |\n| D3 | 没有光：高审美界面有光，雾面玻璃后有层次，卡片里光线穿过去，光给体积感；AI 光照均匀所以平 | 认同「需要体积感」；**但我们用光的方式不同**（见 §3） | 部分取 |\n| D4 | 太完整：AI 不敢留白、不敢裁切、不敢溢出，每个元素端端正正在安全区；好设计有呼吸、遮挡、虚实 | **认同且可执行**——对齐我们的减法；且暴露一个可探索微调 | 可取 ✅ |\n| P | 处方：找材质参考（磨砂玻璃/亚克力/雾面），提示词写「雾面玻璃质感，背后有模糊人影透光」 | **与铁律冲突，不采纳**（见 §2） | 否决 ❌ |\n\n**结论：需转译** ⚠️——诊断全收，处方否决，并给出我们自己的等价解法（§3）。\n\n## 2. 为什么否决它的处方（不是审美偏好，是 context 硬约束）\n\n文章的处方是「叠材质/模糊/光效」，在 Web/机器人资料站场景成立，但在我们的车机远端屏场景下三条都踩雷：\n\n1. **性能**：素材包自己注明「不用 backdrop-filter（车机 WebView 性能）」。磨砂玻璃/模糊 = backdrop-filter，真车 GPU（9610A，唯一短板）扛不住，janky 83% 的教训在前。\n2. **车厢变光**：DESIGN.md 质感方法论明确反例——「叠材质（内阴影+高光+模糊）在车厢变光下必穿帮且每帧都贵」。白天强光/夜间暗光下，叠上去的玻璃高光会失真，不是质感是噪点。\n3. **已有更优解**：项目质感三板斧早已选定「四级明度阶梯 · 单求解器多薄壳 · 抖动代替模糊」，减法优先于加法——背景从 16 条光束砍到一条渐变，draw call 179，画面反而更高级。这是已验证的路线，不回退。\n\n> 关键认知：**塑料感的解药不唯一**。文章治「均匀」用「加材质」；我们治「均匀」用「明度层级 + 留白 + 单主角重量感」。同一诊断，不同场景选不同处方——这正是评估尺存在的意义：不抄处方，只抄诊断。\n\n## 3. 我们如何用自己的方式治「塑料感」（对照原文三点）\n\n| 原文说缺什么 | 我们怎么补（不叠材质） |\n| --- | --- |\n| 没有材质/均匀 | 四级明度阶梯（`#06090d/#0A0C10/#0E1319/#1b2531`）+ 文字两档透明度，用明度差代替材质差制造层次 |\n| 没有光/体积感 | **一条 1px 内高光横线**作唯一光元素（`rgba(255,255,255,.12)`），不做发光、不做投影；主角 ink 高占内容带 67% 给「重量」 |\n| 太完整/无呼吸 | 减法：候选 A 七卡砍到单主角 + 一行信息；横线在文字处挖断制造虚实 |\n\n## 4. 一个可探索的微调方向（来自 D4，合规）\n\n原文「不敢裁切、不敢溢出，元素端端正正在安全区」——候选 A 目前确实所有元素都规规矩矩在安全区内，偏保守。可探索：\n\n- **受控的元素裁切/溢出**：让单个次要元素（如歌曲名末尾、或模式行的一端）轻微溢出/被边界裁切 5–10%，制造张力和呼吸感。\n- **约束**：只允许 1 个元素、溢出幅度 ≤10%、不影响主角与可读性、不破坏 1–2 秒可读窗口（003）；纯 transform，不重绘。\n- 这是「加法中的减法」——加一点不完整，反而减一点塑料感。待渲染验证后决定是否纳入。\n\n## 5. 对体系的价值：证明尺子能扛住相反主张\n\n这条素材的最大价值不是给了新东西，而是**反向验证了评估体系的韧性**：当一条美学主张（叠材质才高级）与我们已定路线（减法/明度）相反时，尺子能：\n1. 拆分诊断与处方，分别裁决；\n2. 用 context 约束（性能/变光）给出否决理由，而不是「我不喜欢」；\n3. 保留可探索的合规部分（裁切/溢出）。\n\n这说明「先定审美再攒素材」的体系能抵御外来主张的动摇，同时不会漏掉其中合理的颗粒。\n\n## 6. 与既有条目的衔接\n\n- `inspiration-ledger`：第 004 条；可取诊断入 §4，否决处方入新增的「被否决的处方」区（记录理由，作为体系韧性证据）。\n- `design-aesthetic-criteria`：§1.1/§1.6 可补注「塑料感=均匀，治均匀用明度不用叠材质」；§1.10 重申禁 backdrop-filter。\n- `fs-pd-unbounded-a`：候选 A 是本条方法论的落地实例；§4 的裁切/溢出探索若通过，回写到候选 A 迭代。\n- 本条 status=draft：§4 探索方向验证后升 ready。"}
  {"id":"fs-inspiration-avatr-06-design-language","title":"灵感台账 011｜原车设计语言：纯深紫内饰、白色黑顶外观、折线刃与线稿质感","module":"remote-screen","module_label":"远端屏","type":"note","type_label":"笔记","tags":["远端屏","灵感","台账","阿维塔","原车内饰","深紫","折线刃","线稿","排线","白色黑顶"],"summary":"以用户自车为准（外观白色黑顶、内饰纯深紫非双拼），从原车座舱渲染与外观铅笔线稿中提炼形体与棱角语言：底色取纯深紫、折线刃母题、排线暗部、环抱倾角均可取；珍珠白与香槟金属参考素材配色而非自车，仅列为可选；切角容器与数字切角否决。结论需转译 ⚠️，给出远端屏 5 个可执行动作。","source":"小红书用户笔记（座舱渲染 6 张 + 外观铅笔线稿 7 张 + 官方风格海报 2 张 + 座舱线稿 3 张，共 18 张）；用户 2026-12-14 提供并声明已授权、仅个人学习不商用；用户 2026-12-14 补充自车事实：外观白色黑顶、内饰纯深紫","status":"draft","created":"2026-12-14","updated":"2026-12-14","files":["content/files/remote-screen/20261214/avatr-blade-test-4032x284.png","content/files/remote-screen/20261214/avatr-demo-night-4032x284.png","content/files/remote-screen/20261214/avatr-demo-ready-4032x284.png","content/files/remote-screen/20261214/avatr-demo-corridor-4032x284.png","content/files/remote-screen/20261214/avatr-demo-dawn-4032x284.png"],"path":"content/entries/remote-screen/fs-inspiration-avatr-06-design-language.md","url":"/content/entries/remote-screen/fs-inspiration-avatr-06-design-language.md","chars":6261,"body":"# 灵感台账 011｜原车设计语言\n\n## 1. 素材口径与类型\n\n- 类型：视觉类（原车座舱渲染 + 外观线稿 + 海报）。\n- 红线：仅文字分析，不贴原图、不入库原图；用户已声明授权与使用范围（个人学习、不商用）。\n- **用户自车事实（以此为准）**：\n  - 外观：**白色车身 + 黑色车顶**。\n  - 内饰：**纯深紫**（紫到发黑），**不是双拼色**。\n- 素材内容（**参考素材，不等于自车**）：\n  1. **座舱渲染（6 张）**：仪表台上部 / 门板上部 / A 柱 / 顶棚 / 头枕 / 安全带为深紫；座椅、门板下部、中控岛台为珍珠白；方向盘辐条、门板饰条边、音箱网罩为香槟金 / 钛金。仪表台为**环抱式**，一条**贯穿饰条**（黑底 + 香槟金边）横贯仪表台与两侧门板；方向盘为**上下平底的切角八边形**；音箱网罩为**圆形同心金属纹理**；带鱼屏位于仪表台顶部，原车 UI 为**蓝紫渐变 + 白色图标与数字**。\n  2. **外观铅笔线稿组图（7 张，标注 ARET 06）**：3/4 前视、左侧视、后 3/4、后视、顶视、轮拱细部、底盘剖视；铅笔线稿质感——轮廓线重、内部结构线轻、排线表现明暗；带标题栏与正交视图排版。\n  3. **官方风格海报（2 张）**：近黑底 + 银色车身 + 白色极细宽距字，底部一行参数。\n  4. **座舱线稿（3 张）**：彩色渲染线稿、铅笔正视线稿、俯视线稿，四座 + 中岛布局。\n\n> **配色与形体的取用边界**：形体与棱角语言（环抱式、贯穿饰条、切角方向盘、同心网、折线刃）可从素材借；**配色必须以自车为准**——自车内饰是纯深紫，素材里的珍珠白与香槟金是参考图的配色，不是自车。\n\n## 2. 提炼的设计语言\n\n| 维度 | 自车（配色基准） | 参考素材（形体与棱角基准） |\n| --- | --- | --- |\n| 色彩 | 内饰**纯深紫近黑**；外观白车身 + 黑顶 | 座舱渲染为深紫 + 珍珠白双拼 + 香槟金点缀；带鱼屏 UI 为蓝紫渐变 + 白字 |\n| 形体 | — | 环抱式仪表台、贯穿饰条、高耸中岛、四座布局 |\n| 棱角 | — | 日行灯折线刃、车身腰线折角、尾灯两端折角、门板饰条切角、方向盘切角、A 柱折角 |\n| 质感 | — | 皮革 + 打孔皮 + 金属同心网；线稿侧是铅笔排线明暗 |\n| 版式 | — | 正交视图、标题栏、极细宽距字、大留白 |\n\n## 3. 评估表（`design-aesthetic-criteria` §2）\n\n| 维度 | 可取 ✅ | 需转译 ⚠️（怎么转） | 违规不可用 ❌（触哪条） |\n| --- | --- | --- | --- |\n| 1.1 层级明度 | 纯深紫作底、白色分级，与整舱同色 | 排线表现明暗需极克制，否则读成噪点 | — |\n| 1.2 单一主角 | 原车每屏一个焦点 | 正交视图与标题栏属图纸语法，不进行车态 | — |\n| 1.3 色彩纪律 | 纯深紫 + 白色文字，无第三色，最克制 | 香槟金来自参考素材非自车 → 降级为可选，须先确认自车内饰是否有金属饰条 | 香槟金常驻 UI（触 1.3） |\n| 1.4 边界装饰 | 贯穿饰条与库内「唯一 1px 内高光」同构 | 折线刃仍须是 1px 线，只改形状 | 切角容器（触圆角四档口径） |\n| 1.5 字号字重 | 极细宽距字与 Saira wdth 125 一致 | 数字切角会损害可读性 → 不取 | 数字切角 |\n| 1.6 动效纪律 | 折线刃随状态变形，属状态变化 | 排线必须静止，不得流动或闪烁 | — |\n| 1.7 减法 | 折线刃不新增物体，只改已有线的形状 | 排线层是新增层 → 需评估是否值得 | — |\n| 1.8 对比度 | 紫黑底 + 白字天然高对比 | 排线若进入文字区会降对比 → 排线只放暗部 | — |\n| 1.9 可读性 | 文字保持水平 | 环抱倾角只用于装饰线，不用于文字 | — |\n| 1.10 性能 | — | 排线层若为整幅纹理需评估（静态纹理可预烘焙） | — |\n\n结论：需转译 ⚠️\n\n## 4. 裁决\n\n可取：\n\n1. **底色取自车纯深紫，不用蓝黑**：整舱是纯深紫，屏若用蓝黑会明显跳出来。紫黑底不是可选项，是必需项。原车带鱼屏本身也是蓝紫渐变，紫调在原车 UI 里已被接受。\n2. **折线刃母题**：发丝线可折成带折角的刃形，呼应日行灯折线刃与腰线折角；仍是一条 1px 线，只改形状，不加粗不加描边。\n3. **排线暗部**：远景暗部用极细静止排线表现明暗，替代「亮色铺满」，同时缓解文字被背景吃掉。\n4. **环抱感版式**：装饰线两端可向内收 2–4°，呼应环抱式仪表台；文字必须保持水平。\n5. **不带第三色**：自车内饰是纯紫，远端屏也应只留「紫黑底 + 白色文字」，比参考素材的双拼更克制。\n\n需转译：\n\n- 香槟金 → 来自参考素材而非自车，降级为可选；即使采用也只作场景光 / 瞬时点缀，不作 UI 强调、不常驻（按主控 2026-12-14 裁决）。\n- 珍珠白 → 不作为屏内配色（自车内饰无白色），仅保留「白色文字分级」这一库内铁律。\n- 排线 → 1px、≤8% 透明度、静止、只在暗部、避开文字区；渲染验证后再定。\n- 正交视图 / 标题栏语法 → 仅展示模式可用，行车态不用。\n\n否决：\n\n- **切角容器**：与库内「圆角仅 24/16/12/全圆」冲突；折角只用在「线」上，不用在容器上。\n- **数字切角**：损害可读性，且与 Saira 字形冲突。\n- **照搬参考素材的双拼配色**：自车是纯深紫，双拼会让屏与座舱割裂。\n\n## 5. 落地方向（远端屏 5 个可执行动作）\n\n1. **底色换纯紫黑**：NOCTURNE 夜段底色由蓝黑 `#03050a → #10182a` 改为紫黑系（如 `#07050d → #15101f`），破晓段晨空改为「紫 → 粉 → 橙」过渡，与纯紫座舱天然衔接。**这条同时缓解审美 QA 的 Major 项「破晓段留白被亮色填满」**。\n2. **发丝线升级为折线刃**：夜段直线 → READY 段折成刃（两端上翘 18–24°）→ 行驶段刃形量程 → 破晓段回落直线。同位置、只改形状。\n3. **远景暗部加排线**：1px、≤8%、静止，只在暗部，避开文字区；渲染一帧验证是否读成噪点。\n4. **装饰线两端内收 2–4°**：呼应环抱感；文字保持水平。\n5. **白天抗眩光余量**：白车身在阳光下反光强，车内环境光更亮；紫黑底需验证白天是否过暗、文字是否仍达 10:1（接 003 强光缺口）。\n\n### 5.1 验证帧实测（4032×284）\n\n渲染器 `render/avatr-blade-test.html`（数值全部收在 `AVATR_BLADE` 常量对象），截图 `out/avatr-blade-test.png`，测量脚本 `scripts/verify-blade.ps1`。\n\n| 项 | 实测 | 结论 |\n| --- | --- | --- |\n| 底色 | 顶 `#07050D`（luma 6）、底 `#140F1E`（luma 17.1），B > R > G | 确为紫黑，非蓝黑 |\n| 破晓暖点 | 右端 `#332125`（luma 37.1） | 紫 → 粉过渡自然，未跳色 |\n| 排线 | 周期 7px、线宽 1px、幅度 +11/255（基线 16.1 → 峰值 27.2） | **规则纹理，不读成噪点**（噪点是随机的） |\n| 排线半分辨率 | 2016×142 双三次缩放后幅度 12.1 → 6.3，无拍频 | 缩放后变淡，不产生摩尔纹 |\n| 折线刃 | 上升段 x=300 处 y=124（理论 124.2）；水平段 y=177/178；线亮度 79.3 | 几何正确，两端上翘 18.6° |\n| 主数字对比度 | p95/p50 = 19.72:1 | 达标（≥10:1） |\n| 副标对比度 | p95/p50 = 13.03:1 | 达标 |\n| 微标签对比度 | 紧窗口 p99/p50 = 8.66:1 | **未达 10:1**；alpha 0.66 → 0.75 估算可达 11.0:1 |\n\n结论：排线「读成噪点」的风险**解除**。新增两条待办：微标签 alpha 上调至 0.75；排线在实机视角下是否读成扫描线仍需实车确认。\n\n### 5.2 demo 镜头（4 帧，4032×284）\n\n渲染器 `render/avatr-demo-shots.html`（`?shot=night|ready|corridor|dawn`，数值全部收在 `AVATR_DEMO` 常量对象）。\n\n| 镜头 | 画面 | 实测对比度 |\n| --- | --- | --- |\n| 雨夜 | 紫黑底 + 焦外暖点 + 雨丝 + 直线刃；`AVATR 06` / `21:47` / `晚上好 · 雨夜 18°C` | 主 19.6:1 · 副 14.8:1 · 标 11.05:1 |\n| READY | 折线刃两端上翘 18.6° + 顶部光弧（apex 抬到 y=14，不压标签）；`READY` / `夜路有光` | — |\n| 光廊 | 刃形量程（亮段 + 刻度）+ 顶棚灯带 + 灯杆（中心窗口 1700–2332 内无灯杆）；`86` `km/h` | 车速 19.9:1 |\n| 破晓 | 紫 → 粉 → 橙晨空 + 太阳 + 排线在亮部淡出 + 直线刃；`P · AVATR 06` / `06:12` / `早安 · 晴 12°C` | 主 19.06:1 · 副 14.25:1 · 标 10.91:1 |\n\n**关键验证**：破晓段文字区背景亮度 15.2、破晓区 66.5（4.4 倍）——亮部被限制在文字右侧，文字不再被晨空吃掉。对照 NOCTURNE 原片破晓段（主 4.82:1 / 副 2.15:1），改后为 19.06:1 / 14.25:1。\n\n**同时演示了审美 QA 的两条修复**：光弧 apex 抬到 y=14（原 y=30 压住标签 ink 顶端 y=31）；光廊灯杆在中心窗口内不设（原片灯杆掠过 `86`）。\n\n**渲染 bug 记录**：`role()` 最初用 `Object.assign` 合并覆盖值，`undefined` 会覆盖默认字阶，导致主数字在 3 个镜头里字距算成 NaN、画到画布外。改为「只覆盖有值的键」后修复。\n\n**待评估**：READY 镜头里光弧与折线刃同时存在，顶部出现两条线，略显拥挤。是否让光弧只在 READY 段出现、折线刃到行驶段才上翘，需定。\n\n## 6. 暴露的缺口\n\n- **自车内饰色值未标定**：用户口述「纯深紫、紫到发黑」，无色值。需实拍取色或由用户提供色值，否则紫黑底只能凭估计。\n- **白车身反光下的屏亮度余量未验证**：白天车内环境光更强，紫黑底的亮度余量与抗眩光未测。\n- **远端屏与内饰的融合未做实车验证**：屏与紫皮仪表台的明度差、反射与眩光影响未测。\n- **原车带鱼屏 UI 基线未存档**：实拍里带鱼屏 UI 为蓝紫渐变 + 白字，无像素级存档，无法与我们的方向做对照。\n- **排线在实机视角下是否读成扫描线未验证**：1:1 下为规则纹理（周期 7px、幅度 +11/255），不读成噪点；半分辨率下幅度减半、无摩尔纹。但实机近距离斜视时的观感未测。\n\n## 7. 与既有条目的衔接\n\n- 与 007（弱化屏幕物理存在感）同向：屏融入座舱 = 弱化屏的存在感。\n- 与 008（空白即情绪）同向：排线暗部是「有质感的暗」，不是亮色铺满。\n- 直接指向 `fs-nocturne-film` 与 `fs-surge-film` 的底色、母题与质感层。\n- 强光与取色口径与 `fs-inspiration-car-not-phone`（003）、`design-aesthetic-criteria` §1.3 / §1.8 相关。\n\n## 8. 主题候选存档（2026-12-14）\n\n**状态：已存档，暂不并入主方向。待主控完成当前主线后再议。**\n\n用户裁决（2026-12-14）：这套效果（纯紫黑底 + 折线刃母题 + 排线暗部）可以作为远端屏的**主题之一**；先存档，不动 NOCTURNE / SURGE 的渲染器与主方向。\n\n### 存档资产\n\n- 渲染器 `render/avatr-demo-shots.html`（`?shot=night|ready|corridor|dawn`；数值全在 `AVATR_DEMO` 常量对象；画布响应式缩放，不改变 4032×284 的 1:1 输出）\n- 5 帧 `out/avatr-demo-{night,ready,corridor,dawn}.png`、`out/avatr-blade-test.png`\n- 画廊页 `content/files/remote-screen/20261214/avatr-demo-gallery.html`（自动轮播 + 实测表）\n- 测量脚本 `scripts/verify-blade.ps1`\n- 线上画廊 <https://37pj4icmcw93w9qz60i.traesite.cn/content/files/remote-screen/20261214/avatr-demo-gallery.html>\n\n### 已验证（可复用结论）\n\n- 破晓段文字不再被晨空吃掉：主数字 4.82:1 → 19.06:1、副标 2.15:1 → 14.25:1；做法是把亮部从文字区挪开，不是加暗晕或描边。\n- 排线不读成噪点：周期 7px、线宽 1px、幅度 +11/255 的规则纹理；半分辨率幅度 12.1 → 6.3，无摩尔纹。\n- 光弧 apex 抬到 y=14 即可避开微标签（原 apex y=30 压住标签 ink 顶端 y=31）。\n- 灯杆在中心窗口 1700–2332 内不设，主角数字不再被切割。\n- 微标签 alpha 0.66 → 0.75，对比度 8.66:1 → 11.05:1。\n\n### 恢复条件（主控完成后再议）\n\n1. 补自车内饰色值（当前紫黑底 `#07050d → #15101f` 为估计值）。\n2. 定 READY 段光弧与折线刃的两条线如何取舍。\n3. 排线在实机斜视下的观感确认。\n4. 决定是否作为主题之一落地；若落地，再定与 NOCTURNE / SURGE 的关系（并联主题 or 替代底色）。\n\n### 存档期间的禁止项\n\n- 不改 `render/` 下 NOCTURNE / SURGE 的任何渲染器。\n- 不改主方向、不把本条目升为 ready。\n- 不动主站 `37pi0j4nbv7ab3y0kpg`（另一条线）。"}
  {"id":"fs-inspiration-avatr-strip-screen","title":"灵感台账 007｜阿维塔带鱼屏四步改版：去容器、弱化屏、天气壁纸","module":"remote-screen","module_label":"远端屏","type":"note","type_label":"笔记","tags":["远端屏","灵感","台账","阿维塔","带鱼屏","贯穿组件","沉浸歌词","天气壁纸","去容器"],"summary":"阿维塔带鱼屏改版四步（卡片升级→贯穿组件→氛围效果→天气壁纸）按十维评估：去容器、弱化屏幕物理存在感、天气壁纸作为车外世界的数字投影、信息放大、水平流动呼应行驶均可取；持续动态壁纸、橙色强调与像素块、模糊内饰需转译；卡片描边与模糊材质否决。结论需转译 ⚠️，直接支撑 NOCTURNE/SURGE 的「文字投射感」改造。","source":"小红书用户笔记（CopilotJim）「阿维塔带鱼屏更新 界面视觉设计分析」，共 9 图含 2 张座舱实拍；用户 2026-12-14 提供并声明已授权、仅个人学习不商用","status":"draft","created":"2026-12-14","updated":"2026-12-14","files":[],"path":"content/entries/remote-screen/fs-inspiration-avatr-strip-screen.md","url":"/content/entries/remote-screen/fs-inspiration-avatr-strip-screen.md","chars":2511,"body":"# 灵感台账 007｜阿维塔带鱼屏四步改版\n\n## 1. 素材口径与类型\n\n- 类型：视觉类（2 张座舱实拍 + 界面说明图）+ 方法论（改版思路）。\n- 红线：仅文字分析，不贴原图、不入库原图；用户已声明授权与使用范围（个人学习、不商用）。\n- 素材内容（改版四步）：\n  1. **卡片升级**：信息从卡片里解放出来的第一步。\n  2. **贯穿组件**：消除卡片边界，把音乐信息当作「环境光 / 环境内容」投射出来；歌词因此可以放大，可读性提升；定位从「提示」变为「沉浸」。\n  3. **氛围效果**：歌词不放在不透明黑框里，而是浮动在氛围上；环境氛围灯下的深色内饰若隐若现；目的是**弱化屏幕的物理存在感**，让信息像直接投在内饰上；歌词的水平流动性与车辆行驶的线性运动呼应。\n  4. **天气壁纸**：车内数字环境是车外世界的「延伸 / 数字投影」——晴天是蓝天白云，夜间多云是深邃星空或朦胧月色；动态壁纸比静态更有生命力和真实感，「让数字 UI 不再只是冰冷的数字和线条，而是有温度、会呼吸的」。\n- 实拍 8/9：带鱼屏上 `运动模式 SPORT`、`01:12`、`26°C`、一个橙色穹顶图形、右侧橙白像素块。\n- 实拍 9/9：座舱全景，紫色氛围灯，长条带鱼屏 + 中控屏。\n\n## 2. 评估表（`design-aesthetic-criteria` §2）\n\n| 维度 | 可取 ✅ | 需转译 ⚠️（怎么转） | 违规不可用 ❌（触哪条） |\n| --- | --- | --- | --- |\n| 1.1 层级明度 | 场景作底、UI 白色分级，信息靠明度而非容器 | 浮动文字在亮背景上会掉层级 → 必须暗晕垫底或放暗部 | — |\n| 1.2 单一主角 | 每屏一个焦点（歌词 / 时间 / 车速） | — | — |\n| 1.3 色彩纪律 | UI 文字全白，暖色只留在场景里 | 实拍 SPORT 模式的橙色强调 + 橙白像素块 → 按主控 2026-12-14 裁决：**只能瞬时、须贴合底色、不可常驻** | 强调色常驻（触 1.3） |\n| 1.4 边界装饰 | 消除卡片边界、贯穿组件，与库内「无卡片 / 唯一 1px 内高光」同向 | — | 卡片描边高光（触 1.4） |\n| 1.5 字号字重 | 信息**放大**以提升可读性，与 003「减信息不减字号」同向 | 参考未标注字重 → 按库内 300/400/500 取值 | — |\n| 1.6 动效纪律 | 歌词水平流动呼应行驶的线性运动，动效有物理依据 | 天气壁纸的持续动态 = 装饰性循环 → 转译为随真实天气/时间缓慢推进 | — |\n| 1.7 减法 | 「消除容器」本身就是减法 | 橙色穹顶 / 像素块属新增发光物 → 概念片按 §5 豁免，实车 UI 仍按 §1.7 | — |\n| 1.8 对比度 | — | 浮动文字压在亮背景上对比不足 → 暗晕垫底 | — |\n| 1.9 可读性 | 信息放大而非缩小 | 14.2:1 画幅下仍需按屏距标定最小字高 | — |\n| 1.10 性能 | — | 天气壁纸 + 模糊内饰 + 氛围灯在实车 WebView 不可承受 → 仅离线渲染概念片 | 模糊材质叠层（触 1.10，禁 backdrop-filter） |\n\n结论：需转译 ⚠️\n\n## 3. 裁决\n\n可取：\n\n1. **信息作为环境内容投射，不装框**——与 005、006 第三次共同验证，是全库最强的趋势。\n2. **弱化屏幕的物理存在感**：文字浮动在氛围上、与座舱融为一体，而不是贴在屏上。这是本轮对 NOCTURNE 最直接的一条诊断。\n3. **数字环境 = 车外世界的数字投影**：把「场景作底」升级为「与环境同步」，给出了 006 那种实景氛围的理论依据。\n4. **信息放大而非缩小**：可读性靠放大解决，不靠缩字。\n5. **动效有物理依据**：水平流动对应行驶的线性运动。\n\n需转译：\n\n- 天气壁纸的持续动态 → 随真实天气/时间缓慢推进的事件驱动变化，不做无限循环。\n- 橙色强调 + 像素块 → 按主控裁决仅瞬时出现、贴合底色、不割裂；日常常驻界面仍为 0。\n- 沉浸歌词的浮动文字 → 必须加暗晕垫底，否则直接触 1.8。\n\n否决：\n\n- 卡片容器与描边高光（触 1.4）。\n- 模糊材质叠层（触 1.10，车机禁 backdrop-filter）。\n\n## 4. 落地方向\n\n- NOCTURNE / SURGE 已在做：场景作底、无卡片、UI 全白。\n- **新增可执行动作 1｜文字投射感改造**：降低文字不透明度并带环境色（夜段偏冷、晨段偏暖），辉光改为从背景溢出而非从字上溢出。对应 NOCTURNE 审美 QA 的 Major 项「文字物理存在感过强」。\n- **新增可执行动作 2｜瞬时强调色**：模式切换瞬间（如 READY 光弧亮起的前 0.3s）带一点琥珀并迅速衰减回冷白，符合主控裁决。\n- **新增可执行动作 3｜天气/时间同步**：远端屏场景是否接真实天气与时间，是「天气壁纸」成立的前提。\n\n## 5. 暴露的缺口\n\n- **远端屏未接真实天气/时间**：天气壁纸的前提是「与环境同步」，库内无数据源接口与降级策略（无网络时用什么）。\n- **文字「投射感」无量化口径**：多少不透明度、多少环境色、辉光从哪里溢出才算「投上去的光」，未定义，导致验收只能凭观感。\n- **强调色瞬时许可的触发点与时长未定义**：主控裁决只给了原则（瞬时、贴底色、不常驻），未定义触发事件与衰减时长。\n\n## 6. 与既有条目的衔接\n\n- 与 005、006 同向，共同构成「场景作底、无容器」这条主线。\n- `design-aesthetic-criteria` §5 已记录主控 2026-12-14 豁免，本条的橙色强调裁决与其一致。\n- 直接指向 `fs-nocturne-film` 与 `fs-surge-film` 的文字渲染层改造。"}
-@@ -14,15 +15,15 @@
+@@ -14,18 +15,19 @@
  {"id":"fs-occlusion-and-recovery","title":"远端屏遮挡链与原厂恢复清单","module":"remote-screen","module_label":"远端屏","type":"checklist","type_label":"清单","tags":["远端屏","遮挡","恢复","清单"],"summary":"顶掉原厂远端屏要按顺序 disable remotescreen、停 galaxylyrics，再搬任务或挂浮窗；每次实验结束必须跑 enable + 起 RemoteScreenActivity 两条命令把原厂屏恢复。","source":"真机实验记录","status":"ready","created":"2026-12-13","updated":"2026-12-13","files":[],"path":"content/entries/remote-screen/fs-occlusion-and-recovery.md","url":"/content/entries/remote-screen/fs-occlusion-and-recovery.md","chars":783,"body":"# 远端屏遮挡链与原厂恢复清单\n\n## 实验前\n\n- [ ] `dumpsys display` 确认 display 1 仍存在（有些工况下副屏会被系统摘掉）\n- [ ] 记录原厂远端屏是否在跑：`dumpsys activity activities | grep remotescreen`\n- [ ] 备份当前 `pm` 禁用列表，别把别的包也禁了\n\n## 遮挡链（按顺序）\n\n```bash\npm disable-user --user 12 com.avatr.ivi.remotescreen\nam force-stop com.avatr.ivi.galaxylyrics\n```\n\n两条都要带 `--user 12` —— 这个车机上活跃用户是 12，不带就作用在没人看的用户上。\n\n## 投自己的内容\n\n优先级：`am display move-stack <rootTaskId> 1` > 同 uid 浮窗 >（`--display 1` 直起，会被 policy 拦）。\n\n## 实验后恢复（必跑，不许留残缺状态）\n\n```bash\npm enable --user 12 com.avatr.ivi.remotescreen\nam start --user 12 --display 1 -n com.avatr.ivi.remotescreen/.RemoteScreenActivity\n```\n\n`am start` 这两条能过，是因为目标是原厂签名包 —— 第三方才被 `DisplayControlPolicy` 拦。\n\n## 事故记录\n\n- 副屏被 disable 后未恢复，下一次实验以为\"投不上去\"，白查半小时。恢复命令必须在当轮跑完，不能等\"下次一起恢复\"。\n- 浮窗不建：九成是 uid 不在前台。先起宿主，再挂浮窗。"}
  {"id":"fs-overview","title":"远端屏总览与信息分区","module":"remote-screen","module_label":"远端屏","type":"spec","type_label":"规范","tags":["远端屏","总览","信息层级"],"summary":"远端屏的整体定位、信息分区方式与三类核心场景，是其他远端屏条目的总入口。","source":"个人整理","status":"ready","created":"2026-12-13","updated":"2026-12-13","files":[],"path":"content/entries/remote-screen/fs-overview.md","url":"/content/entries/remote-screen/fs-overview.md","chars":489,"body":"# 远端屏总览与信息分区\n\n远端屏不是主屏的复制品，而是「低注意力、高信息密度」的辅助显示区域。设计目标是在驾驶员视线不离开路面的前提下，提供状态确认与轻量操作。\n\n## 分区原则\n\n- **左侧常驻区**：车辆状态（电量、续航、挡位、驾驶模式），不随页面切换而变化。\n- **中部主内容区**：导航指引、媒体信息、辅助驾驶状态，随场景切换模板。\n- **右侧提醒区**：临时通知、充电提示、OTA 状态，最多同时显示两条。\n\n## 三类核心场景\n\n1. **驾驶中**：信息只读，强调对比度与字号，避免任何需要精细点击的操作。\n2. **驻车/充电**：可展示更丰富的内容，允许轻量交互与动画。\n3. **低速泊车**：优先显示环视、距离与转向提示，其他信息降级。\n\n## 与其他模块的边界\n\n远端屏只负责「呈现」，数据由 HMI 主业务与媒体模块提供。所有跨屏同步逻辑集中在状态通道，不要在远端屏内部维护第二份业务状态。\n\n> 相关条目：`fs-layout-spec`（布局与安全区）、`fs-motion-spec`（动效与刷新）、`fs-widgets`（卡片组件）。"}
  {"id":"fs-pd-card-forms","title":"远端屏 P/D 档卡片形态（1208 版）","module":"remote-screen","module_label":"远端屏","type":"note","type_label":"笔记","tags":["远端屏","布局","卡片","档位"],"summary":"远端屏在 P 档用三张长卡并排、D 档收成 v2 版信息条；P 档 4032×284 已实测：整条为单张满幅圆角卡（圆角 50、安全边距 0、无可见卡缝），内容区三段的左右边界与文字基线均落在 1px 内。","source":"draw_remote 系列脚本产出 + 本次 4032×284 扫边实测","status":"ready","created":"2026-12-13","updated":"2026-12-13","files":["content/files/remote-screen/20261213/remote-screen-p-gear-v3-long-card.png","content/files/remote-screen/20261213/remote-screen-d-gear-v2.png","content/files/remote-screen/20261213/remote-screen-p-gear-v3-render-4032x284.png","content/files/remote-screen/20261213/remote-screen-p-gear-v3-diff-x16.png"],"path":"content/entries/remote-screen/fs-pd-card-forms.md","url":"/content/entries/remote-screen/fs-pd-card-forms.md","chars":1376,"body":"# 远端屏 P/D 档卡片形态（1208 版）\n\n## 结论\n\n三版都是脚本直绘，不进 App、不依赖 WebView：\n\n- `draw_remote.py` → 1208 初版\n- `draw_remote_v2.py` → v2 修正版\n- `draw_v3.py` → P 档长卡 v3\n\nP 档基线 `远端屏_P档_v3长卡.png` 实测为 **单张满幅圆角卡**：X 0..4031、Y 7..283，圆角 50 px，安全边距 0，顶部 7 px `#020202` 深色带。图上**没有三张卡的可见分界**，任何一行的列扫描都测不到卡缝，所以三张卡只能按 4032÷3 等比拆（卡宽 1344、卡间距 0），三段的左右边界用内容 ink 边界代替。\n\n## 判据\n\nP 档 4032×284 实测（左,上,右,下）：\n\n| 段/元素 | 数值 |\n| --- | --- |\n| 内容区 1（车速+模式） | 136..836 |\n| 内容区 2（时间+周/温） | 1465..2125 |\n| 内容区 3（曲名+波形） | 2716..3587 |\n| 车速环 | 136,102,216,182 |\n| 86 / km/h | 252,119,351,196 / 368,172,455,198 |\n| 09:41 | 1465,109,1841,192 |\n| 周一 / 18°C | 2067,131,2116,153 / 2068,168,2125,190 |\n| 曲名 / 副标题 | 2805,128,2962,165 / 2805,171,3036,195 |\n| 波形（12 根） | 3385..3587，底边 194 |\n\n文字基线（ink 底边）：86=196、km/h=198、09:41=192、周一=153、18°C=190、运动模式=153、D=189、曲名=165、副标题=195、波形=194。\n\n渲染器 `fs-remote-renderer` 按同一组常量复现：卡边界误差 0 px、圆角差 1.07 px、元素边界与基线误差 ≤1 px；叠图最大偏差 245 只在文字边缘。\n\n## 命令\n\n```powershell\npowershell scripts/scan.ps1 -Path content/files/remote-screen/20261213/remote-screen-p-gear-v3-long-card.png -Label BASE\npowershell scripts/shot.ps1\npowershell scripts/diff.ps1 -A content/files/remote-screen/20261213/remote-screen-p-gear-v3-long-card.png `\n  -B out/pd-long-card.png -OutDiff out/diff_amplified.png\n```\n\n## 未闭\n\n- 三张卡的分界在基线像素上不存在，卡宽/间距为等比假设，需要带缝的新基线才能真拆。\n- D 档 v2 只留基线图，尚未做同样的 4032×284 扫边与渲染器。\n- 与 App 内 Compose 坐标的换算未做。"}
@@ -328,7 +633,11 @@ index 113ce3b..62c6bf6 100644
  {"id":"nocturne-spec","title":"NOCTURNE 规格冻结 / 验收表 / 抽帧计划 / 交付目录","module":"remote-screen","module_label":"远端屏","type":"spec","type_label":"规范","tags":["远端屏","NOCTURNE","规格冻结","验收","交付","一镜到底","雨夜","破晓"],"summary":"NOCTURNE 远端屏短片的规格冻结表、可执行验收表、关键帧抽帧计划与交付目录建议；已确认项落库，缺失项标 TBD 并附建议与影响，不替主控拍板。","source":"主控交接说明（本次任务输入）+ 本库现有文件与环境实测（只读）","status":"draft","created":"2026-12-14","updated":"2026-12-14","files":[],"path":"content/entries/remote-screen/nocturne-spec.md","url":"/content/entries/remote-screen/nocturne-spec.md","chars":12827,"body":"# NOCTURNE 规格冻结 / 验收 / 交付\n\n> 角色：规格冻结、验收表与交付文档负责人。本文档只读取现有文件、配置、脚本与主控交接信息，不修改源码/配置/字体/依赖/输出，不启动渲染，不占用主控输出目录。缺失信息标 `TBD`，写明为何需要确认、建议选项与影响，不自行拍板。\n>\n> 状态口径：`CONFIRMED` 已有文件/命令/主控明确说明；`INFERRED` 可由现有信息推断但未确认；`TBD` 无法确认，需主控或用户决定。\n\n## 0. 证据来源索引\n\n- 主控交接说明：NOCTURNE 命名、雨夜→破晓、14.2:1、4032×284、Saira 变量、Node 26 逐帧、ffmpeg。\n- 环境实测（只读）：`node -v` → v26.15.0；`npm -v` → 11.21.3；Edge → 159.0.4402.55；`ffmpeg/ffprobe` → PATH 未找到。\n- `content/files/general/20261213/verdict-remote-screen.md` §30.1：确认 4032×284 = 14.2:1，及 1px 线在 4032 宽下缩放/合成会消失的缺陷风险。\n- `content/entries/remote-screen/fs-scene-immersive-b.md`：画布/内容带/对比度/带外纯黑等既有验收口径。\n- `content/entries/remote-screen/fs-ritual-sequence.md`：一镜到底量化定义、禁绿禁金、无循环动效。\n- `content/entries/remote-screen/fs-lumina-emotional-film.md`：前序概念片 10s/21:9/可循环（仅参考，不等同 NOCTURNE）。\n- `content/entries/remote-screen/fs-remote-renderer.md` + `scripts/shot.ps1`：现有单帧截图链路（Edge headless、`--force-device-scale-factor=1`、`--window-size=4032,284`、`--hide-scrollbars`、4032×284 强校验）。\n- `render/*.html`：现有页面为单帧关键帧（hash 驱动 `#boot|#p|#scene`），无 `@font-face`、无 `document.fonts` 等待、无逐帧时间轴。\n- `render/assets/fonts/Saira-OFL-LICENSE.txt` 与 `saira-latin-standard-normal.woff2` / `saira-latin-ext-standard-normal.woff2`：Saira 已入库，OFL-1.1；入库文件为静态 latin 子集，文件名不含 `[wdth,wght]` 变量轴。\n\n关键缺口：NOCTURNE 的逐帧驱动脚本、页面入口、输出目录、ffmpeg 均不在本库可见范围，属主控侧正在进行的工作，本文全部按 `TBD` 标注。\n\n## 1. 规格冻结表\n\n### 1.1 创意与内容\n\n| 字段 | 当前值 | 状态 | 证据来源 | 待确认人/影响 |\n| --- | --- | --- | --- | --- |\n| 项目名称 | NOCTURNE | CONFIRMED | 主控交接说明 | — |\n| 核心叙事 | 从雨夜街道一镜滑到破晓 | CONFIRMED | 主控交接说明 | — |\n| 起始画面 | 雨夜街道（起幅构图/机位未定） | TBD | 主控仅给氛围 | 主控定起幅，影响首帧验收与封面选择 |\n| 结束画面 | 破晓（落幅构图/定格未定） | TBD | 主控仅给氛围 | 主控定落幅，影响末帧验收与是否循环 |\n| 是否一镜到底 | 是 | CONFIRMED | 主控交接说明 + 库内一镜到底口径（fs-ritual-sequence/fs-lumina） | 无黑场、无 crossfade 的量化验收沿用库口径 |\n| 文字信息数量与用途 | 少量漂浮信息，作叙事点缀（非驾驶读数） | INFERRED | 主控「少量漂浮信息」+「不做仪表盘风格」 | 主控列具体文案条目；影响文字溢出/闪烁验收项 |\n| 禁止出现的视觉风格 | 不做仪表盘风格 | CONFIRMED | 主控交接说明 | — |\n| 禁绿/禁金/禁循环动效是否适用 | 未定 | TBD | 库内 fs-ritual-sequence 有此铁律，但是否迁移到 NOCTURNE 未确认 | 主控确认；若迁移需进验收表颜色扫描项 |\n\n### 1.2 画布与时间\n\n| 字段 | 当前值 | 状态 | 证据来源 | 待确认人/影响 |\n| --- | --- | --- | --- | --- |\n| 最终宽度 | 4032 px | CONFIRMED | 主控 + 所有 render/*.html 常量 + verdict §30.1 | — |\n| 最终高度 | 284 px | CONFIRMED | 同上 | — |\n| 精确宽高比 | 4032÷284 = 14.197:1，标称 14.2:1 | CONFIRMED | verdict-remote-screen.md §30.1 | 验收用精确值 4032×284，不用约分比 |\n| FPS | 未定 | TBD | 主控未给；fs-motion-spec 的 30/60 是车机运行帧率，非渲染帧率 | 主控定；决定总帧数、文件量与运动顺滑度，建议 60 或 30 |\n| 总时长 | 未定 | TBD | 主控未给；前序 LUMINA 概念片 10s 仅参考 | 主控定；10s 不可直接外推到 NOCTURNE |\n| 总帧数 | 未定（= 时长 × FPS） | TBD | 由上两项派生 | 冻结 FPS+时长后立即算出，写死到重跑命令 |\n| 时间基准 | 未定 | TBD | 主控未指定 | 建议帧号 0-based（f=0..N-1），影响 ffmpeg 时间戳、抽帧命名、缺帧检测 |\n| 首帧定义 | 雨夜街道起幅 | TBD | 由起始画面派生 | 主控确认首帧内容，验收首帧不黑、不闪 |\n| 末帧定义 | 破晓落幅 | TBD | 由结束画面派生 | 主控确认；若循环，末帧→首帧须无缝 |\n| 是否需要循环播放 | 未定 | TBD | 主控未提；LUMINA 设计为可循环闭环 | 主控定；若循环，编码须测末首衔接无跳变/爆音 |\n\n### 1.3 浏览器逐帧渲染\n\n| 字段 | 当前值 | 状态 | 证据来源 | 待确认人/影响 |\n| --- | --- | --- | --- | --- |\n| Node.js 版本 | 26（实测 v26.15.0） | CONFIRMED | 主控声明 + `node -v` 实测 | 重跑命令固定用此版本 |\n| 浏览器及版本 | 未定（本环境 Edge 159.0.4402.55 存在） | TBD | 现有库用 Edge headless 单帧；NOCTURNE 逐帧驱动脚本不在库内 | 主控确认浏览器（Edge/Chrome/Playwright 内置 Chromium）及版本；不同内核字形渲染有差异 |\n| 页面入口 | 未定 | TBD | 现有 render/*.html 是单帧 hash 驱动，非逐帧时间轴 | 主控提供 NOCTURNE 的 html 路径；是页面入口真源 |\n| viewport | 未定（建议 4032×284） | TBD | 现有 shot.ps1 用 `--window-size=4032,284`，但 Node 驱动的 setViewport 未确认 | 必须等于画布，否则缩放/留白 |\n| deviceScaleFactor | 未定（建议 1） | TBD | 现有 shot.ps1 `--force-device-scale-factor=1` | 若 >1 截图尺寸翻倍，必须固定 1 |\n| 截图尺寸 | 4032×284 | CONFIRMED | 目标值 + shot.ps1 强校验通过才输出 | — |\n| 截图格式 | 未定（建议 PNG 无损） | TBD | 现有 shot.ps1 出 PNG | PNG 保证无损中间件；JPEG 会引入压缩损伤，不建议 |\n| 色彩空间 | 未定（建议 sRGB） | TBD | Edge headless 默认 sRGB；未显式打标签 | 影响编码色彩标签一致性，避免偏色 |\n| 字体加载完成判定 | 未定 | TBD | 现有 html 无 `document.fonts.ready` 等待 | 必须在截图前阻塞确认 Saira 已加载，否则 fallback 字形混入 |\n| 每帧截图方式 | 未定 | TBD | 主控脚本不在库内 | 建议 CDP `Page.captureScreenshot` 单帧、不缩放；需主控确认 |\n| 是否允许缩放 | 否 | CONFIRMED | fs-remote-renderer「不缩放」+ shot.ps1 device-scale-factor=1 + 尺寸强校验 | — |\n| 是否允许滚动条/留白/透明边 | 否 | CONFIRMED | shot.ps1 `--hide-scrollbars`；html `overflow:hidden`；fs-scene-immersive-b 带外纯黑校验 | — |\n| 帧文件命名规则 | 未定 | TBD | 主控未指定 | 建议 `f_%05d.png`（0-based 零填充），决定 ffmpeg `-framerate/-start_number` 与缺帧检测 |\n| 输出目录 | 未定 | TBD | 不得占用主控正在使用的目录；现有库用 `out/` | 主控指定；本文档绝不写入 `out/` 或主控活跃目录 |\n| 失败重试策略 | 未定 | TBD | 现有无 | 建议单帧失败重试 ≤3 并记录缺帧清单；影响缺帧验收 |\n\n### 1.4 字体\n\n| 字段 | 当前值 | 状态 | 证据来源 | 待确认人/影响 |\n| --- | --- | --- | --- | --- |\n| 字体名称 | Saira | CONFIRMED | 主控 + Saira-OFL-LICENSE.txt | — |\n| 字体文件路径 | 现有 `render/assets/fonts/saira-latin-standard-normal.woff2` 等 | CONFIRMED（文件存在） | 库内文件 | NOCTURNE 实际加载哪个文件待主控指定 |\n| 是否为变量字体 | Saira 家族含变量轴，但入库文件是静态子集 | INFERRED | OFL 许可证头提及 `Saira-Italic[wdth,wght].ttf`；但入库 woff2 文件名是 `standard-normal`（静态） | 主控确认用变量字体还是静态子集；决定字重/宽度轴能否连续变化 |\n| 使用的字重/宽度/斜体轴 | 未定 | TBD | 主控未指定 | 主控定；影响文字视觉与可读性验收 |\n| 字体授权与来源 | SIL OFL-1.1，Omnibus-Type/Saira | CONFIRMED | Saira-OFL-LICENSE.txt | 交付时随附许可（已入库） |\n| 字体未加载时是否允许 fallback | 未定（建议不允许） | TBD | 现有 html 未声明 `@font-face`，会回落系统字——已知风险 | 必须冻结为「不允许」，否则字形不可控 |\n| 如何验证字体实际生效 | 未定 | TBD | 现有无校验 | 建议渲染前 `document.fonts.check('… Saira')` 阻塞 + 渲染后关键帧字形度量/哈希对比；主控确认方法 |\n\n### 1.5 编码与视频\n\n| 字段 | 当前值 | 状态 | 证据来源 | 待确认人/影响 |\n| --- | --- | --- | --- | --- |\n| ffmpeg 版本 | 未定（本环境 PATH 未找到） | TBD | `where.exe ffmpeg/ffprobe` 无结果 | 主控提供 ffmpeg 路径与版本；Windows 下建议用绝对路径调用，不写 Machine 级 PATH（见注） |\n| 视频编码器 | 未定 | TBD | 无 | 建议 libx264；最终以远端屏解码器支持为准 |\n| 像素格式 | 未定（建议 yuv420p） | TBD | 无 | yuv420p 兼容性最好；主控确认目标硬件是否接受 |\n| CRF 或码率 | 未定 | TBD | 无 | 影响画质与文件大小；需结合远端屏码率上限 |\n| 色彩标签 | 未定（建议 bt.709 / sRGB） | TBD | 无 | 须与逐帧源色彩空间一致，避免偏色 |\n| 是否保留无损中间文件 | 未定（建议保留 PNG 帧序列） | TBD | 无 | 保留可复现、可重编码；影响存储预算 |\n| 是否需要音频 | 未定（主控未提；默认无） | TBD | 无；前序 LUMINA 片无声 | 主控确认；无音频则跳过音频验收全部项 |\n| 音频编码/采样率/声道 | 未定 | TBD | 仅当有音频时生效 | — |\n| 目标响度 | 未定 | TBD | 仅当有音频时生效 | — |\n| 快速启动/流媒体兼容 | 未定（建议 +faststart） | TBD | 无 | 远端屏若本地播放可不必；若流媒体分发则需要 |\n| 远端屏播放兼容性 | 未定 | TBD | 目标播放环境/解码器/容器限制未知 | 这是编码选择的关键输入，须主控提供目标硬件能力 |\n\n> ffmpeg 路径注：本环境 `where.exe ffmpeg` 无结果。Windows 下应先定位 `ffmpeg.exe` 实际位置（解压目录可能二级嵌套），用绝对路径在脚本内调用；不要写 Machine 级 PATH（无管理员权限会抛 SecurityException），外部依赖抽象为可配置绝对路径变量（NODE_EXE / FFMPEG_EXE）。\n\n### 1.6 交付物\n\n| 字段 | 当前值 | 状态 | 证据来源 | 待确认人/影响 |\n| --- | --- | --- | --- | --- |\n| 最终视频文件名 | 未定（建议 nocturne-final.mp4） | TBD | 无 | 主控定 |\n| 最终视频路径 | 未定 | TBD | 无 | 主控定，不与渲染输出目录冲突 |\n| 关键帧或封面 | 未定（建议 nocturne-poster.png） | TBD | 无 | 主控选定封面帧 |\n| 抽帧联系表 | 未定（建议 nocturne-contact-sheet.png） | TBD | 无 | 见第 3 节抽帧计划 |\n| 原始逐帧文件是否保留 | 未定（建议保留） | TBD | 无 | 影响复现性与存储 |\n| 渲染日志 | 未定（建议 render.log） | TBD | 无 | 须含每帧成功/失败、耗时、缺帧清单 |\n| ffmpeg 日志 | 未定（建议 encode.log） | TBD | 无 | 须含完整命令行、编码器输出、ffprobe 结果 |\n| 字体文件或授权说明 | Saira OFL-1.1 许可已入库 | CONFIRMED | Saira-OFL-LICENSE.txt | 交付时复制到 docs/font-license |\n| README | 未定（待写） | TBD | 无 | 本规格与验收表可作为其主体 |\n| 重跑命令 | 未定 | TBD | 主控脚本不在库内 | 主控提供；须固定 Node/浏览器/ffmpeg 版本 |\n| 依赖版本清单 | Node 26.15.0 / npm 11.21.3 / Edge 159 已确认；自动化库与 ffmpeg 未知 | 部分 CONFIRMED / 部分 TBD | 环境实测 | 补全浏览器自动化库（puppeteer/playwright）及版本、ffmpeg 版本 |\n| 验收报告 | 未定（第 2 节验收表执行后填结果） | TBD | 本文档 | QA 执行后产出 |\n\n## 2. 验收表\n\n`结果` 列待 QA 执行后填 PASS/FAIL；当前为「待测」。所有检查方法均只读，不修改主控产物。\n\n### 2.1 画幅\n\n| 编号 | 验收项 | 通过条件 | 检查方法 | 证据文件 | 结果 |\n| --- | --- | --- | --- | --- | --- |\n| F-01 | 视频分辨率精确等于冻结值 | ffprobe 输出 `width=4032 height=284` | `ffprobe -v error -select_streams v:0 -show_entries stream=width,height` | ffprobe.json | 待测 |\n| F-02 | 无缩放/裁切/留白/滚动条 | 帧尺寸 = 4032×284，四边无透明/黑边（设计黑场除外），无滚动条像素 | 抽首/中/末帧用脚本扫边（参照 scan.ps1 思路） | keyframes/*.png | 待测 |\n| F-03 | 实际宽高比正确 | 4032/284 ≈ 14.197，无变形 | 由 F-01 派生 + 视觉复核圆形/直线不变形 | — | 待测 |\n\n### 2.2 帧与时间\n\n| 编号 | 验收项 | 通过条件 | 检查方法 | 证据文件 | 结果 |\n| --- | --- | --- | --- | --- | --- |\n| T-01 | 实际帧数 = 时长 × FPS | `nb_frames == duration×fps`（容差依冻结基准） | `ffprobe -count_frames` 或数 PNG 序列 | render.log / ffprobe.json | 待测 |\n| T-02 | 无缺帧 | PNG 序列帧号连续无断号（0-based） | 比对文件名清单与 `f_00000..f_N-1` | keyframes/ | 待测 |\n| T-03 | 无重复帧 | 相邻帧哈希不全等（稳态重复除外，需主控定义允许区） | 相邻帧 SHA256 比对 | render.log | 待测 |\n| T-04 | 首帧符合设计 | 雨夜街道起幅，非黑、非闪 | 抽 f_00000 人工复核 + 最小亮度>0（除设计黑场） | keyframes/f_00000.png | 待测 |\n| T-05 | 末帧符合设计 | 破晓落幅 | 抽 f_N-1 人工复核 | keyframes/f_last.png | 待测 |\n| T-06 | 时间码连续 | 无时间戳回退/跳变 | `ffprobe -show_entries frame=best_effort_timestamp` | ffprobe.json | 待测 |\n| T-07 | 转场无黑场 | 雨夜→破晓区间无全黑帧（熄火/设计黑场除外） | 逐帧最小亮度扫描，阈值按主控定 | render.log | 待测 |\n\n### 2.3 字体与文字\n\n| 编号 | 验收项 | 通过条件 | 检查方法 | 证据文件 | 结果 |\n| --- | --- | --- | --- | --- | --- |\n| TY-01 | Saira 真实加载 | 渲染前 `document.fonts.check` 通过；渲染日志无字体错误 | 渲染日志 grep + 页面自检输出 | render.log | 待测 |\n| TY-02 | 无 fallback 字体 | 字形度量与 Saira 基准一致，无系统字特征 | 关键帧字形哈希/度量对比基准 | keyframes/ | 待测 |\n| TY-03 | 文字无溢出/裁切/贴边 | 文字 ink 包围盒在安全边内，不碰画布边 | 抽帧后 ink 边界扫描（参照 scan.ps1 BoxOf） | keyframes/ | 待测 |\n| TY-04 | 文字满足远端屏可读性 | 对比度 ≥ 主控冻结阈值（库内既有 ≥10:1 口径） | 文字区域背景逐像素对比度扫描 | keyframes/ | 待测 |\n| TY-05 | 无字体闪烁/延迟加载 | 文字出现帧前一帧无半成字形；首帧文字已就位 | 文字出现前后帧对比 | keyframes/ | 待测 |\n\n### 2.4 画面\n\n| 编号 | 验收项 | 通过条件 | 检查方法 | 证据文件 | 结果 |\n| --- | --- | --- | --- | --- | --- |\n| V-01 | 无黑帧 | 除设计黑场外，无帧全黑 | 逐帧平均亮度/最小亮度扫描 | render.log | 待测 |\n| V-02 | 无异常闪烁 | 相邻帧亮度差分无突变（阈值按主控定） | 帧间亮度差分统计 | render.log | 待测 |\n| V-03 | 无明显色带 | 渐变区域量化阶跃受控 | 渐变区直方图/相邻像素差分 | keyframes/ | 待测 |\n| V-04 | 无元素跳变 | 转场前后元素位移连续，无瞬移 | 关键元素跨帧光流/包围盒追踪 | keyframes/ | 待测 |\n| V-05 | 雨夜→破晓过渡连续 | 亮度/色相随时间单调平滑过渡，无反向跳变 | 全片亮度曲线 + 色相曲线 | render.log | 待测 |\n| V-06 | 保持极简信息密度 | 同屏信息量符合主控定义，不堆满 | 人工复核 + ink 面积占比上限 | keyframes/ | 待测 |\n| V-07 | 避免仪表盘风格 | 无刻度弧、无指针、无密集读数 | 人工复核 + 图形元素清单 | keyframes/ | 待测 |\n| V-08 | 细线在 4032 宽下存活 | 1px 光带在缩放/合成后不消失 | 参照 verdict §30.1 缺陷，扫描细线行的 ink 连续性 | keyframes/ | 待测 |\n\n### 2.5 编码\n\n| 编号 | 验收项 | 通过条件 | 检查方法 | 证据文件 | 结果 |\n| --- | --- | --- | --- | --- | --- |\n| E-01 | 视频可正常解码 | ffprobe 无错，能在目标环境播放 | ffprobe + 目标播放器试播 | ffprobe.json | 待测 |\n| E-02 | 像素格式符合冻结规格 | 与 1.5 节冻结值一致 | `ffprobe -show_entries stream=pix_fmt` | ffprobe.json | 待测 |\n| E-03 | 色彩与逐帧源一致 | 视频抽帧与源 PNG 的色差 ΔE 在阈值内 | 抽帧与源 PNG 逐像素 ΔE | keyframes/ | 待测 |\n| E-04 | 码率/文件大小合理 | 在主控预算内 | ffprobe bit_rate + 文件大小 | ffprobe.json | 待测 |\n| E-05 | 远端屏目标环境可播放 | 在目标硬件/播放器上正常起播、无解码错误 | 目标环境实测 | 测试回执 | 待测 |\n\n### 2.6 音频（仅当项目含音频时执行；当前默认无，全部 N/A 待主控确认）\n\n| 编号 | 验收项 | 通过条件 | 检查方法 | 证据文件 | 结果 |\n| --- | --- | --- | --- | --- | --- |\n| A-01 | 音画同步 | 音频与画面偏差 ≤ 主控阈值 | ffprobe 时长比对 + 人工 | — | N/A 待测 |\n| A-02 | 响度达标 | 符合目标响度（LUFS） | ffmpeg loudnorm 测量 | — | N/A 待测 |\n| A-03 | 无削波 | true peak ≤ -1 dBTP | ffmpeg 测量 | — | N/A 待测 |\n| A-04 | 首尾淡入淡出 | 符合主控曲线 | 波形首尾检查 | — | N/A 待测 |\n| A-05 | 雨声→破晓过渡连续 | 声景过渡无突变 | 人工 + 波形 | — | N/A 待测 |\n| A-06 | 无爆音/循环断点 | 循环点无缝 | 循环播放试听 | — | N/A 待测 |\n\n## 3. 抽帧计划\n\n`FPS` 与 `总时长` 未冻结，故帧号以占总帧数 N 的百分比表达，时间码以占总时长 D 的百分比表达；冻结后由 `帧号 = round(pct × (N-1))`、`时间码 = pct × D` 算出精确值。`实际证据文件` 列待抽帧后回填。\n\n| 检查点 | 时间码 | 帧号 | 检查目的 | 预期画面 | 实际证据文件 |\n| --- | --- | --- | --- | --- | --- |\n| 首帧 | 0% | f_00000 | 起幅是否为雨夜街道；首帧不黑、文字已就位、无 fallback | 雨夜街道起幅 | 待测 |\n| 10% | 10% D | round(0.10·(N-1)) | 早期氛围与漂浮信息是否建立；无信息过载 | 雨夜氛围 + 少量信息浮现 | 待测 |\n| 25% | 25% D | round(0.25·(N-1)) | 雨夜中段；细线存活、无闪烁 | 雨夜稳态 | 待测 |\n| 50% | 50% D | round(0.50·(N-1)) | 过渡中点；夜→晓亮度/色相随时间平滑，无反向跳变 | 夜→晓过渡中段 | 待测 |\n| 75% | 75% D | round(0.75·(N-1)) | 破晓前段；信息密度仍极简 | 破晓前段 | 待测 |\n| 90% | 90% D | round(0.90·(N-1)) | 收尾信息是否收束；无残留仪表盘元素 | 破晓后段 | 待测 |\n| 末帧 | 100% | f_N-1 | 落幅为破晓；若循环，末帧→首帧衔接无缝 | 破晓落幅 | 待测 |\n| 所有转场前后 | TBD（由主控时间轴定） | TBD | 转场无黑场、无元素瞬移、运动属性受控 | 转场两端帧 | 待测 |\n| 文字出现前后 | TBD（自动检测文字 ink 首次出现帧） | TBD | 无字体闪烁/延迟加载；文字不溢出贴边 | 文字出现前 1 帧 + 出现帧 | 待测 |\n| 亮度变化最大处 | TBD（自动检测帧间亮度差分峰值帧） | TBD | 验证最大亮度变化处无突变、无闪烁 | 差分峰值前后各 1 帧 | 待测 |\n\n检测方法（仅供执行阶段，不在本轮运行）：文字出现帧由 ink 面积首次超阈值定位；亮度峰值由相邻帧平均亮度差分定位。两者都依赖 PNG 序列存在后才能算。\n\n## 4. 交付目录建议\n\n不创建、不移动任何文件，仅给出建议结构，待主控确认输出根目录后落地。避免与主控正在使用的渲染输出目录重叠。\n\n```text\ndeliverables/\n  nocturne-final.mp4\n  nocturne-poster.png\n  nocturne-contact-sheet.png\n  QA/\n    acceptance-report.md        ← 第 2 节验收表执行后的 PASS/FAIL 回填版\n    keyframes/                  ← 第 3 节抽帧产物（首/10/25/50/75/90/末 + 转场/文字/亮度峰）\n    ffprobe.json                ← 最终视频元数据\n    render.log                  ← 逐帧渲染日志（含缺帧/重试）\n    encode.log                  ← ffmpeg 完整命令行与输出\n  docs/\n    README.md                   ← 交付说明 + 重跑命令\n    spec.md                     ← 第 1 节规格冻结表\n    reproducibility.md          ← 依赖版本 + 重跑步骤 + 帧数对账\n    font-license.md             ← Saira SIL OFL-1.1（已入库，复制过来）\n  source-manifest/\n    tool-versions.txt           ← Node 26.15.0 / npm / 浏览器 / ffmpeg 版本\n    (package-lock.json)         ← 若使用 puppeteer/playwright，需有锁文件；当前库无 package.json\n```\n\n## 5. 冻结前需主控拍板的 TBD 清单（按阻塞度排序）\n\n1. FPS 与总时长（决定总帧数，是整条时间轴的根）。\n2. 逐帧驱动脚本、页面入口、输出目录（不在本库，是渲染与复现的真源）。\n3. ffmpeg 路径与版本（PATH 未找到，编码验收无法开始；Windows 下用绝对路径）。\n4. 浏览器及版本、deviceScaleFactor=1、截图格式=PNG（字形与尺寸一致性）。\n5. Saira 用变量字体还是已入库的静态子集；是否允许 fallback（字形可控性）。\n6. 是否循环、是否需要音频、远端屏目标播放环境（编码与音频验收的开关）。\n7. 起幅/落幅的具体画面、转场点、文字条目（创意验收的通过条件）。\n\n## 6. 本轮操作声明\n\n- 已落库：本条目 `content/entries/remote-screen/nocturne-spec.md`，并运行 `node scripts/build.mjs` 重建 `data/` 与 `llms.txt` 索引。\n- 未做：未修改源码/配置/字体/依赖；未启动渲染；未写入 `out/`、`render/` 或任何主控活跃输出目录；未创建交付目录树（第 4 节仅为建议）。\n- 本条目 `status: draft`，待主控回填 TBD 并完成首版渲染验收后升 `ready`。"}
  {"id":"hmi-adb-debug","title":"ADB 调试与日志抓取","module":"hmi","module_label":"HMI 车机软件","type":"guide","type_label":"指南","tags":["HMI","ADB","调试","日志"],"summary":"车机联调基础流程：连接、授权、日志过滤、界面状态抓取与问题记录。","source":"个人整理","status":"ready","created":"2026-12-13","updated":"2026-12-13","files":[],"path":"content/entries/hmi/hmi-adb-debug.md","url":"/content/entries/hmi/hmi-adb-debug.md","chars":551,"body":"# ADB 调试与日志抓取\n\n## 连接\n\n```bash\nadb devices\n```\n\n首次连接需要在车机端确认授权弹窗。无线调试时确保调试机与车机在同一网段：\n\n```bash\nadb connect <车机IP>:5555\n```\n\n## 日志过滤\n\n```bash\nadb logcat -c\nadb logcat -s HmiLauncher MediaService RemotePanelService\n```\n\n复现问题后只保存关键片段，避免整段日志淹没结论。\n\n## 界面状态\n\n```bash\nadb shell dumpsys activity top\nadb shell dumpsys window\n```\n\n用于确认当前栈顶页面、窗口焦点与弹层状态，排查「界面卡死」类问题时优先执行。\n\n## 常见问题\n\n- `device unauthorized`：车机端未确认授权，重新插拔或重启 adb 服务。\n- 日志为空：先确认进程名，再检查是否被系统日志级别过滤。\n- 抓取不到崩溃：改用 `adb shell dumpsys dropbox --print` 查看系统侧记录。\n\n## 记录模板\n\n```\n时间：\n版本：\n操作路径：\n预期 / 实际：\n日志文件：\n```"}
  {"id":"hmi-architecture","title":"车机软件分层架构","module":"hmi","module_label":"HMI 车机软件","type":"guide","type_label":"指南","tags":["HMI","架构","分层","状态管理"],"summary":"车机 HMI 的分层方式、各层职责边界与跨屏状态同步的基本模型。","source":"个人整理","status":"ready","created":"2026-12-13","updated":"2026-12-13","files":[],"path":"content/entries/hmi/hmi-architecture.md","url":"/content/entries/hmi/hmi-architecture.md","chars":420,"body":"# 车机软件分层架构\n\n## 分层\n\n1. **系统能力层**：车辆信号、音频、显示、网络等原生能力。\n2. **服务层**：车控服务、媒体服务、导航服务、账号与设置。\n3. **状态层**：全局状态仓（车辆状态、播放状态、页面栈），单向数据流。\n4. **表现层**：主屏、远端屏、仪表各自的页面与组件。\n\n## 边界原则\n\n- 表现层只读状态、只发意图，不直接调用系统能力。\n- 服务层负责把系统回调转成稳定的领域事件。\n- 跨屏同步只走状态层，禁止页面之间直接通信。\n\n## 状态模型\n\n```\n用户操作 → 意图(Intent) → 服务处理 → 状态变更(State) → 各屏渲染\n```\n\n状态必须可序列化，便于快照、重连补发与问题复现。\n\n## 落地建议\n\n- 为每个领域（车控、媒体、导航）建立独立状态仓，避免巨型全局对象。\n- 状态变更必须带版本号，远端屏用版本号丢弃过期消息。\n- 重连时先拉全量快照，再恢复增量订阅。"}
-@@ -46,7 +47,7 @@
++{"id":"hmi-baidu-guide-signals","title":"百度 mapautosdk 引导/导航灯/巡航灯接口清单（自绘地图数据接入）","module":"hmi","module_label":"HMI 车机软件","type":"reference","type_label":"参考","tags":["百度改包","导航","红绿灯倒计时","接口","反解","巡航","自绘地图"],"summary":"基于 bd_v6/dec_full smali 逐条核实：BMAGuidanceController 单例与两个监听器，导航引导、导航红绿灯、巡航红绿灯三类数据的回调签名、四层灯结构与字段表；标注已实证项与待车上探针确认项（巡航回调是否触发、距离单位、时间戳基准、坐标体系），附不改包探针命令。","source":"百度车机版 com.baidu.naviauto 22.2.1 / mapautosdk 反编译树 dec_full（宝宝机），smali 逐条核实；车上行为与单位/基准待探针确认","status":"draft","created":"2026-12-14","updated":"2026-12-14","files":[],"path":"content/entries/hmi/hmi-baidu-guide-signals.md","url":"/content/entries/hmi/hmi-baidu-guide-signals.md","chars":9489,"body":"# 百度 mapautosdk 引导/导航灯/巡航灯接口清单\n\n## 0. 结论速览\n\n| 数据类 | 通道（监听器 → 回调） | smali 实证 | 车上行为 |\n| --- | --- | --- | --- |\n| 导航引导（转向/距离/路名/剩余/ETA/车道/限速） | `IGuideInfoListener`：`onUnifiedGuideInfoUpdate` / `onTurnInfoUpdated` / `onRemainInfoUpdated` / `onLaneInfoUpdated` / `onGuideSpeedLimitInfoUpdated` / `onRoadCrossEtaUpdate` | 回调与字段均在反编译树内核实 | 待探针 |\n| 导航红绿灯 | `IGuideInfoListener.onTrafficLightInfoUpdated(BMATrafficLightInfo)` | 回调与四层结构核实 | 待探针 |\n| 巡航红绿灯 | `ICruiseInfoListener.onTrafficLightInfoUpdated(BMATrafficLightInfo)` | 回调签名核实；**巡航态是否真回调未实证** | 待探针 |\n\n> 口径：条目内「实测」= 反编译 smali 读到了类/方法/字段；「待探针」= 车上是否触发、单位、时间基准、坐标体系还没验，不能当已实测事实用。\n\n## 1. 控制器与注册方法\n\n`com.baidu.mapautosdk.autoapi.guide.BMAGuidanceController`\n\n- `public static getInstance() : BMAGuidanceController` — 静态单例（LazyHolder），内部封装 `com.baidu.mapautosdk.c.x.c`。\n- 注册方法（均返回 `com.baidu.mapautosdk.autoapi.common.error.BaseError`）：\n\n| 方法 | 监听器 | 线程 |\n| --- | --- | --- |\n| `addGuideInfoListenerOnMainThread(IGuideInfoListener)` | 引导/导航灯 | 主线程 |\n| `addGuideInfoListenerOnSubThread(IGuideInfoListener)` | 引导/导航灯 | 子线程 |\n| `addCruiseInfoListenerOnMainThread(ICruiseInfoListener)` | 巡航灯/巡航限速 | 主线程 |\n| `addCruiseInfoListenerOnSubThread(ICruiseInfoListener)` | 巡航灯/巡航限速 | 子线程 |\n\n- 内部已有多处注册调用点（`classes.dex` / `classes4.dex` 内）。我方代理作为第二个监听器叠加；**是否支持多监听器叠加未在 smali 层实证**，挂上后需验两类回调是否都到达。\n\n## 2. IGuideInfoListener（抽象方法实测 76 个）\n\n自绘地图初期只接下表这几项，其余 60+ 回调（路口图、服务区、收费站、事件面板等）先不接。\n\n| 回调签名 | 载荷结构 | 用途 | 状态 |\n| --- | --- | --- | --- |\n| `onUnifiedGuideInfoUpdate(BDUnifiedGuideInfo)` | `BDUnifiedGuideInfo` | 统一引导面板 | 实测 |\n| `onTrafficLightInfoUpdated(BMATrafficLightInfo)` | `BMATrafficLightInfo` | 导航红绿灯 | 实测 |\n| `onRawTrafficLightInfoUpdated(BMATrafficLightInfo)` | `BMATrafficLightInfo` | 原始红绿灯（备选通道） | 实测 |\n| `onLaneInfoUpdated(I, LaneInfo)` | `LaneInfo` | 车道箭头 | 实测 |\n| `onRemainInfoUpdated(RemainInfo)` | `RemainInfo` | 剩余里程/时间 | 实测 |\n| `onGuideSpeedLimitInfoUpdated(BDGuideSpeedLimitInfo)` | `BDGuideSpeedLimitInfo` | 引导限速 | 实测 |\n| `onTurnInfoUpdated(ArrayList)` | `ArrayList<TurnInfo>` | 转向列表（转向/距离/路名） | 实测 |\n| `onRoadCrossEtaUpdate(BDRoadCrossETAData)` | `BDRoadCrossETAData` | 路口 ETA | 实测 |\n| `onTrafficLightPilotInfoUpdate(I, TrafficLightPilotInfo)` | `TrafficLightPilotInfo` | 领航灯（备选） | 实测 |\n\n### 2.1 BDUnifiedGuideInfo 载荷边界\n\n- 直接可访问的只有 `getFollow() : BDUnifiedFollowInfo` 与 `getPanelType() : I`。\n- `BDUnifiedFollowInfo` 字段：`followDistance:I`、`followDistanceUnit:String`、`followTurnKindType:I`。\n- **路名、转向名不在 Unified 载荷里**：转向/路名从 `onTurnInfoUpdated` 的 `TurnInfo` 取，不要从 `BDUnifiedGuideInfo` 硬扒。\n- 同族另有 `BDUnifiedNormalGuideInfo`（`currentRoadName`/`nextRoadName`/`displayDistance`/`distance`/`turnKind`/`position` 等）、`BDUnifiedFuzzyGuideInfo`、`BDUnifiedFollowInfo`，挂载后按实际下发的子对象读取。\n\n## 3. ICruiseInfoListener（抽象方法实测 22 个）\n\n| 回调签名 | 载荷结构 | 用途 | 状态 |\n| --- | --- | --- | --- |\n| `onTrafficLightInfoUpdated(BMATrafficLightInfo)` | `BMATrafficLightInfo` | **巡航红绿灯**（是否触发待探针） | 签名实测 |\n| `onCruiseSpeedLimitUpdated(I, Z)` | — | 巡航限速 + 超速标志 | 实测 |\n| `onCruiseSpeedLimitInfoUpdated(BDGuideSpeedLimitInfo)` | `BDGuideSpeedLimitInfo` | 巡航限速详情 | 实测 |\n| `onCameraInfoUpdated(I, CameraInfo)` | `CameraInfo` | 测速/电子眼 | 实测 |\n| `onLaneInfoUpdated(I, LaneInfo)` | `LaneInfo` | 巡航车道 | 实测 |\n| `onTransCruiseNetModeUpdated(Z)` | — | 巡航联网模式 | 实测 |\n| `onTrafficLightPilotInfoUpdate(I, TrafficLightPilotInfo)` | `TrafficLightPilotInfo` | 领航灯（备选） | 实测 |\n\n其余为路况、区间测速、巡航状态类，自绘初期可不接。\n\n## 4. 红绿灯四层结构与字段\n\n### 4.1 层级链（字段名实测）\n\n```\nBMATrafficLightInfo.mTrafficLights : List<BDTrafficLightInfo>\n└ BDTrafficLightInfo.mCrossLights : List<BDCrossLightInfo>\n  └ BDCrossLightInfo.mDirectionLights : List<BDDirectionLightInfo>\n    └ BDDirectionLightInfo.mPeriodLights : List<BDPeriodLightInfo>\n```\n\n### 4.2 方向层 BDDirectionLightInfo（字段实测）\n\n| 字段 | 类型 | 含义 | 备注 |\n| --- | --- | --- | --- |\n| `mLightDirection` | I | 方向码（见 4.5） | |\n| `mRemainDist` | I | 到灯距离 | **单位待探针确认** |\n| `mPos` | GeoPoint | 灯位坐标 | 坐标体系待确认，见 4.4 |\n| `isCurCross` | Z | 是否当前路口 | 布尔字段，getter `isCurCross()` |\n| `mTargetDirection` | Z | 是否目标方向 | |\n| `mLightId` | String | 灯 ID | |\n| `mAddDist` | I | 附加距离 | |\n| `mCrossIndex` | I | 路口序号 | |\n| `mPassCount` | I | 通行计数 | |\n| `mPassCountStatus` | I | 通行计数状态 | |\n| `mPassCountValid` | Z | 通行计数有效 | |\n| `mShowFlow` | Z | 是否展示流向 | |\n| `mShowIndex` | I | 展示序号 | 比较器按它排序 |\n| `mTimestamp` | J | 时间戳 | 基准待确认 |\n| `isHotLight` | Z | 热点灯 | |\n| `linkID` / `linkIndex` / `pathID` / `segmentIndex` | J | 链路/路径/段索引 | 内部定位用 |\n\n### 4.3 叶子层 BDPeriodLightInfo（字段实测）\n\n| 字段 | 类型 | 含义 | 备注 |\n| --- | --- | --- | --- |\n| `mLightType` | I | 颜色码（见 4.5） | |\n| `mRemainSec` | I | 剩余秒数 | |\n| `mEndCountdownTime` | J | 绝对到期时间戳 | **毫秒/秒基准待探针确认** |\n| `mShowCountDown` | Z | 是否展示倒数 | |\n| `mPeriod` | I | 灯色周期 | |\n| `mBlinkPeriod` | I | 闪烁周期 | |\n| `mBlinkShowCountDown` | Z | 闪烁态是否倒数 | |\n| `mBlinkText` | String | 闪烁文案 | |\n| `mBackupText` | String | 兜底文案 | |\n\n> `mEndCountdownTime` 若确认为绝对时间戳，前端用 `endAt - now` 做平滑倒数，不必跟着 1Hz 推送逐帧跳。\n\n### 4.4 GeoPoint 坐标体系\n\n`mPos:GeoPoint`，内部持多套体系的 `Point`：`gcjll`、`wgsll`、`bdll`、`bdmc`，另有 `defaultType:I`。序列化时取哪一套（车机自绘拓扑通常用 gcj02）需车上 dump 后定档；不要直接假设字段就是经纬度。\n\n### 4.5 颜色码 / 方向码\n\n`BMATrafficLightInfo` 两个静态字符串数组，getter 按索引取值，越界或负值回退 `\"*\"`。\n\n**颜色码 `LIGHT_COLOR`（`colorName(I)`）**\n\n| 索引 | 码 | 含义 |\n| --- | --- | --- |\n| 0 | `*` | 未知 / 无灯 |\n| 1 | `R` | 红 |\n| 2 | `Y` | 黄 |\n| 3 | `G` | 绿 |\n| 4 | `YB` | 黄闪 |\n\n**方向码 `LIGHT_DIRECTION`（`dirName(I)`）**\n\n| 索引 | 码 | 含义 |\n| --- | --- | --- |\n| 0 | `S` | 直行 |\n| 1 | `L` | 左转 |\n| 2 | `R` | 右转 |\n| 3 | `U` | 掉头 |\n\n> 方向码索引顺序由 smali 填充数组读出，装车前用 getter 复核一次；枚举类 `BMALightType` / `BDLightType` 实为注解接口，不是枚举。\n\n## 5. 引导相关结构体字段（实测）\n\n### 5.1 TurnInfo（`onTurnInfoUpdated(ArrayList)` 元素）\n\n`turnKind:I`、`turnKindType:I`、`directionName:String`、`roadName:String`、`nextRoadName:String`、`distanceToNextTurn:I`、`remainDistance:I`、`remainTime:I`、`position:GeoPoint`、`isStraight:Z`、`isRightRudder:Z`、`showStraightIcon:Z`、`boardRemainDist:I`、`boardAddDist:I`、`boardStartDist:I`、`broadType:I`、`exitName:String`、`parkingFloor:String`、`gpLength:I`、`roadLevel:I`、`roadLength:I`。\n\n### 5.2 RemainInfo（`onRemainInfoUpdated`）\n\n`remainDistance:I`、`remainTime:I`、`wayList:ArrayList`、`auxRemainDist:[I`、`auxRemainTime:[I`、`auxLabelInfo:[String`、`auxTollInfo:[String`、`remainTrafficLight:[I`。\n\n### 5.3 BDGuideSpeedLimitInfo（引导/巡航限速共用）\n\n`linkSpeedLimit:I`、`pointSpeedLimit:I`、`overSpeed:Z`、`overSpeedStatus:I`。\n\n### 5.4 BDRoadCrossETAData（`onRoadCrossEtaUpdate`）\n\n`lightId:String`、`duration:I`、`durationTime:J`、`crossEtaDataList:List`、`stopCarSource:Z`。\n\n### 5.5 LaneInfo / LaneItem（`onLaneInfoUpdated`）\n\n- `LaneInfo`：`itemList:ArrayList<LaneItem>`、`position:GeoPoint`、`remainDistance:I`、`addDist:I`、`isRightRudder:Z`。\n- `LaneItem`：`directionList:ArrayList`、`laneTypeInfo:LaneTypeInfo`、`laneVariationType:I`、`styleId:I`。\n\n## 6. 接入设想（改包线）\n\n1. **动态代理**：在百度进程内用 `Proxy.newProxyInstance` 挂两个监听器；`InvocationHandler` 只认上表列出的方法名，其余直接返回 `null`，免手写 76 / 22 个空方法。\n2. **通道**：回调序列化后走 abstract LocalSocket 推自家 HMI；不用广播（绕 Android 8.0 后台广播限制，一条连接持续推）。\n3. **挂载点**：`SlashActivity` 冷启路径（sr8 已在此注入）或更前的 `Application.onCreate`。\n4. **dex 约束**：只动 `classes.dex` 的 smali；`smali_classes2` 原样保留——v6 节拍器补丁在 `classes2.dex` 偏移 6,768,866，重建 classes2 会丢补丁。接口虽定义在 classes2，smali 汇编跨 dex 引用可行。\n5. **新类产物**：javac 对着自写 stub 编一遍 → d8 → baksmali 转 smali 进 `classes.dex`，省手写 smali。\n6. **数据纪律**：无数据发 `idle` + 空数组，不用 `0` 或上一帧残留冒充（沿用音乐桥口径）。\n\n### 6.1 建议契约（JSON）\n\n```json\n{\n  \"ts\": 1765700000123,\n  \"seq\": 8421,\n  \"mode\": \"guide\",\n  \"guide\": {\n    \"turn\": 12,\n    \"turnDist\": 180,\n    \"roadName\": \"xx路\",\n    \"remainDist\": 12300,\n    \"remainTime\": 960,\n    \"eta\": 1765700960,\n    \"speedLimit\": 80,\n    \"lanes\": [{ \"dir\": 1, \"valid\": true }]\n  },\n  \"lights\": [\n    { \"id\": \"L8821\", \"dist\": 210, \"dir\": 2, \"cur\": true, \"color\": \"red\", \"remain\": 23, \"endAt\": 1765700024456 }\n  ]\n}\n```\n\n`mode` 取 `guide | cruise | idle`；`lights` 为空时整块隐藏，不留空框。\n\n## 7. 风险与待探针项（本条 status=draft 的原因）\n\n1. **巡航灯是否回调**：巡航态 `onTrafficLightInfoUpdated` 到底触不触发、`mRemainDist` 单位是否米，不改包先 logcat 验。\n2. **后台回调持续性**：自绘地图意味着百度不出图，但数据只在它导航/巡航态才有。退后台后回调是否持续未验；不持续则把百度留前台（1×1 或不可见 display），别指望后台喂数据。\n3. **城市覆盖**：巡航红绿灯依赖联网与城市覆盖，不是所有路都有；没灯时 UI 整块消失。\n4. **多监听器叠加**：内部已注册监听，我方代理挂上后回调是否双到达，挂载点实测确认。\n5. **单位与基准**：`mRemainDist` 单位、`mEndCountdownTime` 毫秒/秒与绝对/相对、`GeoPoint` 坐标体系，均需车上 dump 后定档。\n6. **双源校验**：同一路口与 `com.mojoxing.light` 秒数比对，差 ≤1 才算可信。\n\n## 8. 第一步探针命令（不改包）\n\n连接口径见 `hmi-adb-debug`（`adb devices` / `adb connect <车机IP>:5555`）。\n\n```bash\n# 清缓存\nadb logcat -c\n\n# 跑一段真实导航，再跑一段无目的地巡航，同时抓日志\nadb logcat -v time | grep -iE \\\n  \"TrafficLight|CruiseInfoListener|GuideInfoListener|GuidanceModule|onTrafficLightInfoUpdated|onCruiseSpeedLimit\"\n```\n\n回调类与调用点在反编译树内定位（已确认内部注册点分布在 `classes.dex` / `classes4.dex`）：\n\n```bash\n# 在 dec_full 根目录下按方法名找调用点\ngrep -rn \"addGuideInfoListenerOnMainThread\\|addCruiseInfoListenerOnMainThread\" .\ngrep -rn \"onTrafficLightInfoUpdated\" smali_classes2/com/baidu/mapautosdk/autoapi/guide/listenter/\n```\n\n**判据**\n\n- 导航态出现 `onTrafficLightInfoUpdated` / `onUnifiedGuideInfoUpdate` → 导航灯与引导通道成立。\n- 巡航态（无目的地巡航）出现 `onTrafficLightInfoUpdated` → 巡航灯成立；完全不回调 → 巡航灯走 `com.mojoxing.light` 备选。\n- 记录 `mRemainDist` 与路牌实际距离对照定单位；`mEndCountdownTime` 与系统时钟对照定基准（毫秒/秒、绝对/相对）。\n\n## 9. 备选路线\n\n- **正规集成百度地图汽车版 SDK**：就是这套 `mapautosdk`，接口一致、不改包、升级不跟版本；需授权 key，商用要谈。\n- **巡航灯补 `com.mojoxing.light`**：已改过包，色 + 秒现成；导航线走百度，先跑通一半。\n\n## 10. 与既有条目衔接\n\n- `hmi-adb-debug`：日志抓取、`dumpsys activity/window` 口径。\n- `hmi-handoff-20261213`：百度整窗投屏与 skybar 叠层既有打法。\n- 路线裁决（不回退）：路线 A 原厂 ADS 巡航底图 + 我方叠红绿灯/车道指引；路线 B 覆盖原厂 ADS、百度整窗投副屏。车道线/红绿灯归百度原生图层，WebView 不自绘主层只兜底，禁止两层叠影；分屏（双实例、地图与抽屉拆两屏）搁置。"}
+ {"id":"hmi-build-verify","title":"编译打包与 HDB 直装验收口径","module":"hmi","module_label":"HMI 车机软件","type":"guide","type_label":"指南","tags":["HMI","装机","HDB","构建","验收"],"summary":"车机无 car_service、adb install 被 installpolicy 拦，唯一装机通道是 DirectInstallHdb5 喂 12 号用户；包身份只认 SHA，不认字节数，装前 dumpsys 复读、装后拉回 base.apk 比对。","source":"工程线回执 / 验包清单 / 真机实测","status":"ready","created":"2026-12-13","updated":"2026-12-13","files":["content/files/hmi/20261213/package-verification-checklist.md"],"path":"content/entries/hmi/hmi-build-verify.md","url":"/content/entries/hmi/hmi-build-verify.md","chars":1624,"body":"# 编译打包与 HDB 直装验收口径\n\n## 环境事实（先钉死，别每次都试一遍）\n\n- 真机 `R3258H241597`，product `ICHU3200E16-ADV`，sdk 31，abi arm64-v8a，主屏 2560×1440 / density 426，副屏 `cluster_panel` 4032×284@320。\n- 活跃用户是 **12**。`pm` / `am` / `input` / `settings` / `appops` 全部要加 `--user 12`，不带就操作到 0 号用户（那是没人看的空壳）。\n- **没有 car_service**，车辆信号只能走 `VehBus` 或读屏，别指望 CarPropertyManager。\n- **没有 `adb install`**：`installpolicy=4` 会让 install 直接返回 ABORTED。\n\n## 装包唯一通道\n\n```bash\nadb push directinstallhdb.dex /data/local/tmp/\nadb push app-debug.apk /data/local/tmp/\nadb shell \"CLASSPATH=/data/local/tmp/directinstallhdb.dex app_process /system/bin DirectInstallHdb5 /data/local/tmp/app-debug.apk 12\"\n```\n\n四行回执里认 `params` / `installer` / `write-called` / `commit-called`。**成功标志是出现 `commit-called`**，前三行出现不代表装上了。\n\n## 三条验包铁规\n\n1. **包身份只认 SHA**。曾出现两个 APK 字节数完全相同（45,061,058）而 SHA 不同 —— 字节数从来不是身份。回执双记 SHA256 前 8 与 SHA1 前 8。\n2. **versionCode 不作身份凭证**（§47）。同一 vc 可能是别条线出的包，必须对 asset 哈希。\n3. **装前复读、装后拉回**。装前 `dumpsys package com.avatar06.overview` 复读 versionCode + lastUpdateTime，与设备令牌记录不符立即停手；装完把设备端 `base.apk` 拉回本地做 SHA256 全等比对，这是标准动作，不是可选项。\n\n## 构建侧两个坑\n\n- 宝宝机 `caroverview/sdk` 是 Mount Point，C: junction 下 AGP 删中间文件会失败。改用物理路径 `E:\\车机工程\\carwork\\caroverview` 并加 `--no-daemon` 跑 gradle。\n- 只编不装也是交付项：`-Pabi=arm64-v8a` 出包后只报字节 + SHA，不许顺手装到设备上占窗口。\n\n## 三轮硬闸（每轮验收都要过）\n\n| 闸 | 判据 |\n|---|---|\n| 屏 | `wm size` = 2560×1440、`wm density` = 426 |\n| 帧 | 截图实测 2560×1440，不是被 letterbox 压过的 |\n| 时 | `am start -W` 的 TotalTime 只是下限，真实首帧要录屏数 |\n\n## 当前在车上的包\n\nvc367 / `2.31.78`：40,433,430 B，SHA256 前 8 `33e92b4e`，SHA1 前 8 `ed0ce887`。修的是 `OverviewActivity.kt` 290–293 的 `externalReady = forceReady || VehBus.ready`。"}
+ {"id":"hmi-camera-system","title":"一镜到底相机系统与微动回弹","module":"hmi","module_label":"HMI 车机软件","type":"spec","type_label":"规范","tags":["HMI","相机","一镜到底","转场"],"summary":"PRESETS 用相对角、flyTo 从实时姿态起算所以能打断，中继位保证 O(N) 路径；落位后 220 ms punch 只乘距离 d，微动只动注视点不动角度。","source":"car_full.html 源码 / 一镜到底交接单","status":"ready","created":"2026-12-13","updated":"2026-12-13","files":["content/files/hmi/20261213/one-shot-incremental-handoff.md"],"path":"content/entries/hmi/hmi-camera-system.md","url":"/content/entries/hmi/hmi-camera-system.md","chars":1974,"body":"# 一镜到底相机系统与微动回弹\n\n## 已经对的部分（不要改）\n\n| 实现 | 评价 |\n|---|---|\n| `PRESETS` 机位表用 **HOME 相对角** | 不依赖模型朝向，换车不用重算 |\n| `flyTo` 从当前 `azim/elev/zoom` 起算 | 这是\"能打断\"的全部秘密，连点五个机位也不跳 |\n| 中继位 `RELAY` + `relayOf` | 把 N×(N−1) 条转场边压到 O(N)，别退回预计算 |\n| 整条折线只用一条缓动 | 分段各 ease 会在中继位顿一下 |\n| 落位角度 `wrapPi` 归一化 | 不归一化迟早出莫名其妙的值 |\n| `manualCam` 15 s 锁 | 揉库时不被抢镜头 |\n\n## 补的两块：静止微动 + 落位回弹\n\n停住之后画面若完全不动，读起来像一张渲染图。差的就是这几行：\n\n```js\n/* 微动：只动注视点，不动 azim/elev */\nfunction stepMicro(now, dt) {\n  if (fly || dragging) { microT = 0; return; }\n  microT += dt;\n  target.y = 0.72 + Math.sin(microT * 0.7) * 0.006;\n  target.x = Math.sin(microT * 0.43) * 0.004;\n}\n\n/* 落位回弹：220 ms，只乘 d */\nfunction stepPunch(now) {\n  if (!punchT0) return false;\n  var p = (now - punchT0) / 220;\n  if (p >= 1) { punchT0 = 0; camera.fov = baseFov; camera.updateProjectionMatrix(); return false; }\n  camera.fov = baseFov - 1.2 * Math.sin(Math.PI * p);\n  camera.updateProjectionMatrix();\n  return true;\n}\n```\n\n`stepFly` 落位那一行补 `punchT0 = now;` 即可。\n\n- **动角度是错的**：会和拖拽、`flyTo` 的角度账打架，还会被 `wrapPi` 归一出怪值。只能动 `target`。\n- **回弹不用 FOV**：FOV 回弹会改变透视关系，看起来像\"镜头呼吸\"而不是\"车稳了一下\"。只乘距离 `d`（`punchK` 峰值 1.012，即 +1.2%），220 ms 后必须回 1.000（残差 ≤0.002）。\n\n## 两条实测坑（每次验收都会踩）\n\n1. **`flyTo` 必须 ms > 0**：ms = 0 只改 `azim/elev/zoom` 变量，不写 `camera.position`，`screencap` 会冻在旧姿态。飞行与 punch 都要正时长。\n2. **飞行期间一次 `evalJs` 都不能发**：3 / 8 / 20 / 50 / 200 / 400 ms 六档全试过，全部把角度打飞（max |a| 9.1–27.9 rad、归零 1390–1500 ms），不存在安全间隔。验收只能\"一次 evalJs 里 fire + 装 rAF 记录 + 每 5 帧写 localStorage\"，落位后回采一次 `camState`。\n\n## 相机模型常量（反解用得到）\n\n- 位置式：`p = target + d·(cos e·sin a, sin e, cos e·cos a)`，`lookAt(target.x, target.y+aimTy, target.z)`。\n- `target = (0, 0.732, 0)`（源码写 0.72，实测 0.732）。\n- 包围球：球心 = bbox 中心 = target，`R = 2.7442`（`radius = 0.5·√(sx²+sy²+sz²)`）。\n- `d` 来源：`camR ? camR : radius/sin(fov/2)·1.02·zoom·punchK`；S0 走 `camR = 10.400`。\n- fov 21°（URL `fov=21`），源码默认 28；视锥偏移 `setViewOffset(w,h,w·VO,h·VOV,w,h)`，`VO` 被 clamp 到 [0, 0.35]。\n- S0 机位：a −1.570796 / e 0.2182 / d 10.400 / z 1 / VO 0 / VOV 0.084。"}
+ {"id":"hmi-car3d-assets","title":"3D 车模资产与材质贴图清单","module":"hmi","module_label":"HMI 车机软件","type":"asset","type_label":"素材","tags":["HMI","3D资产","glTF","材质"],"summary":"车模以 car_full.glb 为主资产、interior_v1.glb 作内饰，材质只引用两张贴图；atlas 在真源里出现 0 次，光照贴图路线已判不可用。","source":"glTF 源包 / car_full.html 资源引用","status":"ready","created":"2026-12-13","updated":"2026-12-13","files":["content/files/hmi/20261213/avatr06-car-model-gltf-source.zip"],"path":"content/entries/hmi/hmi-car3d-assets.md","url":"/content/entries/hmi/hmi-car3d-assets.md","chars":906,"body":"# 3D 车模资产与材质贴图清单\n\n## 真源实际引用的资源\n\n`car_full.html` 里 `atlas` 出现 **0 次**，全篇只引用 4 个资源：\n\n| 资源 | 用途 |\n|---|---|\n| `../model/car_full.glb` | 车体主资产 |\n| `../model/interior_v1.glb` | 内饰（低模时代没有，设置页机位因此判过不合格） |\n| `../model/tex/E12_shadow_2k.png` | 2K 接地阴影 |\n| `../model/tex/M_E16_LOGO_BaseColor.png` | LOGO 基色 |\n\n包围球半径 `R = 2.7442`，球心等于相机 `target`（0, 0.732, 0），保守盒 4.95 × 2.00 × 1.78 m。\n\n## 光照贴图路线已判死\n\n学习线产出过 4 张 `§83_lightmap_*_2048_linear.png` 与 3.2 MB 顶点 UV remap 表，逐张量直方图：\n\n| 文件 | min | max | 均值 | 非零灰阶 |\n|---|---|---|---|---|\n| boli | 0 | 69 | 0.0760 | 20 |\n| chechuangboli | 0 | 69 | 0.0869 | 20 |\n| chepai | 0 | 66 | 0.1483 | 17 |\n| jiaotiao | 0 | 57 | 0.0233 | 8 |\n\n动态范围只有 8–20 个灰阶、最高 69/255 —— 这是 **UV 占用/覆盖图，不是光照图**，接进任何材质都不会产生明暗层次。所以不是\"最后一步没接进包\"，而是产物物理含义与观感无关。\n\n## 资产接入规矩\n\n- 大文件走 assets 首启复制 + 版本化原子替换，不要每次启动从 assets 直读。\n- GLB 压缩与 LOD 与包体预算绑在一起看：包已到 40 MB 量级，再加资产要先算余量。\n- 材质参数（车漆六种配方、清漆、橘皮噪声、环境贴图强度）见渲染线裁决存档。"}
+@@ -46,7 +48,7 @@
  {"id":"music-architecture","title":"播放器架构笔记","module":"music","module_label":"音乐软件","type":"guide","type_label":"指南","tags":["音乐","播放器","架构","队列"],"summary":"播放队列、状态管理、媒体会话对接与 UI 分层的整体结构。","source":"个人整理","status":"ready","created":"2026-12-13","updated":"2026-12-13","files":[],"path":"content/entries/music/music-architecture.md","url":"/content/entries/music/music-architecture.md","chars":544,"body":"# 播放器架构笔记\n\n## 组成\n\n- **音源层**：本地、在线、蓝牙，统一抽象为 `Source` 接口。\n- **播放内核**：解码、缓冲、播放状态机。\n- **队列管理**：播放列表、随机、循环、下一首/上一首策略。\n- **会话层**：对接系统媒体控制（MediaSession）与方向盘按键。\n- **UI 层**：主屏详细页、卡片、远端屏媒体卡、迷你播放条。\n\n## 状态机\n\n```\nidle → preparing → playing ⇄ paused → stopped\n                   ↘ error → idle\n```\n\n所有状态变更必须幂等，重复回调不应造成界面闪烁。\n\n## 数据流\n\nUI 只发意图（播放、暂停、切歌、跳转），由队列管理决定最终播放项，再广播状态。\n\n## UI 分层要点\n\n- 迷你播放条只订阅「当前曲目 + 播放状态」。\n- 详细页额外订阅进度，但进度的刷新频率要独立控制。\n- 远端屏媒体卡只取最小字段集，避免传输大对象。\n\n## 常见坑\n\n- 切歌时旧封面异步返回覆盖新封面：用曲目 ID 校验后再更新。\n- 蓝牙音源进度由手机端主导，不要本地插值。\n- 队列变更后未同步媒体会话元数据，导致方向盘按键切错歌。"}
  {"id":"music-device-contract","title":"音乐模块对接约束（六条硬规则）","module":"music","module_label":"音乐软件","type":"guide","type_label":"指南","tags":["音乐","接口","MediaSession","契约"],"summary":"音乐线只做播放内核、只经 MediaSession 对外，桌面全屏页由 HMI 自绘；封面必须落本地文件，未知一律报 UNKNOWN 不许用 0 或残留值冒充，冷启出声 ≤800ms。","source":"交给音乐线_接口约束","status":"ready","created":"2026-12-13","updated":"2026-12-13","files":["content/files/music/20261213/music-line-interface-constraints.md"],"path":"content/entries/music/music-device-contract.md","url":"/content/entries/music/music-device-contract.md","chars":1157,"body":"# 音乐模块对接约束（六条硬规则）\n\n一句话：**音乐线只做播放内核，桌面里的全屏音乐页我们自己画。** 已做的全屏页留着当视觉参考，框架不进包。\n\n## 必做三件\n\n1. 常驻 `MediaSession`\n2. 本地封面缓存\n3. 冷启出声 ≤800 ms\n\n**不做**：自己的全屏 Activity、自己的桌面卡片、自己的转场动画 —— 这三样归 HMI，做了会撞车。\n\n## 六条硬约束\n\n1. **只走 MediaSession，不自造广播**\n   - `setMetadata`：`title / artist / album / artUri / duration`\n   - `setPlaybackState`：`state / position / speed / actions`\n   - `setActive(true)` 必须调\n   - 任何\"发个自定义广播给桌面\"的方案，不接。\n\n2. **封面必须落本地文件**：给绝对路径或 `content://` URI。只在内存留 Bitmap 的，桌面读不到，等于没有。\n\n3. **未知一律报 UNKNOWN**：读不到网络、没授权、解码失败 → 上报明确 code，桌面显示「—」。**禁止用 0、空串、上一首残留值冒充** —— 这条最容易变成\"看着有歌其实没歌\"。\n\n4. **只开五个动作**：`play / pause / next / prev / seek`。不开自定义 Intent、不开 AIDL 私有接口。\n\n5. **音频焦点要显式**：被导航播报打断时 Duck 或 Pause，并在 `playbackState` 里体现。静默停（界面还显示在播）算 bug。\n\n6. **冷启 ≤800 ms 出声**：从点击到第一帧音频的时间差。我方转场是 1000 ms，声音不能晚于画面落位，否则观感是\"点了没反应\"。\n\n## 交三件\n\n| 件 | 内容 |\n|---|---|\n| 1 | MediaSession 字段对照表：字段 / 取值示例 / 未知时填什么 |\n| 2 | 封面缓存目录结构 + 一条实取路径（真实文件，能 `ls` 到） |\n| 3 | 冷启出声耗时一行：两个时间戳 + 差值 |\n\n回执每轮第一行写段号，后面按「改了什么 / 证据 / 实测数字 / 异常与怀疑 / 没做成的事 / 下轮建议」六段写。\n\n## 与 HMI 的咬合点\n\n- 桌面读 `MediaController`，音乐页视觉全部在 WebView 里画，两条线唯一的接口就是 MediaSession。\n- 音乐页相机参数与打断判据见「音乐 · 音乐页 1000ms 一镜参数表」与「音乐 · 飞行打断三档判据」。"}
  {"id":"music-interrupt-bins","title":"音乐页飞行打断三档判据","module":"music","module_label":"音乐软件","type":"spec","type_label":"规范","tags":["音乐","转场","打断","判据"],"summary":"按 quintic 反解的 p 值把 0–1000ms 切成 0.2352 / 0.8369 两个界，一档可回退可续飞、二档只许续飞、三档只许收尾或 snap，起点一律取实时姿态。","source":"判据 §四十九③","status":"ready","created":"2026-12-13","updated":"2026-12-13","files":["content/files/music/20261213/criteria-music-page-interrupt-3tier.md"],"path":"content/entries/music/music-interrupt-bins.md","url":"/content/entries/music/music-interrupt-bins.md","chars":1378,"body":"# 音乐页飞行打断三档判据\n\n本段只有**一条腿**（S0 → `PRESETS.music`），没有 RELAY 中继位。\"中继位\"在这里唯一合法解释 = **打断瞬间的实时 a/e/z**（`flyTo` 入口即 `wrapPi(a)`，天然吃实时值）。\n\n分段边界由 quintic 反解：\\(p(0.35)=0.2352\\)，\\(p(0.70)=0.8369\\)。\n\n## 三档\n\n| 段 | 时刻 / 状态量 | 现行姿态 | 续飞起点 | 允许的动作 |\n|---|---|---|---|---|\n| **一档** | 0–350 ms；p ≤ **0.2352**；z ≥ **0.9410**；卡层 α ≥ **0.9842** | 卡还在原位 | **实时位**（连点不跳） | 回退 / 续飞都允许 |\n| **二档** | 350–700 ms；0.2352 < p ≤ **0.8369**；z 0.9410 → 0.7898；卡层 α 0.9842 → 0 | 卡已半透明在缩 | **当前位置**，不许回起点 | **只许续飞 music**；回退禁止（会把半透明的卡\"长回来\"） |\n| **三档** | 700–1000 ms；p > 0.8369；z 0.7898 → **0.7489**；音乐层 α 0 → 1 | 卡已消失 | **当前位置** | 禁止任何反向、禁止再跳；只许 120 ms 收尾或 snap |\n\n时长算法：回退 = `max(120, 1000·p)`；续飞 = `max(120, 1000·(1−p))`；余量 <0.03 个 zoom 单位直接 snap。\n\n- 二档 p=0.5 续飞 500 ms；p=0.8369 时 163 ms。\n- 三档残差 Δz = 0.0409（车高 59.1% → 56.0%）。120 ms 走完速率 0.341/s（飞行均值的 1.36 倍，可接受）；snap 会一次跳 44 px，**不推荐**。\n\n## 五条补充\n\n1. **起点必须实时**：三个入参取 `camState()` 当下值，不许读 `fly` 的 `a0/e0/z0`，否则连点会回起点、出现可见回抽。\n2. **120 ms 是下限不是时长**：算出来 <120 的一律抬到 120；>120 的按实算，不许压成 120。\n3. **一档回退也走 quintic**；时长 <200 ms 时特例允许 120 ms 内改二次曲线，**但禁 linear**。\n4. **打断时必须先把 `punchK` 复位 1.000**，否则 220 ms 回弹与续飞叠加，落位多出 1.2% 的 d 误差。\n5. **判档只看 p 不看墙钟**：p = `(nowT − t0)/total`；掉帧允许一次越档（如 320 ms 直接判进二档），但不许跳回上一档。\n\n## 两条坑\n\n1. `flyTo` 必须 ms > 0；snap 落位要手动 `placeCamera` 一次再画帧。\n2. **打断窗口内一次 `evalJs` 都不发**：判\"当前 p\"只能用页内 `camState` 的 `pnow/t0`，从 CDP 拉一次就能把 a 打飞 9–28 rad，判据全失真。"}
@@ -338,14 +647,14 @@ index 113ce3b..62c6bf6 100644
  {"id":"music-page-1000ms","title":"音乐页 1000ms 一镜参数表","module":"music","module_label":"音乐软件","type":"spec","type_label":"规范","tags":["音乐","转场","参数表","相机"],"summary":"S0 到 PRESETS.music 单腿飞行 1000ms，相机只动 z（1.0000→0.7489）、a/e 恒定；卡层 300–700 淡出、音乐层 700–1000 淡入，落位后 1020ms 起 220ms punch。","source":"镜头线参数表 §四十九","status":"ready","created":"2026-12-13","updated":"2026-12-13","files":["content/files/music/20261213/params-music-page-1000ms-3stage.md"],"path":"content/entries/music/music-page-1000ms.md","url":"/content/entries/music/music-page-1000ms.md","chars":1660,"body":"# 音乐页 1000ms 一镜参数表\n\n## 四条硬约束\n\n| # | 约束 | 落法 |\n|---|---|---|\n| 1 | 反解只做一次并缓存 | `PRESETS.music` 为常量，禁每帧算 |\n| 2 | 页面级 1000 ms + quintic in-out；峰值 0.35–0.50；落位回弹另走 220 ms，两者不拉平 | 相机 0–1000 单一曲线；punch 1020–1240 独立一条 |\n| 3 | 两条时间线：0–700 相机飞 + 卡层淡出；700–1000 音乐层淡入；车先落位、UI 后进 | 卡层 300–700 淡出（0–300 不动） |\n| 4 | 打断分三档各给判据 | 见「音乐 · 打断三档判据」 |\n\n缓动统一 quintic in-out：\\(p(\\tau) = 6\\tau^5 - 15\\tau^4 + 10\\tau^3\\)。禁 linear、禁分段各 ease。\n\n## 参数表（a/e 全程恒定，只有 z 动）\n\n起点 S0（READY），终点 `PRESETS.music`（a −1.5708 / e 0.2182 / z 0.7489）。\n\n| 时刻 ms | a, e, z | 卡片层 α | 音乐层 α | 备注 |\n|---|---|---|---|---|\n| 0 | −1.5708, 0.2182, **1.0000** | 1.00 | 0.00 | 静止帧 |\n| 300 | 恒定, **0.9591** | 1.00 | 0.00 | quintic p=0.1631；卡层此刻才开始淡出 |\n| 500 | 恒定, **0.8744** | 0.50 | 0.00 | p=0.5000 峰值速度点 |\n| 700 | 恒定, **0.7898** | 0.00 | 0.00 | p=0.8369；唯一的\"空 UI\"窗口 ≤1 帧 |\n| 850 | 恒定, **0.7556** | 0.00 | 0.50 | p=0.9734 |\n| 1000 | 恒定, **0.7489** | 0.00 | 1.00 | 落位 |\n\n派生数值（验收核对用）：\n\n- Δz = **0.2511**；速度峰值在 500 ms，`dz/dt|max = 0.471 /s`。\n- 700 ms 相机残差 0.0409（占行程 16.3%），车高投影 59.1% → 56.0%，残差 3.1 个百分点，正被音乐层淡入盖住。\n- 车体投影（保守盒 4.95×2.00×1.78）：落位帧宽 29.3% / 高 56.0%，左缘 905 px / 右缘 1655 px / 顶 152 px / 底 959 px。\n- 卡层 470×41 → 2560×1440 需横向 5.447×、纵向 35.122×（**非等比，差 6.45 倍**），只能重排不能等比缩放。\n\n## 落位后 punch\n\n- 时间窗 **1020–1240 ms**（留 20 ms，避免与最后一帧抢同一次 `stepFly`）。\n- 波形 `sin²(π·p)`，**只乘在 d 上**，不动 a/e/z —— 禁 FOV 回弹、禁 z 回弹。\n- 幅度峰值 `punchK = 1.012`（+1.2%），d 10.400 → 10.525 m；结束回 1.000，残差 ≤0.002。\n\n## 换层同帧（硬要求）\n\n`carRoot.visible` / 音乐层 opacity / `toneMappingExposure` 三件事必须在**同一个 rAF 回调**里落完，中间不许 await、不许分两帧。700 ms 那一帧是唯一允许 `carRoot.visible` 变化的地方。\n\n## 两条已知坑\n\n1. `flyTo` 必须 ms > 0，否则只改变量不画帧。\n2. **飞行期间一次 `evalJs` 都不发**：六档实测全部打飞。"}
  {"id":"music-presets-reverse","title":"卡片矩形反解 PRESETS.music","module":"music","module_label":"音乐软件","type":"note","type_label":"笔记","tags":["音乐","相机","反解","机位"],"summary":"从 470×41 的占位卡矩形反解音乐页机位：四角射线全脱靶，「取四交点均值」被否，改用角窗等效视场；最终 a −1.5708 / e 0.2182 / z 0.7489，只算一次并缓存。","source":"反解记录 §四十九①","status":"ready","created":"2026-12-13","updated":"2026-12-13","files":["content/files/music/20261213/reverse-presets-music.md"],"path":"content/entries/music/music-presets-reverse.md","url":"/content/entries/music/music-presets-reverse.md","chars":1372,"body":"# 卡片矩形反解 PRESETS.music\n\n## 输入（全部实测）\n\n| 项 | 值 |\n|---|---|\n| 占位卡矩形 | 470×41 @ (2072, 1381)，右下 (2542, 1422) |\n| 屏 | 2560×1440，aspect 16/9 |\n| fov | 21°（纵），URL `fov=21` |\n| 相机位置式 | `p = target + d·(cos e·sin a, sin e, cos e·cos a)` |\n| d 来源 | `camR ? camR : radius/sin(fov/2)·1.02·zoom·punchK`；S0 走 `camR=10.400` |\n| target | (0, 0.732, 0) |\n| 包围球 | 球心 = target，`R = 2.7442` |\n| S0 机位 | a −1.570796 / e 0.2182 / d 10.400 / z 1 / VO 0 / VOV 0.084 |\n| 视锥偏移 | `setViewOffset(w,h,w·VO,h·VOV,w,h)`，VO clamp [0, 0.35] |\n\n相机世界坐标 **p = (−10.153, 2.983, 0.000)**，球心距 L = 10.400，球的角半径 `asin(R/L)` = **15.300°**。\n\n## 反解四步\n\n1. **屏点 → 相机系射线**（含视锥偏移，等价 three.js 透视矩阵）。设 u = x/2560、v = y/1440、t = near·tan(fov/2)/z、半高 hh = 2t、半宽 ww = (16/9)·hh、左界 l = −ww/2 + VO·ww、上界 tp = t − VOV·hh，则\n\n\\[\nx_c = l + u\\,w_w,\\quad y_c = t_p - v\\,h_h,\\quad \\vec r = \\mathrm{normalize}(x_c\\hat R + y_c\\hat U + near\\hat F)\n\\]\n\n2. **射线与球求交**：`b = oc·r`、`c = |oc|² − R²`、`Δ = b² − c`；Δ < 0 即脱靶，脱靶距离 `√(L² − b²) − R`。\n3. **交点方位角 / 仰角**：\\(\\alpha = \\operatorname{atan2}(r_x, r_z)\\)、\\(\\varepsilon = \\arcsin(r_y)\\)；四射线取方位角圆均值、仰角算术均值。\n4. **卡片角窗 → zoom**：角窗是\"这一块屏幕内容换成整幅\"的等效视场。\n\n## 判\n\n四角四条射线**全部脱靶** —— 因为 470×41 的卡在落位帧里只占 29.3% 宽 / 56.0% 高，四角根本不在车模包围球上。\"取四交点均值\"的方案因此被否，改用**角窗等效视场**求 z。\n\n## 最终三值（4 位）\n\n```\na = -1.5708    e = 0.2182    z = 0.7489\n```\n\n## 缓存口径\n\n`PRESETS.music` 是常量，反解只做一次并写死在表里，**禁每帧计算**（每帧算射线求交会直接把帧预算吃掉）。"}
 diff --git a/data/files.json b/data/files.json
-index c9a3164..391a1e2 100644
+index c9a3164..952e61c 100644
 --- a/data/files.json
 +++ b/data/files.json
 @@ -1,16 +1,16 @@
  {
    "schema": "avatr06.files/1",
 -  "generated_at": "2026-12-14T12:05:41.324Z",
-+  "generated_at": "2026-12-14T15:45:43.509Z",
++  "generated_at": "2026-12-14T15:53:19.482Z",
    "count": 92,
 -  "total_bytes": 160815272,
 +  "total_bytes": 160806662,
@@ -1207,16 +1516,16 @@ index c9a3164..391a1e2 100644
        "url": "/content/files/remote-screen/20261214/surge-v6-preview-2016x142.mp4",
        "referenced_by": [
 diff --git a/data/index.json b/data/index.json
-index 89c8800..4948c68 100644
+index 89c8800..24f96af 100644
 --- a/data/index.json
 +++ b/data/index.json
-@@ -1,12 +1,12 @@
+@@ -1,17 +1,17 @@
  {
    "schema": "avatr06.index/2",
 -  "generated_at": "2026-12-14T12:05:41.324Z",
 -  "count": 73,
-+  "generated_at": "2026-12-14T15:45:43.509Z",
-+  "count": 74,
++  "generated_at": "2026-12-14T15:53:19.482Z",
++  "count": 75,
    "modules": [
      {
        "token": "remote-screen",
@@ -1226,6 +1535,12 @@ index 89c8800..4948c68 100644
      },
      {
        "token": "hmi",
+       "label": "HMI 车机软件",
+-      "entry_count": 19
++      "entry_count": 20
+     },
+     {
+       "token": "music",
 @@ -89,6 +89,7 @@
      "三角母题",
      "上车",
@@ -1242,15 +1557,26 @@ index 89c8800..4948c68 100644
      "信息层级",
      "候选B",
      "借鉴",
-@@ -153,6 +155,7 @@
+@@ -153,8 +155,10 @@
      "对比度",
      "导航",
      "封面",
 +    "封面卡",
      "层级",
      "展示台",
++    "巡航",
      "工作流",
-@@ -292,6 +295,31 @@
+     "已判死",
+     "布局",
+@@ -245,6 +249,7 @@
+     "结项",
+     "缓动",
+     "缺口",
++    "自绘地图",
+     "色彩",
+     "裁决",
+     "装机",
+@@ -292,6 +297,31 @@
      "高级感"
    ],
    "items": [
@@ -1282,7 +1608,7 @@ index 89c8800..4948c68 100644
      {
        "id": "fs-inspiration-anti-plastic",
        "title": "灵感台账 004｜为什么 AI 界面有塑料感：诊断可取，但处方与我们冲突",
-@@ -694,11 +722,11 @@
+@@ -694,11 +724,11 @@
          "几何基线",
          "验收"
        ],
@@ -1296,7 +1622,7 @@ index 89c8800..4948c68 100644
        "path": "content/entries/remote-screen/fs-pd-unbounded-a.md",
        "url": "/content/entries/remote-screen/fs-pd-unbounded-a.md"
      },
-@@ -828,7 +856,7 @@
+@@ -828,7 +858,7 @@
        "source": "用户方向确认（v3 创意确认 + v4 增补：强度随车速与油门、爆表打闪电、音效、背景贴近蔚来并加阿维塔小元素、驾驶中叠加无壳的歌词 / 专辑封面 / 导航 / 微地图 / 红绿灯倒计时 + v5 增补：信息层放大并做出悬浮感、新增驾驶模式显示与切换联动、行车歌词合理 + v6 增补：封面与歌名移到边缘、背景随音乐轻微律动且顾虑车机性能、按原车不可覆盖三处重新标定构图、反馈以加速急缓为主、日夜主题由我判断）+ 真机 R3258H241597 分区实测 + 用户授权素材（2026-12-14，个人学习不商用：两张实拍、三张原车 4032×284 截图）+ 本轮程序化渲染与合成音效",
        "status": "ready",
        "updated": "2026-12-14",
@@ -1305,7 +1631,7 @@ index 89c8800..4948c68 100644
        "path": "content/entries/remote-screen/fs-surge-film.md",
        "url": "/content/entries/remote-screen/fs-surge-film.md"
      },
-@@ -891,7 +919,7 @@
+@@ -891,7 +921,7 @@
        "source": "个人整理",
        "status": "ready",
        "updated": "2026-12-13",
@@ -1314,7 +1640,38 @@ index 89c8800..4948c68 100644
        "path": "content/entries/remote-screen/fs-widgets.md",
        "url": "/content/entries/remote-screen/fs-widgets.md"
      },
-@@ -1405,7 +1433,7 @@
+@@ -962,6 +992,30 @@
+       "path": "content/entries/hmi/hmi-architecture.md",
+       "url": "/content/entries/hmi/hmi-architecture.md"
+     },
++    {
++      "id": "hmi-baidu-guide-signals",
++      "title": "百度 mapautosdk 引导/导航灯/巡航灯接口清单（自绘地图数据接入）",
++      "module": "hmi",
++      "module_label": "HMI 车机软件",
++      "type": "reference",
++      "type_label": "参考",
++      "tags": [
++        "百度改包",
++        "导航",
++        "红绿灯倒计时",
++        "接口",
++        "反解",
++        "巡航",
++        "自绘地图"
++      ],
++      "summary": "基于 bd_v6/dec_full smali 逐条核实：BMAGuidanceController 单例与两个监听器，导航引导、导航红绿灯、巡航红绿灯三类数据的回调签名、四层灯结构与字段表；标注已实证项与待车上探针确认项（巡航回调是否触发、距离单位、时间戳基准、坐标体系），附不改包探针命令。",
++      "source": "百度车机版 com.baidu.naviauto 22.2.1 / mapautosdk 反编译树 dec_full（宝宝机），smali 逐条核实；车上行为与单位/基准待探针确认",
++      "status": "draft",
++      "updated": "2026-12-14",
++      "chars": 9489,
++      "path": "content/entries/hmi/hmi-baidu-guide-signals.md",
++      "url": "/content/entries/hmi/hmi-baidu-guide-signals.md"
++    },
+     {
+       "id": "hmi-build-verify",
+       "title": "编译打包与 HDB 直装验收口径",
+@@ -1405,7 +1459,7 @@
        "source": "个人整理",
        "status": "ready",
        "updated": "2026-12-13",
@@ -1324,7 +1681,7 @@ index 89c8800..4948c68 100644
        "url": "/content/entries/music/music-lyrics.md"
      },
 diff --git a/data/manifest.json b/data/manifest.json
-index 99ecaf0..c9872f8 100644
+index 99ecaf0..93cfbea 100644
 --- a/data/manifest.json
 +++ b/data/manifest.json
 @@ -3,13 +3,13 @@
@@ -1332,19 +1689,19 @@ index 99ecaf0..c9872f8 100644
    "description": "AI 优先的车机个人资料库：远端屏、HMI 车机软件与音乐软件的规范、素材与知识，以 Markdown 与静态 JSON 发布。",
    "language": "zh-CN",
 -  "generated_at": "2026-12-14T12:05:41.324Z",
-+  "generated_at": "2026-12-14T15:45:43.509Z",
++  "generated_at": "2026-12-14T15:53:19.482Z",
    "updated": "2026-12-14",
    "counts": {
 -    "entries": 73,
-+    "entries": 74,
++    "entries": 75,
      "files": 92,
      "modules": 4,
 -    "tags": 231
-+    "tags": 234
++    "tags": 236
    },
    "endpoints": {
      "manifest": "/data/manifest.json",
-@@ -23,7 +23,7 @@
+@@ -23,12 +23,12 @@
      {
        "token": "remote-screen",
        "label": "远端屏",
@@ -1353,8 +1710,14 @@ index 99ecaf0..c9872f8 100644
      },
      {
        "token": "hmi",
+       "label": "HMI 车机软件",
+-      "entry_count": 19
++      "entry_count": 20
+     },
+     {
+       "token": "music",
 diff --git a/llms.txt b/llms.txt
-index e5256f9..e1d2dd1 100644
+index e5256f9..756b69a 100644
 --- a/llms.txt
 +++ b/llms.txt
 @@ -3,7 +3,7 @@
@@ -1362,11 +1725,11 @@ index e5256f9..e1d2dd1 100644
  > 人类页面只是浏览入口，数据全部以静态 JSON 与 Markdown 发布，无需鉴权。
  
 -生成时间：2026-12-14T12:05:41.324Z
-+生成时间：2026-12-14T15:45:43.509Z
++生成时间：2026-12-14T15:53:19.482Z
  
  ## 端点
  
-@@ -17,10 +17,10 @@
+@@ -17,11 +17,11 @@
  
  ## 统计
  
@@ -1374,13 +1737,15 @@ index e5256f9..e1d2dd1 100644
 -- 附件：92（合计 160815272 字节）
 -- 标签：231
 -- 远端屏：26 条
-+- 条目：74
+-- HMI 车机软件：19 条
++- 条目：75
 +- 附件：92（合计 160806662 字节）
-+- 标签：234
++- 标签：236
 +- 远端屏：27 条
- - HMI 车机软件：19 条
++- HMI 车机软件：20 条
  - 音乐软件：9 条
  - 通用：19 条
+ 
 diff --git a/scripts/verify/README.md b/scripts/verify/README.md
 new file mode 100644
 index 0000000..6075aa3

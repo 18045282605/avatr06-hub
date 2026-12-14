@@ -1,158 +1,124 @@
-# 改动清单 · avatr06-hub 条目修正（2026-12-14，第三轮）
+# 改动清单 · avatr06-hub（2026-12-14，第四轮 / 累计）
 
 ## 结论
 
-- 三轮共 **7 条**全部落地：第一轮 5 条（1、2、3、5、7）、第二轮 2 条（字号收敛撤销、§11 音频 dBTP）、第三轮 1 条（补 `scripts/verify/pixel-diff.mjs`）。
-- 第 4 / 6 条按你的裁定撤销，`fs-layout-spec` 全文未动。
-- 构建：`node scripts/build.mjs` 退出码 0，条目 **74**、附件 **92**、标签 **234**。
-- 补丁：**只出累计版** `content-entries-fix.patch`（基线 `322a639`，13 个文件）。上一轮的增量版已删除——它不含本轮新增的 `scripts/verify/*`，留着会误用。
-
-> 沙箱环境又自动提交了一次：现在历史是 `322a639`（init）→ `07935bc`（第一轮）→ `0494368`（第二轮）。累计补丁仍以 `322a639` 为基线、并剔除 `entries-patch/` 交付物目录，所以不受这两次自动提交影响。
+- **本轮新增**：`hmi-baidu-guide-signals` 入库（`status: draft` 保持）。入库前做了三道核对，发现 4 处问题，**按你的要求没有改内容**，全部列在下面。
+- 前三轮 7 条改动（远端屏 / 音乐 / 字号 / 工具入库）保持不动。
+- 构建：`node scripts/build.mjs` 退出码 0，条目 **74 → 75**、附件 **92**、标签 **234 → 236**。
+- 补丁：累计版 `content-entries-fix.patch`，基线 `322a639`，**14 个文件 / 2698 行**（含之前 13 个 + 本条新条目）。
+- 基线状态：沙箱又自动提交了两次（`0494368`、`efe7de4`），现在历史是 `322a639 → 07935bc → 0494368 → efe7de4`。累计补丁始终以 `322a639` 为基线对比**工作树**、并剔除 `entries-patch/` 与 `.attachments/`，所以被打乱的是本地提交历史，不是补丁基线——这份补丁仍能一次落到 `322a639`（已在干净工作树复验，见三）。
 
 ---
 
-## 一、本轮改动（第 2 条：工具入库）
+## 一、入库
 
-### 1. 路径可读性（先确认，再动手）
-
-| 路径 | 结果 |
+| 项 | 值 |
 | --- | --- |
-| `/trae/shared/agv2_ac275a347a2bef9bdf3a0106dbf936d2821755f1/verify-tool/pixel-diff.mjs` | **可读**，33082 字节 / 888 行 |
-| `/trae/shared/agv2_ac275a347a2bef9bdf3a0106dbf936d2821755f1/verify-tool/VERIFY.txt` | **可读**，5258 字节 |
+| 源文件 | `.attachments/file_jw88.sarqt2s-t-bd4b5b89/file_jw88.sarqt2s-t_hmi-baidu-guide-signals.md` |
+| 落点 | `content/entries/hmi/hmi-baidu-guide-signals.md` |
+| 字节一致 | 源与副本 sha256 同为 `3ddc4180569efc517c5f3771016015788bdb72351ec2e9ad0d32d5321670840f`（未改一字） |
+| 状态 | `draft` 保持原样 |
 
-校验记录里的 sha256 与文件实际一致：`8a9bec0eda408c68e938274a307f884f4fffb21f3357d2ea776d09ce5fcbc24a`。
+## 二、三道核对（只报，未改）
 
-### 2. 复制进仓库（原样，未改代码）
+### A. §7 六条未决有没有被写成结论 —— **没有滑成断言**，2 处倾向性表述
 
-- `scripts/verify/pixel-diff.mjs`：`cp` 原文件，复制后 sha256 与源文件相同（`8a9bec0e…c24a`），33082 字节 / 888 行。
-- 补丁复验时在干净工作树里再算一次，sha256 仍是 `8a9bec0e…c24a`，确认补丁携带的是同一份字节。
-- 该文件不参与 `scripts/build.mjs`（构建只读 `content/`），所以附件数仍是 92。
-
-### 3. `--help` 输出（原样记录，退出码 0）
-
-```
-$ node scripts/verify/pixel-diff.mjs --help
-pixel-diff 0.1.0 — 逐像素 ΔE 回归（E-03）
-
-用法：
-  node scripts/verify/pixel-diff.mjs --frames <PNG 目录> (--video <mp4> | --decoded-dir <目录>) [选项]
-
-必填：
-  --frames <dir>        源 PNG 帧目录（参考帧）。文件名末段数字视为帧号，如 frame_01240.png
-  --video <file>        待检视频。需要 ffmpeg / ffprobe，自动解码抽帧后比对
-  --decoded-dir <dir>   已解码帧目录。没有 ffmpeg 时用这个；与 --video 二选一
-
-选项：
-  --from <n>            起始帧号，默认 0
-  --to <n>              结束帧号，默认取参考帧目录的最大帧号
-  --step <n>            抽样步长，默认 10（每 10 帧取 1）
-  --transition <a-b>    该区间全量比对，默认 1240-1430；传 off 关闭
-  --formula <name>      de2000（默认）| de76
-  --threshold <number>  单帧 max ΔE 阈值；默认 de2000=2.0 / de76=5.0（建议值，待确认）
-  --out <base>          报告基名，写出 <base>.json 与 <base>.md；默认 out/pixel-diff/pixel-diff-report
-  --keep-decoded        保留从视频解出的临时帧目录（默认跑完删除）
-  -h, --help            显示本帮助
-
-退出码：
-  0  全部比对帧的 max ΔE ≤ 阈值
-  1  存在超阈值帧
-  2  参数 / 输入错误（含缺少 ffmpeg、目录不存在、无可比对帧）
-
-示例：
-  node scripts/verify/pixel-diff.mjs --frames out/surge-v6-frames \
-    --video content/files/remote-screen/20261214/surge-v6-master-4032x284.mp4 \
-    --out out/pixel-diff/surge-v6
-  node scripts/verify/pixel-diff.mjs --frames out/surge-v6-frames --decoded-dir out/surge-v6-mp4-frames
-
-说明：
-  ΔE 阈值由 --threshold 指定；默认值仅为建议，E-03 尚无冻结数值，报告中标注「待确认」。
-```
-
-### 4. 新增 `scripts/verify/README.md`
-
-写清五件事：工具用途（E-03 逐像素 ΔE 回归，不参与 build）、参数表（必填 3 个 + 选项 8 个 + 退出码）、默认抽样（`from=0` / `to=` 最大帧号 / `step=10` / `transition=1240-1430`，2052 帧夹具下 377 帧）、阈值口径（**工具建议值待确认**，`thresholdStatus: suggested-unconfirmed`，验收必须显式传 `--threshold`）、来源（**重建版，非原件逐字节副本**：原件随 `/workspace/lane-a` 丢失，33083 → 33082 字节差 1、行数 888 一致，sha256 `8a9bec0e…c24a`，Sharma 14 组已复验 14/14、最大误差 0.00004173 < 0.0002，Node v22.23.4）。
-
-### 5. `fs-surge-film` §11 措辞
-
-未改。工具体已经在 `scripts/verify/pixel-diff.mjs`，那句「比对工具已就绪（`scripts/verify/pixel-diff.mjs`）」现在成立。
-
----
-
-## 二、前两轮已改条目（复核用，未回退）
-
-| # | 文件 | 落点 |
+| 未决项 | 落点 | 语气判断 |
 | --- | --- | --- |
-| 1 | `fs-surge-film.md` | §7 电平 `−3.28 dBTP`（样本峰值 −3.30 dBFS）+ 实测来源；§11 新增 ΔE 注（L228）；§13 显示口径 4032×284；§13 信息分工指向 `fs-info-layer`；§11 音频行改 `−3.28 dBTP`（L222） |
-| 2 | `music-lyrics.md` | 远端屏适配重写：主播放页保留封面，远端屏封面卡按空间弹性，判定条件归 `fs-info-layer` |
-| 3 | `fs-pd-unbounded-a.md` | L7 / L36 / L47 `y 48..235` → `y 48–236` |
-| 4 | `fs-info-layer.md` | 字号一节改为「提案，未采用」，写明与 100/60/56 冲突、改字号会推翻 IoU 0.9303 |
-| 5 | `fs-widgets.md` | 占位卡限有壳页面；禁止事项新增「远端屏无壳信息层整层不出」 |
-| 7 | `fs-info-layer.md` | 新建 81 行：四态、主体分配、字号（提案未采用）、封面卡三档、导航卡外部 HUD 接口、数字逐跳、第一法则、出处 |
+| 巡航灯是否回调 | §0 表「**巡航态是否真回调未实证** / 待探针」；§3「是否触发待探针」；§7.1「到底触不触发……先 logcat 验」 | 守住 |
+| `mRemainDist` 单位 | §4.2「**单位待探针确认**」；§7.1「单位是否米」；§7.5「需车上 dump 后定档」 | 守住 |
+| `mEndCountdownTime` 秒/毫秒基准 | §4.3「**毫秒/秒基准待探针确认**」；§7.5；§4.3 那句「若确认为绝对时间戳……」是条件句 | 守住 |
+| GeoPoint 坐标体系 | §4.4「需车上 dump 后定档；不要直接假设字段就是经纬度」 | 守住，但**「车机自绘拓扑通常用 gcj02」是倾向性表述**（后半句有兜底） |
+| 退后台回调是否持续 | §7.2「退后台后回调是否持续未验」 | 守住，但同句**「数据只在它导航/巡航态才有」是未标注依据的陈述**（不属这六项，但属同一处语气偏硬） |
+| 多监听器叠加 | §1「**是否支持多监听器叠加未在 smali 层实证**」；§7.4「挂载点实测确认」 | 守住 |
+
+补充事实：§7 是 6 条，但和你列的六项不是一一对应——它多一条「城市覆盖」，把「单位 / 时间基准 / 坐标体系」合并成第 5 条。六项本身都在，只是编号不同。
+
+### B. §8 探针命令能不能真跑 —— **能跑，但 4 处会让判据落空**
+
+1. **过滤词含回调方法名，logcat 里默认没有。** `grep -iE "...|onTrafficLightInfoUpdated|onCruiseSpeedLimit"` 要求日志正文出现 Java 回调名；Java 回调不会自动写 logcat。库里也没有百度进程的 log tag（`hmi-adb-debug` 只给了 `HmiLauncher MediaService RemotePanelService` 三个自研 tag）。→ 「出现 `onTrafficLightInfoUpdated` 即成立」这条判据，用现在这条命令基本抓不到，需要先摸 `com.baidu.naviauto` 的 tag 再 `-s`。
+2. **平台口径不一致。** 命令用 `grep -iE` / `grep -rn`（POSIX）；库里其它复现命令是 PowerShell（如 `fs-surge-film` §10、`fs-pd-unbounded-a`「复现命令」）。Windows 上没有 grep，得走 git-bash 或改 `Select-String`。
+3. **回调类定位的路径可疑且范围不对。** `grep -rn "onTrafficLightInfoUpdated" smali_classes2/com/baidu/mapautosdk/autoapi/guide/listenter/`：目录名 `listenter` 疑似 `listener` 笔误，拼错就直接 `No such file or directory`；另外只在 `smali_classes2` 下搜，与 §1「内部注册点分布在 `classes.dex` / `classes4.dex`」不是同一范围。
+4. **双源校验只有判据、没有命令，且前提未成立。** §7.6 / §8 判据要求「同一路口与 `com.mojoxing.light` 秒数比对，差 ≤1」，但 §8 没有任何取 mojoxing 秒数的命令；且 `fs-surge-film` §15.9 已记录「mojoxing 读秒至今没被观测到」——这个对照源本身还没被证实可读。
+5. 另外：判据里「记录 `mRemainDist` / `mEndCountdownTime` 与路牌、系统时钟对照」同样依赖日志带出字段值，但没给打印/dump 手段（`dumpsys`、反射打印等）。
+
+### C. frontmatter —— 6 项合规，1 项不合规
+
+- ✅ `id: hmi-baidu-guide-signals` 全库唯一；`title` / `module: hmi` / `type: reference` / `tags` / `summary` / `status: draft` / `created` / `updated` 齐全；`files: []` 合法（build 解析为空数组）。
+- ❌ **`tags` 首个不是模块中文名**：本条是 `百度改包`，而库内 19 条 hmi 条目的首个 tag 全是 `HMI`（`hmi-adb-debug`、`hmi-architecture` 等无一例外）。`module_label` 落成「HMI 车机软件」，但 tags 首位不跟随。
+- 标签重复检查：7 个 tag 里 5 个是库内已有（`百度改包`、`导航`、`红绿灯倒计时`、`接口`、`反解`），2 个新增（`巡航`、`自绘地图`）；没有另造与既有标签同义的近重复（最接近的既有标签是 `微地图`，语义不同）。标签总数 234 → 236。
 
 ---
 
-## 三、构建验证
+## 三、构建与验证
 
 ```
 $ cd /workspace/avatr06-hub-9nhdgyil
 $ node scripts/build.mjs
-构建完成：74 条内容，92 个附件（157037.76 KB），234 个标签
+构建完成：75 条内容，92 个附件（157037.76 KB），236 个标签
 $ echo $?
 0
 ```
 
-stderr 为空。
-
 | 指标 | 改前 | 改后 | 期望 |
 | --- | --- | --- | --- |
 | 退出码 | 0 | 0 | 0 |
-| 条目 | 73 | **74** | 74 |
+| 条目 | 74 | **75** | 75 |
 | 附件 | 92 | **92** | 92 |
-| 标签 | 231 | 234 | — |
-| remote-screen 条目 | 26 | 27 | — |
+| 标签 | 234 | 236 | — |
+| hmi 条目 | 19 | 20 | — |
 
-补丁独立复验：干净工作树（`git worktree add --detach 322a639`）→ `git apply` → `node scripts/build.mjs` = `74 条内容，92 个附件（157037.76 KB），234 个标签`，exit 0；`node scripts/verify/pixel-diff.mjs --help` 正常；重建出的 `data/*.json` 与工作区逐字段一致（仅 `generated_at` / `modified` 不同）。临时工作树已删。
+`data/index.json` 新条目字段（逐项核对，无缺失）：`id`、`title`、`module: hmi`、`module_label: HMI 车机软件`、`type: reference`、`type_label: 参考`、`tags`（7 个）、`summary`、`source`、`status: draft`、`updated: 2026-12-14`、`chars: 9489`、`path`、`url`（`/content/entries/hmi/hmi-baidu-guide-signals.md`）。`entries.json` 侧 `files: []`、`body` 完整。
+
+补丁独立复验（干净工作树 `git worktree add --detach 322a639` → `git apply` → `build`）：`75 条内容，92 个附件（157037.76 KB），236 个标签`，exit 0；补丁带出的新条目 sha256 与上传件一致（`3ddc4180…`），`pixel-diff.mjs` 仍是 `8a9bec0e…`；重建 data 与工作区逐字段一致。临时工作树已删。
 
 ---
 
-## 四、`data/` 差异核对
+## 四、`data/` 差异
 
-- 本轮加工具**不影响任何条目**：`data/entries.json`、`index.json`、`manifest.json`、`files.json`、`llms.txt` 相对上一轮只有 `generated_at` / 生成时间变化，各 1 行。
-- 累计口径（`322a639` → 现在）：`entries.json` 52 行、`entries.jsonl` 9 行、`index.json` 44 行、`manifest.json` 8 行、`llms.txt` 10 行、`files.json` 216 行。
-- 条目层：新增 `fs-info-layer` 1 条、修改 4 条、其余 69 条零变化。
-- `data/files.json` 的 216 行仍是**既有漂移**（非本次编辑）：92 个附件 `modified` 刷新，7 个附件 `size_bytes` / `sha256` 变化，`total_bytes` 160815272 → 160806662（−8610）。证据：`git status` 对 `content/files/` 零改动，但 `HEAD` 里 `data/files.json` 记录与磁盘不符——如 `camera-line-receipt-v5.7.md` 记 156606 字节 / `84a4c2de…`，磁盘实为 156598 / `fbc72f56…`（差 8 字节，CRLF→LF 特征）。rebuild 把它纠正；因 `llms.txt` 附件总字节同出一次构建，保留以免两份产物互相矛盾。
+- 本轮（相对 `efe7de4`）：`entries.json` +33/−3、`index.json` +32/−3、`manifest.json` 8 行（entries 75、tags 236、hmi 20）、`llms.txt` 8 行、`entries.jsonl` +1、`files.json` 1 行（`generated_at`）。
+- 累计（`322a639` → 现在）：`entries.json` 81 行、`entries.jsonl` 10 行、`index.json` 72 行、`manifest.json` 10 行、`llms.txt` 12 行、`files.json` 216 行。
+- 条目层：新增 2 条（`fs-info-layer`、`hmi-baidu-guide-signals`）、修改 4 条、其余 69 条零变化。
+- `files.json` 的 216 行仍是既有漂移（92 个附件 `modified` 刷新、7 个 `size_bytes`/`sha256` 变化、`total_bytes` −8610）；证据与处理见第三轮清单，本轮未新增变化（只有 `generated_at`）。
 
 ---
 
 ## 五、补丁
 
-`content-entries-fix.patch`，基线 `322a639`，13 个文件 / 2333 行：
+`content-entries-fix.patch`，基线 `322a639`，14 个文件 / 2698 行：
 
 | 类别 | 文件 |
 | --- | --- |
-| 条目 | `music-lyrics.md`、`fs-pd-unbounded-a.md`、`fs-surge-film.md`、`fs-widgets.md`、`fs-info-layer.md`（新增） |
-| 数据 | `data/entries.json`、`data/entries.jsonl`、`data/index.json`、`data/manifest.json`、`data/files.json`、`llms.txt` |
-| 工具 | `scripts/verify/pixel-diff.mjs`（新增，888 行）、`scripts/verify/README.md`（新增） |
+| 条目 | `hmi-baidu-guide-signals.md`（新增）、`fs-info-layer.md`（新增）、`fs-surge-film.md`、`fs-pd-unbounded-a.md`、`fs-widgets.md`、`music-lyrics.md` |
+| 数据 | `data/entries.json`、`entries.jsonl`、`index.json`、`manifest.json`、`files.json`、`llms.txt` |
+| 工具 | `scripts/verify/pixel-diff.mjs`（新增）、`scripts/verify/README.md`（新增） |
 
 ```bash
 git checkout 322a639
 git apply --check content-entries-fix.patch
 git apply content-entries-fix.patch
-node scripts/build.mjs        # 期望：74 条内容，92 个附件
+node scripts/build.mjs                     # 期望：75 条内容，92 个附件，236 个标签
 node scripts/verify/pixel-diff.mjs --help
 ```
 
-建议 commit message：
+补丁不含 `entries-patch/`（交付物本身）与 `.attachments/`（上传件）。建议 commit message：
 
 ```
-docs(remote-screen): 信息层 v3 入库，字号收敛撤回，电平口径统一 dBTP；新增逐像素 ΔE 校验工具
+docs: 信息层 v3 与百度引导灯接口清单入库，字号收敛撤回，电平口径统一 dBTP
 ```
 
-## 六、遗留风险
+## 六、证据强度：本条 vs「历史对话记录」（只写事实）
 
-1. **工具是重建版**：原件随沙箱重建丢失，33083 → 33082 字节（差 1）、行数一致；Sharma 14 组与行为核对已复验，但没有与原件的逐字节 diff。日后若找到原件应以原件重新比对并更新 sha256。
-2. **ΔE 阈值未冻结**：默认 de2000=2.0 / de76=5.0 是工具建议值，报告标「待确认」；E-03 验收前必须由验收方给定 `--threshold`。
-3. `fs-info-layer` 的「字号（提案，未采用）」保留了 88 / 66 / 42 作为提案值，与 `fs-surge-film` §8 的 100 / 60 / 56 靠文字区分；嫌混淆可直接删这三个数。
-4. `fs-info-layer` 的「执行窗口」定义与「距离 5 m / 倒计时 1 s 一跳」取自 `fs-surge-film`；若信息层 v3 原文另有定义需替换。
-5. 「信息层三份文档」仍未确认指向；当前引 `fs-surge-film`、`fs-layout-spec`、`fs-widgets`（完整说明见第二轮清单二·B）。
-6. `entries-patch/` 已被两次自动提交带入仓库；推前记得 `git rm -r --cached entries-patch`，别把补丁和清单本身推上去。
+- **本条**：每条实质结论都指向可回查的代码位置——类名（`BMAGuidanceController`）、方法名（`addGuideInfoListenerOnMainThread`、`onTrafficLightInfoUpdated`）、字段名（`mRemainDist`、`mEndCountdownTime`、`mPos`）、以及两个静态数组的索引取值规则，来源写死为 `com.baidu.naviauto 22.2.1` 的 `dec_full` 反编译树（宝宝机）。可以拿同一棵树 grep 复核。未验的四类（是否触发、单位、时间基准、坐标体系）单列在 §7，并在 §0 表里逐行标「待探针」；§8 给了复跑命令；status=draft。
+- **「历史对话记录」那类来源**：结论来自对话里的陈述，没有代码位置、原始文件或可复跑命令可回查；本轮在仓库与共享盘里没有找到名为「历史对话记录」的条目或文件（`content/entries/` 全文无「历史对话」「对话记录」字样），因此只能按来源形态对比，不能逐句核。
+- **共同点**：两者都没有车上实测。本条缺「巡航回调是否触发 / 距离单位 / 时间戳基准 / 坐标体系」四项；对话记录类缺任何代码级凭据。
+- 若「历史对话记录」指某份具体条目或文件，给我 id / 路径，我按原文重写这一段。
+
+## 七、遗留风险
+
+1. `hmi-baidu-guide-signals` 的 tags 首位不合库内约定（`百度改包` 而非 `HMI`），未改；要不要统一由你定。
+2. §8 的判据依赖方法名进 logcat、依赖 `com.mojoxing.light` 可读秒，两点目前都不成立（二·B 1、4）。
+3. 工具 `pixel-diff.mjs` 仍是重建版（原件丢失，33083 → 33082 字节差 1），ΔE 阈值仍是建议值、报告标「待确认」。
+4. `fs-info-layer` 的 88 / 66 / 42 仍作为「提案，未采用」保留在正文里。
+5. 「信息层三份文档」的指向仍未确认（第二轮清单二·B）。
+6. `entries-patch/` 已被自动提交带入仓库多个提交；推前记得 `git rm -r --cached entries-patch`。

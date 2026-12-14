@@ -1,7 +1,7 @@
 {
   "schema": "avatr06.index/2",
-  "generated_at": "2026-12-14T15:45:43.509Z",
-  "count": 74,
+  "generated_at": "2026-12-14T15:53:19.482Z",
+  "count": 75,
   "modules": [
     {
       "token": "remote-screen",
@@ -11,7 +11,7 @@
     {
       "token": "hmi",
       "label": "HMI 车机软件",
-      "entry_count": 19
+      "entry_count": 20
     },
     {
       "token": "music",
@@ -158,6 +158,7 @@
     "封面卡",
     "层级",
     "展示台",
+    "巡航",
     "工作流",
     "已判死",
     "布局",
@@ -248,6 +249,7 @@
     "结项",
     "缓动",
     "缺口",
+    "自绘地图",
     "色彩",
     "裁决",
     "装机",
@@ -989,6 +991,30 @@
       "chars": 420,
       "path": "content/entries/hmi/hmi-architecture.md",
       "url": "/content/entries/hmi/hmi-architecture.md"
+    },
+    {
+      "id": "hmi-baidu-guide-signals",
+      "title": "百度 mapautosdk 引导/导航灯/巡航灯接口清单（自绘地图数据接入）",
+      "module": "hmi",
+      "module_label": "HMI 车机软件",
+      "type": "reference",
+      "type_label": "参考",
+      "tags": [
+        "百度改包",
+        "导航",
+        "红绿灯倒计时",
+        "接口",
+        "反解",
+        "巡航",
+        "自绘地图"
+      ],
+      "summary": "基于 bd_v6/dec_full smali 逐条核实：BMAGuidanceController 单例与两个监听器，导航引导、导航红绿灯、巡航红绿灯三类数据的回调签名、四层灯结构与字段表；标注已实证项与待车上探针确认项（巡航回调是否触发、距离单位、时间戳基准、坐标体系），附不改包探针命令。",
+      "source": "百度车机版 com.baidu.naviauto 22.2.1 / mapautosdk 反编译树 dec_full（宝宝机），smali 逐条核实；车上行为与单位/基准待探针确认",
+      "status": "draft",
+      "updated": "2026-12-14",
+      "chars": 9489,
+      "path": "content/entries/hmi/hmi-baidu-guide-signals.md",
+      "url": "/content/entries/hmi/hmi-baidu-guide-signals.md"
     },
     {
       "id": "hmi-build-verify",
