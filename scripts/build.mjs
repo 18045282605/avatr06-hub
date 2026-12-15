@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -110,9 +111,35 @@ function sha256File(abs) {
   });
 }
 
+function collectGitCommitTimes() {
+  const times = new Map();
+  let out;
+  try {
+    out = execFileSync(
+      "git",
+      ["log", "--format=@@%cI", "--name-only", "--relative", "--", "content/files"],
+      { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 }
+    );
+  } catch {
+    return times;
+  }
+  let stamp = "";
+  for (const raw of out.split("\n")) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith("@@")) {
+      stamp = line.slice(2);
+      continue;
+    }
+    if (stamp && !times.has(line)) times.set(line, new Date(stamp).toISOString());
+  }
+  return times;
+}
+
 async function collectFiles() {
   const items = [];
   let totalBytes = 0;
+  const gitTimes = collectGitCommitTimes();
 
   for (const abs of walk(FILES_DIR)) {
     const rel = toPosix(path.relative(FILES_DIR, abs));
@@ -125,7 +152,7 @@ async function collectFiles() {
       ext: path.extname(rel).replace(".", "").toLowerCase(),
       size_bytes: stat.size,
       sha256: digest,
-      modified: stat.mtime.toISOString(),
+      modified: gitTimes.get(`content/files/${rel}`) || stat.mtime.toISOString(),
       path: `content/files/${rel}`,
       url: `/content/files/${rel}`,
       referenced_by: []
@@ -270,7 +297,9 @@ async function main() {
     throw new Error(`内容目录不存在：${ENTRIES_DIR}`);
   }
 
-  const generatedAt = new Date().toISOString();
+  const generatedAt = process.env.SOURCE_DATE_EPOCH
+    ? new Date(Number(process.env.SOURCE_DATE_EPOCH) * 1000).toISOString()
+    : new Date().toISOString();
   const entries = collectEntries();
   const { items: files, totalBytes } = await collectFiles();
 

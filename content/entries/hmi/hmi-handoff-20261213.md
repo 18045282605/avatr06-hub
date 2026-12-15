@@ -8,7 +8,7 @@ summary: 两条巡航路线的现状与判死记录：百度地图整窗投副�
 source: 2026-12-13 三机交接包（宝宝机 / 旧笔记本 / 云主机）
 status: ready
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-15
 files:
   - content/files/hmi/20261213/avatr06_handoff_20261213.zip
 ---
@@ -78,7 +78,7 @@ pm enable --user 12 com.avatr.ivi.remotescreen
 am start --user 12 --display 1 -n com.avatr.ivi.remotescreen/.RemoteScreenActivity
 ```
 
-4. skybar 巡航真实数据通道（车道数 / 自车车道 / 灯色读秒）未接，目前是前端演示循环。
+4. skybar 巡航真实数据通道（车道数 / 自车车道 / 灯色读秒）：通道已核实、未实测（`hmi-baidu-guide-signals`），字段语义与回调时机待探针确认，接入方案见 `hmi-traffic-light-render`；前端演示循环暂不替换。
 
 ## 工作纪律
 
