@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>远端屏信息层 · 状态图 T0–T3（P3 v7 口径）</title>
+<style>
+  :root{
+    --bg:#080A0E; --panel:#0F131A; --panel2:#141922; --line:#232A36;
+    --tx:#E9EEF7; --mu:#8B95A8; --dim:#5F6879;
+    --ok:#6FD3A8; --wait:#F0B45E; --over:#7FA6FF; --hot:#E06A5E;
+    --rail:#1B2230;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--tx);
+    font-family:"Inter","PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;}
+  .wrap{display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:22px;
+    max-width:1720px;margin:0 auto;padding:26px 26px 60px;}
+  header.top{grid-column:1/-1;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:4px;}
+  h1{font-size:21px;font-weight:600;margin:0 0 6px;letter-spacing:.01em}
+  h1 small{font-weight:400;color:var(--mu);font-size:13px;margin-left:10px;letter-spacing:0}
+  .meta{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--mu);font-size:12px;
+    font-variant-numeric:tabular-nums}
+  .meta b{color:var(--tx);font-weight:500}
+  .legend{display:flex;gap:14px;margin-top:12px;flex-wrap:wrap}
+  .tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mu)}
+  .dot{width:9px;height:9px;border-radius:2px;display:inline-block}
+  .d-ok{background:var(--ok)} .d-wait{background:var(--wait)} .d-over{background:var(--over)}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 18px 20px;margin-bottom:20px;overflow-x:auto}
+  h2{font-size:14px;font-weight:600;margin:0 0 14px;letter-spacing:.04em;color:#CFD8E8}
+  h2 span{color:var(--dim);font-weight:400;font-size:12px;margin-left:8px;letter-spacing:0}
+  h3{font-size:12.5px;font-weight:600;color:#B9C4D6;margin:16px 0 8px;letter-spacing:.03em}
+  table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+  th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-weight:500;color:var(--mu);font-size:11px;letter-spacing:.05em;background:var(--panel2)}
+  tr:last-child td{border-bottom:none}
+  td.grp{background:var(--panel2);color:#B9C4D6;font-weight:600;font-size:11.5px;letter-spacing:.06em}
+  .sz{color:#D8E2F2;font-weight:500}
+  .none{color:var(--dim)}
+  .m{font-family:"JetBrains Mono","SFMono-Regular",Consolas,monospace;font-size:11px}
+  .b{display:inline-block;padding:0 5px;border-radius:3px;font-size:10px;line-height:15px;
+    border:1px solid;margin-left:4px;vertical-align:1px}
+  .b-ok{color:var(--ok);border-color:#2E5A48;background:#12211B}
+  .b-wait{color:var(--wait);border-color:#5C4622;background:#211A0F}
+  .b-over{color:var(--over);border-color:#2C3D63;background:#121A2B}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .card{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px 13px}
+  .card h4{margin:0 0 8px;font-size:12px;font-weight:600;color:#CFD8E8;letter-spacing:.02em}
+  .card p{margin:0 0 5px;font-size:11.5px;color:var(--mu);line-height:1.65}
+  .card p b{color:var(--tx);font-weight:500}
+  aside{position:relative}
+  .pend{position:sticky;top:20px;background:var(--panel);border:1px solid var(--line);
+    border-radius:10px;padding:16px 16px 18px;max-height:calc(100vh - 40px);overflow:auto}
+  .pend h2{margin-bottom:10px}
+  .pend ol{margin:0;padding-left:18px}
+  .pend li{font-size:11.5px;line-height:1.6;color:var(--mu);margin-bottom:7px}
+  .pend li b{color:#DDE5F2;font-weight:500}
+  .pend li em{font-style:normal;color:var(--over)}
+  .divider{height:1px;background:var(--line);margin:14px 0}
+  .note{font-size:11.5px;color:var(--mu);line-height:1.7}
+  .note b{color:#DDE5F2;font-weight:500}
+  .kv{display:grid;grid-template-columns:88px 1fr;gap:6px 10px;font-size:11.5px;color:var(--mu)}
+  .kv b{color:var(--tx);font-weight:500}
+  footer{grid-column:1/-1;color:var(--dim);font-size:11.5px;line-height:1.8;border-top:1px solid var(--line);padding-top:14px}
+  svg{display:block;width:100%;height:auto}
+  .sv-lbl{fill:#8B95A8;font-size:11px;font-family:"JetBrains Mono",monospace}
+  .sv-lbl2{fill:#C9D3E4;font-size:12px;font-weight:600}
+  .sv-t{fill:#E9EEF7;font-size:14px;font-weight:600}
+  .sv-s{fill:#8B95A8;font-size:11px}
+  .edge{stroke:#4A5567;stroke-width:1.4;fill:none}
+  .edge-d{stroke:#5A4B2C;stroke-width:1.4;fill:none;stroke-dasharray:5 4}
+  .box{fill:#0F131A;stroke:#2B3444;stroke-width:1.2}
+  .box-t3{fill:#141018;stroke:#5A4B2C;stroke-width:1.2;stroke-dasharray:5 4}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <h1>远端屏信息层 · 状态图 T0–T3 <small>覆盖当前全部显示状态 · 数值以 P3 v7 为准</small></h1>
+  <div class="meta">
+    <span>画布 <b>4032×284</b></span>
+    <span>内容带 <b>y 48–236</b>（188 行）</span>
+    <span>发丝线 <b>y 172</b></span>
+    <span>主角位 <b>x 2016</b>（片源锁定）</span>
+    <span>安全边 文字 <b>404–3944</b> / 图形 <b>≤4008</b></span>
+    <span>端部硬门 <b>88</b></span>
+    <span>来源 <b>P3 v7.4 fs-info-layer.md</b></span>
+    <span>日期 <b>2026-12-15</b></span>
+  </div>
+  <div class="legend">
+    <span class="tag"><i class="dot d-ok"></i>定 — 已定案，按图执行</span>
+    <span class="tag"><i class="dot d-wait"></i>待 — 仍待确认（见右栏）</span>
+    <span class="tag"><i class="dot d-over"></i>覆 — P3 覆盖我方 v3 旧口径</span>
+    <span class="tag">¬L = 无歌词 · N = 有导航指令 · guideState = cruise / navigating</span>
+  </div>
+</header>
+
+<div class="col-left">
+
+<section>
+  <h2>一、状态机 <span>判定只看两个布尔量：L = 有歌词，N = 有导航指令；T3 是覆盖态，不是并列态</span></h2>
+  <svg viewBox="0 0 980 560" role="img" aria-label="T0 到 T3 状态机">
+    <defs>
+      <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#4A5567"/>
+      </marker>
+      <marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#8A6E3C"/>
+      </marker>
+    </defs>
+
+    <!-- T0 -->
+    <rect class="box" x="34" y="52" width="206" height="112" rx="8"/>
+    <text class="sv-t" x="50" y="78">T0 静默</text>
+    <text class="sv-s" x="50" y="98">¬L ∧ ¬N</text>
+    <text class="sv-s" x="50" y="118">主体：时间 100 · 居中 2016</text>
+    <text class="sv-s" x="50" y="136">封面卡：收 · 卡框：无</text>
+    <text class="m sv-lbl" x="50" y="154">驻车 / 待机 / 低速</text>
+
+    <!-- T1 -->
+    <rect class="box" x="330" y="52" width="264" height="112" rx="8"/>
+    <text class="sv-t" x="346" y="78">T1 导航当家</text>
+    <text class="sv-s" x="346" y="98">¬L ∧ N</text>
+    <text class="sv-s" x="346" y="118">主体：导航卡 640×152 @1696</text>
+    <text class="sv-s" x="346" y="136">封面卡：收 · 灯环 cx 1153</text>
+    <text class="m sv-lbl" x="346" y="154">时间 20 @404/74 · 模式标 36/16</text>
+
+    <!-- T2 -->
+    <rect class="box" x="700" y="52" width="246" height="112" rx="8"/>
+    <text class="sv-t" x="716" y="78">T2 歌词当家</text>
+    <text class="sv-s" x="716" y="98">L（导航可有可无）</text>
+    <text class="sv-s" x="716" y="118">主体：歌词 66 @2016</text>
+    <text class="sv-s" x="716" y="136">卡退驾驶位 404 · 右翼 3120–3868</text>
+    <text class="m sv-lbl" x="716" y="154">时间收起 · 模式标 20 @71</text>
+
+    <!-- T1 sub -->
+    <rect class="box" x="330" y="196" width="264" height="58" rx="7" style="stroke:#3A3524"/>
+    <text class="sv-s" x="346" y="218">T1-nav（卡内四字段 + 微地图）</text>
+    <text class="sv-s" x="346" y="238">⇄ T1-cruise（车道示意，卡框空置 α0）</text>
+
+    <!-- T3 overlay -->
+    <rect class="box-t3" x="330" y="360" width="616" height="112" rx="8"/>
+    <text class="sv-t" x="346" y="388">T3 执行窗口 · 覆盖态</text>
+    <text class="sv-s" x="346" y="408">触发：量程爆表（MAX）或换档事件</text>
+    <text class="sv-s" x="346" y="428">原态 z2–z5 全量 ×0.28 压暗，140ms；回态 280ms</text>
+    <text class="sv-s" x="346" y="448">不占主角位、不新增图层；事件落在量程或模式标</text>
+
+    <!-- edges -->
+    <line class="edge" x1="240" y1="92" x2="326" y2="92" marker-end="url(#a)"/>
+    <text class="sv-lbl" x="244" y="84">N 0→1</text>
+    <line class="edge" x1="330" y1="132" x2="244" y2="132" marker-end="url(#a)"/>
+    <text class="sv-lbl" x="250" y="150">N→0</text>
+
+    <line class="edge" x1="594" y1="92" x2="696" y2="92" marker-end="url(#a)"/>
+    <text class="sv-lbl" x="600" y="84">L 0→1</text>
+    <line class="edge" x1="700" y1="132" x2="598" y2="132" marker-end="url(#a)"/>
+    <text class="sv-lbl" x="606" y="150">L→0</text>
+
+    <path class="edge" d="M140,164 C140,240 470,250 470,272" marker-end="url(#a)" opacity="0"/>
+    <path class="edge" d="M120,170 C120,300 800,300 800,170" marker-end="url(#a)" opacity="0"/>
+    <path class="edge" d="M140,164 C140,320 722,320 722,170" marker-end="url(#a)"/>
+    <text class="sv-lbl" x="150" y="336">T0 → T2：L 0→1 ∧ ¬N（直接起播，无导航）</text>
+
+    <line class="edge-d" x1="452" y1="256" x2="452" y2="356" marker-end="url(#ad)"/>
+    <line class="edge-d" x1="470" y1="356" x2="470" y2="260" marker-end="url(#ad)"/>
+    <text class="sv-lbl" x="486" y="300" style="fill:#8A6E3C">事件 → T3 / 回进入前态</text>
+
+    <line class="edge-d" x1="860" y1="164" x2="860" y2="356" marker-end="url(#ad)"/>
+    <text class="sv-lbl" x="818" y="300" style="fill:#8A6E3C">T2 → T3</text>
+  </svg>
+</section>
+
+<section>
+  <h2>二、四态元素对照 <span>字号 / 位置 / 不透明度；空白即该态不出（无壳层不补占位）</span></h2>
+  <table>
+    <thead>
+      <tr><th style="width:148px">元素</th><th>T0 静默</th><th>T1 导航当家（nav / cruise 合并）</th><th>T2 歌词当家</th><th>T3 覆盖</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="grp" colspan="5">舞台（居中 2016，片源锁定）</td></tr>
+      <tr>
+        <td>时间 <span class="b b-ok">定</span></td>
+        <td><span class="sz">100</span> 基线 152 居中 · α1</td>
+        <td><span class="sz">20</span> @404/74 · α.76（nav 与 cruise 同）</td>
+        <td class="none">收起（α0，让给驾驶簇）</td>
+        <td>×0.28</td>
+      </tr>
+      <tr>
+        <td>问候行 <span class="b b-ok">定</span></td>
+        <td><span class="sz">25</span> 基线 220 · α.76</td>
+        <td class="none">—</td><td class="none">—</td><td class="none">—</td>
+      </tr>
+      <tr>
+        <td>歌词主句 <span class="b b-ok">定</span></td>
+        <td class="none">—</td><td class="none">—</td>
+        <td><span class="sz">66</span> 基线 152 · α1 · 进场 360ms</td>
+        <td>×0.28（不撤场）</td>
+      </tr>
+      <tr>
+        <td>下一句 <span class="b b-ok">定</span></td>
+        <td class="none">—</td><td class="none">—</td>
+        <td><span class="sz">42</span> 基线 220 · α.50 · 300ms</td>
+        <td>×0.28</td>
+      </tr>
+
+      <tr><td class="grp" colspan="5">导航簇（驾驶侧 · 只许在左）</td></tr>
+      <tr>
+        <td>导航卡框 <span class="b b-ok">定</span></td>
+        <td class="none">—</td>
+        <td>640×152 @1696,72 · 进场 +240→0 / 380ms<br><span class="none">cruise：同坐标，卡内空置 α0（不画壳、不出骨架）</span></td>
+        <td>640×152 @404,72 · α.72 · 位移 −1292 / 380ms</td>
+        <td>×0.28</td>
+      </tr>
+      <tr>
+        <td>箭头 / 距离 <span class="b b-ok">定</span></td>
+        <td class="none">—</td>
+        <td>箭头 88×88 @1720,128；距离 <span class="sz">88</span> 右对齐 2312<br><span class="none">cruise：无（该态本就不出）</span></td>
+        <td>箭头 @428,128；距离 <span class="sz">88</span> 右对齐 1020（5m 逐跳）</td>
+        <td>×0.28</td>
+      </tr>
+      <tr>
+        <td>前方·右转 / 路名 <span class="b b-wait">待</span></td>
+        <td class="none">—</td>
+        <td><span class="sz">20</span> @1836/100；路名 <span class="sz">34</span> @1836/216</td>
+        <td>同尺寸 @544/100、@544/216 · α.72</td>
+        <td>×0.28</td>
+      </tr>
+      <tr>
+        <td>微地图 <span class="b b-ok">定</span></td>
+        <td class="none">—</td>
+        <td>406×135 @1249,74 · 300ms<br><span class="none">cruise：收，车位让给车道示意</span></td>
+        <td class="none">收（x = −43，几何无解）</td>
+        <td>×0.28</td>
+      </tr>
+      <tr>
+        <td>车道示意 <span class="b b-wait">待</span></td>
+        <td class="none">—</td>
+        <td class="none">nav 无；<br>cruise：404×100 @1250,96 · 单元 68 / 步进 84</td>
+        <td>404×100 @1190,96（左移 60，不收起）</td>
+        <td>×0.28</td>
+      </tr>
+      <tr>
+        <td>灯环 <span class="b b-ok">定</span></td>
+        <td class="none">—</td>
+        <td>r36 · cx1153 · 秒 <span class="sz">42</span><br>标签 <span class="sz">30</span> @130 / 232（nav 与 cruise 同位）</td>
+        <td>r36 · cx1104（随卡框左移）· 同上</td>
+        <td>×0.28</td>
+      </tr>
+      <tr>
+        <td>模式标 <span class="b b-ok">定</span></td>
+        <td><span class="sz">36</span>/16 @404–604 · 骑线 172 / 204</td>
+        <td>同 T0 · 120ms 淡入</td>
+        <td><span class="sz">20</span> 微标签 @404/71（英文后缀不出）· 180ms</td>
+        <td>×1.6 高亮 + 三枚三角 60ms/枚</td>
+      </tr>
+
+      <tr><td class="grp" colspan="5">娱乐簇（右翼 · 只许在右，包络 3120–3868）</td></tr>
+      <tr>
+        <td>封面 <span class="b b-ok">定</span></td>
+        <td class="none">—</td><td class="none">—</td>
+        <td>148×148 @3720,60 · α1 · 340ms</td>
+        <td>×0.28（整簇同一倍率）</td>
+      </tr>
+      <tr>
+        <td>曲名 <span class="b b-ok">定</span></td>
+        <td class="none">—</td><td class="none">—</td>
+        <td><span class="sz">34</span> @3120/116（&gt;520 降 <span class="sz">28</span>，再超截断）</td>
+        <td>×0.28</td>
+      </tr>
+      <tr>
+        <td>歌手 <span class="b b-ok">定</span></td>
+        <td class="none">—</td><td class="none">—</td>
+        <td><span class="sz">20</span> @3120/148 · α.76</td>
+        <td>×0.28</td>
+      </tr>
+      <tr>
+        <td>进度 / 时间码 / 电平柱 <span class="b b-ok">定</span></td>
+        <td class="none">—</td><td class="none">—</td>
+        <td>进度 560×1 @182；时间码 <span class="sz">20</span> @210 α.60；电平柱 11 根 8×22 @3497–3680</td>
+        <td>×0.28</td>
+      </tr>
+
+      <tr><td class="grp" colspan="5">事件层（z6，唯一 owner）</td></tr>
+      <tr>
+        <td>MAX / 端帽 <span class="b b-ok">定</span></td>
+        <td class="none">—</td><td class="none">—</td><td class="none">—</td>
+        <td>MAX <span class="sz">16</span> @2548/128；端帽 12×12 @2524,166；120ms</td>
+      </tr>
+      <tr>
+        <td>灵动岛胶囊 <span class="b b-wait">待</span></td>
+        <td colspan="4">240×44 @3628,52；与卡框互斥（卡展开则无胶囊）；T3 期间强收 160ms；换 owner 只换字 120ms / 80ms</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="note" style="margin-top:12px">
+    卡内两处基线例外：<b>前方·右转取 100、路名取 216</b>（卡框 72–224 内收 8）；离开卡框的同类信息回到 74 / 220 轨。
+    T2 的模式标微标签基线收到 <b>71</b>，避免 20px 墨迹下沿压在卡框上沿 72。
+  </p>
+</section>
+
+<section>
+  <h2>三、子状态 <span>导航卡两态 · 音乐侧翼三档 · 灯环随卡</span></h2>
+  <div class="cards">
+    <div class="card">
+      <h4>导航卡 · 两态（同一个框，只换位置与内里）</h4>
+      <p><b>居中位</b> 640×152 @1696,72 — T1 用，框心 = 2016</p>
+      <p><b>驾驶位</b> 640×152 @404,72 — T2 用，右缘距主角位 572</p>
+      <p>切换：整组 <b>translateX −1292</b>，<b>380ms</b>（3400px/s 上限）。框不换壳、不缩放。</p>
+      <p><b>T1-cruise</b>：同坐标，卡内空置 <b>α0</b>，不画壳、不出骨架。</p>
+      <p><span class="b b-wait">待</span> 卡内字号/间距待 HUD 卡接口接管；框尺寸随接口卡实际尺寸重算（微地图 dx −447、灯环 卡右缘+60）。</p>
+    </div>
+    <div class="card">
+      <h4>音乐侧翼 · 三档（数据三档，不是空间三档）</h4>
+      <p><b>满档</b>：有封面 + 有曲名 → 封面 148、曲名/歌手/进度/时间码/电平柱全出，倍率 1.0</p>
+      <p><b>半档</b>：有音乐无封面 → 封面与电平柱不出，文字锚点仍 3120（不重排）</p>
+      <p><b>收起</b>：无音乐 / 无曲名 → 整簇 α0</p>
+      <p>空间三门写死：<span class="m">3120−2416=704 ≥24</span>、<span class="m">3868 ≤3944</span>、<span class="m">560 ≥120</span>；三门都过就放满档，不因「看着挤」降档。</p>
+      <p><span class="b b-over">覆</span> 我方 v3 写的「按 W 值算满/缩/收」作废，以本三档为准。</p>
+    </div>
+    <div class="card">
+      <h4>灯环 · 挂驾驶簇，随卡框走</h4>
+      <p>T1（nav / cruise）<b>cx 1153</b> = 微地图 / 车道示意左缘 −96</p>
+      <p>T2 <b>cx 1104</b> = 卡框右缘 +60</p>
+      <p>r36、环心 172、秒 <b>42</b>、上下标签 <b>30</b> @130 / 232，1s 逐跳</p>
+      <p><span class="b b-over">覆</span> 概念片里的 cx 2620 是「无卡形态」构图值，不作契约。</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>四、旁挂形态 <span>不参与 T0–T3 判定，但会覆盖或叠加</span></h2>
+  <div class="cards">
+    <div class="card">
+      <h4>R 档（L2 · 档位联动）</h4>
+      <p>主角位 <span class="sz">R</span> <b>60</b>，0.16s 弹入（scale .94→1）；出 280ms。</p>
+      <p>提示语 <span class="sz">25</span> 基线 96，280ms 淡入，换句 240ms（3.2s / 6.4s 节奏）。</p>
+      <p><b>只压不挪</b>：歌词 / 右翼整簇 ×0.28（200ms），不撤场、不移位。</p>
+      <p><span class="b b-wait">待</span> 三句文案与节奏待产品过语气；不接雷达距离。</p>
+    </div>
+    <div class="card">
+      <h4>灵动岛（一个容器两态）</h4>
+      <p>收缩 240×44 @3628,52；展开 640×152 @1696,72（与 T1 卡框同坐标）。</p>
+      <p>互斥：卡展开则无胶囊；T3 强收 160ms；换 owner 只换字，不许两胶囊同屏。</p>
+      <p><span class="b b-wait">待</span> owner 仲裁是临时规则（同级先到先得）。</p>
+    </div>
+    <div class="card">
+      <h4>沉浸式 IMM（开关）</h4>
+      <p>只留一句 <span class="sz">96</span> @2016/152，其余全部 α0（左簇、右翼、下一句）。</p>
+      <p>总 <b>480ms</b>：66 句淡出 200ms，96 句淡入 360ms（起 120），重叠 120–200ms。</p>
+      <p><span class="b b-ok">定</span> 96 只用于这一处；<span class="b b-wait">待</span> 开关 key 持久化归属。</p>
+    </div>
+  </div>
+  <p class="note" style="margin-top:14px">
+    告警分级（贯穿四态，不属于 T0–T3 判定）：<b>L0 常态</b> · <b>L1 摘要</b>（车道合流、续航低；接口未接按 L0 兜底）·
+    <b>L2 warning</b>（R 档、语音助手；可打断 T0–T2 迁移 200ms 收敛，但不取消在途迁移）·
+    <b>L3 整幅告警</b>（4032×188）<b>由车控层绘制</b>，本层不画、不预排坐标。开关：七项 <b>on</b>、<span class="m">immersive</span> <b>off</b>（已定）；key 持久化归属待定。
+  </p>
+</section>
+
+<section>
+  <h2>五、迁移时序与红线 <span>只动 opacity / transform；硬切即返工</span></h2>
+  <div class="kv">
+    <b>主缓动</b><span class="m">cubic-bezier(.40, 0, .20, 1)</span>
+    <b>淡入 / 淡出</b><span>300 / 240 ms</span>
+    <b>主角接力</b><span>520 ms（时间 100→20 归左，位移 + 缩放）</span>
+    <b>整组推移</b><span>380 ms（1292 px，3400 px/s）</span>
+    <b>事件强调</b><span>120–140 ms（T3 压暗 / MAX）</span>
+    <b>转场总时长</b><span>660–780 ms（镜头级 600–800）</span>
+    <b>开关切换</b><span>off 220 ms / on 260 ms，位移 0</span>
+  </div>
+  <h3>五条不可破的红线</h3>
+  <div class="note">
+    ① 同一元素相邻两帧位移 ≤ <b>40px</b>，不许跨轨跳变；② 单帧透明度变化 ≤ <b>0.12</b>；
+    ③ 转场期间不许整屏归零，同一时刻至少一个 z2–z6 元素 α ≥ <b>0.5</b>；
+    ④ 转场期间不增删 z 层、不做整屏 crossfade / 缩放；⑤ 进与出必须有 <b>≥60ms</b> 交叠窗，不许「先全空、再全出」。
+  </div>
+  <h3>硬切禁则（任一出现即返工）</h3>
+  <div class="note">
+    整屏 crossfade / 黑场 / 闪白 / 整屏缩放 · 元素位置瞬移（&gt;40px 或跨轨） · 先让主角位空着再弹新主角 ·
+    转场中翻转 z 序或临时加层 · 用 filter / backdrop-filter / box-shadow 做过场 · T3 结束不回进入前态 ·
+    开关切换时出现 x 变化或 z 翻转。
+  </div>
+</section>
+
+</div><!-- col-left -->
+
+<aside>
+  <div class="pend">
+    <h2>待确认清单 <span style="font-size:11px">（P3 §8 未闭项 + 口径差异）</span></h2>
+    <ol>
+      <li><b>HUD 卡接口未就绪</b>：卡内字段（箭头/距离/路名/前方·右转）是临时版式，接口接管后字号与间距以接口为准；本文只保卡框 640×152 与遮挡。</li>
+      <li><b><span class="m">guideState</span> 判定归接口</b>：cruise / navigating 未接前一律按 T1-nav 渲染并打日志，不许用距离或车速本地反推。</li>
+      <li><b>车道数与箭头朝向由谁给</b>：只锁车位 1250–1654 / 96–196 与步进 84，3–5 条居中 1452。</li>
+      <li><b>开关键名与持久化归属</b>：8 个 key 是内部标识；默认值已定（七项 on、immersive off），存储/分账号未定。</li>
+      <li><b><span class="m">nav</span> 是否拆出 <span class="m">light</span></b>：灯环现随 nav 一起开关，只想关卡片留倒计时就需加 key。</li>
+      <li><b>封面图规格</b>：最小分辨率、圆角是否跟随品牌、深色封面要不要 1px 内描边。</li>
+      <li><b>电平柱抽样规则</b>：48 条里取哪 11 条（峰值/均值/分频）待音频接口。</li>
+      <li><b>播放进度「已播」语义</b>：现按「当前句点亮比例」，未覆盖整曲进度与副歌跳转。</li>
+      <li><b>T2 车道示意与歌词左缘仅 22px</b>：将来再挤先左移车道示意（最多到 88），挪不动才收。</li>
+      <li><b>R 档文案与节奏</b>：三句提示语与 3.2s / 6.4s 属首版，语种与地区版本待定；不接雷达距离。</li>
+      <li><b>语音助手接口</b>：在听/应答/空闲字段与 2000ms 静默阈值待接口方确认。</li>
+      <li><b>胶囊 owner 仲裁</b>：同级先到先得是临时规则；「导航 L2 与语音 L2 同来」待产品裁。</li>
+      <li><b>封面卡 148→120→96 的缩档</b>：写死为「永不触发」（簇左缘 3772 仍余 1332），但要随歌词加宽一起复算。</li>
+      <li><b>20px 微标签可读性</b>：600–800mm 视距未标定（与 film §15.2 同一缺口）。</li>
+      <li><b>卡框尺寸与接口卡实际尺寸</b>：不一致时微地图（dx −447）与灯环（卡右缘 +60）按公式重算。</li>
+      <li><b>模式标 20px 微标签长期两套并存</b>：T2 有别的空位就回 36/16 骑线形态。</li>
+      <li><b>右侧簇在 T3 的倍率</b>：按 0.28 写死；若将来事件落在右侧需重裁。</li>
+      <li><b>L1 现用形态</b>（车道合流 / 续航低）是举例，接口未接时按 L0 兜底。</li>
+      <li><b>灯环 cx 派生值</b>（1153 / 1104）与片内 2620 的关系已在 P3 明确，但渲染侧需按公式实现。</li>
+    </ol>
+
+    <div class="divider"></div>
+
+    <h2 style="font-size:12.5px">我方 v3 文档与 P3 的差异 <span style="font-size:11px">（本图按 P3 画，文档待同步）</span></h2>
+    <ol>
+      <li><em>字号</em>：我方 v3 写「主角位只用 88 / 66 / 42 + 20」，P3 用 §8 十档（100/88/66/42/36/34/30/25/20/16）+ 96（IMM）+ 60（R）+ 28（曲名下潜）。<b>以 P3 为准</b>，我方那条需撤。</li>
+      <li><em>导航卡</em>：我方 832×168@1600 / 384×168@1152；P3 640×152@1696 / @404。<b>以 P3 为准</b>。</li>
+      <li><em>车道</em>：我方 N 车道 1152–1536、模式标在右 3360；P3 模式标移到左 404–604，方向相反。</li>
+      <li><em>封面卡三档</em>：我方按空间 W 值算；P3 按数据（有无封面/曲名）分满/半/收。<b>以 P3 为准</b>。</li>
+      <li><em>逐帧上限</em>：我方 8px（文字）/16px（框体）、α 0.09；P3 统一 40px、α 0.12、交叠窗 60ms。<b>以 P3 为准</b>。</li>
+    </ol>
+
+    <div class="divider"></div>
+    <p class="note" style="margin:0">
+      标记说明：<span class="b b-ok">定</span> 已定案可直接实现；
+      <span class="b b-wait">待</span> 依赖接口或产品确认，实现前需兜底；
+      <span class="b b-over">覆</span> P3 已覆盖我方旧口径，文档需回改。
+    </p>
+  </div>
+</aside>
+
+<footer>
+  口径来源：共享盘 <span class="m">/trae/shared/agv2_ac275a347a2bef9bdf3a0106dbf936d2821755f1/p3-v6-final/fs-info-layer.md</span>（883 行，v7.4）。
+  本图只做「把已定数字画成可核对的图」，不新增任何数值；凡图中未标来源的数字，均逐字取自 P3 的 §2.1 / §2.3 / §4.1–§4.10 / §5.1。
+  与 P3 冲突的三份文档（信息分工矩阵 / 冲突规则 / 验收清单）为 2026-12-14 的 v3，尚未按 P3 回改。
+</footer>
+
+</div>
+</body>
+</html>
