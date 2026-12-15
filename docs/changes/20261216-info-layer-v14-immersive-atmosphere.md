@@ -2,7 +2,14 @@
 
 > 基线：`content/entries/remote-screen/fs-info-layer.md`（main v13，`1cb7fa5`）。
 > 范围：只补沉浸式（IMM）氛围层，只增不删；不动其他 8 形态与已定稿 9 张静帧；不引入任何可读文字、占位、图标。
-> 本轮交付按最新口径**只交文档规格，不跑渲染、不出 PNG/MP4**；未改规格正文、未改 `data/` 与 `llms.txt`、未 push、未提交。选型表里的数值来自同口径本地验证（底板 `render/surge-film.html` t=13.000s/f780，SHA-256 `9e89c48d…4490771`，4032×284），仅作选型依据，本地渲染线可按第 3 节规格复现。
+> 本轮交付含文档规格 + 夜间皮静帧与局部放大；未改规格正文、未改 `data/` 与 `llms.txt`、未 push、未提交。所有数值与静帧来自同一底板：`render/surge-film.html` t=13.000s/f780 关信息层后的干净底板（SHA-256 `9e89c48d…4490771`，4032×284）。
+>
+> **产出文件**
+> - 报告：`docs/changes/20261216-info-layer-v14-immersive-atmosphere.md`
+> - 静帧（4032×284）：`docs/qa/assets/20261216/v14-immersive-atmosphere/v14-immersive-atmo-peak-4032x284.png`（低频峰值）、`…/v14-immersive-atmo-low-4032x284.png`（低频谷值）
+> - 局部放大：`…/v14-immersive-atmo-peak-crop-center-2x.png`（2×，歌词下沿+光晕带+粒子）、`…/v14-immersive-atmo-peak-crop-wide.png`（宽幅舞台 1728×188）、`…/v14-immersive-atmo-low-crop-center-2x.png`
+> - 候选对照（局部 2×）：`…/v13-baseline-immersive-crop-center-2x.png`、`…/v14-candidate-a-crop-center-2x.png`、`…/v14-candidate-b-crop-center-2x.png`（C 即 `v14-immersive-atmo-peak-crop-center-2x.png`）
+> - 实测明细：`…/metrics.json`
 
 ---
 
@@ -227,6 +234,6 @@ const IMM_ATMO = {
 
 **对 §8「未闭项」的补充（需随 v14 追加，不影响既有条目）：**
 - **音频低频接口未定（新增）**：`E_low` 的来源字段（20–120Hz RMS / 归一化口径 / 更新率 / 延迟补偿 / 缺失通知）由音频子系统接口约定；本版先按 §4.9 写死 t=13.000s 底板的 20–120Hz 归一化 `E_raw` + 一阶低通 τ=0.30s，接口未接时固定 `E_low=0.85` 静态显示（不假呼吸、不弹没）。接口就绪后只换数据源，不改 α/频率/几何/判据。
-- **验证范围（新增/未验）**：v14 本轮按新范围**未跑渲染、未出静帧/视频**；本地渲染线需按 §4 逐帧清单跑夜间皮（底板 t=13.000s/f780）与日间皮 `?skin=day`；日间皮对比度/亮度帽、60fps 全段实跑、真机 WebView 性能（32 粒子 + 2 层径向渐变离屏合成）、系统「减少动态效果」与低功耗联动路径均**未验**；字体仍沿用 v11 记录的 Noto Sans CJK SC Regular/Bold 近似口径与 -1~+8px 基线差，真机字重观感未复测。
+- **验证范围（新增/未验）**：v14 本轮已出夜间皮（底板 t=13.000s/f780）峰值/谷值 2 张 4032×284 静帧 + 局部放大 + 实测（`metrics.json`）；**未验**日间皮 `?skin=day` 的对比度/亮度帽、60fps 全段逐帧实跑（Δα/位移/硬切，本轮按规格解析复核）、真机 WebView 性能（32 粒子 + 2 层径向渐变离屏合成）、系统「减少动态效果」与低功耗联动路径；字体仍沿用 v11 记录的 Noto Sans CJK SC Regular/Bold 近似口径与 -1~+8px 基线差，真机字重观感未复测。
 - **9 张定稿静帧口径（新增说明）**：其余 8 形态不调用氛围路径、与 v13 定稿应保持 SHA-256 一致；沉浸式形态按 v14 新规重出（覆盖进入/稳态/退出关键帧），不回写 v13 定稿文件。
 - **已闭项保持不变**：§3.3 六开一关默认值（`immersive` off）、§8 冻结值清单（4032×284 / 60fps / 34.20s·2052 帧 / NOCTURNE 14.00s·840 帧 / 发丝线 172 / 主角位 2016 / BAR / 字号白名单 / 7 开关语义）均未改动；`immersive` 仍为默认 off，氛围层不新增第 8 个开关。
