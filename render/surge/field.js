@@ -1,7 +1,7 @@
 /* 驭光 SURGE v6 · 光场：极光背景 / 三角光斑 / 地平线光带 / 光之刻度 / 纵向光流 / 闪电 / 速度线 / 湿地面 / 发丝线 / 量程 / 模式涟漪 / 收尾
  * 母题：一条发丝地平线贯穿整条屏，线上立着一把光之刻度尺；油门与加速度让刻度逐根点亮并化为光流，急加速时冲破量程、打出闪电。
  * 驾驶模式切换时，新模式的色温与刻度高度沿发丝线自右侧模式标向两侧扩散。
- * 左端车速块与左下条是原车画不进去的两处：光场在这里让位（发丝线自 X=312 起）。 */
+ * 左下条是原车画不进去的一处：光场在这里让位；左端车速改为覆盖层（v10），光场与发丝线直达左缘。 */
 
 /* 悬浮物遮挡：发丝线与量程在 [x0,x1] 处断开，两侧各用 fade 像素淡入；k 为断开强度 */
 const gapK = (gaps, px) => {
@@ -20,6 +20,11 @@ const AUR = [
 ];
 let auCv = null, auCtx = null, auImg = null;
 const auC = new Float64Array(AU_W * 3), auM = new Float64Array(AU_W * 3), auR = new Float64Array(AU_W * 3), auK = new Float64Array(AU_W * 9);
+/* 审美返修 2026-12-15（只修「平」，不动版式）：夜间皮把极光与 veil **整档** ×0.83（最低档与 I / B 项一起压），
+ * 把远场黑位压回去；律动增益改按局部带权重门控——只抬亮部，远场基底一像素不动。
+ * 日间皮的底色是按 BAY / BAR 蒙层 alpha 调过的，整档倍率不动，只跟随结构性改动（律动门控、刻度收拢、闪电倾角与裁剪）。 */
+const LEVEL_FIX = SKIN === 'day' ? 1 : 0.83;
+const AU_FLOOR = 0.085, VEIL_FLOOR = 0.04, AU_BEAT = 0.07, VEIL_BEAT = 0.05;
 
 function drawAurora(g, t, S, hy) {
   if (!auCv) {
@@ -41,7 +46,7 @@ function drawAurora(g, t, S, hy) {
       auK[o * 3] = c[0]; auK[o * 3 + 1] = c[1]; auK[o * 3 + 2] = c[2];
     }
   }
-  const d = auImg.data, base = (0.085 + 0.1 * Math.min(I, 1.2) + 0.06 * S.B) * (1 + 0.07 * S.beat) * SK.au;
+  const d = auImg.data, base = (AU_FLOOR + 0.1 * Math.min(I, 1.2) + 0.06 * S.B) * SK.au * S.amb * LEVEL_FIX;
   let o = 0;
   for (let py = 0; py < AU_H; py++) {
     const Y = (py + 0.5) * AU_S;
@@ -57,6 +62,7 @@ function drawAurora(g, t, S, hy) {
       }
       if (ws <= 0.0005) { d[o] = d[o + 1] = d[o + 2] = 0; d[o + 3] = 255; continue; }
       let a = ws * base * win * yieldK(X, Y) * zoneR(X);
+      a *= 1 + AU_BEAT * S.beat * smooth(0.45, 0.95, ws);          // 律动只作用亮部（带芯），远场基底不抬
       let cr = wr / ws, cg = wg / ws, cb = wb / ws;
       /* 红绿灯倒计时：路口附近的极光染上灯色 */
       const lk = S.lightK * Math.exp(-Math.pow((X - LIGHT_X) / 400, 2)) * 0.5;
@@ -175,6 +181,7 @@ function drawSky(g, t, S, hy) {
   gr.addColorStop(1, rgb3(SK.sky[2]));
   g.fillStyle = gr;
   g.fillRect(0, 0, W, hy);
+  if (S.amb < 0.999) { g.fillStyle = rgba([0, 0, 0], 1 - S.amb); g.fillRect(0, 0, W, hy); }   // 环境光 ×0.80（夜间皮，全片恒定）
 }
 
 const glowCol = (M, px, B) => mix(modeCol(M, px, [130, 160, 230], [255, 178, 104], [255, 150, 80], [120, 196, 240]), GOLD, B * 0.8);
@@ -187,7 +194,7 @@ function streakK(u) {
 
 function drawHorizonGlow(g, t, S, hy, env) {
   const M = S.M, I = clamp(S.I, 0, 1.1), F = flashAt(t);
-  const a = (0.04 + 0.11 * I + 0.08 * S.B + 0.1 * F) * S.breath * (1 + 0.05 * S.beat) * SK.glow;
+  const a = (VEIL_FLOOR + 0.11 * I + 0.08 * S.B + 0.1 * F) * S.breath * SK.glow * S.amb * LEVEL_FIX;
   g.save();
   g.globalCompositeOperation = 'lighter';
   /* 全宽薄光带，按让位窗与悬浮物让位横向衰减（分条画，避免接缝） */
@@ -202,8 +209,8 @@ function drawHorizonGlow(g, t, S, hy, env) {
     g.fillStyle = lg;
     g.fillRect(x0, hy - hh, sw, hh * 2);
   }
-  /* 变形宽银幕拉丝：贴着地平线的一道细长亮带，强度随油门与加速度 */
-  const sa = (0.14 + 0.36 * clamp(S.I, 0, 1.2) + 0.3 * S.B + 0.3 * F) * S.breath * SK.glow;
+  /* 变形宽银幕拉丝：贴着地平线的一道细长亮带，强度随油门与加速度；律动只加在这道亮带上 */
+  const sa = (0.14 + 0.36 * clamp(S.I, 0, 1.2) + 0.3 * S.B + 0.3 * F) * S.breath * (1 + VEIL_BEAT * S.beat) * SK.glow;
   for (let i = 0; i < N; i++) {
     const xa = i * sw, xm = xa + sw / 2;
     const k = streakK(xm / W) * bayX(xm) * lerp(0.45, 1, env(xm)), col = glowCol(M, xm, S.B);
@@ -270,7 +277,7 @@ function drawRuler(g, t, S, hy, dir, ptrK, env) {
     const lead = Math.exp(-Math.pow((dx - front) / 20, 2)) * idx * smooth(2, 14, front);   // 点亮前沿
     const jit = S.B * (0.6 * hash1(fr * 0.731 + x * 0.017) - 0.2);              // 爆表抖动
     const ramp = smooth(580, 640, dx);                                           // 0 = 中心区（|x−SCX| ≤ 672），1 = 两侧
-    const foc = 1 - 0.58 * str * ramp;
+    const foc = 1 - 0.70 * str * ramp;                                        // 两侧刻度 ×0.42 → ×0.30（爆表态收得更紧）
     const h = [4.5, 8.5, 13][R.kind] * hs * grow * wk * (1 - 0.68 * dip) * (1 + 2.3 * rb + 0.9 * gk + 1.5 * mk) * (1 + 0.32 * ign + 0.75 * lead + jit * foc) * foc;
     const a = [0.3, 0.44, 0.6][R.kind] * ek * (1 - 0.3 * s) * (1 - 0.3 * dip) * (1 + 0.9 * rb + 0.5 * gk + 0.9 * mk) * wk * (1 + 0.55 * ign + 0.9 * lead) * (1 - 0.2 * str * ramp);
     g.fillStyle = rgba(mix(col0, colLit, Math.max(ign, lead, clamp(mk))), clamp(a));
@@ -328,13 +335,15 @@ function drawFlow(g, t, S, hy, dir, textEnv) {
 }
 
 /* ---------- 闪电：固定种子的折线，爆表态下自安全带顶打到地平线，带分叉与二次回击 ---------- */
+/* 审美返修 2026-12-15：方向固定成 3 个倾角（相对竖直约 −26° / +7° / +27°），rng 抽样次数不变 → 时间轴与事件包络不动 */
+const BOLT_LEANS = [-58, 14, 62];
 const BOLTS = [];
 (function () {
   const r = rng(1506);
   let t = ST.burst + 0.1;
   while (t < ST.burstOver - 0.2) {
     const b = { t, x: 900 + r() * 2950, dur: 0.26 + 0.24 * r(), pow: 0.7 + 0.3 * r(), main: null, br: [] };
-    const seed = rng(Math.floor(r() * 1e9) + 7), lean = (seed() - 0.5) * 190;
+    const seed = rng(Math.floor(r() * 1e9) + 7), lean = BOLT_LEANS[Math.min(BOLT_LEANS.length - 1, Math.floor(seed() * BOLT_LEANS.length))];
     /* 折线：顶点左右交替错开，段中再带一个小折，保留闪电的棱角 */
     const zig = (x0, y0, x1, y1, n, amp) => {
       const pts = [[x0, y0]];
@@ -373,6 +382,9 @@ function drawBolts(g, t, hy) {
     const e = boltEnv(t - b.t, b.dur) * b.pow;
     if (e <= 0.01) continue;
     g.save();
+    g.beginPath();
+    g.rect(0, STOP, W, SBOT - STOP);          // 闪电与它的辉光一律裁在内容带内：系统带不留余辉（保住带外最大亮度）
+    g.clip();
     g.translate(0, hy - SHZ);
     g.globalCompositeOperation = 'lighter';
     g.lineJoin = 'round';
@@ -451,6 +463,7 @@ function drawGround(m, bg, tx, t, S, hy) {
   base.addColorStop(1, rgb3(SK.gnd[2]));
   m.fillStyle = base;
   m.fillRect(0, hy, W, H - hy);
+  if (S.amb < 0.999) { m.fillStyle = rgba([0, 0, 0], 1 - S.amb); m.fillRect(0, hy, W, H - hy); }   // 环境光 ×0.80（夜间皮，全片恒定）
   const wave = i => (1.2 + 9 * (i / GH)) * (Math.sin(i * 0.62 + t * 2.3) * 0.6 + Math.sin(i * 0.21 - t * 1.4 + 1.7) * 0.4) * (0.3 + 0.7 * wet);
   m.save();
   m.imageSmoothingEnabled = true;
@@ -469,7 +482,7 @@ function drawGround(m, bg, tx, t, S, hy) {
   m.restore();
 }
 
-/* ---------- 发丝地平线：自车速块右缘起，开场自中心展开，刹车时外段收暗，READY 脉冲，行驶时是量程；悬浮物处断开、身后收暗 ---------- */
+/* ---------- 发丝地平线：自左缘起（v10 取消 BAY 后 HAIR_X0=0），开场自中心展开，刹车时外段收暗，READY 脉冲，行驶时是量程；悬浮物处断开、身后收暗 ---------- */
 function drawPulse(m, hy, col, pt, speed, life, power, x0 = SCX) {
   if (pt <= 0 || pt > life) return;
   const rL = Math.max(0, x0 - HAIR_X0), rR = Math.max(0, W - x0), fade = Math.pow(1 - pt / life, 0.8) * power;
