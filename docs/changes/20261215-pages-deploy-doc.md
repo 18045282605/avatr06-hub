@@ -11,7 +11,7 @@
 
 线上 <https://18045282605.github.io/avatr06-hub/>：
 
-- `data/manifest.json` counts：entries 77 / files 92 / modules 4 / tags 247。
+- `data/manifest.json` counts：entries 77 / files 92 / modules 4 / tags 250（2026-12-15 更新；10:16 核对时为 247）。
 - `data/files.json`：`total_bytes` 160806662、`count` 92。
 - `data/entries.jsonl`：77 行。
 - `/.git/HEAD`、`/.git/config`、`/.git/` 404；`/out/`、`/node_modules/` 404。

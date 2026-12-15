@@ -23,7 +23,7 @@
 | Pages 是否跑构建 | 不跑（仓库只有 `.github/workflows/ci.yml`，无部署工作流；线上文件与提交树 sha256 逐字节一致） |
 | CI | push `main` 与 `pull_request` 都触发；build + 校验「重建结果与提交一致」；main 当前徽章 `passing` |
 | `.nojekyll` | 仓库根空文件，提交 `1f301640` 加入，**必须保留**（见 §3） |
-| 线上统计 | entries 77 / files 92 / modules 4 / tags 247 / `total_bytes` 160806662 |
+| 线上统计 | entries 77 / files 92 / modules 4 / tags 250（2026-12-15 更新） / `total_bytes` 160806662 |
 
 ## 1. 日常改内容的流程
 
@@ -36,7 +36,7 @@ $EDITOR content/entries/<module>/<id>.md
 
 # 2) 本地重建
 node scripts/build.mjs
-#    构建完成：77 条内容，92 个附件（157037.76 KB），247 个标签
+#    构建完成：77 条内容，92 个附件（157037.76 KB），250 个标签（2026-12-15 更新）
 
 # 3) 条目与产物一起提交、推送
 git add content/entries/<module>/<id>.md data/ llms.txt
@@ -84,7 +84,7 @@ curl -s $BASE/data/manifest.json | grep -E '"(entries|files|modules|tags)": [0-9
 #     "entries": 77,
 #     "files": 92,
 #     "modules": 4,
-#     "tags": 247
+#     "tags": 250（2026-12-15 更新）
 
 # 2) 附件总量
 curl -s $BASE/data/files.json | grep -m1 '"total_bytes"'   #   "total_bytes": 160806662,
