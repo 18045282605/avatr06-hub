@@ -55,12 +55,12 @@
 
 - **真车未上。** 未验证实车仪表罩、背光、环境光反射、屏幕局部调光对 BAY 的实际影响。
 - **原车车速块的真实字宽 / 字重 / 颜色未取得。** 现有 18.37:1 是按纯白、无描边、无阴影、无底板假设计算；若原车带黑描边/阴影/半透明底板，实际可读性只会更好，但仍需真机复核。BAY 标定本身有约 ±20px 不确定度。
-- **日间版已完成静态遮挡核对，见 [p1-day-occlusion.md](./p1-day-occlusion.md)。** 结论不是昼夜双通过：日间 BAY ink 76.968%、max luma 45.81，需约 46.8% 黑幕或移出 BAY 内极光；左侧仪表区 81.585%、默认大框左下条 48.990%、实际 BAR 4.715%。
+- **日间版已完成静态遮挡核对，见 [p1-day-occlusion.md](./p1-day-occlusion.md)。** 结论不是昼夜双通过：日间 BAY ink 76.968%、max luma 45.81，需约 46.8% 黑幕或移出 BAY 内极光；左侧仪表区 81.585%、`left-bottom-wide` 48.990%、`left-bottom` BAR 4.715%。
 - 本文只覆盖静态遮挡，不含动态车速数字、动画转场、背光变化与长时间烧屏。
 
 ## 7. 复现命令
 
-夜间 P1 海报，默认区域（`speed` 已是 BAY，`left-instrument` 是参考）：
+夜间 P1 海报，全部使用默认参数（`speed` 是 BAY gate，`left-bottom` 是实际 BAR gate，`left-instrument` / `left-bottom-wide` 是参考）：
 
 ```bash
 node scripts/verify/shot-audit.mjs \
@@ -71,20 +71,11 @@ node scripts/verify/shot-audit.mjs \
 报告里应看到：
 
 - `speed`：`0,60,300,200`，`0.000%`，max luma `20.29`，`PASS`
+- `left-bottom`：`40,218,404,236`，`0.000%`，max luma `8.08`，`PASS`
+- `top-band` / `bottom-band`：`0.000%`、`PASS`
+- `left-bottom-wide`：`0,200,600,236`，`0.009%`，max luma `25.57`，`参考`
 - `left-instrument`：`0,48,1042,236`，`37.937%`，max luma `191.56`，`参考`
-- `top-band` / `bottom-band`：`0.000%`
-- `left-bottom`：默认大框 `0.009%`；工具整体还会因上下黑边 36/39 和这 2 px 报 FAIL，见 §3 补充
-
-按实际 BAR 覆盖左下条，确认 `gate` 全 0：
-
-```bash
-node scripts/verify/shot-audit.mjs \
-  --input content/files/remote-screen/20261214/surge-v6-poster-4032x284.png \
-  --region left-bottom=40,218,404,236 \
-  --out out/p1-occlusion-bar
-```
-
-这次 `reserved=ok`：`speed 0.000%`、`left-bottom 0.000%`、`top-band 0.000%`、`bottom-band 0.000%`，`left-instrument` 仍为 `37.937%` 参考值；整体仍因上下黑边 36/39 退出 1。
+- 工具整体仍因上下黑边 `36/39` 退出 1，`reserved=ok`；这是海报自带黑边，不是遮挡缺陷。
 
 区域出处以 `content/entries/remote-screen/fs-surge-film.md` 为准：
 

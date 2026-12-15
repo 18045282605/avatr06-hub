@@ -4,9 +4,9 @@
 
 | 文件 | 改动 |
 | --- | --- |
-| `scripts/verify/shot-audit.mjs` | `speed` 默认区域由 `0,48,1042,236` 改为真正的让位窗 BAY `0,60,300,200`；新增独立指标 `left-instrument`（`0,48,1042,236`），类型为 `reference`，只给数值，不参与 PASS/FAIL。区域新增 `kind: gate / reference`；报告与 JSON 都分开标注，`gate` 才计入失败项与总表。 |
-| `scripts/verify/README-shot-audit.md` | 同步区域表、类型、用途、出处与复现示例；写明 `speed` = 让位判据、`left-instrument` = 参考指标。 |
-| `docs/qa/p1-occlusion.md` | 新增 P1 遮挡核对报告（夜间版）。 |
+| `scripts/verify/shot-audit.mjs` | `speed` 默认区域由 `0,48,1042,236` 改为真正的让位窗 BAY `0,60,300,200`；新增独立指标 `left-instrument`（`0,48,1042,236`），类型为 `reference`，只给数值，不参与 PASS/FAIL。`left-bottom` 改为实际 BAR `40,218,404,236`（`gate`），旧大框 `0,200,600,236` 改名 `left-bottom-wide`（`reference`）。区域统一用 `kind: gate / reference`，报告与 JSON 分开标注，`gate` 才计入失败项与总表。 |
+| `scripts/verify/README-shot-audit.md` | 同步区域表、类型、用途、出处与复现示例；写明 `speed` = BAY 让位判据、`left-bottom` = BAR 让位判据、`left-instrument` / `left-bottom-wide` = 参考指标。 |
+| `docs/qa/p1-occlusion.md` | 新增 P1 遮挡核对报告（夜间版）；左下条按实际 BAR 口径更新，旧 0.009% 标为 `left-bottom-wide` 参考。 |
 | `docs/qa/p1-day-occlusion.md` | 新增 P1 日间版遮挡核对报告；日间 BAY 76.968% FAIL，给出 46.8% 黑幕建议。 |
 | `docs/changes/20261215-shot-audit-bay-region.md` | 本文件。 |
 
@@ -23,7 +23,7 @@
 ```bash
 node scripts/verify/shot-audit.mjs \
   --input content/files/remote-screen/20261214/surge-v6-poster-4032x284.png \
-  --out out/p1-bay-audit/surge-v6-poster
+  --out out/p1-left-bottom-contract/surge-v6-poster
 ```
 
 结果：
