@@ -47,17 +47,24 @@ node scripts/verify/shot-audit.mjs --input a.png --input b.png --out out/shot-au
 | --- | --- | --- | --- | --- |
 | `speed` | 车速块 BAY | `gate` | 0,60,300,200 | 让位判据，参与 PASS/FAIL |
 | `left-instrument` | 左侧仪表区（参考） | `reference` | 0,48,1042,236 | 参考指标，不参与 PASS/FAIL |
-| `left-bottom` | 左下条 | `gate` | 0,200,600,236 | 让位判据 |
+| `left-bottom` | 左下条 BAR | `gate` | 40,218,404,236 | 让位判据，参与 PASS/FAIL |
+| `left-bottom-wide` | 左下条宽框（参考） | `reference` | 0,200,600,236 | 参考指标，不参与 PASS/FAIL |
 | `top-band` | 顶部系统带 | `gate` | 0,0,4031,47 | 让位判据 |
 | `bottom-band` | 底部系统带 | `gate` | 0,237,4031,283 | 让位判据 |
 
-`top-band` / `bottom-band` 的宽度随 `--size` 走（`width-1`）；`speed` / `left-instrument` / `left-bottom` 保持上表固定值，换分辨率时请用 `--region` 覆盖。覆盖示例：
+`top-band` / `bottom-band` 的宽度随 `--size` 走（`width-1`）；`speed` / `left-instrument` / `left-bottom` / `left-bottom-wide` 保持上表固定值，换分辨率时请用 `--region` 覆盖。覆盖示例：
 
 ```bash
 node scripts/verify/shot-audit.mjs --input shot.png --region speed=0,60,300,200
 ```
 
-**`speed` 与 `left-instrument` 名字不能混：**
+**`left-bottom` 与 `left-bottom-wide` 名字不能混：**
+
+- `left-bottom`（BAR）= 让位判据，`x40–404, y218–236`。这是实际 BAR 几何，BAR 外的像素不参与判定。
+- `left-bottom-wide` = 旧的大框 `x0–600, y200–236`，只做参考，不参与 PASS/FAIL。它会包含 BAR 外内容（夜间海报的 2 px 就在其中），因此数值不等于 BAR 侵入。
+- 出处：`content/entries/remote-screen/fs-surge-film.md` **§2 第 40 行**：`BAR x40–404, y≥218`（含端点按 `y218–236` 取）。`§4` 是视觉语言，不是让位窗定义。
+
+**`speed` 与 `left-instrument` 名字也不能混：**
 
 - `speed`（BAY）= 让位判据，基准 `x≤300, y60–200`。车速数字一位数实测 `X 120–180, y 87–154`，三位数外推 `X 57–243`；BAY 覆盖数字、`km/h`（`X 129–177, y 169–184`）和少量余量。
 - `left-instrument` = 左侧仪表区整体亮度参考，`x0–1042, y48–236`。它包含 BAY 外的装饰极光，因此数值会明显更高；报告里标为 `reference`，不参与 PASS/FAIL。
@@ -101,7 +108,9 @@ node scripts/verify/shot-audit.mjs --input shot.png --region speed=0,60,300,200
 - 保留区矩形：
   - `speed`（让位判据 BAY）`0,60,300,200`，出处 `content/entries/remote-screen/fs-surge-film.md` §2 第 37 行：让位窗 `BAY` `X≤300, y60–200`；车速数字一位数 `X 120–180, y87–154`，三位数外推 `X 57–243`。
   - `left-instrument`（参考，不判 FAIL）`0,48,1042,236`，只反映左侧仪表区整体亮度分布，包含 BAY 外装饰极光。
-  - `left-bottom` / `top-band` / `bottom-band` 仍为让位判据，按任务给定口径。
+  - `left-bottom`（BAR，让位判据）`40,218,404,236`，出处 `content/entries/remote-screen/fs-surge-film.md` §2 第 40 行：`BAR x40–404, y≥218`。
+  - `left-bottom-wide`（参考，不判 FAIL）`0,200,600,236`，旧大框口径，只用于观察 BAR 外内容；夜间海报的 2 px 就在 BAR 外。
+  - `top-band` / `bottom-band` 仍为让位判据，按任务给定口径。
   - 旧版把 `speed` 写成 `0,48,1042,236` 会稳定误报约 37.9%；该值实际是 `left-instrument` 的参考值，不是车速块侵入。
 - `ink-threshold=24`：8-bit luma 下 ≤4 为黑边；仓库里的真实渲染图背景/辉光实测可到 luma 19 左右，取 24 可避免把背景算成内容。该值仍是建议值。
 - 其余阈值：仓库内没有冻结数值，默认值只是工具建议值。
@@ -109,7 +118,7 @@ node scripts/verify/shot-audit.mjs --input shot.png --region speed=0,60,300,200
 ## 已验证
 
 - 20261215 重跑 P1 海报：`speed`（BAY 0,60,300,200）**0.000% / max 20.29**；`left-instrument`（0,48,1042,236）**37.937% / max 191.56**。两者名字与类型在报告里分开，`left-instrument` 不参与 PASS/FAIL。
-- 同次 P1 海报的 `top-band` / `bottom-band` 为 0.000%，`left-bottom` 默认大框 0.009%（2 px，x575/y200 附近）；按实际 BAR `40,218,404,236` 覆盖后为 0.000%。工具整体仍会因上下黑边 36/39 报 FAIL，这是海报自带黑边，不是遮挡缺陷。
+- 同次 P1 海报的 `top-band` / `bottom-band` 为 0.000%；`left-bottom`（实际 BAR）为 **0.000% / max 8.08**，`left-bottom-wide`（参考）为 0.009%（2 px，x575/y200 附近，位于 BAR 外）。工具整体仍会因上下黑边 36/39 报 FAIL，这是海报自带黑边，不是遮挡缺陷。
 - 20261215 重跑 P1 日间版：`speed`（BAY）**76.968% / max 45.81** FAIL；`left-instrument` **81.585% / max 213.62** 参考；`top-band` / `bottom-band` 0.000%；实际 BAR `40,218,404,236` **4.715% / max 28.66** FAIL。日间版不是昼夜双通过，详见 `docs/qa/p1-day-occlusion.md`。
 - 参考区回归：4032×284 背景 luma 10，仅在 `x600–800, y90–190` 放白块（`left-instrument` 有 ink、`speed` 为 0）时，工具仍 PASS，证明 `reference` 不参与 PASS/FAIL。
 - 合成夹具：干净满屏 PASS；左边 40px 黑边报 left=40；上下各 10px 黑边报 top=10 / bottom=10；内容下移 20px 报 ink bbox 超出 y48–236、底部系统带侵入；不同参考图触发差异 FAIL；同图自比差异 PASS。

@@ -64,11 +64,12 @@ const USAGE = `shot-audit ${VERSION} — 远端屏副屏截图审计
 保留区 id 与默认矩形（x0,y0,x1,y1，含端点）：
   speed            车速块 BAY（让位判据）  0,60,300,200
   left-instrument  左侧仪表区（参考指标）   0,48,1042,236
-  left-bottom      左下条                 0,200,600,236
+  left-bottom      左下条 BAR（让位判据）   40,218,404,236
+  left-bottom-wide 左下条宽框（参考指标）   0,200,600,236
   top-band         顶部系统带             0,0,<width-1>,47
   bottom-band      底部系统带             0,237,<width-1>,<height-1>
 
-speed 是让位判据，参与 PASS/FAIL；left-instrument 只给数值，不参与 PASS/FAIL。
+speed / left-bottom 是让位判据，参与 PASS/FAIL；left-instrument / left-bottom-wide 只给数值，不参与 PASS/FAIL。
 
 输出：
   <base>.md                     Markdown 摘要
@@ -152,7 +153,13 @@ function defaultRegions(size) {
       kind: "reference",
       rect: { x0: 0, y0: 48, x1: 1042, y1: 236 }
     },
-    { id: "left-bottom", label: "左下条", kind: "gate", rect: { x0: 0, y0: 200, x1: 600, y1: 236 } },
+    { id: "left-bottom", label: "左下条 BAR", kind: "gate", rect: { x0: 40, y0: 218, x1: 404, y1: 236 } },
+    {
+      id: "left-bottom-wide",
+      label: "左下条宽框（参考）",
+      kind: "reference",
+      rect: { x0: 0, y0: 200, x1: 600, y1: 236 }
+    },
     { id: "top-band", label: "顶部系统带", kind: "gate", rect: { x0: 0, y0: 0, x1: size.width - 1, y1: 47 } },
     {
       id: "bottom-band",
@@ -1103,7 +1110,7 @@ async function main() {
       "四角 3×3 均值：取角落 3×3 共 9 像素的 luma 算术平均，仅作数值参考，不单独判 FAIL。",
       "ink：luma > inkLuma 的像素；包围盒 y 必须落在内容带内，超出即 FAIL。",
       "保留区越界：对矩形四边各取内侧 1px 线与外侧 1px 线，两侧 ink 数均 > crossingMinInk 记该边 crossed；贴画面外沿的一侧不参与判定。",
-      "区域分两类：gate 参与 PASS/FAIL；reference 只给数值，不参与判定。speed 是让位判据 BAY（x≤300, y60–200），left-instrument（x0–1042, y48–236）是参考指标。",
+      "区域分两类：gate 参与 PASS/FAIL；reference 只给数值，不参与判定。speed 是 BAY 让位判据（x≤300, y60–200），left-bottom 是 BAR 让位判据（x40–404, y218–236）；left-instrument（x0–1042, y48–236）与 left-bottom-wide（x0–600, y200–236）是参考指标。",
       "speed 的 BAY 口径出处：content/entries/remote-screen/fs-surge-film.md §2（原文第 37 行）；§4 是视觉语言，不是让位窗定义。",
       "ΔRGB = max(|ΔR|, |ΔG|, |ΔB|)；差异图是 ΔRGB × 增益的伪彩图（红通道），不是空间 16× 放大。",
       "PNG 仅支持 8/16-bit、非隔行、RGB/RGBA；16-bit 取高字节降到 8-bit，alpha 忽略，不读 ICC 色彩配置。",
