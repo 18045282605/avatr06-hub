@@ -92,6 +92,9 @@ const V62 = {
 const V63 = {
   time: { x0: 3568, x1: 3712, base: 232, size: 20, wght: 400, alpha: 0.60, text: '1:42 / 3:28' }
 };
+/* 构图偏对称（用户 2026-12-15 追加，基线 = v6.4）：唯一变化 = 歌词整体右移 +555，1616–2416 → 2171–2971（锚点 2571）；
+ * 左簇右缘 1654、右翼左缘 3488，中点 2571，歌词框两侧净空各 517。左簇与右翼坐标不动。 */
+const V64 = { lyricShift: 555, lyricCx: 2571 };
 const PV_LYR_MAIN = '夜色被雨洗得很轻', PV_LYR_NEXT = '路灯一盏一盏后退';     // 片内歌词，8 字
 
 const cv = document.getElementById('cv'), m = cv.getContext('2d');
@@ -316,10 +319,10 @@ function pvPool(ctx, cx, hy, rx, col, a) {
   ctx.restore();
 }
 
-/* 歌词：未唱 = 冷白满亮，唱到 = 叠一层暖白辉光（片内同款） */
-function pvLyric(ctx, alpha, lit) {
-  drawSprite(ctx, SP.lyrDim, V6.lyric.cx, V6.lyric.base, alpha);
-  if (lit > 0) drawSprite(ctx, SP.lyrLit, V6.lyric.cx, V6.lyric.base, alpha * lit);
+/* 歌词：未唱 = 冷白满亮，唱到 = 叠一层暖白辉光（片内同款）；cx 可改中心（v6.4 构图右移） */
+function pvLyric(ctx, alpha, lit, cx = V6.lyric.cx) {
+  drawSprite(ctx, SP.lyrDim, cx, V6.lyric.base, alpha);
+  if (lit > 0) drawSprite(ctx, SP.lyrLit, cx, V6.lyric.base, alpha * lit);
 }
 
 /* R 档的歌词层：歌词压到 0.28 且不位移；knock > 0 时在 R 字身后再压一档（物后压低，不出框、不位移、不新增图层） */
@@ -490,6 +493,28 @@ function pvForms() {
       id: 'wing-time', spec: `播放时间码「${V63.time.text}」· x${V63.time.x0}–${V63.time.x1}（右对齐 ${V63.time.x1}）· 基线 ${V63.time.base} · Saira ${V63.time.size} / ${V63.time.wght} · α ${V63.time.alpha} · 字距 0（v6.3 未给）`,
       draw: ctx => drawSprite(ctx, SP.wingTime, V63.time.x1 - SP.wingTime.visW / 2, V63.time.base, V63.time.alpha)
     }])
+  };
+  /* ---------- 构图偏对称：在 v6.4 基线（= 时间码版）上只把歌词整体右移 555，左簇与右翼不动 ---------- */
+  F['t2-v64'] = {
+    ...F['t2-v63'],
+    label: 'T2 巡航 · v6.4 + 歌词右移 555（偏对称）',
+    env: px => (1 - 0.85 * pvBand(px, V64.lyricCx, 270))
+      * (1 - 0.8 * C.alpha * pvBand(px, C.x + C.w / 2, C.w / 2))
+      * (1 - 0.8 * R.alpha * pvBand(px, R.cx, 70))
+      * (1 - 0.8 * pvBand(px, (L.x0 + L.x1) / 2, L.w / 2))
+      * (1 - 0.8 * pvBand(px, 3678, 190)),
+    els: F['t2-v63'].els.map(e => e.id === 'lyric'
+      ? { ...e, spec: `歌词主句 · x${V6.lyric.x0 + V64.lyricShift}–${V6.lyric.x1 + V64.lyricShift} · 基线 ${V6.lyric.base} · 66px · α 1.0（整体右移 ${V64.lyricShift}）`,
+          draw: ctx => pvLyric(ctx, 1, 1, V64.lyricCx) }
+      : e.id === 'lyric-next'
+      ? { ...e, spec: `下一句 · x${V6.next.x0 + V64.lyricShift}–${V6.next.x1 + V64.lyricShift} · 基线 ${V6.next.base} · 42px · α ${V6.next.alpha}（随歌词右移）`,
+          draw: ctx => drawSprite(ctx, SP.nextDim, V64.lyricCx, V6.next.base, V6.next.alpha) }
+      : e),
+    pools: (ctx, hy) => {
+      pvPool(ctx, V64.lyricCx, hy, 540, [120, 214, 236], 0.11);
+      pvPool(ctx, C.x + C.w / 2, hy, 320, [190, 214, 255], 0.09 * C.alpha);
+      pvPool(ctx, (V62.wing.cover.x0 + V62.wing.cover.x1) / 2, hy, 150, [255, 244, 226], 0.07);
+    }
   };
   F['t1-v61'] = {
     label: 'T1 导航 · v6.1（模式标在左 404–604）', ptrK: 0,
