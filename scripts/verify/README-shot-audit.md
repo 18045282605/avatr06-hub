@@ -39,22 +39,29 @@ node scripts/verify/shot-audit.mjs --input a.png --input b.png --out out/shot-au
 
 **所有阈值的默认值都是工具建议值，不是仓库内已冻结的验收标准。** 报告与 JSON 里会以 `default-suggestion` / `user` 标注来源，并写明「默认值为建议值」。
 
-## 保留区
+## 保留区与参考指标
 
 矩形坐标含端点，默认值：
 
-| id | 名称 | x0,y0,x1,y1 |
-| --- | --- | --- |
-| `speed` | 车速块 | 0,48,1042,236 |
-| `left-bottom` | 左下条 | 0,200,600,236 |
-| `top-band` | 顶部系统带 | 0,0,4031,47 |
-| `bottom-band` | 底部系统带 | 0,237,4031,283 |
+| id | 名称 | 类型 | x0,y0,x1,y1 | 用途 |
+| --- | --- | --- | --- | --- |
+| `speed` | 车速块 BAY | `gate` | 0,60,300,200 | 让位判据，参与 PASS/FAIL |
+| `left-instrument` | 左侧仪表区（参考） | `reference` | 0,48,1042,236 | 参考指标，不参与 PASS/FAIL |
+| `left-bottom` | 左下条 | `gate` | 0,200,600,236 | 让位判据 |
+| `top-band` | 顶部系统带 | `gate` | 0,0,4031,47 | 让位判据 |
+| `bottom-band` | 底部系统带 | `gate` | 0,237,4031,283 | 让位判据 |
 
-`top-band` / `bottom-band` 的宽度随 `--size` 走（`width-1`）；`speed` / `left-bottom` 保持上表固定值，换分辨率时请用 `--region` 覆盖。覆盖示例：
+`top-band` / `bottom-band` 的宽度随 `--size` 走（`width-1`）；`speed` / `left-instrument` / `left-bottom` 保持上表固定值，换分辨率时请用 `--region` 覆盖。覆盖示例：
 
 ```bash
-node scripts/verify/shot-audit.mjs --input shot.png --region speed=0,48,1208,236
+node scripts/verify/shot-audit.mjs --input shot.png --region speed=0,60,300,200
 ```
+
+**`speed` 与 `left-instrument` 名字不能混：**
+
+- `speed`（BAY）= 让位判据，基准 `x≤300, y60–200`。车速数字一位数实测 `X 120–180, y 87–154`，三位数外推 `X 57–243`；BAY 覆盖数字、`km/h`（`X 129–177, y 169–184`）和少量余量。
+- `left-instrument` = 左侧仪表区整体亮度参考，`x0–1042, y48–236`。它包含 BAY 外的装饰极光，因此数值会明显更高；报告里标为 `reference`，不参与 PASS/FAIL。
+- 出处：`content/entries/remote-screen/fs-surge-film.md` **§2「前提：真机分区与原车不可覆盖三处」第 37 行**（`## 2` 从第 21 行开始）。`§4` 是「视觉语言」，不是让位窗定义；不要引错节号。
 
 ## 输出与判定
 
@@ -69,7 +76,7 @@ node scripts/verify/shot-audit.mjs --input shot.png --region speed=0,48,1208,236
 1. **尺寸**：实际宽高 vs 期望；不等直接报错退出（2），不进入后续检查。
 2. **四边黑边**：从画面外沿向内逐行/逐列扫描；整行或整列所有像素 luma ≤ `black-threshold` 才算 1px，遇到任一非黑像素即停。四条边的厚度 > 0 即 FAIL。另给四角 3×3 区域的平均 luma（仅数值，不单独判 FAIL）。
 3. **ink 包围盒**：luma > `ink-threshold` 的像素计入 ink；输出 min/max x、min/max y、ink 像素数与占全图比例。包围盒 y 必须落在 `--band` 内，否则 FAIL；没有 ink 也 FAIL。
-4. **保留区**：每个矩形输出 ink 像素数、占比、区域最大 luma；四边各取「内侧 1px 线」和「外侧 1px 线」，两侧 ink 数都 > `--crossing-min-ink` 就记该边越界。区域 ink 占比 > `--max-intrusion` 或存在越界边即 FAIL。贴画面外沿的一侧没有外侧线，不参与越界判定。
+4. **保留区与参考指标**：每个矩形输出 ink 像素数、占比、区域最大 luma；四边各取「内侧 1px 线」和「外侧 1px 线」，两侧 ink 数都 > `--crossing-min-ink` 就记该边越界。`gate` 区域 ink 占比 > `--max-intrusion` 或存在越界边即 FAIL；`reference` 区域只给数值，不参与 PASS/FAIL。贴画面外沿的一侧没有外侧线，不参与越界判定。
 5. **参考图差异**：尺寸必须与截图一致，否则报错退出（2）。ΔRGB 取 `max(|ΔR|, |ΔG|, |ΔB|)`；输出 max ΔRGB、mean ΔRGB、差异像素数/占比。差异像素占比 > `--max-diff-ratio` 或 max ΔRGB > `--max-diff-delta` 即 FAIL。差异图是 `ΔRGB × --diff-gain` 的红色伪彩图，**16× 指亮度增益，不是空间放大**；与仓库既有 `diff-x16.png` 的命名口径一致。
 
 ## 退出码
@@ -91,12 +98,19 @@ node scripts/verify/shot-audit.mjs --input shot.png --region speed=0,48,1208,236
 ## 默认值来源
 
 - 内容带 `y 48–236`：`render/surge/core.js` 注明「系统带 y 0–48 与 236–284 不可覆盖，内容全部收在 y 48–236」。
-- 保留区矩形：按本次审计任务给定的口径（车速块、左下条、上下系统带）。
+- 保留区矩形：
+  - `speed`（让位判据 BAY）`0,60,300,200`，出处 `content/entries/remote-screen/fs-surge-film.md` §2 第 37 行：让位窗 `BAY` `X≤300, y60–200`；车速数字一位数 `X 120–180, y87–154`，三位数外推 `X 57–243`。
+  - `left-instrument`（参考，不判 FAIL）`0,48,1042,236`，只反映左侧仪表区整体亮度分布，包含 BAY 外装饰极光。
+  - `left-bottom` / `top-band` / `bottom-band` 仍为让位判据，按任务给定口径。
+  - 旧版把 `speed` 写成 `0,48,1042,236` 会稳定误报约 37.9%；该值实际是 `left-instrument` 的参考值，不是车速块侵入。
 - `ink-threshold=24`：8-bit luma 下 ≤4 为黑边；仓库里的真实渲染图背景/辉光实测可到 luma 19 左右，取 24 可避免把背景算成内容。该值仍是建议值。
 - 其余阈值：仓库内没有冻结数值，默认值只是工具建议值。
 
 ## 已验证
 
+- 20261215 重跑 P1 海报：`speed`（BAY 0,60,300,200）**0.000% / max 20.29**；`left-instrument`（0,48,1042,236）**37.937% / max 191.56**。两者名字与类型在报告里分开，`left-instrument` 不参与 PASS/FAIL。
+- 同次 P1 海报的 `top-band` / `bottom-band` 为 0.000%，`left-bottom` 默认大框 0.009%（2 px，x575/y200 附近）；按实际 BAR `40,218,404,236` 覆盖后为 0.000%。工具整体仍会因上下黑边 36/39 报 FAIL，这是海报自带黑边，不是遮挡缺陷。
+- 参考区回归：4032×284 背景 luma 10，仅在 `x600–800, y90–190` 放白块（`left-instrument` 有 ink、`speed` 为 0）时，工具仍 PASS，证明 `reference` 不参与 PASS/FAIL。
 - 合成夹具：干净满屏 PASS；左边 40px 黑边报 left=40；上下各 10px 黑边报 top=10 / bottom=10；内容下移 20px 报 ink bbox 超出 y48–236、底部系统带侵入；不同参考图触发差异 FAIL；同图自比差异 PASS。
 - 16-bit RGB 与 16-bit RGBA 夹具、真实 RGBA 截图均可解码，数值与 8-bit 版本一致。
 - PNG 行过滤器 0–4 合成对拍：解码结果与原始像素逐字节一致（0 字节差异）。

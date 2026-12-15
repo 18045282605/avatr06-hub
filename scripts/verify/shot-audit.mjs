@@ -62,10 +62,13 @@ const USAGE = `shot-audit ${VERSION} — 远端屏副屏截图审计
   -h, --help                   显示本帮助
 
 保留区 id 与默认矩形（x0,y0,x1,y1，含端点）：
-  speed        车速块       0,48,1042,236
-  left-bottom  左下条       0,200,600,236
-  top-band     顶部系统带   0,0,<width-1>,47
-  bottom-band  底部系统带   0,237,<width-1>,<height-1>
+  speed            车速块 BAY（让位判据）  0,60,300,200
+  left-instrument  左侧仪表区（参考指标）   0,48,1042,236
+  left-bottom      左下条                 0,200,600,236
+  top-band         顶部系统带             0,0,<width-1>,47
+  bottom-band      底部系统带             0,237,<width-1>,<height-1>
+
+speed 是让位判据，参与 PASS/FAIL；left-instrument 只给数值，不参与 PASS/FAIL。
 
 输出：
   <base>.md                     Markdown 摘要
@@ -137,12 +140,24 @@ function parseRegion(raw, knownIds) {
 
 function defaultRegions(size) {
   return [
-    { id: "speed", label: "车速块", rect: { x0: 0, y0: 48, x1: 1042, y1: 236 } },
-    { id: "left-bottom", label: "左下条", rect: { x0: 0, y0: 200, x1: 600, y1: 236 } },
-    { id: "top-band", label: "顶部系统带", rect: { x0: 0, y0: 0, x1: size.width - 1, y1: 47 } },
+    {
+      id: "speed",
+      label: "车速块 BAY",
+      kind: "gate",
+      rect: { x0: 0, y0: 60, x1: 300, y1: 200 }
+    },
+    {
+      id: "left-instrument",
+      label: "左侧仪表区（参考）",
+      kind: "reference",
+      rect: { x0: 0, y0: 48, x1: 1042, y1: 236 }
+    },
+    { id: "left-bottom", label: "左下条", kind: "gate", rect: { x0: 0, y0: 200, x1: 600, y1: 236 } },
+    { id: "top-band", label: "顶部系统带", kind: "gate", rect: { x0: 0, y0: 0, x1: size.width - 1, y1: 47 } },
     {
       id: "bottom-band",
       label: "底部系统带",
+      kind: "gate",
       rect: { x0: 0, y0: 237, x1: size.width - 1, y1: size.height - 1 }
     }
   ];
@@ -805,18 +820,21 @@ function auditImage(file, img, opts, ref) {
 
   const regions = opts.regions.map(region => {
     const stats = scanRegion(luma, width, height, region, opts.inkLuma, opts.crossingMinInk);
-    const pass = stats.inkRatio <= opts.maxIntrusion && stats.crossedSides.length === 0;
-    if (stats.inkRatio > opts.maxIntrusion) {
+    const gate = region.kind !== "reference";
+    const pass = gate
+      ? stats.inkRatio <= opts.maxIntrusion && stats.crossedSides.length === 0
+      : null;
+    if (gate && stats.inkRatio > opts.maxIntrusion) {
       failures.push(
         `${stats.label}（${stats.id}）侵入率 ${pct(stats.inkRatio)} > ${pct(opts.maxIntrusion)}`
       );
     }
-    if (stats.crossedSides.length) {
+    if (gate && stats.crossedSides.length) {
       failures.push(
         `${stats.label}（${stats.id}）内容越过边界：${stats.crossedSides.join(" / ")}`
       );
     }
-    return { ...stats, pass };
+    return { ...stats, kind: region.kind || "gate", gate, pass };
   });
 
   let diff = null;
@@ -892,7 +910,7 @@ function buildMarkdown(report) {
   lines.push("| 截图 | 尺寸 | 黑边 | ink 带 | 保留区 | 参考差 | 结论 |");
   lines.push("| --- | --- | --- | --- | --- | --- | --- |");
   for (const image of report.images) {
-    const reservedPass = image.reserved.every(region => region.pass);
+    const reservedPass = image.reserved.filter(region => region.gate).every(region => region.pass);
     const diffCell = image.diff ? (image.diff.pass ? "PASS" : "FAIL") : "—";
     lines.push(
       `| ${image.fileName} | ${image.width}×${image.height} | ${image.edges.pass ? "PASS" : "FAIL"} | ` +
@@ -955,20 +973,23 @@ function buildMarkdown(report) {
     );
     lines.push("");
 
-    lines.push("### 4. 保留区侵入", "");
+    lines.push("### 4. 保留区与参考指标", "");
     lines.push(
-      "判定：区域 ink 占比 ≤ " + pct(report.thresholds.maxIntrusion.value) +
-      "，且四边均无「内外两侧 ink 均 > " + report.thresholds.crossingMinInk.value + "px」的越界。", ""
+      "判定：`gate` 区域 ink 占比 ≤ " + pct(report.thresholds.maxIntrusion.value) +
+      "，且四边均无「内外两侧 ink 均 > " + report.thresholds.crossingMinInk.value + "px」的越界。" +
+      "`reference` 区域只给数值，不参与 PASS/FAIL。", ""
     );
-    lines.push("| 区域 | 矩形 (x0,y0,x1,y1) | ink 像素 | ink 占比 | 最大 luma | 越界边 | 结论 |");
-    lines.push("| --- | --- | --- | --- | --- | --- | --- |");
+    lines.push("| 区域 | 类型 | 矩形 (x0,y0,x1,y1) | ink 像素 | ink 占比 | 最大 luma | 越界边 | 结论 |");
+    lines.push("| --- | --- | --- | --- | --- | --- | --- | --- |");
     for (const region of image.reserved) {
       const rect = region.rect;
+      const conclusion = region.gate ? (region.pass ? "PASS" : "FAIL") : "参考";
       lines.push(
-        `| ${region.label} | ${rect.x0},${rect.y0},${rect.x1},${rect.y1} | ${region.inkCount} | ` +
+        `| ${region.label} | ${region.gate ? "gate" : "reference"} | ` +
+        `${rect.x0},${rect.y0},${rect.x1},${rect.y1} | ${region.inkCount} | ` +
         `${pct(region.inkRatio)} | ${region.maxLuma} | ` +
         `${region.crossedSides.length ? region.crossedSides.join(" / ") : "无"} | ` +
-        `${region.pass ? "PASS" : "FAIL"} |`
+        `${conclusion} |`
       );
     }
     lines.push("");
@@ -1065,7 +1086,12 @@ async function main() {
     inputs: opts.inputs.map(file => path.resolve(file)),
     ref: opts.ref ? path.resolve(opts.ref) : null,
     thresholds: buildThresholds(opts),
-    regions: regions.map(region => ({ id: region.id, label: region.label, rect: region.rect })),
+    regions: regions.map(region => ({
+      id: region.id,
+      label: region.label,
+      kind: region.kind,
+      rect: region.rect
+    })),
     images,
     outputs: {
       json: `${base}.json`,
@@ -1077,6 +1103,8 @@ async function main() {
       "四角 3×3 均值：取角落 3×3 共 9 像素的 luma 算术平均，仅作数值参考，不单独判 FAIL。",
       "ink：luma > inkLuma 的像素；包围盒 y 必须落在内容带内，超出即 FAIL。",
       "保留区越界：对矩形四边各取内侧 1px 线与外侧 1px 线，两侧 ink 数均 > crossingMinInk 记该边 crossed；贴画面外沿的一侧不参与判定。",
+      "区域分两类：gate 参与 PASS/FAIL；reference 只给数值，不参与判定。speed 是让位判据 BAY（x≤300, y60–200），left-instrument（x0–1042, y48–236）是参考指标。",
+      "speed 的 BAY 口径出处：content/entries/remote-screen/fs-surge-film.md §2（原文第 37 行）；§4 是视觉语言，不是让位窗定义。",
       "ΔRGB = max(|ΔR|, |ΔG|, |ΔB|)；差异图是 ΔRGB × 增益的伪彩图（红通道），不是空间 16× 放大。",
       "PNG 仅支持 8/16-bit、非隔行、RGB/RGBA；16-bit 取高字节降到 8-bit，alpha 忽略，不读 ICC 色彩配置。",
       `所有阈值默认值均为建议值，可用参数覆盖；本次运行见 thresholds 与 command。`
@@ -1097,7 +1125,7 @@ async function main() {
       `${verdict}  images=${images.length}  ` +
       `edge=${images.every(image => image.edges.pass) ? "ok" : "bad"}  ` +
       `ink=${images.every(image => image.ink.pass) ? "ok" : "bad"}  ` +
-      `reserved=${images.every(image => image.reserved.every(region => region.pass)) ? "ok" : "bad"}` +
+      `reserved=${images.every(image => image.reserved.filter(region => region.gate).every(region => region.pass)) ? "ok" : "bad"}` +
       `${opts.ref ? `  diff=${images[0].diff.pass ? "ok" : "bad"}` : ""}\n`
     );
     for (const image of images) {
