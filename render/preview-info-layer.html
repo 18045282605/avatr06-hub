@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>设计稿预览 · 远端屏信息层 v6 四形态（不是成片）</title>
+<style>
+  html, body { margin: 0; background: #000; color: #8a8f9a; font: 12px/1.5 "Saira", "Noto Sans SC", sans-serif; }
+  #cv { display: block; width: 100vw; height: auto; background: #000; }
+  #tag { padding: 8px 12px; color: #e0b866; letter-spacing: .04em; }
+  #ui { display: flex; gap: 8px; align-items: center; padding: 0 12px 12px; flex-wrap: wrap; }
+  #ui button { font: inherit; color: #cfd6e4; background: #12161d; border: 1px solid #2a3340; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+  #ui button.on { border-color: #e0b866; color: #fff; }
+  #lab { color: #6f7786; }
+</style>
+</head>
+<body>
+<canvas id="cv" width="4032" height="284"></canvas>
+<div id="tag">设计稿预览，不是成片 · 底板只读复用 render/surge 光场（未改），信息层按 v6 坐标临时绘制；定稿以 fs-info-layer 的 v6 补丁为准</div>
+<div id="ui">
+  <button data-form="r">R 档</button>
+  <button data-form="island-collapsed">灵动岛 · 收缩态</button>
+  <button data-form="island-expanded">灵动岛 · 展开态</button>
+  <button data-form="t2">T2 巡航</button>
+  <button data-form="base">底板（无信息层）</button>
+  <span id="lab"></span>
+</div>
+<script src="nocturne/core.js"></script>
+<script src="surge/core.js"></script>
+<script src="surge/field.js"></script>
+<script>
+/* ---------- 设计稿预览：信息层 v6 四形态（不是成片） ----------
+ * 底板：只读复用 render/surge 的光场（core.js / field.js），取片内 t = PV_T 的巡航帧；
+ *       静帧不取车身俯仰与信息层起伏，发丝线落在冻结值 y = 172。不调用 main.js，不改任何成片逻辑。
+ * 信息层：按 v6 坐标（R 档 / 灵动岛 / T2 巡航）临时绘制，字形走片内 makeTextSprite。
+ * 字体：本机无 Noto Sans SC Light，把 "Noto Sans SC" 别名到本机 Noto Sans CJK SC（Regular）——占位替代。
+ * 冻结值：4032×284 / 60fps / 发丝线 172 / 让位窗 x≤300 y60–200 均未动。 */
+
+const PV_T = 13.0;                    // 底板时刻：片内巡航段（50 km/h、舒适、无导航），四形态共用同一底板便于对比
+const PV_HY = SHZ;                    // 172
+const PV_FRAME = Math.round(PV_T * FPS);
+
+/* v6 口径（用户 2026-12-15 预览任务给定）+ 沿用 v4 的部分（逐条标注来源） */
+const V6 = {
+  endMargin: 88,                                             // 端部安全边距：x ∈ [88, 3944]
+  r:     { x0: 1900, x1: 2132, cx: 2016, base: 152, size: 60, wght: 500 },
+  hint:  { x0: 1616, x1: 2416, cx: 2016, base: 96, size: 25, text: '挂 R，慢一点' },
+  lyric: { x0: 1616, x1: 2416, cx: 2016, base: 152, size: 66, track: 0.10, dim: 0.28 },
+  next:  { x0: 1616, x1: 2416, cx: 2016, base: 220, size: 42, alpha: 0.50 },     // v4 T2 沿用
+  lane:  { x0: 1190, x1: 1594, w: 404, h: 100, y0: 122, y1: 222 },             // y 未给：按骑线轨取中心 172
+  ring:  { cx: 1104, cy: 172, r: 36, n: 6, total: 9, alpha: 0.72 },            // 数字与标签沿用 v4 T2
+  card:  { x: 404, y: 72, w: 640, h: 152, alpha: 0.72 },                        // 卡框零位移：停在驾驶位
+  /* 灵动岛：v6 未给坐标，按已定约束推导（待补丁确认）
+   * 轴：主角位 x=2016；纵向：胶囊 y124–164（高 40），文字基线 152（主信息轨），底边距发丝线 8px；
+   * 宽：收缩 232 = R 档主角框宽；展开 480 = 内容宽约 342 + 两侧各 69，且主缓动 380ms 下边缘峰值 29.1 px/帧（≤ 40 红线）。
+   *     若 v6 定 640 / 800，展开时长下限分别为 520 / 660 ms（见 docs/qa/p3-v6-preview.md）。 */
+  island:{ cx: 2016, y0: 124, h: 40, collapsed: [1900, 2132], expanded: [1776, 2256], fill: 'rgba(6,9,13,0.72)' },
+  mode:  { cx: MODE_X, alpha: 1 }                                              // v4 T2 沿用（3260–3460）
+};
+const PV_LYR_MAIN = '夜色被雨洗得很轻', PV_LYR_NEXT = '路灯一盏一盏后退';     // 片内歌词，8 字
+
+const cv = document.getElementById('cv'), m = cv.getContext('2d');
+const bg = document.createElement('canvas'); bg.width = W; bg.height = H; const g = bg.getContext('2d');
+const tx = document.createElement('canvas'); tx.width = W; tx.height = H; const x = tx.getContext('2d');
+const ly = document.createElement('canvas'); ly.width = W; ly.height = H; const l = ly.getContext('2d');
+const ps = document.createElement('canvas'); ps.width = W; ps.height = H;     // 量框用的空画布
+
+let SP = null, pvCjkAlias = null, pvLaneCv = null, pvGhost = null;
+
+/* ---------- 字体 ---------- */
+async function pvAliasCJK() {
+  for (const nm of ['Noto Sans CJK SC', 'NotoSansCJKsc-Regular']) {
+    try {
+      const f = new FontFace('Noto Sans SC', `local("${nm}")`, { weight: '100 900' });
+      await f.load(); document.fonts.add(f); pvCjkAlias = nm; return;
+    } catch (e) { /* 换下一个名字 */ }
+  }
+}
+
+/* ---------- 文字精灵（片内同款样式） ---------- */
+function pvBuildSprites() {
+  const lyr = (text, size, o) => makeTextSprite(text, { size, wght: 400, cjkWght: 300, track: 0.10, ...o });
+  const M = MODES[1];
+  SP = {
+    rHero: makeTextSprite('R', { size: 60, wght: 500, track: 0, color: '#fff6ea', glow: 'rgba(255,200,150,0.6)', glowBlur: 24 }),
+    hint: makeTextSprite(V6.hint.text, { size: 25, wght: 400, track: 0.2, color: 'rgba(255,255,255,0.9)', shade: true }),
+    lyrDim: lyr(PV_LYR_MAIN, 66, { color: '#f4f7ff', shade: true }),
+    lyrLit: lyr(PV_LYR_MAIN, 66, { color: '#fff3e2', glow: 'rgba(255,196,130,0.55)', glowBlur: 24 }),
+    nextDim: lyr(PV_LYR_NEXT, 42, { color: '#f4f7ff', shade: true }),
+    dist: makeTextSprite('266', { size: 88, wght: 500, track: 0.02, color: '#f6f8ff', glow: 'rgba(190,216,255,0.45)', glowBlur: 18 }),
+    unit: makeTextSprite('m', { size: 30, wght: 400, track: 0, color: 'rgba(255,255,255,0.64)' }),
+    navLabel: makeTextSprite('前方 · 右转', { size: 20, wght: 400, track: 0.3, color: 'rgba(255,255,255,0.66)', glow: 'rgba(190,216,255,0.35)', glowBlur: 8 }),
+    road: makeTextSprite('星澜路', { size: 34, wght: 400, cjkWght: 400, track: 0.16, color: 'rgba(255,255,255,0.88)', shade: true }),
+    goLabel: makeTextSprite('绿灯', { size: 30, wght: 400, cjkWght: 400, track: 0.2, color: rgba(GO, 0.96), glow: rgba(GO, 0.5), glowBlur: 10 }),
+    lightLabel: makeTextSprite('前方路口', { size: 30, wght: 400, cjkWght: 400, track: 0.2, color: 'rgba(255,255,255,0.76)' }),
+    lightNum: makeTextSprite(String(V6.ring.n), { size: 42, wght: 500, track: 0, color: '#f4fffb', shade: true }),
+    modeZh: makeTextSprite(M.zh, { size: 36, wght: 500, cjkWght: 500, track: 0.16, color: rgba(M.text), shade: true }),
+    modeEn: makeTextSprite(M.en, { size: 16, wght: 500, track: 0.42, color: rgba(M.col, 0.88), shade: true }),
+    islVal: makeTextSprite('266 m', { size: 25, wght: 500, track: 0.02, color: '#f6f8ff', glow: 'rgba(190,216,255,0.45)', glowBlur: 12 }),
+    islLeft: makeTextSprite('前方右转', { size: 25, wght: 400, cjkWght: 400, track: 0.1, color: 'rgba(255,255,255,0.9)' }),
+    islRight: makeTextSprite('星澜路', { size: 25, wght: 400, cjkWght: 400, track: 0.1, color: 'rgba(255,255,255,0.9)' })
+  };
+}
+
+/* ---------- 图形 ---------- */
+/* 右转箭头：以 s×s 框为界，线宽 lw（v4：88×88 / 线宽 2） */
+function pvTurnArrow(ctx, cx, cy, s, lw, alpha) {
+  const k = s / 60, x0 = -15, yb = 20, yt = -4, r = 12;
+  ctx.save();
+  ctx.translate(cx, cy); ctx.scale(k, k);
+  ctx.globalAlpha = clamp(alpha);
+  ctx.strokeStyle = '#f6f8ff'; ctx.fillStyle = '#f6f8ff';
+  ctx.lineWidth = lw / k; ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
+  ctx.shadowColor = 'rgba(190,216,255,0.5)'; ctx.shadowBlur = 14 * k;
+  ctx.beginPath();
+  ctx.moveTo(x0, yb); ctx.lineTo(x0, yt);
+  ctx.arc(x0 + r, yt, r, Math.PI, Math.PI * 1.5);
+  ctx.lineTo(x0 + r + 10, yt - r);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x0 + r + 20, yt - r); ctx.lineTo(x0 + r + 8, yt - r - 9.5); ctx.lineTo(x0 + r + 8, yt - r + 9.5);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+/* 灯环：细环 + 倒计时弧 + 数字（片内 drawLight 的静帧版） */
+function pvRing(ctx, cx, cy, r, n, total, alpha) {
+  ctx.save();
+  ctx.globalAlpha = clamp(alpha);
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = rgba(GO, 0.22); ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = rgba(GO, 0.95); ctx.lineWidth = 4.5;
+  ctx.shadowColor = rgba(GO, 0.8); ctx.shadowBlur = 14;
+  ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (n / total)); ctx.stroke();
+  ctx.restore();
+  drawSprite(ctx, SP.lightNum, cx, cy + 15, alpha);
+}
+
+/* 车道示意（占位画法，v6 未给内部图案）：自车车道 + 两侧车道 + 自车标，无壳四周渐隐 */
+function pvLane() {
+  if (pvLaneCv) return pvLaneCv;
+  const w = V6.lane.w, h = V6.lane.h, c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const k = c.getContext('2d'), cx = w / 2, lw = 64;          // 五条车道：自车居中，两侧各两条
+  const lg = k.createLinearGradient(0, 0, 0, h);
+  lg.addColorStop(0, 'rgba(255,244,226,0)'); lg.addColorStop(0.5, 'rgba(255,244,226,0.11)'); lg.addColorStop(1, 'rgba(255,244,226,0.03)');
+  k.fillStyle = lg; k.fillRect(cx - lw / 2, 0, lw, h);
+  k.lineCap = 'butt';
+  /* 自车车道两侧：暖白实线 + 柔光 */
+  k.strokeStyle = 'rgba(255,244,226,0.9)'; k.lineWidth = 2;
+  k.shadowColor = 'rgba(255,214,170,0.75)'; k.shadowBlur = 9;
+  for (const s of [-1, 1]) { k.beginPath(); k.moveTo(cx + s * lw / 2, 0); k.lineTo(cx + s * lw / 2, h); k.stroke(); }
+  k.shadowBlur = 0;
+  /* 相邻车道分隔：冷白虚线 */
+  k.strokeStyle = 'rgba(200,220,255,0.56)'; k.lineWidth = 1.5; k.setLineDash([10, 10]);
+  for (const s of [-1, 1]) { k.beginPath(); k.moveTo(cx + s * lw * 1.5, 0); k.lineTo(cx + s * lw * 1.5, h); k.stroke(); }
+  /* 道路外缘：冷白细实线 */
+  k.setLineDash([]);
+  k.strokeStyle = 'rgba(200,220,255,0.34)'; k.lineWidth = 1.3;
+  for (const s of [-1, 1]) { k.beginPath(); k.moveTo(cx + s * lw * 2.5, 0); k.lineTo(cx + s * lw * 2.5, h); k.stroke(); }
+  /* 自车标（阿维塔三角） */
+  const cy = h * 0.64;
+  k.fillStyle = '#ffffff'; k.shadowColor = 'rgba(255,244,226,0.9)'; k.shadowBlur = 12;
+  k.beginPath(); k.moveTo(cx, cy - 13); k.lineTo(cx + 9.5, cy + 9); k.lineTo(cx, cy + 4); k.lineTo(cx - 9.5, cy + 9); k.closePath(); k.fill();
+  k.shadowBlur = 0;
+  /* 无壳：四周渐隐，融进光场 */
+  k.globalCompositeOperation = 'destination-in';
+  let mg = k.createLinearGradient(0, 0, w, 0);
+  mg.addColorStop(0, 'rgba(0,0,0,0)'); mg.addColorStop(0.08, 'rgba(0,0,0,1)'); mg.addColorStop(0.92, 'rgba(0,0,0,1)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
+  k.fillStyle = mg; k.fillRect(0, 0, w, h);
+  mg = k.createLinearGradient(0, 0, 0, h);
+  mg.addColorStop(0, 'rgba(0,0,0,0)'); mg.addColorStop(0.14, 'rgba(0,0,0,1)'); mg.addColorStop(0.78, 'rgba(0,0,0,1)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
+  k.fillStyle = mg; k.fillRect(0, 0, w, h);
+  k.globalCompositeOperation = 'source-over';
+  pvLaneCv = c;
+  return c;
+}
+
+/* 模式标（片内 drawMode 的静帧版）：线上三枚三角 + 中文名 + 英文名 */
+function pvMode(ctx, hy, alpha) {
+  const M = MODES[1];
+  for (let i = 0; i < 3; i++) {
+    const lit = i < M.pips, cx = MODE_X + (i - 1) * 19, hw = 6.5, hgt = 12;
+    ctx.save();
+    if (lit) { ctx.shadowColor = rgba(M.col, 0.9 * alpha); ctx.shadowBlur = 8; }
+    ctx.fillStyle = rgba(lit ? M.col : [255, 255, 255], clamp((lit ? 0.96 : 0.2) * alpha));
+    ctx.beginPath();
+    ctx.moveTo(cx - hw, hy - 1.5); ctx.lineTo(cx + hw, hy - 1.5); ctx.lineTo(cx, hy - 1.5 - hgt);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  drawSprite(ctx, SP.modeZh, MODE_X, hy - 16, alpha);
+  drawSprite(ctx, SP.modeEn, MODE_X, hy + 30, alpha);
+}
+
+/* 悬浮物在水面投下的一片柔光（片内 drawPool 同款） */
+function pvPool(ctx, cx, hy, rx, col, a) {
+  if (a <= 0.003) return;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, hy, W, SBOT - hy); ctx.clip();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.translate(cx, hy + 2); ctx.scale(1, 0.12);
+  const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+  rg.addColorStop(0, rgba(col, a)); rg.addColorStop(1, rgba(col, 0));
+  ctx.fillStyle = rg;
+  ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+/* 歌词：未唱 = 冷白满亮，唱到 = 叠一层暖白辉光（片内同款） */
+function pvLyric(ctx, alpha, lit) {
+  drawSprite(ctx, SP.lyrDim, V6.lyric.cx, V6.lyric.base, alpha);
+  if (lit > 0) drawSprite(ctx, SP.lyrLit, V6.lyric.cx, V6.lyric.base, alpha * lit);
+}
+
+/* R 档的歌词层：歌词压到 0.28 且不位移；knock > 0 时在 R 字身后再压一档（物后压低，不出框、不位移、不新增图层） */
+function pvGhostLayer(knock) {
+  if (!pvGhost) { pvGhost = document.createElement('canvas'); pvGhost.width = W; pvGhost.height = H; }
+  const c = pvGhost.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  c.clearRect(0, 0, W, H);
+  pvLyric(c, V6.lyric.dim, 0);
+  if (knock > 0) {
+    c.globalCompositeOperation = 'destination-out';
+    c.save();
+    c.translate(V6.r.cx, 132); c.scale(1, 0.62);
+    const rg = c.createRadialGradient(0, 0, 30, 0, 0, 104);
+    rg.addColorStop(0, `rgba(0,0,0,${knock})`); rg.addColorStop(0.3, `rgba(0,0,0,${knock})`); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = rg;
+    c.beginPath(); c.arc(0, 0, 104, 0, Math.PI * 2); c.fill();
+    c.restore();
+    c.globalCompositeOperation = 'source-over';
+  }
+  return pvGhost;
+}
+
+/* ---------- 四形态 ---------- */
+const pvBand = (px, c, hw) => 1 - smooth(0, 50, Math.abs(px - c) - hw);
+const pvTextEnv = (px, c, hw) => 1 - 0.8 * (1 - smooth(hw + 40, hw + 280, Math.abs(px - c)));
+
+function pvIslandEls(expanded) {
+  const [x0, x1] = expanded ? V6.island.expanded : V6.island.collapsed;
+  const valW = SP.islVal.visW, iconW = 20, gap = 10;
+  /* 图标 + 数值作为一个组居中于主角轴：两态之间这组不动，展开只加宽胶囊 + 淡入两侧文字（无位移） */
+  const grpW = iconW + gap + valW, grpL = V6.island.cx - grpW / 2;
+  const iconCx = grpL + iconW / 2, valCx = grpL + iconW + gap + valW / 2, grpR = grpL + grpW;
+  const els = [
+    { id: 'island-capsule', spec: `x${x0}–${x1}（宽 ${x1 - x0}）· y${V6.island.y0}–${V6.island.y0 + V6.island.h}（高 ${V6.island.h}）· 底 #06090D α0.72`,
+      draw: ctx => { ctx.fillStyle = V6.island.fill; ctx.beginPath(); ctx.roundRect(x0, V6.island.y0, x1 - x0, V6.island.h, V6.island.h / 2); ctx.fill(); } },
+    { id: 'island-icon', spec: '右转箭头 20×20 · 线宽 2（占位）', draw: ctx => pvTurnArrow(ctx, iconCx, V6.island.y0 + V6.island.h / 2, 20, 2, 1) },
+    { id: 'island-value', spec: '266 m · Saira 25 / 500 · 基线 152（主信息轨）', draw: ctx => drawSprite(ctx, SP.islVal, valCx, 152, 1) }
+  ];
+  if (expanded) {
+    els.push({ id: 'island-left', spec: '前方右转 · Noto 25 · 右对齐（占位文案）', draw: ctx => drawSprite(ctx, SP.islLeft, grpL - 22 - SP.islLeft.visW / 2, 152, 1) });
+    els.push({ id: 'island-right', spec: '星澜路 · Noto 25 · 左对齐（占位文案）', draw: ctx => drawSprite(ctx, SP.islRight, grpR + 22 + SP.islRight.visW / 2, 152, 1) });
+  }
+  return { els, env: px => 1 - 0.6 * pvBand(px, V6.island.cx, (x1 - x0) / 2), pools: (ctx, hy) => pvPool(ctx, V6.island.cx, hy, 260, [190, 214, 255], 0.09) };
+}
+
+function pvForms() {
+  const C = V6.card, R = V6.ring, L = V6.lane;
+  const distR = 1020 - SP.unit.visW, numR = distR - 12;
+  const rEls = knock => ([
+    { id: 'r-lyric', spec: `歌词主句 · x${V6.lyric.x0}–${V6.lyric.x1} · 基线 ${V6.lyric.base} · 66px · α 0.28（不位移）`, draw: ctx => ctx.drawImage(pvGhostLayer(knock), 0, 0) },
+    { id: 'r-hint', spec: `提示语 · x${V6.hint.x0}–${V6.hint.x1} · 基线 ${V6.hint.base} · 25px · 「${V6.hint.text}」`, draw: ctx => drawSprite(ctx, SP.hint, V6.hint.cx, V6.hint.base, 1) },
+    { id: 'r-hero', layer: 'tx', spec: `R · Saira ${V6.r.size} / ${V6.r.wght} · x${V6.r.x0}–${V6.r.x1}（居中 ${V6.r.cx}）· 基线 ${V6.r.base}`, draw: ctx => drawSprite(ctx, SP.rHero, V6.r.cx, V6.r.base, 1) }
+  ]);
+  const rEnv = px => pvTextEnv(px, V6.r.cx, 116) * (1 - 0.4 * pvBand(px, V6.lyric.cx, 270));
+  const islC = pvIslandEls(false), islE = pvIslandEls(true);
+  return {
+    base: { label: '底板（无信息层）', ptrK: 1, env: () => 1, gaps: [], els: [] },
+    r: {
+      label: 'R 档', ptrK: 0, env: rEnv, gaps: [], els: rEls(0.75),
+      pools: (ctx, hy) => pvPool(ctx, V6.r.cx, hy, 220, [255, 214, 170], 0.09)
+    },
+    'r-literal': {
+      label: 'R 档 · 按规格直画（诊断用，不出静帧）', ptrK: 0, env: rEnv, gaps: [], els: rEls(0),
+      pools: (ctx, hy) => pvPool(ctx, V6.r.cx, hy, 220, [255, 214, 170], 0.09)
+    },
+    'island-collapsed': { label: '灵动岛 · 收缩态', ptrK: 0, gaps: [], ...islC },
+    'island-expanded': { label: '灵动岛 · 展开态', ptrK: 0, gaps: [], ...islE },
+    t2: {
+      label: 'T2 巡航', ptrK: 0,
+      env: px => (1 - 0.85 * pvBand(px, V6.lyric.cx, 270))
+        * (1 - 0.8 * C.alpha * pvBand(px, C.x + C.w / 2, C.w / 2))
+        * (1 - 0.8 * R.alpha * pvBand(px, R.cx, 70))
+        * (1 - 0.8 * pvBand(px, (L.x0 + L.x1) / 2, L.w / 2))
+        * (1 - 0.7 * pvBand(px, V6.mode.cx, 84)),
+      gaps: [[418, 526, 14, C.alpha], [R.cx - 46, R.cx + 46, 16, R.alpha], [L.x0 + 30, L.x1 - 30, 30, 1], [V6.mode.cx - 36, V6.mode.cx + 36, 14, 1]],
+      els: [
+        { id: 'card-arrow', spec: `箭头 · 左上 428,128 · 88×88 · 线宽 2 · α ${C.alpha}`, draw: ctx => pvTurnArrow(ctx, 472, 172, 88, 2, C.alpha) },
+        { id: 'card-dist', spec: `266 m · 右对齐 1020（x740–1020）· 基线 152 · Saira 88 / 500 · α ${C.alpha}`,
+          draw: ctx => { drawSprite(ctx, SP.dist, numR - SP.dist.visW / 2, 152, C.alpha); drawSprite(ctx, SP.unit, distR + SP.unit.visW / 2, 152, 0.9 * C.alpha); } },
+        { id: 'card-label', spec: `前方 · 右转 · 左 544 · 基线 100 · Saira 20 / 400 · α ${C.alpha}`, draw: ctx => drawSprite(ctx, SP.navLabel, 544 + SP.navLabel.visW / 2, 100, C.alpha) },
+        { id: 'card-road', spec: `星澜路 · 左 544 · 基线 216 · Noto 34 · α ${C.alpha}`, draw: ctx => drawSprite(ctx, SP.road, 544 + SP.road.visW / 2, 216, C.alpha) },
+        { id: 'ring', spec: `灯环 · 环心 ${R.cx},${R.cy} · r${R.r} · 数字 42 · α ${R.alpha}`, draw: ctx => pvRing(ctx, R.cx, R.cy, R.r, R.n, R.total, R.alpha) },
+        { id: 'ring-go', spec: `绿灯 · 居中 ${R.cx} · 基线 130 · Noto 30 · α ${R.alpha}`, draw: ctx => drawSprite(ctx, SP.goLabel, R.cx, 130, R.alpha) },
+        { id: 'ring-next', spec: `前方路口 · 居中 ${R.cx} · 基线 232 · Noto 30 · α ${R.alpha}`, draw: ctx => drawSprite(ctx, SP.lightLabel, R.cx, 232, R.alpha) },
+        { id: 'lane', spec: `车道示意 · x${L.x0}–${L.x1}（${L.w}×${L.h}）· y${L.y0}–${L.y1}（骑线 172）· 占位画法`, draw: ctx => ctx.drawImage(pvLane(), L.x0, L.y0) },
+        { id: 'lyric', spec: `歌词主句 · x${V6.lyric.x0}–${V6.lyric.x1} · 基线 ${V6.lyric.base} · 66px · α 1.0`, draw: ctx => pvLyric(ctx, 1, 1) },
+        { id: 'lyric-next', spec: `下一句 · x${V6.next.x0}–${V6.next.x1} · 基线 ${V6.next.base} · 42px · α ${V6.next.alpha}`, draw: ctx => drawSprite(ctx, SP.nextDim, V6.next.cx, V6.next.base, V6.next.alpha) },
+        { id: 'mode', spec: `模式标 · 居中 ${V6.mode.cx}（3260–3460）· 骑线 172 · α 1.0`, draw: ctx => pvMode(ctx, PV_HY, V6.mode.alpha) }
+      ],
+      pools: (ctx, hy) => {
+        pvPool(ctx, V6.lyric.cx, hy, 540, [120, 214, 236], 0.11);
+        pvPool(ctx, C.x + C.w / 2, hy, 320, [190, 214, 255], 0.09 * C.alpha);
+        pvPool(ctx, V6.mode.cx, hy, 150, MODES[1].col, 0.09);
+      }
+    }
+  };
+}
+let FORMS = null;
+
+/* ---------- 合成（与 render/surge/main.js 的顺序一致，只换信息层） ---------- */
+function pvRender(form) {
+  if (!FORMS) FORMS = pvForms();
+  const F = FORMS[form] || FORMS.base;
+  const S = surgeState(PV_T), hy = PV_HY, env = F.env || (() => 1), gaps = F.gaps || [];
+  g.clearRect(0, 0, W, H);
+  drawSky(g, PV_T, S, hy);
+  drawAurora(g, PV_T, S, hy);
+  drawHorizonGlow(g, PV_T, S, hy, env);
+  drawGlints(g, PV_T, S, hy, env);
+  drawRuler(g, PV_T, S, hy, -1, F.ptrK || 0, env);
+  drawFlow(g, PV_T, S, hy, -1, env);
+  drawBolts(g, PV_T, hy);
+  drawStreaks(g, PV_T, S);
+  x.clearRect(0, 0, W, H);
+  l.clearRect(0, 0, W, H);
+  for (const el of F.els) {
+    const c = el.layer === 'tx' ? x : l;
+    c.save(); el.draw(c); c.restore();
+  }
+  m.clearRect(0, 0, W, H);
+  m.drawImage(bg, 0, 0);
+  drawGround(m, bg, tx, PV_T, S, hy);
+  drawRuler(m, PV_T, S, hy, 1, 0, env);
+  drawFlow(m, PV_T, S, hy, 1, env);
+  bloom(m, S);
+  if (F.pools) F.pools(m, hy);
+  drawReadyRing(m, PV_T, S, hy);
+  drawHairline(m, PV_T, S, hy, { gaps, env });
+  drawGauge(m, PV_T, S, hy, { gaps, env });
+  m.drawImage(ly, 0, 0);
+  m.drawImage(tx, 0, 0);
+  finish(m, PV_T, S, PV_FRAME);
+  return F;
+}
+
+/* ---------- 量框：每个元素单独画在空画布上，量 α≥128（字形）与 α≥8（含辉光）的包围盒 ---------- */
+function pvProbe(form) {
+  if (!FORMS) FORMS = pvForms();
+  const F = FORMS[form] || FORMS.base, c = ps.getContext('2d'), out = [];
+  for (const el of F.els) {
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+    c.clearRect(0, 0, W, H);
+    c.save(); el.draw(c); c.restore();
+    const d = c.getImageData(0, 0, W, H).data;
+    const box = thr => {
+      let x0 = W, y0 = H, x1 = -1, y1 = -1;
+      for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) {
+        if (d[(y * W + xx) * 4 + 3] >= thr) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      }
+      return x1 < 0 ? null : [x0, y0, x1, y1];
+    };
+    out.push({ id: el.id, spec: el.spec, ink: box(128), halo: box(8) });
+  }
+  return { form, label: F.label, t: PV_T, hy: PV_HY, elements: out };
+}
+
+/* R 档对照：上 = 按规格直画（歌词 0.28 全幅叠 R），下 = 改法（R 字身后歌词再压 75%） */
+function pvCompareR() {
+  const X0 = 1496, X1 = 2536, Y0 = 48, Y1 = 236, PAD = 26, w = X1 - X0, h = Y1 - Y0;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h * 2 + PAD * 2;
+  const k = c.getContext('2d');
+  k.fillStyle = '#000'; k.fillRect(0, 0, c.width, c.height);
+  pvRender('r-literal'); k.drawImage(cv, X0, Y0, w, h, 0, PAD, w, h);
+  pvRender('r'); k.drawImage(cv, X0, Y0, w, h, 0, PAD * 2 + h, w, h);
+  k.font = '400 13px "Saira", "Noto Sans SC", sans-serif'; k.textBaseline = 'middle';
+  k.fillStyle = '#e0b866'; k.fillText('上：按规格直画（歌词 α0.28 全幅，R 叠在其上）', 8, PAD / 2);
+  k.fillText('下：改法（R 字身后歌词再压 75%，不出框、不位移、不新增图层）', 8, PAD + h + PAD / 2);
+  return c.toDataURL('image/png');
+}
+
+window.__init = async () => {
+  await loadFonts();
+  await pvAliasCJK();
+  await document.fonts.load('300 30px "Noto Sans SC"', '晚上好雨夜早安晴');
+  pvBuildSprites();
+  FORMS = pvForms();
+  const widths = {};
+  for (const k in SP) widths[k] = +SP[k].visW.toFixed(2);
+  return Object.assign(fontProbe(), { t: PV_T, hy: PV_HY, cjkAlias: pvCjkAlias, spriteW: widths, forms: Object.keys(FORMS) });
+};
+window.__shot = form => { pvRender(form); return cv.toDataURL('image/png'); };
+window.__probe = form => pvProbe(form);
+window.__compareR = () => pvCompareR();
+
+/* 预览：点按钮切形态；?form=r|island-collapsed|island-expanded|t2|base 定格 */
+(async () => {
+  const info = await window.__init();
+  const q = new URLSearchParams(location.search), lab = document.getElementById('lab');
+  const show = form => {
+    const F = pvRender(form);
+    for (const b of document.querySelectorAll('#ui button')) b.classList.toggle('on', b.dataset.form === form);
+    lab.textContent = `${F.label} · 底板 t=${PV_T}s · CJK=${info.cjkAlias || '未别名'}`;
+  };
+  for (const b of document.querySelectorAll('#ui button')) b.addEventListener('click', () => show(b.dataset.form));
+  show(q.get('form') || 't2');
+  window.__info = info;
+})();
+</script>
+</body>
+</html>

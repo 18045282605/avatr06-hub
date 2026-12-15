@@ -1,0 +1,546 @@
+{
+  "page": "render/preview-info-layer.html",
+  "chrome": "/opt/google/chrome/chrome",
+  "init": {
+    "wide600": 81.1,
+    "norm600": 66.6,
+    "wide300": 79.7,
+    "cjk": 100,
+    "letterSpacing": true,
+    "t": 13,
+    "hy": 172,
+    "cjkAlias": "Noto Sans CJK SC",
+    "spriteW": {
+      "rHero": 47.52,
+      "hint": 162.95,
+      "lyrDim": 539.68,
+      "lyrLit": 539.68,
+      "nextDim": 343.39,
+      "dist": 210.23,
+      "unit": 30.03,
+      "navLabel": 113.62,
+      "road": 106.09,
+      "goLabel": 62.02,
+      "lightLabel": 129.67,
+      "lightNum": 33.77,
+      "modeZh": 73.07,
+      "modeEn": 128.67,
+      "islVal": 92.35,
+      "islLeft": 101.05,
+      "islRight": 75.2
+    },
+    "forms": [
+      "base",
+      "r",
+      "r-literal",
+      "island-collapsed",
+      "island-expanded",
+      "t2"
+    ]
+  },
+  "thresholds": {
+    "DELTA_THR": 4,
+    "BAND": [
+      48,
+      236
+    ],
+    "END": 88,
+    "BAY": {
+      "x": 300,
+      "y0": 60,
+      "y1": 200
+    },
+    "BAR": {
+      "x0": 40,
+      "x1": 404,
+      "y0": 218
+    }
+  },
+  "base": {
+    "file": "p3-v6-preview-base-plate-4032x284.png",
+    "bytes": 1022724,
+    "sha256": "7bd79389029cf0a60b7713badc2cd54f89b36beb27865b6ea9f2a62489b8d09b"
+  },
+  "stills": [
+    {
+      "form": "r",
+      "file": "p3-v6-preview-r-gear-4032x284.png",
+      "bytes": 1048106,
+      "sha256": "34c3951eea2fbe8cf340b1c625d2c0d511cd911b8bd4f90e8f4285aa8e7aaa2f",
+      "audit": {
+        "size": "4032x284",
+        "deltaPixels": 31130,
+        "deltaRatio": 0.02719,
+        "bbox": [
+          1670,
+          72,
+          2363,
+          214
+        ],
+        "maxDelta": 246,
+        "outOfBand": 0,
+        "leftOfEnd": 0,
+        "rightOfEnd": 0,
+        "inBay": 0,
+        "inBar": 0,
+        "pass": true
+      },
+      "probe": {
+        "form": "r",
+        "label": "R 档",
+        "t": 13,
+        "hy": 172,
+        "elements": [
+          {
+            "id": "r-lyric",
+            "spec": "歌词主句 · x1616–2416 · 基线 152 · 66px · α 0.28（不位移）",
+            "ink": null,
+            "halo": [
+              1747,
+              97,
+              2282,
+              157
+            ]
+          },
+          {
+            "id": "r-hint",
+            "spec": "提示语 · x1616–2416 · 基线 96 · 25px · 「挂 R，慢一点」",
+            "ink": [
+              1936,
+              75,
+              2095,
+              98
+            ],
+            "halo": [
+              1930,
+              70,
+              2099,
+              103
+            ]
+          },
+          {
+            "id": "r-hero",
+            "spec": "R · Saira 60 / 500 · x1900–2132（居中 2016）· 基线 152",
+            "ink": [
+              1998,
+              111,
+              2034,
+              151
+            ],
+            "halo": [
+              1981,
+              95,
+              2049,
+              162
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "form": "island-collapsed",
+      "file": "p3-v6-preview-island-collapsed-4032x284.png",
+      "bytes": 1026837,
+      "sha256": "679fb1daa4b5cef7fecff4af7af4a208701e00cf16c3abb06cfb210cde55b809",
+      "audit": {
+        "size": "4032x284",
+        "deltaPixels": 18782,
+        "deltaRatio": 0.0164,
+        "bbox": [
+          1799,
+          72,
+          2227,
+          200
+        ],
+        "maxDelta": 234,
+        "outOfBand": 0,
+        "leftOfEnd": 0,
+        "rightOfEnd": 0,
+        "inBay": 0,
+        "inBar": 0,
+        "pass": true
+      },
+      "probe": {
+        "form": "island-collapsed",
+        "label": "灵动岛 · 收缩态",
+        "t": 13,
+        "hy": 172,
+        "elements": [
+          {
+            "id": "island-capsule",
+            "spec": "x1900–2132（宽 232）· y124–164（高 40）· 底 #06090D α0.72",
+            "ink": [
+              1900,
+              124,
+              2131,
+              163
+            ],
+            "halo": [
+              1900,
+              124,
+              2131,
+              163
+            ]
+          },
+          {
+            "id": "island-icon",
+            "spec": "右转箭头 20×20 · 线宽 2（占位）",
+            "ink": [
+              1959,
+              136,
+              1969,
+              150
+            ],
+            "halo": [
+              1955,
+              134,
+              1971,
+              152
+            ]
+          },
+          {
+            "id": "island-value",
+            "spec": "266 m · Saira 25 / 500 · 基线 152（主信息轨）",
+            "ink": [
+              1986,
+              135,
+              2074,
+              151
+            ],
+            "halo": [
+              1981,
+              129,
+              2079,
+              157
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "form": "island-expanded",
+      "file": "p3-v6-preview-island-expanded-4032x284.png",
+      "bytes": 1028833,
+      "sha256": "bce022acf3221429ff279833d49790447f318ac4e6c04c51248280af53784f81",
+      "audit": {
+        "size": "4032x284",
+        "deltaPixels": 29977,
+        "deltaRatio": 0.02618,
+        "bbox": [
+          1739,
+          72,
+          2291,
+          211
+        ],
+        "maxDelta": 234,
+        "outOfBand": 0,
+        "leftOfEnd": 0,
+        "rightOfEnd": 0,
+        "inBay": 0,
+        "inBar": 0,
+        "pass": true
+      },
+      "probe": {
+        "form": "island-expanded",
+        "label": "灵动岛 · 展开态",
+        "t": 13,
+        "hy": 172,
+        "elements": [
+          {
+            "id": "island-capsule",
+            "spec": "x1776–2256（宽 480）· y124–164（高 40）· 底 #06090D α0.72",
+            "ink": [
+              1776,
+              124,
+              2255,
+              163
+            ],
+            "halo": [
+              1776,
+              124,
+              2255,
+              163
+            ]
+          },
+          {
+            "id": "island-icon",
+            "spec": "右转箭头 20×20 · 线宽 2（占位）",
+            "ink": [
+              1959,
+              136,
+              1969,
+              150
+            ],
+            "halo": [
+              1955,
+              134,
+              1971,
+              152
+            ]
+          },
+          {
+            "id": "island-value",
+            "spec": "266 m · Saira 25 / 500 · 基线 152（主信息轨）",
+            "ink": [
+              1986,
+              135,
+              2074,
+              151
+            ],
+            "halo": [
+              1981,
+              129,
+              2079,
+              157
+            ]
+          },
+          {
+            "id": "island-left",
+            "spec": "前方右转 · Noto 25 · 右对齐（占位文案）",
+            "ink": [
+              1833,
+              132,
+              1930,
+              154
+            ],
+            "halo": [
+              1832,
+              131,
+              1931,
+              154
+            ]
+          },
+          {
+            "id": "island-right",
+            "spec": "星澜路 · Noto 25 · 左对齐（占位文案）",
+            "ink": [
+              2100,
+              132,
+              2172,
+              154
+            ],
+            "halo": [
+              2099,
+              131,
+              2173,
+              154
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "form": "t2",
+      "file": "p3-v6-preview-t2-cruise-4032x284.png",
+      "bytes": 1132408,
+      "sha256": "df24fa0e0143bbfbf68c715e44a879e3140a1e6a10fc5e979d090cf2bd6364f0",
+      "audit": {
+        "size": "4032x284",
+        "deltaPixels": 144314,
+        "deltaRatio": 0.12603,
+        "bbox": [
+          367,
+          56,
+          3480,
+          234
+        ],
+        "maxDelta": 248,
+        "outOfBand": 0,
+        "leftOfEnd": 0,
+        "rightOfEnd": 0,
+        "inBay": 0,
+        "inBar": 0,
+        "pass": true
+      },
+      "probe": {
+        "form": "t2",
+        "label": "T2 巡航",
+        "t": 13,
+        "hy": 172,
+        "elements": [
+          {
+            "id": "card-arrow",
+            "spec": "箭头 · 左上 428,128 · 88×88 · 线宽 2 · α 0.72",
+            "ink": [
+              449,
+              135,
+              495,
+              200
+            ],
+            "halo": [
+              449,
+              130,
+              502,
+              201
+            ]
+          },
+          {
+            "id": "card-dist",
+            "spec": "266 m · 右对齐 1020（x740–1020）· 基线 152 · Saira 88 / 500 · α 0.72",
+            "ink": [
+              775,
+              90,
+              970,
+              152
+            ],
+            "halo": [
+              765,
+              80,
+              1016,
+              162
+            ]
+          },
+          {
+            "id": "card-label",
+            "spec": "前方 · 右转 · 左 544 · 基线 100 · Saira 20 / 400 · α 0.72",
+            "ink": [
+              546,
+              84,
+              654,
+              101
+            ],
+            "halo": [
+              544,
+              83,
+              656,
+              102
+            ]
+          },
+          {
+            "id": "card-road",
+            "spec": "星澜路 · 左 544 · 基线 216 · Noto 34 · α 0.72",
+            "ink": [
+              546,
+              189,
+              647,
+              218
+            ],
+            "halo": [
+              543,
+              185,
+              651,
+              223
+            ]
+          },
+          {
+            "id": "ring",
+            "spec": "灯环 · 环心 1104,172 · r36 · 数字 42 · α 0.72",
+            "ink": [
+              1071,
+              134,
+              1141,
+              209
+            ],
+            "halo": [
+              1064,
+              125,
+              1151,
+              219
+            ]
+          },
+          {
+            "id": "ring-go",
+            "spec": "绿灯 · 居中 1104 · 基线 130 · Noto 30 · α 0.72",
+            "ink": [
+              1074,
+              106,
+              1132,
+              130
+            ],
+            "halo": [
+              1070,
+              102,
+              1134,
+              133
+            ]
+          },
+          {
+            "id": "ring-next",
+            "spec": "前方路口 · 居中 1104 · 基线 232 · Noto 30 · α 0.72",
+            "ink": [
+              1041,
+              208,
+              1164,
+              232
+            ],
+            "halo": [
+              1040,
+              206,
+              1165,
+              234
+            ]
+          },
+          {
+            "id": "lane",
+            "spec": "车道示意 · x1190–1594（404×100）· y122–222（骑线 172）· 占位画法",
+            "ink": [
+              1359,
+              130,
+              1424,
+              209
+            ],
+            "halo": [
+              1231,
+              122,
+              1552,
+              220
+            ]
+          },
+          {
+            "id": "lyric",
+            "spec": "歌词主句 · x1616–2416 · 基线 152 · 66px · α 1.0",
+            "ink": [
+              1747,
+              98,
+              2282,
+              156
+            ],
+            "halo": [
+              1737,
+              86,
+              2293,
+              169
+            ]
+          },
+          {
+            "id": "lyric-next",
+            "spec": "下一句 · x1616–2416 · 基线 220 · 42px · α 0.5",
+            "ink": [
+              1846,
+              187,
+              2184,
+              222
+            ],
+            "halo": [
+              1843,
+              184,
+              2186,
+              226
+            ]
+          },
+          {
+            "id": "mode",
+            "spec": "模式标 · 居中 3360（3260–3460）· 骑线 172 · α 1.0",
+            "ink": [
+              3297,
+              127,
+              3423,
+              201
+            ],
+            "halo": [
+              3295,
+              122,
+              3424,
+              205
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "compare": {
+    "file": "p3-v6-preview-r-lyric-overlap-compare.png",
+    "bytes": 583711,
+    "sha256": "cb372fbfdb83fc9e9e76883b5b2cffb3d5fe40d6f8c135ab39d3931c3048db4d"
+  }
+}
