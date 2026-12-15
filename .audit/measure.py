@@ -3,11 +3,10 @@
 avatr06 远端屏 4032x284 同口径视觉量测
 - 内容带 y in [48,236)，x 全宽
 - 亮度 = Rec.709 luma on 0..255 sRGB-encoded values
-用法: python3 measure.py <list.json> <out.json>
+用法: python3 measure.py <4032x284.png> [--roi x0,y0,x1,y1 ...]
 """
-import json
+import argparse
 import math
-import sys
 
 import numpy as np
 from PIL import Image
@@ -233,14 +232,68 @@ def measure(path):
     return out
 
 
+INK_THR = 64  # BAY / BAR / ROI 越界像素口径，与 measure() 内的自检一致
+
+
+def roi_stats(Y, box):
+    """box = (x0, y0, x1, y1)，左闭右开切片（与 BAY 现有写法一致）"""
+    x0, y0, x1, y1 = box
+    x0, y0 = max(0, x0), max(0, y0)
+    x1, y1 = min(W, x1), min(H, y1)
+    sub = Y[y0:y1, x0:x1]
+    if sub.size == 0:
+        return {"box": box, "area": 0, "max": None, "px_ge64": 0}
+    return {
+        "box": box,
+        "area": int(sub.size),
+        "max": round(float(sub.max()), 1),
+        "px_ge64": int((sub >= INK_THR).sum()),
+    }
+
+
+def parse_roi(text):
+    try:
+        vals = [int(v) for v in text.split(",")]
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"ROI 需为 x0,y0,x1,y1 的整数：{text}")
+    if len(vals) != 4:
+        raise argparse.ArgumentTypeError(f"ROI 需为 x0,y0,x1,y1 共 4 个整数：{text}")
+    return tuple(vals)
+
+
+def report(path, rois):
+    r = measure(path)
+    print(f"image      : {path}")
+    print(f"band_median: {r['band_median']}")
+    print(f"band_p95   : {r['band_p95']}")
+    print(f"band_p99   : {r['band_p99']}")
+    print(f"hi200_pct  : {r['hi200_ratio_pct']}")
+    print(f"hf_pct     : {r['fft']['hf_ratio_pct']}")
+    print(f"sobel_R    : {r['sobel']['R']}  (theta {r['sobel']['theta_deg']})")
+    if r["halo"]:
+        h = r["halo"]
+        print(f"halo_ratio : {h['halo_ratio']}  (ring {h['ring_mean']} / far {h['far_mean']} / ring_px {h['ring_px']})")
+    else:
+        print("halo_ratio : 未验（亮区或环带/远场像素不足）")
+    if r.get("text_h_primary") is None:
+        print(f"text_h     : 未验（n={r['text_comps']}，需 >=5）")
+    else:
+        print(f"text_h     : primary {r['text_h_primary']} / secondary {r['text_h_secondary']}  (n={r['text_comps']})")
+    print(f"BAY        : max {r['bay_max']} / px>={INK_THR} {r['bay_ink_px_ge64']}")
+    print(f"BAR        : max {r['bar_max']} / px>={INK_THR} {r['bar_ink_px_ge64']}")
+    if rois:
+        Y = load_luma(path)
+        for i, box in enumerate(rois, 1):
+            s = roi_stats(Y, box)
+            print(f"ROI[{i}]     : x {box[0]}-{box[2]}, y {box[1]}-{box[3]} → "
+                  f"max {s['max']} / px>={INK_THR} {s['px_ge64']} / area {s['area']}")
+
+
 if __name__ == "__main__":
-    spec = json.load(open(sys.argv[1]))
-    res = {"items": []}
-    for item in spec:
-        r = measure(item["path"])
-        r["id"] = item["id"]
-        r["group"] = item.get("group")
-        r["version"] = item.get("version")
-        res["items"].append(r)
-        print(item["id"], "done", flush=True)
-    json.dump(res, open(sys.argv[2], "w"), ensure_ascii=False, indent=1)
+    ap = argparse.ArgumentParser(
+        description="单张 4032x284 PNG 的同口径量测（内容带 y 48-236）")
+    ap.add_argument("image", help="4032x284 PNG 路径")
+    ap.add_argument("--roi", action="append", default=[], type=parse_roi, metavar="x0,y0,x1,y1",
+                    help="附加 ROI 的越界像素统计，左闭右开，可重复；BAY 即 0,60,301,200")
+    args = ap.parse_args()
+    report(args.image, args.roi)
