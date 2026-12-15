@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* P3 信息层 v10.1 迁移逐帧取帧（复用 render/capture-film.mjs 的 CDP 取帧链路）
+/* P3 信息层 v10.2 迁移逐帧取帧（复用 render/capture-film.mjs 的 CDP 取帧链路）
  * 用法：
  *   node render/p3-transition/capture.mjs --still T0_T1:0.4,1.0 --out /tmp/p3-test
  *   node render/p3-transition/capture.mjs --transitions T0_T1,T1_T0 --out /tmp/p3-frames --metrics /tmp/p3-metrics

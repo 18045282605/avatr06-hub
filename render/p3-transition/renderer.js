@@ -1,8 +1,11 @@
-/* P3 信息层 v10.1 · 迁移逐帧渲染器（4032×284 / 60fps）
- * 依据：content/entries/remote-screen/fs-info-layer.md（v10.1）§4 坐标表、§5.2 迁移表。
+/* P3 信息层 v10.2 · 迁移逐帧渲染器（4032×284 / 60fps）
+ * 依据：content/entries/remote-screen/fs-info-layer.md（v10.2）§4 坐标表、§5.2 迁移表。
+ * v10.2 口径（2026-12-16 用户裁定）：
+ *   - 位移 / 缩放仍走主缓动 cubic-bezier(.40,0,.20,1)（EP）；
+ *   - 透明度一律线性淡变（P = prog，无缓动）；
+ *   - T2→T0：歌词主句淡出 620ms（线性），导航组 240px / 280ms（起 80），时间接力仍 300 / 1840。
  * 该文件是本任务为“逐帧实渲验证第一法则”搭建的规格渲染器：
  *   - 现有 render/surge-film.html 是 SURGE v6 影片时间轴，不含 1840/1980/2140/2080 迁移；
- *   - 本渲染器直接搬用 §5.2 的起/时长/缓动 cubic-bezier(.40,0,.20,1) 与 §4 的坐标/字号/α；
  *   - 每个元素单独成层，renderFrame(t) 是 t 的纯函数；
  *   - __capture(t) 返回全帧 PNG + 逐层像素实测（独立层渲染后读回：质心 / bbox / 实测 α）。
  */
@@ -34,8 +37,8 @@ function cubicBezier(x1, y1, x2, y2) {
 const E = cubicBezier(0.40, 0, 0.20, 1);
 const lerp = (a, b, u) => a + (b - a) * u;
 const clamp01 = v => Math.max(0, Math.min(1, v));
-const prog = (t, start, dur) => dur <= 0 ? (t >= start ? 1 : 0) : clamp01((t - start) / dur);
-const EP = (t, start, dur) => E(prog(t, start, dur));
+const P = (t, start, dur) => dur <= 0 ? (t >= start ? 1 : 0) : clamp01((t - start) / dur); // 透明度：线性
+const EP = (t, start, dur) => E(P(t, start, dur)); // 位移 / 缩放：主缓动
 
 /* ---------- 字体 ---------- */
 async function loadFonts() {
@@ -62,7 +65,7 @@ function timeWidth(size, weight) {
   return measCtx.measureText('21:47').width;
 }
 
-/* ---------- 状态机：每条迁移独立时间线（§5.2 v10.1） ---------- */
+/* ---------- 状态机：每条迁移独立时间线（§5.2 v10.2：透明度 P 线性 / 位移缩放 EP 主缓动） ---------- */
 const TRANSITIONS = {
   T0_T1: { dur: 1840, label: 'T0 → T1（导航到达，无音乐）', from: 'T0', to: 'T1' },
   T1_T0: { dur: 1980, label: 'T1 → T0（导航结束）', from: 'T1', to: 'T0' },
@@ -111,149 +114,150 @@ function computeState(id, t) {
   switch (id) {
     case 'T0_T1': {
       const u = EP(t, 0, 1840);
-      setTime(lerp(100, 20, u), lerp(152, 74, u), lerp(leftT0, 404, u), lerp(1, 0.76, u), lerp(2016, 404, u), lerp(152, 74, u));
-      S.avatar = 0.76 * (1 - EP(t, 860, 240));
-      S.greeting = 0.76 * (1 - EP(t, 40, 280));
+      setTime(lerp(100, 20, u), lerp(152, 74, u), lerp(leftT0, 404, u), lerp(1, 0.76, P(t, 0, 1840)), lerp(2016, 404, u), lerp(152, 74, u));
+      S.avatar = 0.76 * (1 - P(t, 860, 240));
+      S.greeting = 0.76 * (1 - P(t, 40, 280));
       S.mode = { u: 0, alpha: 1 };
       const un = EP(t, 340, 380);
-      S.nav = { dx: 240 * (1 - un), alpha: un };
-      S.map = EP(t, 680, 300);
+      S.nav = { dx: 240 * (1 - un), alpha: P(t, 340, 380) };
+      S.map = P(t, 680, 300);
       const ur = EP(t, 640, 380);
-      S.ring = { cx: 1153 + 240 * (1 - ur), alpha: ur };
+      S.ring = { cx: 1153 + 240 * (1 - ur), alpha: P(t, 640, 380) };
       S.cabin = 1;
       break;
     }
     case 'T1_T0': {
       const un = EP(t, 0, 300);
-      S.nav = { dx: 240 * un, alpha: 1 - un };
-      S.map = 1 - EP(t, 0, 240);
-      S.ring = { cx: 1153 + 240 * un, alpha: 1 - EP(t, 80, 260) };
+      S.nav = { dx: 240 * un, alpha: 1 - P(t, 0, 300) };
+      S.map = 1 - P(t, 0, 240);
+      S.ring = { cx: 1153 + 240 * un, alpha: 1 - P(t, 80, 260) };
       const u = EP(t, 140, 1840);
-      setTime(lerp(20, 100, u), lerp(74, 152, u), lerp(404, leftT0, u), lerp(0.76, 1, u), lerp(404, 2016, u), lerp(74, 152, u));
-      S.avatar = 0.76 * EP(t, 500, 180);
-      S.greeting = 0.76 * EP(t, 460, 300);
+      setTime(lerp(20, 100, u), lerp(74, 152, u), lerp(404, leftT0, u), lerp(0.76, 1, P(t, 140, 1840)), lerp(404, 2016, u), lerp(74, 152, u));
+      S.avatar = 0.76 * P(t, 500, 180);
+      S.greeting = 0.76 * P(t, 460, 300);
       S.mode = { u: 0, alpha: 1 };
       S.cabin = 1;
       break;
     }
     case 'T2_T0': {
-      S.lyricsMain = { alpha: 1 - EP(t, 0, 240), yOff: 0 };
-      S.lyricsNext.alpha = 0.50 * (1 - EP(t, 0, 200));
-      S.music.alpha = 1 - EP(t, 0, 240);
-      S.cabin = EP(t, 180, 240);
-      const un = EP(t, 60, 240);
-      S.nav = { dx: -1292 + 240 * un, alpha: 0.72 * (1 - un) };
-      S.ring = { cx: 1104 + 240 * un, alpha: 0.72 * (1 - un) };
+      // v10.2：歌词主句线性淡出 620ms（与时间接力交叠 320ms，其中 α≥0.10 双在场 74ms，空窗 0）
+      S.lyricsMain = { alpha: 1 - P(t, 0, 620), yOff: 0 };
+      S.lyricsNext.alpha = 0.50 * (1 - P(t, 0, 200));
+      S.music.alpha = 1 - P(t, 0, 240);
+      S.cabin = P(t, 180, 240);
+      // v10.2：导航组 240px / 280ms（起 80，终 360），主缓动峰值 39.07 ≤ 40；与时间 300 起交叠 60ms
+      const ud = EP(t, 80, 280);
+      S.nav = { dx: -1292 + 240 * ud, alpha: 0.72 * (1 - P(t, 80, 280)) };
+      S.ring = { cx: 1104 + 240 * ud, alpha: 0.72 * (1 - P(t, 80, 280)) };
       const um = EP(t, 120, 180);
-      S.mode = { u: 1 - um, alpha: lerp(0.76, 1, um) };
+      S.mode = { u: 1 - um, alpha: lerp(0.76, 1, P(t, 120, 180)) };
       const ut = EP(t, 300, 1840);
-      setTime(lerp(20, 100, ut), lerp(74, 152, ut), lerp(404, leftT0, ut), ut, lerp(404, 2016, ut), lerp(74, 152, ut));
-      S.avatar = 0.76 * EP(t, 660, 180);
-      S.greeting = 0.76 * EP(t, 480, 300);
-      S.island.alpha = 1 - EP(t, 0, 240);
+      setTime(lerp(20, 100, ut), lerp(74, 152, ut), lerp(404, leftT0, ut), P(t, 300, 1840), lerp(404, 2016, ut), lerp(74, 152, ut));
+      S.avatar = 0.76 * P(t, 660, 180);
+      S.greeting = 0.76 * P(t, 480, 300);
+      S.island.alpha = 1 - P(t, 0, 240);
       break;
     }
     case 'T0_T2': {
       const ut = EP(t, 0, 1840);
-      setTime(lerp(100, 20, ut), lerp(152, 74, ut), lerp(leftT0, 404, ut), 1 - ut, lerp(2016, 404, ut), lerp(152, 74, ut));
-      S.avatar = 0.76 * (1 - EP(t, 0, 180));
-      S.greeting = 0.76 * (1 - EP(t, 40, 280));
+      setTime(lerp(100, 20, ut), lerp(152, 74, ut), lerp(leftT0, 404, ut), 1 - P(t, 0, 1840), lerp(2016, 404, ut), lerp(152, 74, ut));
+      S.avatar = 0.76 * (1 - P(t, 0, 180));
+      S.greeting = 0.76 * (1 - P(t, 40, 280));
       const ul = EP(t, 460, 360);
-      S.lyricsMain = { alpha: ul, yOff: 8 * (1 - ul) };
-      S.lyricsNext.alpha = 0.50 * EP(t, 500, 300);
+      S.lyricsMain = { alpha: P(t, 460, 360), yOff: 8 * (1 - ul) };
+      S.lyricsNext.alpha = 0.50 * P(t, 500, 300);
       S.music.alpha = 1;
       S.music.sub = {
-        cover: EP(t, 540, 340), title: EP(t, 540, 340), artist: EP(t, 600, 340),
-        progress: EP(t, 600, 300), tc: EP(t, 600, 300), bars: EP(t, 560, 340),
+        cover: P(t, 540, 340), title: P(t, 540, 340), artist: P(t, 600, 340),
+        progress: P(t, 600, 300), tc: P(t, 600, 300), bars: P(t, 560, 340),
       };
       S.music.titleDx = 16 * (1 - EP(t, 540, 340));
-      S.cabin = 1 - EP(t, 220, 240);
+      S.cabin = 1 - P(t, 220, 240);
       const un = EP(t, 1200, 380);
-      S.nav = { dx: -1292 + 240 * (1 - un), alpha: 0.72 * un };
-      S.ring = { cx: 1104 + 240 * (1 - un), alpha: 0.72 * un };
+      S.nav = { dx: -1292 + 240 * (1 - un), alpha: 0.72 * P(t, 1200, 380) };
+      S.ring = { cx: 1104 + 240 * (1 - un), alpha: 0.72 * P(t, 1200, 380) };
       const um = EP(t, 1660, 180);
-      S.mode = { u: um, alpha: lerp(1, 0.76, um) };
-      S.island.alpha = EP(t, 700, 240);
+      S.mode = { u: um, alpha: lerp(1, 0.76, P(t, 1660, 180)) };
+      S.island.alpha = P(t, 700, 240);
       break;
     }
     case 'T0_R': {
       const ut = EP(t, 0, 1840);
-      setTime(lerp(100, 20, ut), lerp(152, 74, ut), lerp(leftT0, 404, ut), lerp(1, 0.76, ut), lerp(2016, 404, ut), lerp(152, 74, ut));
-      S.avatar = 0.76 * (1 - EP(t, 0, 180));
-      S.greeting = 0.76 * (1 - EP(t, 40, 280));
-      S.mode = { u: 0, alpha: lerp(1, 0.28, EP(t, 0, 200)) };
-      S.cabin = lerp(1, 0.28, EP(t, 0, 200));
+      setTime(lerp(100, 20, ut), lerp(152, 74, ut), lerp(leftT0, 404, ut), lerp(1, 0.76, P(t, 0, 1840)), lerp(2016, 404, ut), lerp(152, 74, ut));
+      S.avatar = 0.76 * (1 - P(t, 0, 180));
+      S.greeting = 0.76 * (1 - P(t, 40, 280));
+      S.mode = { u: 0, alpha: lerp(1, 0.28, P(t, 0, 200)) };
+      S.cabin = lerp(1, 0.28, P(t, 0, 200));
       const ur = EP(t, 340, 160);
-      S.rLetter = { alpha: ur, scale: lerp(0.94, 1, ur), yOff: 0 };
+      S.rLetter = { alpha: P(t, 340, 160), scale: lerp(0.94, 1, ur), yOff: 0 };
       const up = EP(t, 380, 280);
-      S.rPrompt = { alpha: up, yOff: 4 * (1 - up), text: '缓行，不争这一刻' };
+      S.rPrompt = { alpha: P(t, 380, 280), yOff: 4 * (1 - up), text: '缓行，不争这一刻' };
       break;
     }
     case 'R_T0': {
       const ut = EP(t, 240, 1840);
-      setTime(lerp(20, 100, ut), lerp(74, 152, ut), lerp(404, leftT0, ut), lerp(0.76, 1, ut), lerp(404, 2016, ut), lerp(74, 152, ut));
-      S.avatar = 0.76 * EP(t, 600, 180);
-      S.greeting = 0.76 * EP(t, 560, 300);
+      setTime(lerp(20, 100, ut), lerp(74, 152, ut), lerp(404, leftT0, ut), lerp(0.76, 1, P(t, 240, 1840)), lerp(404, 2016, ut), lerp(74, 152, ut));
+      S.avatar = 0.76 * P(t, 600, 180);
+      S.greeting = 0.76 * P(t, 560, 300);
       const um = EP(t, 200, 400);
-      S.mode = { u: 0, alpha: lerp(0.28, 1, um) };
-      S.cabin = lerp(0.28, 1, um);
+      S.mode = { u: 0, alpha: lerp(0.28, 1, P(t, 200, 400)) };
+      S.cabin = lerp(0.28, 1, P(t, 200, 400));
       const uo = EP(t, 0, 280);
-      S.rLetter = { alpha: 1 - uo, scale: 1, yOff: -4 * uo };
-      S.rPrompt = { alpha: 1 - EP(t, 0, 240), yOff: 0, text: '缓行，不争这一刻' };
+      S.rLetter = { alpha: 1 - P(t, 0, 280), scale: 1, yOff: -4 * uo };
+      S.rPrompt = { alpha: 1 - P(t, 0, 240), yOff: 0, text: '缓行，不争这一刻' };
       break;
     }
     case 'T1_T2': {
-      const uo = EP(t, 0, 240);
-      setTimeSmall(0.76 * (1 - uo));
+      setTimeSmall(0.76 * (1 - P(t, 0, 240)));
       const un = EP(t, 0, 1500);
-      S.nav = { dx: -1292 * un, alpha: lerp(1, 0.72, un) };
-      S.map = 1 - EP(t, 0, 160);
+      S.nav = { dx: -1292 * un, alpha: lerp(1, 0.72, P(t, 0, 1500)) };
+      S.map = 1 - P(t, 0, 160);
       const ur = EP(t, 0, 380);
-      S.ring = { cx: lerp(1153, 1104, ur), alpha: lerp(1, 0.72, ur) };
+      S.ring = { cx: lerp(1153, 1104, ur), alpha: lerp(1, 0.72, P(t, 0, 380)) };
       const ul = EP(t, 600, 360);
-      S.lyricsMain = { alpha: ul, yOff: 8 * (1 - ul) };
-      S.lyricsNext.alpha = 0.50 * EP(t, 640, 300);
+      S.lyricsMain = { alpha: P(t, 600, 360), yOff: 8 * (1 - ul) };
+      S.lyricsNext.alpha = 0.50 * P(t, 640, 300);
       S.music.alpha = 1;
       S.music.sub = {
-        cover: EP(t, 700, 340), title: EP(t, 700, 340), artist: EP(t, 760, 340),
-        progress: EP(t, 760, 300), tc: EP(t, 740, 300), bars: EP(t, 720, 340),
+        cover: P(t, 700, 340), title: P(t, 700, 340), artist: P(t, 760, 340),
+        progress: P(t, 760, 300), tc: P(t, 740, 300), bars: P(t, 720, 340),
       };
       S.music.titleDx = 16 * (1 - EP(t, 700, 340));
-      S.cabin = 1 - EP(t, 220, 240);
+      S.cabin = 1 - P(t, 220, 240);
       const um = EP(t, 0, 180);
-      S.mode = { u: um, alpha: lerp(1, 0.76, um) };
-      S.island.alpha = EP(t, 760, 240);
+      S.mode = { u: um, alpha: lerp(1, 0.76, P(t, 0, 180)) };
+      S.island.alpha = P(t, 760, 240);
       break;
     }
     case 'T2_T1': {
-      S.lyricsMain = { alpha: 1 - EP(t, 0, 240), yOff: 0 };
-      S.lyricsNext.alpha = 0.50 * (1 - EP(t, 0, 200));
-      S.music.alpha = 1 - EP(t, 0, 240);
-      S.cabin = EP(t, 180, 240);
+      S.lyricsMain = { alpha: 1 - P(t, 0, 240), yOff: 0 };
+      S.lyricsNext.alpha = 0.50 * (1 - P(t, 0, 200));
+      S.music.alpha = 1 - P(t, 0, 240);
+      S.cabin = P(t, 180, 240);
       const un = EP(t, 0, 1500);
-      S.nav = { dx: -1292 * (1 - un), alpha: lerp(0.72, 1, un) };
-      S.map = EP(t, 1180, 240);
+      S.nav = { dx: -1292 * (1 - un), alpha: lerp(0.72, 1, P(t, 0, 1500)) };
+      S.map = P(t, 1180, 240);
       const ur = EP(t, 0, 380);
-      S.ring = { cx: lerp(1104, 1153, ur), alpha: lerp(0.72, 1, ur) };
+      S.ring = { cx: lerp(1104, 1153, ur), alpha: lerp(0.72, 1, P(t, 0, 380)) };
       const um = EP(t, 120, 180);
-      S.mode = { u: 1 - um, alpha: lerp(0.76, 1, um) };
-      setTimeSmall(0.76 * EP(t, 120, 240));
-      S.island.alpha = 1 - EP(t, 0, 240);
+      S.mode = { u: 1 - um, alpha: lerp(0.76, 1, P(t, 120, 180)) };
+      setTimeSmall(0.76 * P(t, 120, 240));
+      S.island.alpha = 1 - P(t, 0, 240);
       break;
     }
     case 'T2_R': {
-      S.lyricsMain = { alpha: lerp(1, 0.07, EP(t, 0, 200)), yOff: 0 };
-      S.lyricsNext.alpha = lerp(0.50, 0.14, EP(t, 0, 200));
-      S.music.alpha = lerp(1, 0.28, EP(t, 0, 200));
-      const ud = EP(t, 0, 200);
+      S.lyricsMain = { alpha: lerp(1, 0.07, P(t, 0, 200)), yOff: 0 };
+      S.lyricsNext.alpha = lerp(0.50, 0.14, P(t, 0, 200));
+      S.music.alpha = lerp(1, 0.28, P(t, 0, 200));
+      const ud = P(t, 0, 200);
       S.nav = { dx: -1292, alpha: lerp(0.72, 0.28, ud) };
       S.ring = { cx: 1104, alpha: lerp(0.72, 0.28, ud) };
       S.mode = { u: 1, alpha: lerp(0.76, 0.28, ud) };
-      S.island.alpha = 1 - EP(t, 0, 200);
+      S.island.alpha = 1 - P(t, 0, 200);
       const ur = EP(t, 0, 160);
-      S.rLetter = { alpha: ur, scale: lerp(0.94, 1, ur), yOff: 0 };
+      S.rLetter = { alpha: P(t, 0, 160), scale: lerp(0.94, 1, ur), yOff: 0 };
       const up = EP(t, 80, 280);
-      S.rPrompt = { alpha: up, yOff: 4 * (1 - up), text: '缓行，不争这一刻' };
+      S.rPrompt = { alpha: P(t, 80, 280), yOff: 4 * (1 - up), text: '缓行，不争这一刻' };
       break;
     }
   }
@@ -811,14 +815,16 @@ function measureLayer(name, S, t) {
   const lcArr = new Float32Array(npx);
   let curSum = 0, refSum = 0, maxL = 0;
   for (let i = 0, p = 0; i < npx; i++, p += 4) {
-    // getImageData 返回非预乘 RGBA：对黑底的有效亮度 = luma(RGB) × A/255
-    const lc = (0.2126 * cur[p] + 0.7152 * cur[p + 1] + 0.0722 * cur[p + 2]) * (cur[p + 3] / 255);
-    const lr = (0.2126 * ref[p] + 0.7152 * ref[p + 1] + 0.0722 * ref[p + 2]) * (ref[p + 3] / 255);
+    // v10.2：层 α 改用 alpha 通道求和（透明离屏上 A = 覆盖率 × 颜色α × 层倍率）。
+    // 8bit RGB 在暗色/低α下量化误差可达 ±0.02，会把线性 160ms（理论 0.1042）误量成 0.1236；
+    // alpha 通道直接承载覆盖率，求和相对误差 <0.5%，更能反映真实透明度。
+    const lc = cur[p + 3];
+    const lr = ref[p + 3];
     lcArr[i] = lc; curSum += lc; refSum += lr;
     if (lc > maxL) maxL = lc;
   }
-  if (curSum < 1.0 || maxL < 1.5) return { alpha: 0, ink: 0, cx: null, cy: null };
-  const th = Math.max(2.0, maxL * 0.06);
+  if (curSum < 1.0 || maxL < 1.0) return { alpha: 0, ink: 0, cx: null, cy: null };
+  const th = Math.max(1.5, maxL * 0.06);
   let ink = 0, sx = 0, sy = 0;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (let y = 0, i = 0; y < rh; y++) {
