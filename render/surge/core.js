@@ -57,9 +57,9 @@ const SK = SKIN === 'day'
  * 处理方式：纯黑叠 alpha，**只覆盖两个窗口本身**，窗外一个像素都不压。
  * 两个窗口 alpha 不同（BAY 压整块抬亮的底色，BAR 只压地面反光），都取「刚好把窗内 max luma 压到 ≤23（ink 归零）」
  * 的最小值，二分过程与 alpha 曲线表见 docs/qa/p1-day-occlusion-fix.md。
- * 边缘两版：hard = 矩形直接盖；feather = 向外 2px 羽化（窗内仍是满 alpha，窗内数值不变）。默认 hard。 */
+ * 边缘两版：feather = 向外 2px 羽化（窗内仍是满 alpha，窗内数值不变，默认）；hard = 矩形直接盖（?edge=hard）。 */
 const BAY_SCRIM = SKIN === 'day' && QS.get('bay') === 'scrim' ? {
-  edge: QS.get('edge') === 'feather' ? 'feather' : 'hard',
+  edge: QS.get('edge') === 'hard' ? 'hard' : 'feather',
   feather: 2,
   win: [
     { id: 'BAY', x0: 0, y0: 60, x1: 300, y1: 200, a: 0.489 },

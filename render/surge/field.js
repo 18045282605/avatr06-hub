@@ -140,7 +140,7 @@ const rgb3 = c => `rgb(${c[0]},${c[1]},${c[2]})`;
 /* 日间皮的 BAY / BAR 蒙层：纯黑叠 alpha，只覆盖窗口本身，窗外一个像素都不压。
  * 两个窗口 alpha 不同（BAY 要压掉整块抬亮的底色，BAR 只要压掉地面反光），
  * 取「刚好把窗内 max luma 压到 ≤23、ink 归零」的最小值，二分过程见 docs/qa/p1-day-occlusion-fix.md。
- * 边缘两版：hard = 矩形直接盖；feather = 向外 2px 羽化（窗内仍是满 alpha，不改变窗内数值）。 */
+ * 边缘两版：feather = 向外 2px 羽化（默认，窗内仍是满 alpha，不改变窗内数值）；hard = 矩形直接盖。 */
 const scrimMasks = new Map();
 function scrimMask(w, h, a, pad) {
   const key = `${w}x${h}|${a}|${pad}`;

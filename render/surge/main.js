@@ -568,7 +568,7 @@ window.__init = async () => {
 window.__frame = t => { renderFrame(t, false); return cv.toDataURL('image/png'); };
 window.__frameComp = t => { renderFrame(t, true); return cv.toDataURL('image/png'); };
 
-/* 预览：直接打开本页可拖动时间轴；?t=3.2 定格；?overlay=1 叠加原车不可覆盖三处；?skin=day 日间提亮皮；?skin=day&bay=scrim 日间 BAY/BAR 蒙层（默认硬边，&edge=feather 为 2px 羽化）；#play 循环播放 */
+/* 预览：直接打开本页可拖动时间轴；?t=3.2 定格；?overlay=1 叠加原车不可覆盖三处；?skin=day 日间提亮皮；?skin=day&bay=scrim 日间 BAY/BAR 蒙层（默认 2px 羽化，&edge=hard 为硬边）；#play 循环播放 */
 (async () => {
   const info = await window.__init();
   const q = new URLSearchParams(location.search), overlay = q.get('overlay') === '1';

@@ -7,7 +7,7 @@
 - alpha 用二分找「刚好把窗内 max luma 压到 ≤23（ink 归零）」的最小值：**BAY = 0.489**、**BAR = 0.202**（二分轨迹与曲线见 §4）。
 - 四个 gate（poster 帧）：BAY **0.000% / 22.94**、BAR **0.000% / 21.94**、top **0.000% / 22.74**、bottom **0.000% / 21.59**；四边黑边 **0/0/0/0**。
 - **夜间分支逐像素未变**（3 帧 `maxDelta = 0`）；**不带蒙层的日间皮也与原始代码逐像素相同**，说明 A 已完全回退。
-- **边缘两版**（硬边 / 2 px 羽化）窗内数值完全一致，两版都过 gate，等用户挑。
+- **边缘已定 2px 羽化（默认）**，硬边保留为 `&edge=hard`；两版窗内数值完全一致，都过 gate。
 
 ## 2. A 的作废说明
 
@@ -33,11 +33,24 @@
 | alpha | **0.489** | **0.202** |
 | 颜色 | 纯黑 `rgba(0,0,0,α)`，不带任何色调 | 同 |
 | 覆盖 | 只盖窗口本身（含边界像素） | 同 |
-| 边缘 | 硬边：矩形直接盖；羽化：向外 2px 线性衰减到 0 | 同 |
+| 边缘 | **羽化（默认）**：向外 2px 线性衰减到 0；硬边（`&edge=hard`）：矩形直接盖 | 同 |
 
 - 两窗口在 y 上不重叠，互不影响；窗外一个像素都不压（羽化版只在窗口外沿多 2px 过渡，窗内仍是满 alpha）。
 - 代码：`render/surge/core.js` 第 55–68 行（窗口与 alpha）、`render/surge/field.js` 第 140–170 行（掩膜与绘制）、`render/surge/main.js` 第 547 行（`finish()` 之后调用）。
-- 开关：`?skin=day&bay=scrim`（默认硬边），`?skin=day&bay=scrim&edge=feather`（2 px 羽化）。
+- 开关：`?skin=day&bay=scrim`（默认 2px 羽化），`?skin=day&bay=scrim&edge=hard`（硬边）。
+
+终版产物：
+
+| 项 | 值 |
+| --- | --- |
+| 图 | `docs/qa/assets/20261215/surge-v6-day-poster-scrim-feather-final-4032x284.png` |
+| 尺寸 / 字节 | 4032×284 / 1,663,163 |
+| sha256 | `4a402be251a270d15578ae9cfc615205f29b61853990fdeebc32e62103d97cde` |
+| 边缘 / 帧 | feather（默认）/ 第 1334 帧，t = 22.2333 s |
+
+同目录另有两张早期预览 poster（`surge-v6-day-poster-scrim-4032x284.png` 硬边、`surge-v6-day-poster-scrim-feather-4032x284.png` 羽化），保留作对照，不作为终版。
+
+> 本轮只交 QA 资产：三张 poster 都不进提交包（`day-bay-fix-push.zip`），正片入 `content/files` 与条目回写留到下一版发布。
 
 对比图：
 
@@ -117,7 +130,7 @@ BAR @20.90 s（改前 max luma 29.66）：
 
 ## 5. 四个 gate 改前 / 改后
 
-同帧 t = 22.2333 s，阈值 `ink = luma > 24`、`max-intrusion = 0`：
+同帧 t = 22.2333 s，阈值 `ink = luma > 24`、`max-intrusion = 0`；「改后」列为**终版羽化 poster**：
 
 | 区域 | 改前 ink / max luma | 改后 ink / max luma | 判定 |
 | --- | --- | --- | --- |
@@ -125,7 +138,7 @@ BAR @20.90 s（改前 max luma 29.66）：
 | BAR `40,218,404,236` | **4.355%** / 27.95 | **0.000%** / 21.94 | PASS（改前 FAIL） |
 | top-band `0,0,4031,47` | 0.000% / 22.74 | 0.000% / 22.74 | PASS |
 | bottom-band `0,237,4031,283` | 0.000% / 21.59 | 0.000% / 21.59 | PASS |
-| left-instrument（参考） | 81.598% / 239.70 | 64.865% / 239.70 | 只记录，不判定 |
+| left-instrument（参考） | 81.598% / 239.70 | 64.630% / 239.70（硬边版 64.865%） | 只记录，不判定 |
 
 补充（同一帧）：
 
@@ -173,18 +186,18 @@ BAR @20.90 s（改前 max luma 29.66）：
 
 1. **`left-bottom` 默认大框 `0,200,600,236` 仍是 46.130% / max 47.16**，但 **10258 px 全部在实际 BAR 之外**：8693 px 在 `y200–217`（BAR 上沿之上）、1565 px 在 `x405–600`（BAR 右缘之外），**实际 BAR 内 0 px**。这正是本轮把门槛改成实际 BAR 的原因——大框会把 BAR 外可写区的背景算成侵入。改前大框是 48.829%，蒙层只压掉了 BAR 本身的 4.355%。
 2. **`3.60 s` bottom-band 0.077%**：预存在（READY 涟漪），改前改后同值，建议另开单。
-3. **BAY 窗内是纯黑蒙层，边界可见**：这是蒙层方案的固有形态（用户要求「蒙层不是阴影」）。硬边与 2px 羽化两版都过 gate，等用户选；选好后默认值改一行即可（`edge`）。
+3. **BAY 窗内是纯黑蒙层，边界可见**：这是蒙层方案的固有形态（用户要求「蒙层不是阴影」）。边缘已定为 **2px 羽化（默认）**，硬边保留为 `&edge=hard`；两版都过 gate。
 4. **alpha 是一档静态值**：已按全时间轴 worst 帧取（BAY 22.23 s、BAR 20.90 s），12 帧抽样全部 0.000%。
 5. **未上真车**：只覆盖程序化渲染的静态帧，不含仪表罩遮挡、背光、环境光反射与屏幕局部调光；BAY 标定仍有约 ±20 单位不确定度。
 
 ## 9. 复算命令
 
-出图（默认硬边）：
+出图（默认 2px 羽化）：
 
 ```bash
 EDGE_PATH=/opt/google/chrome/chrome node render/capture-film.mjs \
   --page surge-film.html --query "?skin=day&bay=scrim" \
-  --times 22.233333 --out out/p1day/scrim-hard
+  --times 22.233333 --out out/p1day/final-feather
 ```
 
 > Windows 上不设 `EDGE_PATH`，脚本默认走 Edge；本次在 Linux 沙箱里指向本机 Chrome（`/opt/google/chrome/chrome`）。
@@ -193,19 +206,19 @@ EDGE_PATH=/opt/google/chrome/chrome node render/capture-film.mjs \
 
 ```bash
 node scripts/verify/shot-audit.mjs \
-  --input docs/qa/assets/20261215/surge-v6-day-poster-scrim-4032x284.png \
+  --input docs/qa/assets/20261215/surge-v6-day-poster-scrim-feather-final-4032x284.png \
   --region left-bottom=40,218,404,236 \
-  --out out/p1day/final-scrim-hard
+  --out out/p1day/accept-poster
 ```
 
-预期：`speed 0.000% / 22.94`、`left-bottom 0.000% / 21.94`、`top-band 0.000% / 22.74`、`bottom-band 0.000% / 21.59`、`left-instrument 64.865%（参考）`、四边黑边 0/0/0/0，整体 `PASS`。
+预期：`speed 0.000% / 22.94`、`left-bottom 0.000% / 21.94`、`top-band 0.000% / 22.74`、`bottom-band 0.000% / 21.59`、`left-instrument 64.630%（参考）`、四边黑边 0/0/0/0，整体 `PASS`。
 
-羽化版只需换 query：
+硬边版只需换 query：
 
 ```bash
 EDGE_PATH=/opt/google/chrome/chrome node render/capture-film.mjs \
-  --page surge-film.html --query "?skin=day&bay=scrim&edge=feather" \
-  --times 22.233333 --out out/p1day/scrim-feather
+  --page surge-film.html --query "?skin=day&bay=scrim&edge=hard" \
+  --times 22.233333 --out out/p1day/scrim-hard
 ```
 
 改前基线（同一帧，原始代码 `f9cd982`）：
