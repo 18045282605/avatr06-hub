@@ -1,0 +1,142 @@
+diff --git a/assets/js/app.js b/assets/js/app.js
+index 486c91e..65e5dbc 100644
+--- a/assets/js/app.js
++++ b/assets/js/app.js
+@@ -6,6 +6,8 @@
+     files: [],
+     modules: [],
+     types: [],
++    entriesLoaded: false,
++    filesLoaded: false,
+     module: "全部",
+     query: ""
+   };
+@@ -186,13 +188,13 @@
+   }
+ 
+   /* ---------- Render ---------- */
+-  function renderStats(manifest) {
++  function renderStats(manifest, fallbackUpdated) {
+     var counts = (manifest && manifest.counts) || {};
+     var values = {
+       entries: counts.entries != null ? counts.entries : state.entries.length,
+       files: counts.files != null ? counts.files : state.files.length,
+       modules: counts.modules != null ? counts.modules : state.modules.length,
+-      updated: manifest && manifest.updated ? manifest.updated : ""
++      updated: manifest && manifest.updated ? manifest.updated : (fallbackUpdated || "")
+     };
+     Object.keys(values).forEach(function (key) {
+       var el = $('[data-stat="' + key + '"]');
+@@ -261,8 +263,10 @@
+     }).join("");
+     if (empty) {
+       empty.hidden = items.length !== 0;
+-      if (!state.entries.length) {
++      if (!state.entriesLoaded) {
+         empty.textContent = "数据加载失败，请通过本地服务器或部署后的地址访问。";
++      } else if (!state.entries.length) {
++        empty.textContent = "还没有条目。";
+       } else {
+         empty.textContent = "没有匹配的条目。";
+       }
+@@ -275,7 +279,10 @@
+     if (!list) return;
+     if (!state.files.length) {
+       list.innerHTML = "";
+-      if (empty) empty.hidden = false;
++      if (empty) {
++        empty.hidden = false;
++        if (!state.filesLoaded) empty.textContent = "附件数据加载失败，请检查 data/files.json。";
++      }
+       return;
+     }
+     if (empty) empty.hidden = true;
+@@ -303,10 +310,19 @@
+     llms: "面向 AI 的使用说明"
+   };
+ 
++  var defaultEndpoints = {
++    manifest: "/data/manifest.json",
++    index: "/data/index.json",
++    entries_jsonl: "/data/entries.jsonl",
++    entries_json: "/data/entries.json",
++    files: "/data/files.json",
++    llms: "/llms.txt"
++  };
++
+   function renderEndpoints(manifest) {
+     var wrap = $("#endpoint-list");
+     if (!wrap) return;
+-    var endpoints = (manifest && manifest.endpoints) || {};
++    var endpoints = Object.assign({}, defaultEndpoints, (manifest && manifest.endpoints) || {});
+     wrap.innerHTML = Object.keys(endpoints).map(function (key) {
+       var path = endpoints[key];
+       return (
+@@ -329,11 +345,13 @@
+   /* ---------- Drawer ---------- */
+   var drawer = null;
+   var lastFocus = null;
++  var drawerRequest = 0;
+ 
+   function openDrawer(entry) {
+     drawer = $("#drawer");
+     if (!drawer || !entry) return;
+     lastFocus = document.activeElement;
++    var requestId = ++drawerRequest;
+ 
+     var meta = $("#drawer-meta");
+     if (meta) {
+@@ -362,17 +380,25 @@
+ 
+     fetch(entry.url, { cache: "no-store" })
+       .then(function (res) {
+-        if (!res.ok) throw new Error(String(res.status));
++        if (!res.ok) {
++          var err = new Error(String(res.status));
++          err.status = res.status;
++          throw err;
++        }
+         return res.text();
+       })
+       .then(function (md) {
++        if (requestId !== drawerRequest || !body) return;
+         var content = md.replace(/^---[\s\S]*?---\r?\n/, "").trim();
+         content = content.replace(/^#\s+.*\r?\n/, "").trim();
+-        if (body) body.innerHTML = renderMarkdown(content);
++        body.innerHTML = renderMarkdown(content);
+         body.scrollTop = 0;
+       })
+-      .catch(function () {
+-        if (body) body.innerHTML = '<p class="md-loading">正文加载失败，请打开原始 MD 查看。</p>';
++      .catch(function (err) {
++        if (requestId !== drawerRequest || !body) return;
++        body.innerHTML = err && err.status === 404
++          ? '<p class="md-loading">正文不存在（404），请打开原始 MD 查看。</p>'
++          : '<p class="md-loading">正文加载失败，请打开原始 MD 查看。</p>';
+       });
+ 
+     var close = $("#drawer-close");
+@@ -381,6 +407,7 @@
+ 
+   function closeDrawer() {
+     if (!drawer) return;
++    drawerRequest += 1;
+     drawer.hidden = true;
+     drawer = null;
+     document.body.style.overflow = "";
+@@ -489,11 +516,14 @@
+       var manifest = results[2];
+ 
+       state.entries = (index && index.items) || [];
++      state.entriesLoaded = !!index;
+       state.modules = (index && index.modules) || (manifest && manifest.modules) || [];
+       state.types = (index && index.types) || (manifest && manifest.types) || [];
+       state.files = (files && files.items) || [];
++      state.filesLoaded = !!files;
+ 
+-      renderStats(manifest);
++      var generatedAt = (index && index.generated_at) || (files && files.generated_at) || "";
++      renderStats(manifest, generatedAt ? generatedAt.slice(0, 10) : "");
+       renderChips();
+       renderEntries();
+       renderFiles();
