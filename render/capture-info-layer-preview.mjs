@@ -36,6 +36,7 @@ const FILES = {
   't2-v61': 'p3-v6-1-preview-t2-cruise-4032x284.png',
   't1-v61': 'p3-v6-1-preview-t1-nav-4032x284.png',
   't2-v62': 'p3-v6-2-preview-t2-cruise-4032x284.png',
+  't2-v63': 'p3-v6-3-preview-t2-cruise-4032x284.png',
   compare: 'p3-v6-preview-r-lyric-overlap-compare.png',
   annotate: 'p3-v6-1-t2-cruise-wing-annotated.png'
 };

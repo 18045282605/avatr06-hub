@@ -88,6 +88,10 @@ const V62 = {
   modeMicro: { x: 404, base: 71, size: 20, text: '舒适' },
   barH: [0.62, 1.0, 0.45, 0.82, 0.55, 0.9, 0.38, 0.72, 0.5]                            // 9 根柱的静帧柱高（占位）
 };
+/* v6.3 口径（用户 2026-12-15 追加）：在 v6.2 基础上只加一处 —— 播放时间码 x3568–3712（右对齐 3712）· 基线 232 · Saira 20 / 400 · α 0.60 */
+const V63 = {
+  time: { x0: 3568, x1: 3712, base: 232, size: 20, wght: 400, alpha: 0.60, text: '1:42 / 3:28' }
+};
 const PV_LYR_MAIN = '夜色被雨洗得很轻', PV_LYR_NEXT = '路灯一盏一盏后退';     // 片内歌词，8 字
 
 const cv = document.getElementById('cv'), m = cv.getContext('2d');
@@ -136,6 +140,7 @@ function pvBuildSprites() {
     wingArtist: makeTextSprite(V61.wing.artist.text, { size: 20, wght: 400, cjkWght: 400, track: 0.2, color: '#ffffff' }),
     modeMicro: makeTextSprite(V61.modeMicro.text, { size: 20, wght: 400, cjkWght: 400, track: 0.42, color: 'rgba(255,255,255,0.68)', glow: 'rgba(255,214,170,0.4)', glowBlur: 9 }),
     modeMicro62: makeTextSprite(V62.modeMicro.text, { size: 20, wght: 400, cjkWght: 400, track: 0.42, color: 'rgba(255,255,255,0.68)', glow: 'rgba(255,214,170,0.4)', glowBlur: 9 }),
+    wingTime: makeTextSprite(V63.time.text, { size: V63.time.size, wght: V63.time.wght, track: 0, color: '#ffffff' }),
     timeMicro: makeTextSprite('21:47', { size: 20, wght: 400, track: 0.42, color: 'rgba(255,255,255,0.68)', glow: 'rgba(255,214,170,0.4)', glowBlur: 9 })
   };
   /* 胶囊内 20px 文字垂直居中：按字形墨迹的上下界求基线（v6 未给基线） */
@@ -476,6 +481,15 @@ function pvForms() {
       pvPool(ctx, C.x + C.w / 2, hy, 320, [190, 214, 255], 0.09 * C.alpha);
       pvPool(ctx, (V62.wing.cover.x0 + V62.wing.cover.x1) / 2, hy, 150, [255, 244, 226], 0.07);
     }
+  };
+  /* ---------- v6.3：在 v6.2 的 T2 上只加播放时间码，其余沿用 ---------- */
+  F['t2-v63'] = {
+    ...F['t2-v62'],
+    label: 'T2 巡航 · v6.3（+ 播放时间码）',
+    els: F['t2-v62'].els.concat([{
+      id: 'wing-time', spec: `播放时间码「${V63.time.text}」· x${V63.time.x0}–${V63.time.x1}（右对齐 ${V63.time.x1}）· 基线 ${V63.time.base} · Saira ${V63.time.size} / ${V63.time.wght} · α ${V63.time.alpha} · 字距 0（v6.3 未给）`,
+      draw: ctx => drawSprite(ctx, SP.wingTime, V63.time.x1 - SP.wingTime.visW / 2, V63.time.base, V63.time.alpha)
+    }])
   };
   F['t1-v61'] = {
     label: 'T1 导航 · v6.1（模式标在左 404–604）', ptrK: 0,
