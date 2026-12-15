@@ -173,6 +173,9 @@ const beatPulse = t => {
   return e * Math.exp(-(b - Math.floor(b)) * 5);
 };
 
+/* 环境光整体 ×0.80（非闪电段、夜间皮）：只压天空 / 地面 / 极光 / veil 这四层基底，亮带、刻度、闪电不动；
+ * 用爆表量 B 做门控，爆表态回到 ×1.00，连续无跳变，不动时间轴与事件包络；日间皮底色不动。 */
+const AMBIENT_CUT = SKIN === 'day' ? 0 : 0.2;
 function surgeState(t) {
   const v = speedAt(t), s = v / 100, p13 = Math.pow(s, 1.3);
   const th = tabAt(STH, t), acc = tabAt(SACC, t), B = tabAt(SB, t), M = modePair(t);
@@ -192,6 +195,7 @@ function surgeState(t) {
     skyV: 240 + 1550 * Math.pow(I, 1.05), gndV: 180 + 2150 * Math.pow(I, 1.05),
     skyPhase: tabAt(SSKY, t), gndPhase: tabAt(SGND, t),
     breath: 1 + 0.04 * Math.sin(t * 1.7),
+    amb: 1 - AMBIENT_CUT * (1 - B),
     beat: beatPulse(t) * (1 - 0.4 * nav) * (1 + 0.5 * B),
     music: smooth(ST.musicIn, ST.musicIn + 0.9, t) * (1 - smooth(ST.musicOut, ST.musicOut + 0.8, t)),
     nav,
