@@ -125,6 +125,14 @@ const V68 = {
   time: { x0: 3120, x1: 3450, base: 210, size: 20, wght: 400, alpha: 0.60, text: '1:42 / 3:28' },
   barH: V67.barH
 };
+/* v7 §3.5 / §4.10 沉浸式歌词（用户 2026-12-15 追加）：歌词 96 号只出当前句，框 1216–2816 单行（居中 2016；基线沿用主信息轨 152）；
+ * 其余各层（驾驶簇 / 音乐侧翼 / 模式标 / 时间）整层 α 0.28；下一句 α 0。基线与时间微标签的落位未给，按下面注释里的推导。 */
+const V7 = {
+  lyric: { x0: 1216, x1: 2816, cx: 2016, base: 152, size: 96 },
+  dim: 0.28,
+  timeGap: 40,                                                                    // 时间微标签与模式微标签的间隔 = 片内微标签分隔符「 · 」的宽度
+  time: { base: 71 }                                                              // 左缘 = 模式微标签右缘 + timeGap（在形态里算）
+};
 const PV_LYR_MAIN = '夜色被雨洗得很轻', PV_LYR_NEXT = '路灯一盏一盏后退';     // 片内歌词，8 字
 
 const cv = document.getElementById('cv'), m = cv.getContext('2d');
@@ -155,6 +163,8 @@ function pvBuildSprites() {
     lyrDim: lyr(PV_LYR_MAIN, 66, { color: '#f4f7ff', shade: true }),
     lyrLit: lyr(PV_LYR_MAIN, 66, { color: '#fff3e2', glow: 'rgba(255,196,130,0.55)', glowBlur: 24 }),
     nextDim: lyr(PV_LYR_NEXT, 42, { color: '#f4f7ff', shade: true }),
+    lyr96Dim: lyr(PV_LYR_MAIN, 96, { color: '#f4f7ff', shade: true }),                 // v7 沉浸式歌词：96 号当前句
+    lyr96Lit: lyr(PV_LYR_MAIN, 96, { color: '#fff3e2', glow: 'rgba(255,196,130,0.55)', glowBlur: 34 }),
     dist: makeTextSprite('266', { size: 88, wght: 500, track: 0.02, color: '#f6f8ff', glow: 'rgba(190,216,255,0.45)', glowBlur: 18 }),
     unit: makeTextSprite('m', { size: 30, wght: 400, track: 0, color: 'rgba(255,255,255,0.64)' }),
     navLabel: makeTextSprite('前方 · 右转', { size: 20, wght: 400, track: 0.3, color: 'rgba(255,255,255,0.66)', glow: 'rgba(190,216,255,0.35)', glowBlur: 8 }),
@@ -356,6 +366,17 @@ function pvPool(ctx, cx, hy, rx, col, a) {
 function pvLyric(ctx, alpha, lit, cx = V6.lyric.cx) {
   drawSprite(ctx, SP.lyrDim, cx, V6.lyric.base, alpha);
   if (lit > 0) drawSprite(ctx, SP.lyrLit, cx, V6.lyric.base, alpha * lit);
+}
+
+/* 整层压暗：把一组元素先画进离屏画布，再按 alpha 整层合成（各元素自身的 α 比例不变） */
+let pvDimCv = null;
+function pvDimEls(ctx, els, alpha) {
+  if (!pvDimCv) { pvDimCv = document.createElement('canvas'); pvDimCv.width = W; pvDimCv.height = H; }
+  const c = pvDimCv.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  c.clearRect(0, 0, W, H);
+  for (const el of els) { c.save(); el.draw(c); c.restore(); }
+  ctx.save(); ctx.globalAlpha = clamp(alpha); ctx.drawImage(pvDimCv, 0, 0); ctx.restore();
 }
 
 /* R 档的歌词层：歌词压到 0.28 且不位移；knock > 0 时在 R 字身后再压一档（物后压低，不出框、不位移、不新增图层） */
@@ -597,6 +618,36 @@ function pvForms() {
       pvPool(ctx, (V68.wing.cover.x0 + V68.wing.cover.x1) / 2, hy, 150, [255, 244, 226], 0.07);
     }
   };
+  /* ---------- v7 §3.5 / §4.10 沉浸式歌词：96 号当前句（框 1216–2816 单行），其余各层整层 0.28，下一句 α 0 ---------- */
+  F['v7-lyric'] = (() => {
+    const base = F['t2-v68'].els, pick = ids => base.filter(e => ids.includes(e.id));
+    const dim = els => els.map(e => ({ ...e, spec: `${e.spec} · 层 α ${V7.dim}`, draw: ctx => pvDimEls(ctx, [e], V7.dim) }));
+    const TX = Math.round(V62.modeMicro.x + SP.modeMicro62.visW + V7.timeGap);          // 时间微标签：模式微标签右侧同一基线（404/71 已被模式标占用）
+    return {
+      label: '沉浸式歌词 · v7（96 号只出当前句 · 其余各层 0.28）', ptrK: 0,
+      env: px => (1 - 0.85 * pvBand(px, V7.lyric.cx, 400))
+        * (1 - V7.dim * 0.8 * C.alpha * pvBand(px, C.x + C.w / 2, C.w / 2))
+        * (1 - V7.dim * 0.8 * R.alpha * pvBand(px, R.cx, 70))
+        * (1 - V7.dim * 0.8 * pvBand(px, (L.x0 + L.x1) / 2, L.w / 2))
+        * (1 - V7.dim * 0.8 * pvBand(px, 3494, 374)),
+      gaps: F['t2-v68'].gaps.map(g => [g[0], g[1], g[2], g[3] * V7.dim]),
+      els: [{
+        id: 'lyric-96', spec: `歌词当前句「${PV_LYR_MAIN}」· ${V7.lyric.size}px · 框 ${V7.lyric.x0}–${V7.lyric.x1} 单行 · 居中 ${V7.lyric.cx} · 基线 ${V7.lyric.base} · α 1.0`,
+        draw: ctx => { drawSprite(ctx, SP.lyr96Dim, V7.lyric.cx, V7.lyric.base, 1); drawSprite(ctx, SP.lyr96Lit, V7.lyric.cx, V7.lyric.base, 1); }
+      }].concat(
+        dim(pick(['card-arrow', 'card-dist', 'card-label', 'card-road', 'ring', 'ring-go', 'ring-next', 'lane'])),
+        dim(pick(['wing-cover', 'wing-title', 'wing-artist', 'wing-track', 'wing-played', 'wing-bars', 'wing-time'])),
+        dim(pick(['mode-micro'])),
+        dim([{ id: 'time-micro', spec: `时间小号「21:47」· 左 ${TX} · 基线 ${V7.time.base} · Saira 20 / 400（落位推导：模式微标签右缘 + ${V7.timeGap}）`,
+          draw: ctx => drawSprite(ctx, SP.timeMicro, TX + SP.timeMicro.visW / 2, V7.time.base, 1) }])
+      ),
+      pools: (ctx, hy) => {
+        pvPool(ctx, V7.lyric.cx, hy, 780, [120, 214, 236], 0.11);
+        pvPool(ctx, C.x + C.w / 2, hy, 320, [190, 214, 255], 0.09 * C.alpha * V7.dim);
+        pvPool(ctx, (V68.wing.cover.x0 + V68.wing.cover.x1) / 2, hy, 150, [255, 244, 226], 0.07 * V7.dim);
+      }
+    };
+  })();
   F['t1-v61'] = {
     label: 'T1 导航 · v6.1（模式标在左 404–604）', ptrK: 0,
     env: px => pvTextEnv(px, V6.card1.x0 + V6.card1.w / 2, V6.card1.w / 2)
