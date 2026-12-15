@@ -544,6 +544,7 @@ function renderFrame(t, overlay) {
   drawMax(m, t, S, hy);
   m.drawImage(tx, 0, 0);
   finish(m, t, S, Math.round(t * FPS));
+  drawBayScrim(m);                       // 方案 B 退路：仅 ?skin=day&bay=scrim 时生效
   if (overlay) drawClusterMock(m, t, S);
   return S;
 }
@@ -556,7 +557,7 @@ window.__init = async () => {
   let iMax = 0, vPeak = 0, bMax = 0, aMax = 0;
   for (let i = 0; i <= N; i++) { const s = surgeState(i / 20); iMax = Math.max(iMax, s.I); vPeak = Math.max(vPeak, s.v); bMax = Math.max(bMax, s.B); aMax = Math.max(aMax, s.acc); }
   return Object.assign(fontProbe(), {
-    skin: SKIN, glints: glints.length, ticks: RULER.length, dur: SDUR, vPeak, iMax, bMax, aMax,
+    skin: SKIN, bay: DAY_BAY_MODE, glints: glints.length, ticks: RULER.length, dur: SDUR, vPeak, iMax, bMax, aMax,
     burst: [+ST.burst.toFixed(2), +ST.burstOver.toFixed(2)], bolts: BOLTS.map(b => [+b.t.toFixed(2), Math.round(b.x)]),
     dist: [Math.round(distAt(ST.navIn)), Math.round(distAt(ST.navOut))],
     modes: MODE_SW.map(s => [s.t, MODES[s.from].zh, MODES[s.to].zh]),
@@ -567,7 +568,7 @@ window.__init = async () => {
 window.__frame = t => { renderFrame(t, false); return cv.toDataURL('image/png'); };
 window.__frameComp = t => { renderFrame(t, true); return cv.toDataURL('image/png'); };
 
-/* 预览：直接打开本页可拖动时间轴；?t=3.2 定格；?overlay=1 叠加原车不可覆盖三处；?skin=day 日间提亮皮；#play 循环播放 */
+/* 预览：直接打开本页可拖动时间轴；?t=3.2 定格；?overlay=1 叠加原车不可覆盖三处；?skin=day 日间提亮皮；?skin=day&bay=scrim 日间 BAY 蒙层退路；#play 循环播放 */
 (async () => {
   const info = await window.__init();
   const q = new URLSearchParams(location.search), overlay = q.get('overlay') === '1';

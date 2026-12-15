@@ -56,7 +56,7 @@ function drawAurora(g, t, S, hy) {
         wr += w * auK[q]; wg += w * auK[q + 1]; wb += w * auK[q + 2]; ws += w;
       }
       if (ws <= 0.0005) { d[o] = d[o + 1] = d[o + 2] = 0; d[o + 3] = 255; continue; }
-      let a = ws * base * win * yieldK(X, Y) * zoneR(X);
+      let a = ws * base * win * yieldK(X, Y) * zoneR(X) * dayBayK(X);
       let cr = wr / ws, cg = wg / ws, cb = wb / ws;
       /* 红绿灯倒计时：路口附近的极光染上灯色 */
       const lk = S.lightK * Math.exp(-Math.pow((X - LIGHT_X) / 400, 2)) * 0.5;
@@ -122,7 +122,7 @@ function drawGlints(g, t, S, hy, infoEnv) {
     const a = pulseAge(L.x, t, ST.wake, ST.wakeSpeed);
     if (a <= 0) continue;
     const z = zoneR(L.x);
-    const k = smooth(0, 0.7, a) * (0.9 + 0.1 * Math.sin(t * L.sp + L.ph)) * dim * z * infoEnv(L.x);
+    const k = smooth(0, 0.7, a) * (0.9 + 0.1 * Math.sin(t * L.sp + L.ph)) * dim * z * infoEnv(L.x) * dayBayK(L.x);
     const al = L.a * k;
     if (al <= 0.004) continue;
     const sp = triSprite(L.col, L.r), size = sp.width, y = hy - L.h;
@@ -137,6 +137,29 @@ function drawGlints(g, t, S, hy, infoEnv) {
 
 /* ---------- 背景与地平线光带 ---------- */
 const rgb3 = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+/* 日间皮的左侧阴影：底色乘同一条 smoothstep 坡道（x≤300 只剩 7%，760 处回到 100%）。
+ * 只压底色（天空 / 地面基色），不压已经叠上去的文字与刻度；停靠点按坡道取样，避免大段落成直线。 */
+const DAY_SHADE_X = [0, 300, 360, 430, 510, 600, 690, 760, 900, 1400, W];
+function dayLeftShade(ctx, y0, h) {
+  const sh = ctx.createLinearGradient(0, 0, W, 0);
+  for (const X of DAY_SHADE_X) sh.addColorStop(X / W, `rgba(0,0,0,${clamp(1 - dayBayK(X)).toFixed(4)})`);
+  ctx.save();
+  ctx.fillStyle = sh;
+  ctx.fillRect(0, y0, W, h);
+  ctx.restore();
+}
+/* 方案 B（退路）：BAY 上的纯黑蒙层，右缘由 96px 淡出 */
+function drawBayScrim(ctx) {
+  if (!BAY_SCRIM) return;
+  const B = BAY_SCRIM, sh = ctx.createLinearGradient(0, 0, W, 0);
+  sh.addColorStop(0, `rgba(0,0,0,${B.a})`);
+  sh.addColorStop(B.x1 / W, `rgba(0,0,0,${B.a})`);
+  sh.addColorStop((B.x1 + B.fade) / W, 'rgba(0,0,0,0)');
+  ctx.save();
+  ctx.fillStyle = sh;
+  ctx.fillRect(0, 0, B.x1 + B.fade, H);
+  ctx.restore();
+}
 function drawSky(g, t, S, hy) {
   const gr = g.createLinearGradient(0, 0, 0, hy);
   gr.addColorStop(0, rgb3(SK.sky[0]));
@@ -144,6 +167,7 @@ function drawSky(g, t, S, hy) {
   gr.addColorStop(1, rgb3(SK.sky[2]));
   g.fillStyle = gr;
   g.fillRect(0, 0, W, hy);
+  if (DAY_BAY) dayLeftShade(g, 0, hy);
 }
 
 const glowCol = (M, px, B) => mix(modeCol(M, px, [130, 160, 230], [255, 178, 104], [255, 150, 80], [120, 196, 240]), GOLD, B * 0.8);
@@ -163,7 +187,7 @@ function drawHorizonGlow(g, t, S, hy, env) {
   const N = 336, sw = W / N, hh = 30 + 12 * I + 14 * S.B;   // 12px 一条：让位窗的淡入足够细，不留竖向接缝
   /* 条宽恰为整数像素，条与条必须严丝合缝、互不重叠：lighter 下多画半个像素会在每 12px 处叠出一道等高亮缝（整屏读成条形码） */
   for (let i = 0; i < N; i++) {
-    const x0 = i * sw, xm = x0 + sw / 2, k = bayX(xm) * zoneR(xm) * lerp(0.45, 1, env(xm)), col = glowCol(M, xm, S.B);
+    const x0 = i * sw, xm = x0 + sw / 2, k = bayX(xm) * zoneR(xm) * lerp(0.45, 1, env(xm)) * dayBayK(xm), col = glowCol(M, xm, S.B);
     const lg = g.createLinearGradient(0, hy - hh, 0, hy + hh);
     lg.addColorStop(0, rgba(col, 0));
     lg.addColorStop(0.5, rgba(col, a * k));
@@ -175,7 +199,7 @@ function drawHorizonGlow(g, t, S, hy, env) {
   const sa = (0.14 + 0.36 * clamp(S.I, 0, 1.2) + 0.3 * S.B + 0.3 * F) * S.breath * SK.glow;
   for (let i = 0; i < N; i++) {
     const xa = i * sw, xm = xa + sw / 2;
-    const k = streakK(xm / W) * bayX(xm) * lerp(0.45, 1, env(xm)), col = glowCol(M, xm, S.B);
+    const k = streakK(xm / W) * bayX(xm) * lerp(0.45, 1, env(xm)) * dayBayK(xm), col = glowCol(M, xm, S.B);
     for (const [half, kk] of [[9, 0.22], [3, 0.45], [1, 1]]) {
       const lg = g.createLinearGradient(0, hy - half, 0, hy + half);
       lg.addColorStop(0, rgba(col, 0));
@@ -274,7 +298,7 @@ function drawFlow(g, t, S, hy, dir, textEnv) {
       if (x > W - 8) break;
       const ramp = smooth(580, 640, Math.abs(x - SCX));                          // 0 = 中心区，1 = 两侧
       const side = strF * ramp, zH = zoneH * (1 - 0.85 * side), len = len0 * (1 - 0.6 * side);
-      const z = bayX(x) * zoneR(x) * textEnv(x);
+      const z = bayX(x) * zoneR(x) * textEnv(x) * dayBayK(x);
       if (z <= 0.01) continue;
       const P = L.P * (0.75 + 0.5 * hash1(n * 1.37 + L.id * 11.1));
       const u = (ph + hash1(n * 2.91 + L.id * 5.7) * P) / P, k = Math.floor(u), d = (u - k) * P;
@@ -398,7 +422,7 @@ function drawStreaks(g, t, S) {
   g.globalCompositeOperation = 'lighter';
   for (const K of STREAKS) {
     const u = (t + K.off) / K.life, f = u - Math.floor(u);
-    const x0 = SCX + K.dir * (40 + f * 1950), z = bayX(x0) * zoneR(x0);
+    const x0 = SCX + K.dir * (40 + f * 1950), z = bayX(x0) * zoneR(x0) * dayBayK(x0);
     const a = K.a * S.B * Math.pow(Math.sin(Math.PI * f), 1.4) * z;
     if (a <= 0.004) continue;
     const x1 = x0 - K.dir * K.len * (0.5 + 0.5 * f);
@@ -420,6 +444,7 @@ function drawGround(m, bg, tx, t, S, hy) {
   base.addColorStop(1, rgb3(SK.gnd[2]));
   m.fillStyle = base;
   m.fillRect(0, hy, W, H - hy);
+  if (DAY_BAY) dayLeftShade(m, hy, H - hy);   // 与天空同一条坡道：地平线两侧不产生横向接缝
   const wave = i => (1.2 + 9 * (i / GH)) * (Math.sin(i * 0.62 + t * 2.3) * 0.6 + Math.sin(i * 0.21 - t * 1.4 + 1.7) * 0.4) * (0.3 + 0.7 * wet);
   m.save();
   m.imageSmoothingEnabled = true;
@@ -571,7 +596,7 @@ function drawReadyRing(m, t, S, hy) {
   for (let i = 0; i < N; i++) {
     const x0 = i * sw, q = (x0 + sw / 2 - SCX) / rx;
     if (Math.abs(q) >= 1) continue;
-    const k = 1 - q * q, dy = ry * Math.sqrt(k), a = a0 * k * k * bayX(x0 + sw / 2);
+    const k = 1 - q * q, dy = ry * Math.sqrt(k), a = a0 * k * k * bayX(x0 + sw / 2) * dayBayK(x0 + sw / 2);
     for (const dir of [-1, 1]) {
       const yc = hy + dir * dy;
       const lg = m.createLinearGradient(0, yc - hh, 0, yc + hh);
