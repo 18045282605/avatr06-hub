@@ -45,6 +45,9 @@ jobs:
             exit 1
           fi
 
+      - name: Check project redlines
+        run: node scripts/check-redlines.mjs
+
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
