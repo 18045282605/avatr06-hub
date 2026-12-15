@@ -1,0 +1,54 @@
+# 本仓库无 package.json / lockfile / 测试脚本，scripts/build.mjs 是零依赖纯 Node，
+# 因此 CI 只跑构建与「构建产物必须与提交一致」这一条硬校验，不引入 npm ci 或占位 package.json。
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build & verify artifacts are committed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # files[].modified 取自各附件的最后一次提交时间，需要完整历史
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          # build.mjs 使用全局 WebSocket，Node 20 没有该全局对象
+          node-version: 22
+
+      - name: Print node version
+        run: node --version
+
+      - name: Freeze build timestamp
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: node scripts/build.mjs
+
+      - name: Verify build output is committed
+        run: |
+          # 只忽略构建时间戳那一行（generated_at / llms.txt 的「生成时间」），其余逐字节严格比。
+          if ! git diff -I'"generated_at"' -I'生成时间' --exit-code; then
+            echo "::error::构建产物与提交内容不一致（上方为差异）。可能原因只有两类："
+            echo "::error::  1. 改了 content/entries 或 content/files 但忘记提交重建后的 data/ 与 llms.txt；"
+            echo "::error::  2. 手工修改了 data/*.json 或 llms.txt，未经 node scripts/build.mjs 重建。"
+            echo "::error::请在本地运行 node scripts/build.mjs 并提交生成结果。"
+            exit 1
+          fi
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-data
+          path: |
+            data/
+            llms.txt
