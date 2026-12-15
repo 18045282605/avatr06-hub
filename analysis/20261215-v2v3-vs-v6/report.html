@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>v2/v3 基线 vs v6 现状｜远端屏观感对比与参数级建议（2026-12-15）</title>
+<style>
+  :root { --bg:#0b0d12; --panel:#12151d; --line:#232838; --ink:#e8ecf5; --dim:#8e97ab; --warn:#ffb45a; --bad:#ff6b5e; --ok:#6ee7b7; }
+  html,body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.7 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:40px 28px 96px; }
+  h1 { font-size:26px; line-height:1.4; margin:0 0 8px; letter-spacing:.01em; }
+  h2 { font-size:19px; margin:44px 0 12px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+  h3 { font-size:15px; margin:26px 0 8px; color:#c9d2e6; }
+  p, li { color:#cfd6e6; }
+  .sub { color:var(--dim); font-size:13px; margin:0 0 24px; }
+  .kicker { display:inline-block; font-size:12px; letter-spacing:.14em; color:var(--warn); border:1px solid #4a3a22; padding:2px 8px; border-radius:3px; margin-bottom:14px; }
+  table { width:100%; border-collapse:collapse; margin:12px 0 20px; font-size:13px; }
+  th, td { border-bottom:1px solid var(--line); padding:7px 9px; text-align:right; font-variant-numeric:tabular-nums; }
+  th:first-child, td:first-child, th.l, td.l { text-align:left; }
+  th { color:var(--dim); font-weight:500; background:#0f1219; }
+  tr.v3 td { background:rgba(110,231,183,.05); }
+  tr.v6 td { background:rgba(255,180,90,.06); }
+  code { font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; background:#161a24; border:1px solid var(--line); border-radius:3px; padding:1px 5px; color:#ffd9a8; }
+  .note { border-left:2px solid var(--warn); background:#14161d; padding:10px 14px; margin:14px 0; color:#d7dcea; font-size:13px; }
+  .bad { border-left-color:var(--bad); }
+  .ok { border-left-color:var(--ok); }
+  figure { margin:16px 0 22px; }
+  figure img { width:100%; display:block; border:1px solid var(--line); background:#000; }
+  figcaption { color:var(--dim); font-size:12px; margin-top:6px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .pill { display:inline-block; padding:1px 7px; border-radius:9px; font-size:11px; border:1px solid var(--line); color:var(--dim); }
+  .up { color:#ffb45a; } .down { color:#6ee7b7; }
+  ul { padding-left:20px; }
+  .small { font-size:12px; color:var(--dim); }
+</style>
+</head>
+<body>
+<main>
+
+<div class="kicker">架构师 · 视觉与渲染 · 只做分析与对比，未修改任何代码</div>
+<h1>v2/v3 时期的观感是怎么丢的：逐项对比与参数级恢复建议</h1>
+<p class="sub">对象：驭光 SURGE v6（现主稿）· 夜曲 NOCTURNE v2 · 驭光 SURGE v3（18 秒过程稿）｜画幅 4032×284 @60fps｜2026-12-15</p>
+
+<h2>0. 结论先说</h2>
+<ol>
+<li><b>v2/v3 的「高级感」不是「更暗」，而是「一屏一个主角 + 零强调色 + 景深质感 + 四周留白」。</b>证据：v2 破晓段 <code>luma&gt;64</code> 面积 <b>58.7%</b>，比 v6 爆表态的 23.7% 还高；v3 全片最亮帧的内容带均值也只有 16.3。所以恢复方向不是整体压暗，而是<b>减信息、收强调色、把两侧压回暗部</b>。</li>
+<li><b>v6 相对 v3 的偏离集中在三处</b>：① 信息层从「一个主角」变成「同屏 5–7 个信息簇」（<code>luma&gt;128</code> 连通域 5 → 27–30）；② 强调色从「零常驻」变成「模式色 / 暖白辉光 / 红绿灯绿常驻」；③ 光场从「点状景深（焦外圆盘）」变成「连续色带 + 矢量线条」，两侧底色被抬亮，<b>纯黑留白掉了约 1/3</b>（24.4% → 16.7%）。</li>
+<li><b>爆表态是唯一「量级级」偏离</b>：<code>&gt;64</code> 面积 ×5.4、<code>&gt;128</code> 面积 ×17.8、帧间亮度跳变最大值 1.04 → 7.33（×7）。v4/v5 在各自封面帧上也只有 20.3% / 21.4%，v6 是 24.2% 且暗部从 38% 掉到 24.5%。</li>
+<li><b>基线不能照抄</b>：v3 没有让位窗与系统带约束（BAY 149/180 帧有墨迹、顶带 33 帧有墨迹）。只能借它的亮度分布与信息密度，构图边界仍按 v6 的冻结口径。</li>
+<li><b>硬约束核对未全过</b>：归档 v6 母版在 BAY 有 5 帧、BAR 有 3 帧、底部系统带有 17 帧微量墨迹（最大 57 / 4 / 16 px）；<b>归档日间皮资产在 BAY 几乎全片有墨迹（683/684 采样帧、最大 36246 px）</b>——日间资产是加蒙层之前的版本。</li>
+</ol>
+
+<h2>1. 版本历史里到底能找到什么</h2>
+<table>
+<tr><th class="l">来源</th><th class="l">查到的</th><th class="l">结论</th></tr>
+<tr><td class="l">avatr06-hub 完整历史</td><td class="l">无浅克隆拉全量：main 13 个提交，全部 ref 94 个提交（12-14 21:41 起）</td><td class="l">首个内容提交 <code>322a639</code>（12-14 22:17）里 <code>render/surge/*</code> 已是 <b>v6</b>；<code>git log --all -- render</code> 只有 322a639 与 12-15 的 5 次改动，<b>没有任何 v2/v3 渲染代码</b></td></tr>
+<tr><td class="l">avatr06-surge</td><td class="l">远端 <code>18045282605/avatr06-surge</code> 需凭据（<code>could not read Username</code>，API 401）；本地为 grafted 单提交</td><td class="l">内容是卡片墙 Android 工程（<code>SignalEngine.java</code> 等）+ <code>_cardwall/</code> 副本，<b>与影片渲染无关</b>；其历史取不到</td></tr>
+<tr><td class="l">v2（NOCTURNE）代码</td><td class="l"><code>render/nocturne/{core,world,ground,main}.js</code> 仍在仓库</td><td class="l">14.00s / 840 帧，与冻结值一致，<b>可直接当代码级基线</b></td></tr>
+<tr><td class="l">v3（SURGE）代码</td><td class="l">不存在</td><td class="l">基线改由母版 <code>surge-master-4032x284.mp4</code>（18.00s / 1080 帧）逐帧实测 + <code>surge-poster</code> / <code>surge-contact-sheet</code> 重建</td></tr>
+</table>
+<div class="note">谱系确认：浮光 LUMINA v1 → 夜曲 NOCTURNE <b>v2</b> → 驭光 SURGE <b>v3</b>（18 秒，光之刻度 + 城市焦外灯）→ v4（极光柔光带 + 信息层）→ v5（150 爆表 + 左侧整区压暗 + 驾驶模式）→ v6（急加速爆表 + 日间皮 + 右边缘小卡）。用户说的「v2/v3 时期」= 12-13/12-14 这一段：v2 的场景 + v3 的光之刻度。</div>
+
+<h2>2. 度量口径</h2>
+<ul>
+<li>luma = Rec.709（0.2126/0.7152/0.0722）；<b>ink = luma &gt; 24</b>、黑边 = luma ≤ 4，沿用 <code>scripts/verify/shot-audit.mjs</code> 的默认阈值；内容带 y48–236；BAY = (0,60)-(300,200)；BAR = (40,218)-(404,236)，均含端点。</li>
+<li>取帧：<code>ffmpeg -vf scale=in_color_matrix=bt709:in_range=tv:out_range=full,format=rgb24</code>。三支母版同为 libx264 / yuv420p / bt709 / tv range，<b>同一管线横向可比</b>；与文档里 Y 平面读数相比本管线低约 1.0（例：v6 f0 文档 Y 平面 6.00 / mp4→PNG 4.86，本管线 5.41）。</li>
+<li>面积占比均以内容带（4032×189 = 762 048 px）为分母；<code>&gt;24 / &gt;64 / &gt;128 / &gt;200</code> 四档；<code>≤12</code> = 暗部、<code>≤4</code> = 纯黑（留白代理量）。</li>
+<li>连通域 = 阈值掩膜 3×3 膨胀后 8 连通、面积 ≥12 px 的个数，用作「同屏信息元素个数」的代理量。</li>
+<li>脚本与原始数据在 <code>scripts/</code>、<code>metrics/</code>，可复跑。</li>
+</ul>
+
+<h2>3. 四态对比：同一时刻、同一口径</h2>
+<table>
+<tr><th class="l">态 / 版本</th><th>t</th><th>带均值</th><th>&gt;24</th><th>&gt;64</th><th>&gt;128</th><th>&gt;200</th><th>≤12</th><th>≤4</th><th>饱和</th><th>冷暖 R−B</th><th>梯度 X/Y</th><th>左/中/右 均值</th><th>&gt;128 域</th></tr>
+<tr class="v3"><td class="l">问候 v3</td><td>2.00</td><td>11.92</td><td>7.8%</td><td>1.53%</td><td>1.05%</td><td>0.834%</td><td>75.7%</td><td>24.4%</td><td>0.572</td><td>−8.2</td><td>1.22 / 1.68</td><td>6.0 / 16.8 / 6.7</td><td>22</td></tr>
+<tr class="v6"><td class="l">问候 v6</td><td>2.00</td><td>12.67</td><td>5.6%</td><td>1.62%</td><td>1.05%</td><td>0.832%</td><td>73.3%</td><td class="up">16.7%</td><td class="up">0.668</td><td class="up">−12.0</td><td class="down">0.76 / 1.35</td><td class="up">7.7 / 16.7 / 8.3</td><td>22</td></tr>
+<tr class="v3"><td class="l">READY v3</td><td>4.00</td><td>11.32</td><td>7.4%</td><td>1.34%</td><td>0.60%</td><td>0.391%</td><td>76.5%</td><td>21.3%</td><td>0.574</td><td>−9.2</td><td>1.17 / 1.86</td><td>6.5 / 15.3 / 7.2</td><td>16</td></tr>
+<tr class="v6"><td class="l">READY v6</td><td>4.00</td><td>12.02</td><td>4.9%</td><td>1.35%</td><td>0.62%</td><td>0.389%</td><td>73.8%</td><td class="up">14.1%</td><td class="up">0.672</td><td class="up">−13.0</td><td class="down">0.82 / 1.63</td><td class="up">8.2 / 15.1 / 8.9</td><td>16</td></tr>
+<tr class="v3"><td class="l">峰值 v3（最亮段）</td><td>9.00</td><td>16.32</td><td>19.3%</td><td>4.40%</td><td>0.49%</td><td>0.260%</td><td>64.5%</td><td>22.2%</td><td>0.427</td><td>−1.9</td><td>1.24 / 1.39</td><td>8.1 / 22.4 / 10.7</td><td>5</td></tr>
+<tr class="v6"><td class="l">加速 v6</td><td>7.50</td><td>14.99</td><td>14.8%</td><td>1.57%</td><td>0.30%</td><td>0.169%</td><td class="up">54.1%</td><td class="up">14.4%</td><td>0.548</td><td>−11.6</td><td>0.90 / 1.23</td><td class="up">10.4 / 17.9 / 13.2</td><td>12</td></tr>
+<tr class="v6"><td class="l">歌词 v6</td><td>13.00</td><td>16.96</td><td>11.6%</td><td>3.20%</td><td class="up">1.81%</td><td class="up">1.113%</td><td>55.7%</td><td>14.4%</td><td>0.587</td><td>−11.7</td><td>1.27 / 2.30</td><td>9.2 / 21.8 / 14.1</td><td class="up">27</td></tr>
+<tr class="v6"><td class="l">导航 v6</td><td>17.50</td><td>16.94</td><td>11.5%</td><td>3.36%</td><td class="up">1.88%</td><td class="up">1.118%</td><td>58.3%</td><td>15.9%</td><td>0.553</td><td>−10.9</td><td>1.29 / 2.22</td><td>8.8 / 22.9 / 11.7</td><td class="up">30</td></tr>
+<tr class="v6"><td class="l">爆表 v6</td><td>22.23</td><td class="up">47.94</td><td class="up">56.4%</td><td class="up">23.72%</td><td class="up">8.72%</td><td class="up">3.567%</td><td class="up">26.8%</td><td class="up">9.4%</td><td class="down">0.205</td><td>+1.5</td><td class="up">1.97 / 2.70</td><td class="up">25.7 / 66.2 / 28.5</td><td>16</td></tr>
+<tr class="v3"><td class="l">驻车 v3</td><td>17.00</td><td>12.25</td><td>8.0%</td><td>1.63%</td><td>1.10%</td><td>0.938%</td><td>75.4%</td><td>24.3%</td><td>0.569</td><td>−8.1</td><td>1.13 / 1.58</td><td>6.0 / 17.4 / 6.7</td><td>17</td></tr>
+<tr class="v6"><td class="l">驻车 v6</td><td>33.00</td><td>13.35</td><td>6.3%</td><td>1.65%</td><td>1.10%</td><td>0.937%</td><td>69.8%</td><td class="up">16.3%</td><td class="up">0.663</td><td class="up">−12.0</td><td class="down">0.77 / 1.33</td><td class="up">8.0 / 17.8 / 8.5</td><td>17</td></tr>
+</table>
+<p class="small">v2（NOCTURNE）参照：问候 2.0s 带均值 20.76 / &gt;64 3.77% / ≤4 4.5%；光廊 7.5s 27.78 / 9.15% / 5.0%；破晓 12.0s 85.25 / <b>58.73%</b> / 0%。v2 的留白不是「黑」，而是「场景本身有内容、UI 只有一个主角」。</p>
+
+<figure><img src="cmp/cmp-1-greeting.png" alt="问候态 v3 上 v6 下"><figcaption>问候态（上 v3 @2.00s，下 v6 @2.00s）。主角数字像素框完全一致（1871–2161 × 76–149，100px Saira 未变）；差别在两侧：v3 两侧是近黑底 + 稀疏焦外点，v6 两侧被极光抬亮；<code>&gt;64</code> 阈值下可见的发丝线段 v3 是 x 828–3245、v6 是 x 512–3676（v6 向右多伸 ≈430px、向左多伸 ≈320px）。</figcaption></figure>
+<figure><img src="cmp/cmp-3-cruise.png" alt="巡航态三联"><figcaption>巡航/信息态（上 v3 @9.00s 峰值，中 v6 @7.50s 加速，下 v6 @13.00s 歌词）。v3 最亮时也只有一把尺 + 一条量程；v6 在同一段同时有歌词主句、候场句、右边缘小卡、模式标与三角。</figcaption></figure>
+<figure><img src="cmp/cmp-4-peak.png" alt="峰值对比"><figcaption>峰值态（上 v3 @9.00s，下 v6 @22.23s 爆表）。&gt;64 面积 4.40% → 23.72%，&gt;128 面积 0.49% → 8.72%，带均值 16.3 → 47.9。</figcaption></figure>
+<figure><img src="crop/crop-center-texture.png" alt="中心 1:1 裁切"><figcaption>1:1 裁切（x 1416–2616）。上 v3 峰值：点状焦外 + 细刻度 + 一条量程；中 v6 歌词：连续极光带 + 66px 歌词 + 刻度；下 v6 爆表：整幅被炽白金洗亮，刻度/光流糊成一片。</figcaption></figure>
+<figure><img src="cmp/cmp-6-trend-peak.png" alt="v3 v4 v5 v6 峰值趋势"><figcaption>各版封面帧（各自峰值态）自上而下：v3 / v4 / v5 / v6。&gt;64 面积 4.4% → 20.3% → 21.4% → 24.2%；≤12 暗部 64.5% → 37.7% → 38.7% → 24.5%。<b>v4 是断点</b>（焦外 → 极光 + 信息层），v6 在 v4/v5 基础上又抬了一档。</figcaption></figure>
+<figure><img src="crop/crop-right-info.png" alt="右侧信息密度"><figcaption>右侧 1:1 裁切（x 2600–4032）。上 v6 @13.00s：模式标（中文 36px + 英文 16px + 三枚三角）+ 曲名 + 封面 76×76 + 四根电平柱；下 v6 @17.50s：红绿灯环 + 数字 + 两个标签 + 模式标 + 转向距离尾部。</figcaption></figure>
+
+<h2>4. 逐项对比：变了什么、往哪个方向、量级多大</h2>
+
+<h3>4.1 配色</h3>
+<table>
+<tr><th class="l">项</th><th class="l">v2 / v3 基线</th><th class="l">v6 现状</th><th class="l">方向与量级</th></tr>
+<tr><td class="l">天空底色</td><td class="l">v2 夜 <code>#03050a → #10182a</code>（实测 v3 两侧均值 6.0 / 6.7）</td><td class="l"><code>SK.sky [1,2,5]→[3,5,11]→[7,11,22]</code>；但极光 base <code>0.085 + 0.1·I + 0.06·B</code> 把两侧抬到 7.7 / 8.3</td><td class="l">底色常量本身更暗，<b>成品两侧反而亮 28% / 25%</b>（v4/v5 是 4.5 / 5.7，比 v3 还暗）</td></tr>
+<tr><td class="l">强调色</td><td class="l">UI 全冷白、<b>零强调色</b>；琥珀 <code>#ffb45a</code> 只在场景光里（台账 §4.1「双色温对比代替强调色」）</td><td class="l">模式色常驻：舒适 <code>(255,226,196)</code> / 运动 <code>(255,164,84)</code> / 节能 <code>(132,210,255)</code>；歌词唱到态叠暖白 + 琥珀辉光；红绿灯 <code>GO (96,226,190)</code> 常驻环 + 数字 + 标签</td><td class="l">从「零常驻」到「三处常驻」；静态帧饱和度 0.572 → <b>0.668</b>（+17%），冷暖 −8.2 → −12.0（更蓝）</td></tr>
+<tr><td class="l">爆表色</td><td class="l">v3 无爆表态，峰值只是暖琥珀（warm −1.9）</td><td class="l"><code>GOLD (255,240,214)</code> 以 <code>0.8·B</code> 混入极光/光带/刻度/光流/发丝线</td><td class="l">整幅洗白：饱和度 0.427 → <b>0.205</b>（−52%），warm −1.9 → +1.5</td></tr>
+<tr><td class="l">暗角</td><td class="l">v2 横向 0.62 / 0.2 / 0 / 0 / 0.2 / 0.62（收到 x≈1451），纵向 0.3 / 0 / 0 / 0.34</td><td class="l">横向 0.42 / 0.2 / 0 / 0 / 0.14 / 0.3（只收到 x≈1048），纵向 0.5 / 0.16 / 0 / 0 / 0.3 / 0.6</td><td class="l"><b>横向暗角弱了约 1/3、且不对称</b>；纵向反而更强（把内容带上下沿压死、两侧放开）</td></tr>
+<tr><td class="l">颗粒 / bloom</td><td class="l">v2 颗粒 overlay 0.085；bloom screen 0.55（1/14 降采样自乘）</td><td class="l">颗粒 0.085（未变）；bloom <code>0.55·(1−0.3·B)</code></td><td class="l">颗粒持平；bloom 只在爆表时收 30%，<b>爆表态仍是最亮的一段</b></td></tr>
+</table>
+
+<h3>4.2 光场质感</h3>
+<table>
+<tr><th class="l">项</th><th class="l">v2 / v3 基线</th><th class="l">v6 现状</th><th class="l">方向与量级</th></tr>
+<tr><td class="l">背景构成</td><td class="l">v2/v3：城市焦外圆盘（远层 r 2.2–7.4 / 中层 13–21 / 近层 30–50，边缘带亮环）+ 天际线 + 雨丝；v3 沿用并加光之刻度</td><td class="l">三道极光柔光带（1008×71 低分辨率放大，sig 12 / 19 / 27）+ 12 枚三角光斑 + 154 根刻度 + 5 层纵向光流 + 闪电 + 速度线 + 模式涟漪</td><td class="l">从「点状景深」到「连续色带 + 矢量线条」；问候态横向梯度 <b>1.22 → 0.76（−38%）</b>，画面更平、更像壁纸</td></tr>
+<tr><td class="l">湿地面</td><td class="l">v2 三重镜像（0.62→0.18 线性、0.3 次级、0.2 三行块拖影）</td><td class="l">v6 两重镜像（<code>wet·0.62·(1−f)^1.35</code>、<code>wet·0.24·(1−f)^1.2</code>）</td><td class="l">少了「纵向拖影」那一层，地面质感变薄</td></tr>
+<tr><td class="l">刻度</td><td class="l">v3 成片实测周期 <b>24px</b>（12.0s 帧 y=165 行自相关主峰 lag 24 / 48），5/10 道加高；常量级高度与 alpha 未见代码</td><td class="l"><code>field.js:237</code> <code>RULER</code> 同样 24px 一道，高 4.5 / 8.5 / 13、alpha 0.3 / 0.44 / 0.6；新增爆表收拢 <code>str</code>、模式波 <code>mk</code>、前沿 <code>lead</code></td><td class="l">网格一致；v6 在爆表态把两侧压到 0.42 倍、中心拔高，<b>读感从「一把尺」变成「一束光」</b></td></tr>
+</table>
+<div class="note">台账 §4.1 记的是「v3 的城市焦外灯被用户判为不确定是否适配阿维塔设计语言，v4 改为三道极光柔光带」。现在要把 v2/v3 质感找回来，等于<b>推翻这条已沉淀偏好</b>——这是需要用户拍板的口径冲突，不是纯参数问题。</div>
+
+<h3>4.3 蒙层与压暗</h3>
+<table>
+<tr><th class="l">项</th><th class="l">v3 基线</th><th class="l">v6 现状</th><th class="l">方向与量级</th></tr>
+<tr><td class="l">让位窗</td><td class="l">无（BAY 149/180 采样帧有墨迹，最大 903 px / luma 108；顶带 33 帧有墨迹）</td><td class="l">BAY 极光只留 26%（<code>yieldK 0.74</code>）、光流/刻度/光斑/速度线按 <code>bayX 0.92</code> 让位、发丝线自 <code>X=312</code> 起；BAR <code>0.92</code>；日间皮另有纯黑蒙层 alpha 0.489 / 0.202（仅 <code>?skin=day&amp;bay=scrim</code>）</td><td class="l">v6 正确且必须保留；<b>但 BAY/BAR 仍各有个位数帧越界</b>（见 §5）</td></tr>
+<tr><td class="l">两侧压暗</td><td class="l">靠构图：两侧近黑，中心:两侧 ≈ <b>2.8 : 1</b>（16.8 vs 6.0 / 6.7）</td><td class="l">只剩右端 <code>zoneR 1−0.28·smooth(3500,4032,x)</code> + 左端 BAY 窗；中心:两侧 ≈ <b>2.1 : 1</b>（16.7 vs 7.7 / 8.3）</td><td class="l">v5 的「左侧 0–1042 整区压暗」在 v6 被取消后，两侧亮度回到 v3 之上（v5 是 4.45 / 5.66）</td></tr>
+<tr><td class="l">信息身后压暗</td><td class="l">只有主角身后（v3 无信息层）</td><td class="l">主角身后光流 <code>0.8</code>；信息层身后 <code>0.85 / 0.8 / 0.7</code>；地平线光带 <code>lerp(0.45,1,env)</code>；发丝线 <code>lerp(0.5,1,env)</code></td><td class="l">压暗强度足够，<b>问题是被压暗的对象太多</b>：歌词 + 小卡 + 微地图 + 转向 + 红绿灯 + 模式标同时在场，等于整条中段都被压成「局部暗斑」</td></tr>
+</table>
+
+<h3>4.4 高亮面积占比</h3>
+<table>
+<tr><th class="l">口径</th><th>v3 全片最大</th><th>v4 封面</th><th>v5 封面</th><th>v6 全片最大</th><th class="l">v6 相对 v3</th></tr>
+<tr><td class="l"><code>luma &gt; 24</code>（ink）</td><td>19.4%</td><td>44.9%</td><td>41.9%</td><td>57.8%</td><td class="l">×3.0</td></tr>
+<tr><td class="l"><code>luma &gt; 64</code>（亮部）</td><td>4.40%</td><td>20.28%</td><td>21.35%</td><td>25.4%</td><td class="l">×5.8</td></tr>
+<tr><td class="l"><code>luma &gt; 128</code>（高光）</td><td>1.11%</td><td>7.07%</td><td>8.91%</td><td>8.7%</td><td class="l">×7.8</td></tr>
+<tr><td class="l"><code>luma &gt; 200</code>（极亮）</td><td>0.94%</td><td>2.58%</td><td>3.93%</td><td>3.6%</td><td class="l">×3.8</td></tr>
+</table>
+<p class="small">v6 的极值全部落在爆表态（20.55–24.06s）；信息段（11.3–19.6s）的 <code>&gt;128</code> 为 1.8–1.9%，是 v3 峰值态（0.49%）的 3.7 倍。</p>
+
+<h3>4.5 留白节奏</h3>
+<table>
+<tr><th class="l">项</th><th class="l">v3</th><th class="l">v6</th><th class="l">方向与量级</th></tr>
+<tr><td class="l">纯黑占比 <code>≤4</code></td><td class="l">22.2–24.4%（全片稳定）</td><td class="l">14.1–17.1%，爆表 9.4%</td><td class="l"><b>−30% ~ −40%</b>；v4/v5 曾是 28.5–30.0%，v6 是唯一掉到 20% 以下的版本</td></tr>
+<tr><td class="l">暗部占比 <code>≤12</code></td><td class="l">64.5–77.6%</td><td class="l">54.1–73.8%，爆表 26.8%</td><td class="l">常态 −10 pt，爆表 −38 pt</td></tr>
+<tr><td class="l">横向空格子（96px/格，整格无 ink）</td><td class="l">0 / 42（发丝线贯通）</td><td class="l">3 / 42，全部集中在左端 0–288px（BAY 让位窗）</td><td class="l">v6 的留白<b>只剩一处且在边上</b>；v3 的留白是「四周全暗、中心一点亮」</td></tr>
+<tr><td class="l">同屏亮元素个数（<code>&gt;128</code> 连通域）</td><td class="l">峰值态 5；问候/驻车 17–22（主角数字与副标）</td><td class="l">歌词 27 / 导航 30 / 爆表 16（爆表时 <code>&gt;64</code> 阈值下整幅连成 1 个 173 726 px 的巨型域）</td><td class="l">信息段 <b>×5 ~ ×6</b></td></tr>
+</table>
+
+<h3>4.6 转场衔接方式</h3>
+<table>
+<tr><th class="l">项</th><th class="l">v2</th><th class="l">v3</th><th class="l">v6</th></tr>
+<tr><td class="l">文字进出</td><td class="l">光擦入擦出：横向模糊 26→0、drift +16→0；退出 blur 24、drift −54</td><td class="l">同 v2</td><td class="l">同 v2（<code>textState</code> 复用，<b>未变</b>）</td></tr>
+<tr><td class="l">段落衔接</td><td class="l">镜头只前进不切镜（世界带 ≈11700px）</td><td class="l">发丝线脉冲 + 刻度波 + 量程</td><td class="l">发丝线脉冲 + READY 光圈 + 模式涟漪/脉冲（3400px/s）+ 爆表闪电</td></tr>
+<tr><td class="l">帧间亮度跳变（mean luma）</td><td class="l">最大 2.83；<code>&gt;2</code> 共 19 处，全在片尾淡出 f810–828</td><td class="l"><b>最大 1.04；<code>&gt;1</code> 仅 1 处；<code>&gt;2</code> 0 处</b></td><td class="l">最大 <b>7.33</b>（f1411）；<code>&gt;2</code> 共 <b>41</b> 处，全部落在 f1240–1435（20.67–23.92s 闪电段）</td></tr>
+<tr><td class="l">平均帧间变化</td><td class="l">0.205</td><td class="l">0.040</td><td class="l">0.153</td></tr>
+</table>
+<p class="small">结论：v6 的「不丝滑」不是全局问题，而是<b>集中在闪电段</b>；其余 1850 帧的衔接方式与 v2/v3 同源。修复只需压闪电的亮度台阶，不必动时间轴。</p>
+
+<h2>5. 冻结值与硬约束核对</h2>
+<table>
+<tr><th class="l">约束</th><th class="l">核对方式</th><th class="l">结果</th></tr>
+<tr><td class="l">4032×284 / 60fps</td><td class="l">ffprobe 三支母版</td><td class="l">v6 4032×284 / 60fps ✓；v3 4032×284 / 60fps ✓；v2 4032×284 / 60fps ✓</td></tr>
+<tr><td class="l">SURGE 34.20s · 2052 帧</td><td class="l">ffprobe + 逐帧解码计数</td><td class="l">v6 = 2052 帧 ✓（v3 为 18.00s / 1080 帧，属过程稿）</td></tr>
+<tr><td class="l">NOCTURNE 14.00s · 840 帧</td><td class="l">同上</td><td class="l">v2 = 840 帧 ✓</td></tr>
+<tr><td class="l">让位窗 x≤300 / y60–200</td><td class="l"><code>core.js:41</code> BAY = {x0:-60,x1:300,y0:60,y1:200}</td><td class="l">代码口径一致 ✓；成片见下</td></tr>
+<tr><td class="l">BAY 零墨迹</td><td class="l">2052 帧全扫（ink = luma&gt;24）</td><td class="l"><b>未全过</b>：5 帧有墨迹（21.90–21.97s），最大 57 px、max luma 25.57 @ (299,142)；其余 2047 帧为 0</td></tr>
+<tr><td class="l">BAR 零墨迹 (40,218,404,236)</td><td class="l">同上</td><td class="l"><b>未全过</b>：3 帧（7.93s / 12.20s / 26.38s），最大 4 px、max luma 28.15 @ (383,218)</td></tr>
+<tr><td class="l">顶部系统带 y0–47 留黑</td><td class="l">同上</td><td class="l">0 帧有墨迹，max luma 15.43 ✓</td></tr>
+<tr><td class="l">底部系统带 y237–283 留黑</td><td class="l">同上</td><td class="l"><b>未全过</b>：17 帧（16.68–20.55s），最大 16 px、max luma <b>80.15</b> @ (1535,237)</td></tr>
+<tr><td class="l">日间皮 BAY/BAR</td><td class="l">归档 <code>surge-v6-day-preview-2016x142.mp4</code> 放大回 4032 扫描（684 采样帧）</td><td class="l"><b>不过</b>：BAY 683/684 帧有墨迹（最大 36246 px、max luma 50.16）；BAR 108 帧（最大 501 px）；顶带 5 帧；底带 23 帧（最大 4307 px）</td></tr>
+</table>
+<div class="note bad"><b>三处越界的成因（已定位到代码）</b><br>
+① BAY：<code>render/surge/field.js:396-400</code> 闪电「半空照亮」径向层 <code>fillRect(fx-900, STOP, 1800, SHZ-STOP)</code> <b>没有乘 <code>bayX</code>/<code>yieldK</code></b>，闪电一亮就漏进车窗；<br>
+② BAR：<code>render/surge/core.js:42</code> <code>BAR.f = 14</code> 的羽化带太窄，右缘 x≈383–384 处地面反光/光带残留；<br>
+③ 底系统带：<code>field.js:644-663</code> bloom 的 screen 层<b>没有裁到 y≤236</b>，一条触到 y=236 的刻度/光流会被晕开 1–3 px；外加 <code>field.js:312</code> <code>if (d &gt; zH + 2) continue;</code> 允许光流头部越界 2 px。<br>
+④ 日间皮：归档资产是 <code>?skin=day</code> <b>未带 <code>bay=scrim</code></b> 的版本；<code>core.js:61-68</code> 的蒙层（BAY alpha 0.489 / BAR 0.202）是 opt-in，且只在单帧上二分标定过。</div>
+
+<h2>6. 参数级建议（恢复到 v2/v3 观感）</h2>
+<p class="small">分级：<b>P0</b> 直接改常量即可、无需评审；<b>P1</b> 改的是设计口径，需产品/主控拍板；<b>P2</b> 必须单独评审。所有建议<b>不动 4032×284 / 60fps / 34.20s·2052 / 14.00s·840 / 让位窗 / BAY·BAR 零墨迹，不动时间轴与事件包络（闪电数量与时刻、模式切换时刻、爆表触发全部不变）</b>。</p>
+
+<h3>P0-1 把两侧压回「中心亮、四周暗」（最高性价比）</h3>
+<table>
+<tr><th class="l">位置</th><th class="l">当前</th><th class="l">建议</th><th class="l">预期</th></tr>
+<tr><td class="l"><code>field.js:44</code> 极光 base</td><td class="l"><code>0.085 + 0.1·min(I,1.2) + 0.06·B</code></td><td class="l"><code>0.060 + 0.085·min(I,1.2) + 0.02·B</code></td><td class="l">两侧均值 7.7 / 8.3 → ≈6.0 / 6.5（v3 6.0 / 6.7）</td></tr>
+<tr><td class="l"><code>field.js:666-675</code> 横向暗角</td><td class="l"><code>0.42 / 0.2 / 0 / 0 / 0.14 / 0.3</code></td><td class="l"><code>0.55 / 0.22 / 0 / 0 / 0.22 / 0.5</code>（左右对称，形状取 v2）</td><td class="l">纯黑占比 16.7% → ≈21–23%（v3 24.4%）</td></tr>
+<tr><td class="l"><code>core.js:220</code> zoneR</td><td class="l"><code>1 − 0.28·smooth(3500,4032,x)</code></td><td class="l"><code>1 − 0.28·smooth(3500,4032,x)</code> 保留；左侧由 BAY + 暗角承担，不再额外加</td><td class="l">只压暗不新增墨迹，BAY/BAR 只会更干净</td></tr>
+</table>
+
+<h3>P0-2 爆表态：只降亮度，不动闪电数量与时刻</h3>
+<table>
+<tr><th class="l">位置</th><th class="l">当前</th><th class="l">建议</th><th class="l">预期</th></tr>
+<tr><td class="l"><code>field.js:397</code> 闪电半空照亮</td><td class="l"><code>rgba(GOLD, 0.1·e)</code>，半径 900，未乘 bayX</td><td class="l"><code>0.04·e</code>，并按 12px 分条乘 <code>bayX</code>（与 <code>drawHorizonGlow</code> 同做法）</td><td class="l">同时修掉 BAY 5 帧越界</td></tr>
+<tr><td class="l"><code>field.js:44</code></td><td class="l"><code>+ 0.06·B</code></td><td class="l"><code>+ 0.02·B</code></td><td class="l" rowspan="4">爆表帧 <code>&gt;64</code> 23.7% → 9–11%；<code>&gt;128</code> 8.7% → 2–3%；<code>&gt;200</code> 3.6% → ≤1.2%；带均值 47.9 → ≈28</td></tr>
+<tr><td class="l"><code>field.js:190</code> 光带 a</td><td class="l"><code>0.04 + 0.11·I + 0.08·B + 0.1·F</code></td><td class="l"><code>0.04 + 0.11·I + 0.03·B + 0.05·F</code></td></tr>
+<tr><td class="l"><code>field.js:206</code> 拉丝 sa</td><td class="l"><code>0.14 + 0.36·I + 0.3·B + 0.3·F</code></td><td class="l"><code>0.14 + 0.36·I + 0.12·B + 0.12·F</code></td></tr>
+<tr><td class="l"><code>field.js:287</code> 爆表层光流</td><td class="l"><code>a: 0.7</code></td><td class="l"><code>a: 0.42</code></td></tr>
+<tr><td class="l"><code>field.js:658</code> bloom</td><td class="l"><code>0.55·(1 − 0.3·B)</code></td><td class="l"><code>0.55·(1 − 0.55·B)</code>，并把 screen 层裁到 <code>y ≤ 236</code></td><td class="l">同时修掉底系统带 17 帧越界</td></tr>
+<tr><td class="l"><code>field.js:381</code> 闪电描边</td><td class="l"><code>[[20,0.06],[9,0.2],[4,0.6],[1.8,1]]</code></td><td class="l"><code>[[20,0.03],[9,0.1],[4,0.45],[1.8,1]]</code>（保留 1.8px 白芯）</td><td class="l">闪电仍是「一道锐线 + 一圈晕」，不再是整幅泛白</td></tr>
+</table>
+
+<h3>P0-3 让位窗与系统带的三处越界（硬约束，必须清零）</h3>
+<ul>
+<li>BAY：见 P0-2 第一行（闪电照亮层乘 <code>bayX</code>）。</li>
+<li>BAR：<code>core.js:42</code> <code>BAR.f</code> 14 → 22，并把 <code>boxK</code> 的判定窗右缘再留 8px 余量（<code>BAR.x1</code> 404 → 412，仅用于压暗计算，判定窗仍是 40–404）。</li>
+<li>底系统带：<code>field.js:312</code> <code>d &gt; zH + 2</code> → <code>d &gt; zH − 2</code>；bloom 裁到 y≤236。</li>
+<li>日间皮：归档的 <code>surge-v6-day-*</code> 必须用 <code>?skin=day&amp;bay=scrim</code> 重出，并对 <b>全片 2052 帧</b>复扫 BAY/BAR/上下带（现蒙层只在单帧上二分标定过 alpha）。</li>
+</ul>
+
+<h3>P1-1 信息层减法（用户已明确「宁可少字段」）</h3>
+<table>
+<tr><th class="l">元素</th><th class="l">位置</th><th class="l">建议</th><th class="l">理由 / 预期</th></tr>
+<tr><td class="l">下一句候场（42px、alpha 0.62）</td><td class="l"><code>main.js:207-213</code></td><td class="l">默认不画</td><td class="l">地面一侧本来是留白位；去掉后歌词段 <code>&gt;128</code> 域 27 → ≈18</td></tr>
+<tr><td class="l">红绿灯环 + 数字 + 两个标签</td><td class="l"><code>main.js:367-394</code></td><td class="l">导航段二选一：保留微地图，去掉红绿灯（灯色只留 <code>field.js:62-63</code> 的极光染色）</td><td class="l">读秒通道本就未成立（<code>hmi-nav-light-source</code>）；去掉后导航段 <code>&gt;128</code> 域 30 → ≈16</td></tr>
+<tr><td class="l">封面小卡 + 电平柱</td><td class="l"><code>main.js:20</code>、<code>main.js:251-257</code></td><td class="l"><code>CARD.size</code> 76 → 56；电平柱 4 根 → 2 根</td><td class="l">右边缘从「一个组件」回到「一个提示」</td></tr>
+<tr><td class="l">歌词主句 / 导航距离</td><td class="l"><code>main.js:19</code>、<code>main.js:46</code></td><td class="l">66 → 56px；88 → 76px</td><td class="l">仍远大于 v3 的 100px 主角以下各档，但不再压过主角</td></tr>
+<tr><td class="l">模式标常驻</td><td class="l"><code>core.js:199</code> modeEnv</td><td class="l">改为「切换后 2.5s 内显示，随后淡出」，文字改冷白 <code>#f4f7ff</code>，模式色只留给涟漪/脉冲</td><td class="l">回到台账「强调色只能一瞬、不得常驻」（<code>inspiration-ledger.md:113</code>）；静态帧饱和度 0.668 → ≈0.58</td></tr>
+</table>
+
+<h3>P1-2 质感：把「连续色带」收回「点状景深」</h3>
+<ul>
+<li><code>field.js:16-20</code> 极光三带：<code>sig 12/19/27 → 8/13/18</code>、<code>a 0.55/0.9/0.6 → 0.40/0.62/0.42</code>，让带更窄、更像「光」而不是「壁纸」。</li>
+<li><code>field.js:106-117</code> 三角光斑：12 枚 → 7 枚（步长 <code>120 + r·270</code> → <code>260 + r·420</code>）。</li>
+<li>若允许新增一层（<b>需拍板</b>，与台账 §4.1「背景宁少勿杂」冲突）：照 <code>render/nocturne/world.js:10-37</code> 的 <code>bokehSprite</code> 加 18–26 枚远层焦外圆盘（r 2.2–7.4、alpha 0.3–0.8、琥珀 55% / 暖 25% / 冷 15% / 红 5%，中心 ±430px 排除，x≥338 起）。预期横向梯度 0.76 → ≈1.1–1.2，问候态 <code>&gt;24</code> 面积 5.6% → 7–8%（v3 7.8%）而 <code>&gt;64</code> 不变。</li>
+<li><code>field.js:446-470</code> 湿地面补回 v2 的第三重镜像（3 行块、<code>wet·0.2·(1−f)</code>），恢复湿沥青纵向拖影。</li>
+</ul>
+
+<h3>P1-3 转场：闪电的亮度台阶</h3>
+<ul>
+<li><code>field.js:361-365</code> <code>boltEnv</code> 的回击台阶 <code>1 → 0.3 → 0.85 → 0.22 → 0.5</code> 改为单调衰减 <code>1 → 0.45 → 0.2 → 0.08</code>，去掉二次回击造成的二次跳变。<b>闪电出现时刻与数量不变</b>，只改单道闪电的亮度包络。</li>
+<li>预期：<code>&gt;2</code> 的帧间跳变从 41 处降到 ≤10 处，最大值 7.33 → ≤3；配合 P0-2 后「一镜到底」的连续性可回到 v3 量级（v3 最大 1.04）。</li>
+</ul>
+
+<h3>P2 需要单独评审（本轮不建议直接动）</h3>
+<ul>
+<li>闪电数量 10 道 / 间隔 0.2–0.54s（每秒 2.9 次，已获豁免）：属事件包络，<b>不动</b>；若要减到 ≤4 道，需重新走豁免与闪烁频率评审。</li>
+<li>爆表触发条件（<code>th &gt; 0.78 且 a &gt; 1.6 m/s²</code>）与车速上限 100：属反馈模型，<b>不动</b>。</li>
+<li>时间轴与叙事节拍（34.20s 全部 ST.* 常量）：<b>不动</b>。</li>
+</ul>
+
+<h2>7. 建议写进验收的量化口径（可直接复跑）</h2>
+<table>
+<tr><th class="l">项</th><th class="l">建议线</th><th class="l">依据</th></tr>
+<tr><td class="l">信息段 <code>&gt;128</code> 面积</td><td class="l">≤ 1.2%</td><td class="l">v3 峰值态 0.49%，v6 现状 1.8–1.9%</td></tr>
+<tr><td class="l">爆表态 <code>&gt;64</code> 面积</td><td class="l">≤ 11%</td><td class="l">v3 峰值 4.4% 的 2.5 倍；v6 现状 23.7%</td></tr>
+<tr><td class="l">任一帧 <code>&gt;200</code> 面积</td><td class="l">≤ 1.2%</td><td class="l">v3 最大 0.94%；v6 最大 3.6%</td></tr>
+<tr><td class="l">纯黑占比 <code>≤4</code>（常态帧）</td><td class="l">≥ 21%</td><td class="l">v3 22.2–24.4%；v6 现状 14.1–17.1%</td></tr>
+<tr><td class="l">中心:两侧 带均值比</td><td class="l">≥ 2.8 : 1</td><td class="l">v3 2.8:1；v6 现状 2.1:1</td></tr>
+<tr><td class="l">同屏 <code>&gt;128</code> 连通域（信息段）</td><td class="l">≤ 14</td><td class="l">v3 峰值 5；v6 现状 27–30</td></tr>
+<tr><td class="l">帧间 mean-luma 跳变</td><td class="l">最大值 ≤ 3，<code>&gt;2</code> 的帧 ≤ 10</td><td class="l">v3 最大 1.04 / 0 处；v6 现状 7.33 / 41 处</td></tr>
+<tr><td class="l">BAY / BAR / 上下系统带 ink</td><td class="l">2052 帧全扫，0 px</td><td class="l">现状 BAY 5 帧 / BAR 3 帧 / 底带 17 帧</td></tr>
+</table>
+
+<h2>8. 未验与遗留</h2>
+<ul>
+<li><b>v3 的参数级真源未取得</b>：两个仓库的历史里都没有 v3 渲染代码（hub 首个内容提交即 v6；avatr06-surge 远端需凭据）。本文的 v3 数值全部来自 18 秒母版逐帧实测，<b>常量级对应关系是推断</b>（例如「v3 两侧暗」推断为暗角/极光差异，未见代码）。若能拿到 v3 源码，§4.1–4.3 的「根因」列需要复核。</li>
+<li><b>日间皮未做四态对比</b>：归档日间资产只有 2016×142 预览与单张封面，且是加蒙层之前的版本；本轮只做了 BAY/BAR 越界扫描。</li>
+<li>取帧管线与文档 Y 平面读数差约 1.0（色彩转换口径），<b>跨文档的绝对值不可直接混用</b>；本文所有对比都在同一管线内完成。</li>
+<li>观感结论（「更高级」）属主观判断，本报告只给可复算的数值与可对比的画面；<b>最终取舍需用户看图拍板</b>，尤其是「恢复焦外灯」与台账 §4.1 的冲突。</li>
+<li>未做任何代码修改；<code>analysis/</code> 目录为新增未跟踪文件，未触碰 <code>content/</code>、<code>data/</code>、<code>llms.txt</code>。</li>
+</ul>
+
+<h2>9. 证据文件</h2>
+<ul>
+<li><code>frames/</code>：22 张 4032×284 原尺寸取帧（v2/v3/v4/v5/v6 + 各版封面）。</li>
+<li><code>cmp/</code>：8 张堆叠对比图；<code>crop/</code>：3 张 1:1 裁切。</li>
+<li><code>metrics/</code>：5 支母版的全片 10fps 度量 JSON、关键帧扩展度量 JSON、v6 全帧保留区扫描 JSON、日间皮扫描 JSON。</li>
+<li><code>scripts/</code>：<code>metrics.mjs</code>（全片度量）、<code>still.mjs</code>（单帧扩展度量）、<code>scan.mjs</code>（保留区全帧扫描）、<code>jumpscan.mjs</code>（帧间跳变）、<code>summarize.mjs</code> / <code>series.mjs</code> / <code>stillsum.mjs</code>（汇总）。</li>
+</ul>
+
+</main>
+</body>
+</html>
