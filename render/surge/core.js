@@ -58,9 +58,10 @@ const SK = SKIN === 'day'
  *   comp（默认，A）：把日间日光重新布置成「以舞台为中心的一池光」。左端落在阴影里——底色在 x≤300 只留 7%，
  *                   300→760 用 smoothstep 缓回日间底色；极光 / 地平线光带 / 光流 / 速度线 / 光斑 / 涟漪在同一段退场。
  *                   退让坡道与底色同一条曲线，所以窗内是「暗底」而不是「黑框」，窗沿没有硬边。
+ *                   阴影收敛色取夜间暗底（5,8,15）而不是纯黑：避免左端整列 luma ≤4 被读成黑边。
  *   scrim（B，退路）：构图不动，BAY 上叠 46.8% 纯黑蒙层（?skin=day&bay=scrim）。 */
 const DAY_BAY_MODE = SKIN === 'day' ? (QS.get('bay') === 'scrim' ? 'scrim' : 'comp') : null;
-const DAY_BAY = DAY_BAY_MODE === 'comp' ? { x1: 300, fade: 460, keep: 0.07 } : null;
+const DAY_BAY = DAY_BAY_MODE === 'comp' ? { x1: 300, fade: 460, keep: 0.07, tint: [5, 8, 15] } : null;
 const BAY_SCRIM = DAY_BAY_MODE === 'scrim' ? { x1: 300, fade: 96, a: 0.468 } : null;
 /* 日间装饰层的横向让位倍率：窗内 7%，x=760 回到 1。 */
 const dayBayK = x => (DAY_BAY ? DAY_BAY.keep + (1 - DAY_BAY.keep) * smooth(DAY_BAY.x1, DAY_BAY.x1 + DAY_BAY.fade, x) : 1);

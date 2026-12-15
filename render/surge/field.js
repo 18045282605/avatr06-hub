@@ -137,12 +137,12 @@ function drawGlints(g, t, S, hy, infoEnv) {
 
 /* ---------- 背景与地平线光带 ---------- */
 const rgb3 = c => `rgb(${c[0]},${c[1]},${c[2]})`;
-/* 日间皮的左侧阴影：底色乘同一条 smoothstep 坡道（x≤300 只剩 7%，760 处回到 100%）。
- * 只压底色（天空 / 地面基色），不压已经叠上去的文字与刻度；停靠点按坡道取样，避免大段落成直线。 */
+/* 日间皮的左侧阴影：底色退回夜间暗底（不是纯黑），x≤300 只留 7% 日间底色 + 93% 夜间暗底，
+ * 300→760 用同一条 smoothstep 缓回日间底色。只压底色（天空 / 地面基色），不压已经叠上去的文字与刻度。 */
 const DAY_SHADE_X = [0, 300, 360, 430, 510, 600, 690, 760, 900, 1400, W];
 function dayLeftShade(ctx, y0, h) {
-  const sh = ctx.createLinearGradient(0, 0, W, 0);
-  for (const X of DAY_SHADE_X) sh.addColorStop(X / W, `rgba(0,0,0,${clamp(1 - dayBayK(X)).toFixed(4)})`);
+  const t = DAY_BAY.tint, sh = ctx.createLinearGradient(0, 0, W, 0);
+  for (const X of DAY_SHADE_X) sh.addColorStop(X / W, rgba(t, clamp(1 - dayBayK(X))));
   ctx.save();
   ctx.fillStyle = sh;
   ctx.fillRect(0, y0, W, h);
