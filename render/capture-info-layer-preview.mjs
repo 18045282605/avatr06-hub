@@ -33,7 +33,10 @@ const FILES = {
   t2: 'p3-v6-preview-t2-cruise-4032x284.png',
   'v6-pill': 'p3-v6-spec-pill-collapsed-4032x284.png',
   'v6-pill-open': 'p3-v6-spec-pill-open-4032x284.png',
-  compare: 'p3-v6-preview-r-lyric-overlap-compare.png'
+  't2-v61': 'p3-v6-1-preview-t2-cruise-4032x284.png',
+  't1-v61': 'p3-v6-1-preview-t1-nav-4032x284.png',
+  compare: 'p3-v6-preview-r-lyric-overlap-compare.png',
+  annotate: 'p3-v6-1-t2-cruise-wing-annotated.png'
 };
 const DEFAULT_FORMS = ['r', 'island-collapsed', 'island-expanded', 't2'];
 /* 审计阈值（建议值，非仓库冻结标准）：与底板逐像素 ΔRGB > 4 记为「信息层落墨」 */
@@ -172,6 +175,12 @@ async function main() {
       fs.writeFileSync(path.join(outDir, FILES.compare), buf);
       report.compare = { file: FILES.compare, bytes: buf.length, sha256: sha256(buf) };
       console.log(`SHOT ${FILES.compare}  ${buf.length} B  sha256 ${report.compare.sha256}`);
+    }
+    if (flag('annotate')) {
+      const buf = pngOf(await evalJs(cdp, 'window.__annotateT2()'));
+      fs.writeFileSync(path.join(outDir, FILES.annotate), buf);
+      report.annotate = { file: FILES.annotate, bytes: buf.length, sha256: sha256(buf) };
+      console.log(`SHOT ${FILES.annotate}  ${buf.length} B  sha256 ${report.annotate.sha256}`);
     }
     const jsonPath = path.join(outDir, 'p3-v6-preview-audit.json');
     fs.writeFileSync(jsonPath, JSON.stringify(report, null, 2) + '\n');

@@ -60,6 +60,23 @@ const V6 = {
   card1: { x0: 1696, y0: 72, w: 640, h: 152 },
   mode:  { cx: MODE_X, alpha: 1 }                                              // v4 T2 沿用（3260–3460）
 };
+/* v6.1 口径（用户 2026-12-15 追加）：右侧音乐侧翼（T2）+ 左侧模式标 / 灯环新位置 */
+const V61 = {
+  wing: {
+    cover:  { x0: 3720, x1: 3868, y0: 56, y1: 204, r: 8, alpha: 1.0 },                 // 148×148 圆角 8
+    title:  { right: 3688, base: 132, box: 200, h: 48, size: 34, wght: 500, alpha: 1.0, text: 'Nocturne' },
+    artist: { right: 3688, base: 166, box: 200, h: 32, size: 20, cjkWght: 400, alpha: 0.76, text: '雾屿' },
+    track:  { x0: 3568, x1: 3868, y: 206, h: 1, alpha: 0.12 },                          // 白 12%
+    played: { x0: 3568, x1: 3868, y: 206, h: 1, alpha: 0.76, frac: 0.38 },              // 白 76%，比例占位
+    bars:   { x0: 3720, x1: 3868, y0: 210, y1: 232, n: 5, w: 8, gap: 27, alpha: 0.76 }  // 5 根 8×22，间距 27
+  },
+  mode:      { cx: 504, x0: 404, x1: 604 },                                             // 模式标左移：404–604
+  /* T2 退成 20px 微标签（文案占位）。量测（20px / 字距 0.42em，本机字体）：舒适 45.5 · 舒适模式 98.8 · COMFORT 161.2 ·
+   * 舒适 COMFORT 220.2 · 舒适 · COMFORT 247.1 · 舒适 · 巡航 122.9（px）。完整模式名放不进 404–604 的 200 宽，占位取 COMFORT。 */
+  modeMicro: { x: 404, base: 74, size: 20, text: 'COMFORT' },
+  ringT1:    1153,                                                                      // 灯环挂到车道示意左侧
+  laneT1:    { x0: 1239, x1: 1643, y0: 122, y1: 222 }                                   // 推导：灯环右缘 + 50，与 T2 同间距
+};
 const PV_LYR_MAIN = '夜色被雨洗得很轻', PV_LYR_NEXT = '路灯一盏一盏后退';     // 片内歌词，8 字
 
 const cv = document.getElementById('cv'), m = cv.getContext('2d');
@@ -102,7 +119,12 @@ function pvBuildSprites() {
     islVal: makeTextSprite('266 m', { size: 25, wght: 500, track: 0.02, color: '#f6f8ff', glow: 'rgba(190,216,255,0.45)', glowBlur: 12 }),
     islLeft: makeTextSprite('前方右转', { size: 25, wght: 400, cjkWght: 400, track: 0.1, color: 'rgba(255,255,255,0.9)' }),
     islRight: makeTextSprite('星澜路', { size: 25, wght: 400, cjkWght: 400, track: 0.1, color: 'rgba(255,255,255,0.9)' }),
-    pillText: makeTextSprite('导航 · 266 m', { size: 20, wght: 400, cjkWght: 400, track: 0.3, color: 'rgba(255,255,255,0.72)', glow: 'rgba(190,216,255,0.35)', glowBlur: 8 })
+    pillText: makeTextSprite('导航 · 266 m', { size: 20, wght: 400, cjkWght: 400, track: 0.3, color: 'rgba(255,255,255,0.72)', glow: 'rgba(190,216,255,0.35)', glowBlur: 8 }),
+    /* v6.1：右侧侧翼与左侧模式标微标签 */
+    wingTitle: makeTextSprite(V61.wing.title.text, { size: 34, wght: 500, track: 0, color: '#f6f8ff', glow: 'rgba(190,216,255,0.4)', glowBlur: 8 }),
+    wingArtist: makeTextSprite(V61.wing.artist.text, { size: 20, wght: 400, cjkWght: 400, track: 0.2, color: '#ffffff' }),
+    modeMicro: makeTextSprite(V61.modeMicro.text, { size: 20, wght: 400, cjkWght: 400, track: 0.42, color: 'rgba(255,255,255,0.68)', glow: 'rgba(255,214,170,0.4)', glowBlur: 9 }),
+    timeMicro: makeTextSprite('21:47', { size: 20, wght: 400, track: 0.42, color: 'rgba(255,255,255,0.68)', glow: 'rgba(255,214,170,0.4)', glowBlur: 9 })
   };
   /* 胶囊内 20px 文字垂直居中：按字形墨迹的上下界求基线（v6 未给基线） */
   const pm = document.createElement('canvas').getContext('2d');
@@ -186,11 +208,11 @@ function pvLane() {
   return c;
 }
 
-/* 模式标（片内 drawMode 的静帧版）：线上三枚三角 + 中文名 + 英文名 */
-function pvMode(ctx, hy, alpha) {
+/* 模式标（片内 drawMode 的静帧版）：线上三枚三角 + 中文名 + 英文名；mx 可改中心（v6.1 移到 504） */
+function pvMode(ctx, hy, alpha, mx = MODE_X) {
   const M = MODES[1];
   for (let i = 0; i < 3; i++) {
-    const lit = i < M.pips, cx = MODE_X + (i - 1) * 19, hw = 6.5, hgt = 12;
+    const lit = i < M.pips, cx = mx + (i - 1) * 19, hw = 6.5, hgt = 12;
     ctx.save();
     if (lit) { ctx.shadowColor = rgba(M.col, 0.9 * alpha); ctx.shadowBlur = 8; }
     ctx.fillStyle = rgba(lit ? M.col : [255, 255, 255], clamp((lit ? 0.96 : 0.2) * alpha));
@@ -199,8 +221,69 @@ function pvMode(ctx, hy, alpha) {
     ctx.closePath(); ctx.fill();
     ctx.restore();
   }
-  drawSprite(ctx, SP.modeZh, MODE_X, hy - 16, alpha);
-  drawSprite(ctx, SP.modeEn, MODE_X, hy + 30, alpha);
+  drawSprite(ctx, SP.modeZh, mx, hy - 16, alpha);
+  drawSprite(ctx, SP.modeEn, mx, hy + 30, alpha);
+}
+
+/* 封面：只读照搬片内 buildCover 的程序化封面（虚构曲目《夜航》：月、海平线、三角帆），v6.1 画进 148×148 圆角 8 的方卡 */
+let pvCoverCv = null;
+function pvCover() {
+  if (pvCoverCv) return pvCoverCv;
+  const N = 256, c = document.createElement('canvas');
+  c.width = c.height = N;
+  const k = c.getContext('2d');
+  const gr = k.createLinearGradient(0, 0, 0, N);
+  gr.addColorStop(0, '#0e0d0e'); gr.addColorStop(0.62, '#231f1d'); gr.addColorStop(1, '#100e0e');
+  k.fillStyle = gr;
+  k.fillRect(0, 0, N, N);
+  const rg = k.createRadialGradient(N * 0.4, N * 0.42, 0, N * 0.4, N * 0.42, N * 0.3);
+  rg.addColorStop(0, 'rgba(255,248,238,0.95)'); rg.addColorStop(0.7, 'rgba(240,216,190,0.9)'); rg.addColorStop(1, 'rgba(226,198,170,0)');
+  k.fillStyle = rg;
+  k.beginPath(); k.arc(N * 0.4, N * 0.42, N * 0.3, 0, Math.PI * 2); k.fill();
+  k.fillStyle = 'rgba(14,12,12,0.86)';
+  k.fillRect(0, N * 0.62, N, N * 0.38);
+  const rf = k.createLinearGradient(0, N * 0.62, 0, N);
+  rf.addColorStop(0, 'rgba(255,228,200,0.5)'); rf.addColorStop(1, 'rgba(255,228,200,0)');
+  k.fillStyle = rf;
+  k.fillRect(N * 0.33, N * 0.62, N * 0.14, N * 0.38);
+  k.fillStyle = 'rgba(255,240,226,0.55)';
+  k.fillRect(0, N * 0.62, N, 2);
+  k.fillStyle = '#fff8ee';
+  k.beginPath(); k.moveTo(N * 0.7, N * 0.62); k.lineTo(N * 0.7, N * 0.42); k.lineTo(N * 0.82, N * 0.62); k.closePath(); k.fill();
+  pvCoverCv = c;
+  return c;
+}
+
+/* v6.1 右侧音乐侧翼（T2）：封面方卡 + 曲名 + 歌手 + 进度轨 / 已播 + 五根电平柱 */
+function pvWingEls() {
+  const w = V61.wing, B = w.bars, cw = w.cover.x1 - w.cover.x0, ch = w.cover.y1 - w.cover.y0;
+  const playedW = Math.round((w.played.x1 - w.played.x0) * w.played.frac);
+  const hs = [0.62, 1.0, 0.45, 0.82, 0.55];                     // 静帧里的柱高（占位；片内按节拍起伏）
+  return [
+    { id: 'wing-cover', spec: `封面方卡 · x${w.cover.x0}–${w.cover.x1} · y${w.cover.y0}–${w.cover.y1}（${cw}×${ch} · 圆角 ${w.cover.r}）· α 1.0`,
+      draw: ctx => {
+        ctx.save();
+        ctx.globalAlpha = w.cover.alpha;
+        ctx.beginPath(); ctx.roundRect(w.cover.x0, w.cover.y0, cw, ch, w.cover.r); ctx.clip();
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(pvCover(), w.cover.x0, w.cover.y0, cw, ch);
+        ctx.restore();
+      } },
+    { id: 'wing-title', spec: `曲名「${w.title.text}」· 右对齐 ${w.title.right}（框 ${w.title.box}×${w.title.h}）· 基线 ${w.title.base} · Saira ${w.title.size} / ${w.title.wght} · α 1.0 · 字距 0（v6.1 未给）`,
+      draw: ctx => drawSprite(ctx, SP.wingTitle, w.title.right - SP.wingTitle.visW / 2, w.title.base, w.title.alpha) },
+    { id: 'wing-artist', spec: `歌手「${w.artist.text}」· 右对齐 ${w.artist.right}（框 ${w.artist.box}×${w.artist.h}）· 基线 ${w.artist.base} · Noto 400 · ${w.artist.size} · α 0.76`,
+      draw: ctx => drawSprite(ctx, SP.wingArtist, w.artist.right - SP.wingArtist.visW / 2, w.artist.base, w.artist.alpha) },
+    { id: 'wing-track', spec: `进度轨 · x${w.track.x0}–${w.track.x1} · y${w.track.y} · 1px · 白 12%`,
+      draw: ctx => { ctx.fillStyle = `rgba(255,255,255,${w.track.alpha})`; ctx.fillRect(w.track.x0, w.track.y, w.track.x1 - w.track.x0, w.track.h); } },
+    { id: 'wing-played', spec: `已播 · x${w.played.x0}–${w.played.x0 + playedW} · y${w.played.y} · 1px · 白 76%（比例 ${w.played.frac} 为占位）`,
+      draw: ctx => { ctx.fillStyle = `rgba(255,255,255,${w.played.alpha})`; ctx.fillRect(w.played.x0, w.played.y, playedW, w.played.h); } },
+    { id: 'wing-bars', spec: `电平柱 · ${B.n} 根 ${B.w}×${B.y1 - B.y0} · 间距 ${B.gap} · x${B.x0}–${B.x1} · y${B.y0}–${B.y1} · α 0.76（柱高为占位）`,
+      draw: ctx => {
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = B.alpha;
+        for (let i = 0; i < B.n; i++) { const h = (B.y1 - B.y0) * hs[i]; ctx.fillRect(B.x0 + i * (B.w + B.gap), B.y1 - h, B.w, h); }
+      } }
+  ];
 }
 
 /* 悬浮物在水面投下的一片柔光（片内 drawPool 同款） */
@@ -267,6 +350,17 @@ function pvIslandEls(expanded) {
   return { els, env: px => 1 - 0.6 * pvBand(px, V6.island.cx, (x1 - x0) / 2), pools: (ctx, hy) => pvPool(ctx, V6.island.cx, hy, 260, [190, 214, 255], 0.09) };
 }
 
+/* T1 卡框内字段（v6 §4.2.1）：卡框 640×152 @ 1696,72；PILL 展开态与 v6.1 的 T1 共用 */
+function pvSpecCardEls() {
+  const distR = 2312 - SP.unit.visW, numR = distR - 12;
+  return [
+    { id: 'spec-card-arrow', spec: '箭头 · 左上 1720,128 · 88×88 · 线宽 2 · α 1.0', draw: ctx => pvTurnArrow(ctx, 1764, 172, 88, 2, 1) },
+    { id: 'spec-card-dist', spec: '266 m · 右对齐 2312（x2032–2312）· 基线 152 · Saira 88 / 500', draw: ctx => { drawSprite(ctx, SP.dist, numR - SP.dist.visW / 2, 152, 1); drawSprite(ctx, SP.unit, distR + SP.unit.visW / 2, 152, 0.9); } },
+    { id: 'spec-card-label', spec: '前方 · 右转 · 左 1836 · 基线 100 · Saira 20 / 400', draw: ctx => drawSprite(ctx, SP.navLabel, 1836 + SP.navLabel.visW / 2, 100, 1) },
+    { id: 'spec-card-road', spec: '星澜路 · 左 1836 · 基线 216 · Noto 34', draw: ctx => drawSprite(ctx, SP.road, 1836 + SP.road.visW / 2, 216, 1) }
+  ];
+}
+
 function pvForms() {
   const C = V6.card, R = V6.ring, L = V6.lane;
   const distR = 1020 - SP.unit.visW, numR = distR - 12;
@@ -277,7 +371,7 @@ function pvForms() {
   ]);
   const rEnv = px => pvTextEnv(px, V6.r.cx, 116) * (1 - 0.4 * pvBand(px, V6.lyric.cx, 270));
   const islC = pvIslandEls(false), islE = pvIslandEls(true);
-  return {
+  const F = {
     base: { label: '底板（无信息层）', ptrK: 1, env: () => 1, gaps: [], els: [] },
     r: {
       label: 'R 档', ptrK: 0, env: rEnv, gaps: [], els: rEls(0.75),
@@ -303,15 +397,7 @@ function pvForms() {
       label: '规格侧 · v6 PILL 展开态（= T1 卡框）', ptrK: 0,
       env: px => pvTextEnv(px, V6.card1.x0 + V6.card1.w / 2, V6.card1.w / 2),
       gaps: [[1710, 1818, 14, 1]],
-      els: (() => {
-        const distR = 2312 - SP.unit.visW, numR = distR - 12;
-        return [
-          { id: 'spec-card-arrow', spec: '箭头 · 左上 1720,128 · 88×88 · 线宽 2 · α 1.0', draw: ctx => pvTurnArrow(ctx, 1764, 172, 88, 2, 1) },
-          { id: 'spec-card-dist', spec: '266 m · 右对齐 2312（x2032–2312）· 基线 152 · Saira 88 / 500', draw: ctx => { drawSprite(ctx, SP.dist, numR - SP.dist.visW / 2, 152, 1); drawSprite(ctx, SP.unit, distR + SP.unit.visW / 2, 152, 0.9); } },
-          { id: 'spec-card-label', spec: '前方 · 右转 · 左 1836 · 基线 100 · Saira 20 / 400', draw: ctx => drawSprite(ctx, SP.navLabel, 1836 + SP.navLabel.visW / 2, 100, 1) },
-          { id: 'spec-card-road', spec: '星澜路 · 左 1836 · 基线 216 · Noto 34', draw: ctx => drawSprite(ctx, SP.road, 1836 + SP.road.visW / 2, 216, 1) }
-        ];
-      })(),
+      els: pvSpecCardEls(),
       pools: (ctx, hy) => pvPool(ctx, V6.card1.x0 + V6.card1.w / 2, hy, 400, [190, 214, 255], 0.09)
     },
     t2: {
@@ -343,6 +429,50 @@ function pvForms() {
       }
     }
   };
+  /* ---------- v6.1 两张：在 v6 基础上改坐标，不重写 ----------
+   * T2：模式标从 3360 退成 20px 微标签 @404/74，右侧挂音乐侧翼（封面方卡 / 曲名 / 歌手 / 进度轨 / 电平柱）。
+   * T1：模式标移到 404–604（中心 504），灯环 cx 1153 挂在车道示意左侧，卡框与卡内字段沿用 v6 T1。 */
+  F['t2-v61'] = {
+    label: 'T2 巡航 · v6.1（右侧音乐侧翼 + 模式标退成微标签）', ptrK: 0,
+    env: px => (1 - 0.85 * pvBand(px, V6.lyric.cx, 270))
+      * (1 - 0.8 * C.alpha * pvBand(px, C.x + C.w / 2, C.w / 2))
+      * (1 - 0.8 * R.alpha * pvBand(px, R.cx, 70))
+      * (1 - 0.8 * pvBand(px, (L.x0 + L.x1) / 2, L.w / 2))
+      * (1 - 0.8 * pvBand(px, 3678, 190)),
+    gaps: F.t2.gaps.filter((g, i) => i !== 3).concat([[V61.wing.cover.x0 - 10, V61.wing.cover.x1 + 10, 20, 1]]),
+    els: F.t2.els.filter(e => e.id !== 'mode').concat([
+      { id: 'mode-micro', spec: `模式标（退成微标签）· 左 ${V61.modeMicro.x} · 基线 ${V61.modeMicro.base} · ${V61.modeMicro.size}px · 「${V61.modeMicro.text}」（文案占位）`,
+        draw: ctx => drawSprite(ctx, SP.modeMicro, V61.modeMicro.x + SP.modeMicro.visW / 2, V61.modeMicro.base, 1) }
+    ], pvWingEls()),
+    /* 模式标撤场 → 3360 那片模式柔光一起去掉（否则地上留一块没有主的暖光）；侧翼在封面正下方补一片 */
+    pools: (ctx, hy) => {
+      pvPool(ctx, V6.lyric.cx, hy, 540, [120, 214, 236], 0.11);
+      pvPool(ctx, C.x + C.w / 2, hy, 320, [190, 214, 255], 0.09 * C.alpha);
+      pvPool(ctx, 3794, hy, 150, [255, 244, 226], 0.07);
+    }
+  };
+  F['t1-v61'] = {
+    label: 'T1 导航 · v6.1（模式标在左 404–604）', ptrK: 0,
+    env: px => pvTextEnv(px, V6.card1.x0 + V6.card1.w / 2, V6.card1.w / 2)
+      * (1 - 0.8 * pvBand(px, V61.ringT1, 70))
+      * (1 - 0.8 * pvBand(px, (V61.laneT1.x0 + V61.laneT1.x1) / 2, (V61.laneT1.x1 - V61.laneT1.x0) / 2))
+      * (1 - 0.7 * pvBand(px, V61.mode.cx, 100)),
+    gaps: [[1710, 1818, 14, 1], [V61.ringT1 - 46, V61.ringT1 + 46, 16, 1], [V61.laneT1.x0 + 30, V61.laneT1.x1 - 30, 30, 1], [V61.mode.cx - 36, V61.mode.cx + 36, 14, 1]],
+    els: [
+      { id: 'time-micro', spec: '时间小号 · 左 404 · 基线 74 · Saira 20 / 400（v6 T1 沿用）', draw: ctx => drawSprite(ctx, SP.timeMicro, 404 + SP.timeMicro.visW / 2, 74, 1) },
+      { id: 'mode', spec: `模式标 · 居中 ${V61.mode.cx}（${V61.mode.x0}–${V61.mode.x1}）· 骑线 172 · α 1.0`, draw: ctx => pvMode(ctx, PV_HY, 1, V61.mode.cx) },
+      { id: 'ring', spec: `灯环 · 环心 ${V61.ringT1},172 · r36 · 数字 42 · α 1.0（v6.1：T1 cx ${V61.ringT1}）`, draw: ctx => pvRing(ctx, V61.ringT1, 172, 36, V6.ring.n, V6.ring.total, 1) },
+      { id: 'ring-go', spec: `绿灯 · 居中 ${V61.ringT1} · 基线 130 · Noto 30`, draw: ctx => drawSprite(ctx, SP.goLabel, V61.ringT1, 130, 1) },
+      { id: 'ring-next', spec: `前方路口 · 居中 ${V61.ringT1} · 基线 232 · Noto 30`, draw: ctx => drawSprite(ctx, SP.lightLabel, V61.ringT1, 232, 1) },
+      { id: 'lane', spec: `车道示意 · x${V61.laneT1.x0}–${V61.laneT1.x1}（404×100）· y${V61.laneT1.y0}–${V61.laneT1.y1}（推导：灯环右缘 + 50，与 T2 同间距）`, draw: ctx => ctx.drawImage(pvLane(), V61.laneT1.x0, V61.laneT1.y0) },
+      ...pvSpecCardEls()
+    ],
+    pools: (ctx, hy) => {
+      pvPool(ctx, V6.card1.x0 + V6.card1.w / 2, hy, 400, [190, 214, 255], 0.09);
+      pvPool(ctx, V61.mode.cx, hy, 150, MODES[1].col, 0.09);
+    }
+  };
+  return F;
 }
 let FORMS = null;
 
@@ -420,6 +550,37 @@ function pvCompareR() {
 
 /* 初始化做成单例：页面自启与出图脚本共用同一个 Promise，避免两次 loadFonts / 别名字体并发导致字形落点不一致 */
 let pvInit = null;
+/* v6.1 T2 右侧侧翼的三条顺手核对：把右翼裁出来放大 2×，在图上直接标出量到的数 */
+function pvAnnotateT2() {
+  const X0 = 3400, Y0 = 40, CW = 632, CH = 204, K = 2, LAB = 26, PAD = 12;
+  const c = document.createElement('canvas');
+  c.width = CW * K; c.height = PAD + CH * K + PAD + LAB * 3 + PAD;
+  const k = c.getContext('2d');
+  k.fillStyle = '#0b0d10'; k.fillRect(0, 0, c.width, c.height);
+  pvRender('t2-v61');
+  const P = (x, y) => [(x - X0) * K, PAD + (y - Y0) * K];
+  k.imageSmoothingQuality = 'high';
+  k.drawImage(cv, X0, Y0, CW, CH, 0, PAD, CW * K, CH * K);
+  const w = V61.wing, tw = +SP.wingTitle.visW.toFixed(1), spare = +(w.title.box - tw).toFixed(1);
+  const hs = [0.62, 1.0, 0.45, 0.82, 0.55], bw = w.bars.x1 - w.bars.x0, bh = w.bars.y1 - w.bars.y0;
+  const cover = (w.cover.x1 - w.cover.x0) * (w.cover.y1 - w.cover.y0) / (380 * 176) * 100;
+  const barFill = hs.reduce((a, b) => a + b, 0) * w.bars.w * bh / (bw * bh) * 100;
+  const box = (x0, y0, x1, y1, color, dash) => { const [a, b] = P(x0, y0), [d, e] = P(x1, y1); k.strokeStyle = color; k.lineWidth = 2; k.setLineDash(dash || []); k.strokeRect(a, b, d - a, e - b); k.setLineDash([]); };
+  box(w.title.right - w.title.box, w.title.base - w.title.h, w.title.right, w.title.base, '#e0b866', [8, 6]);               // ② 曲名框 200×48
+  box(w.bars.x0, w.bars.y0, w.bars.x1, w.bars.y1, '#6fd3c7');                                                               // ③ 电平柱
+  box(w.track.x0, w.track.y + 1, w.bars.x0, w.bars.y1, '#ff6b5e', [6, 5]);                                                  // ③ 轨左段空白
+  k.strokeStyle = '#e0b866'; k.lineWidth = 2;                                                                              // ① 封面上下两条窄缝
+  for (const [ya, yb] of [[48, w.cover.y0], [w.cover.y1, w.track.y]]) { const [x, a] = P(w.cover.x1 + 10, ya), [, b] = P(w.cover.x1 + 10, yb); k.beginPath(); k.moveTo(x - 8, a); k.lineTo(x, a); k.lineTo(x, b); k.lineTo(x - 8, b); k.stroke(); }
+  k.font = '400 15px "Saira", "Noto Sans SC", sans-serif'; k.textBaseline = 'middle';
+  const lines = [
+    `① 封面 148×148：上边距 ${w.cover.y0 - 48}px（带顶 48→${w.cover.y0}）、底到进度轨 ${w.track.y - w.cover.y1}px；右侧 380×176 里它占 ${cover.toFixed(0)}%`,
+    `② 曲名框 ${w.title.box}×${w.title.h}（黄虚线）：「${w.title.text}」Saira ${w.title.size}/${w.title.wght} 实测 ${tw}px，余 ${spare}px；再长就截断`,
+    `③ 电平柱 ${w.bars.n}×${w.bars.w} 间距 ${w.bars.gap}（青实线）：占 ${bw}×${bh} 的 ${barFill.toFixed(0)}%；进度轨左段 ${w.bars.x0 - w.track.x0}×${bh}（红虚线）下无元素`
+  ];
+  lines.forEach((t, i) => { k.fillStyle = '#cfd6e4'; k.fillText(t, PAD, PAD + CH * K + PAD + LAB * i + LAB / 2); });
+  return c.toDataURL('image/png');
+}
+
 window.__init = () => pvInit || (pvInit = (async () => {
   await loadFonts();
   await pvAliasCJK();
@@ -433,6 +594,7 @@ window.__init = () => pvInit || (pvInit = (async () => {
 window.__shot = form => { pvRender(form); return cv.toDataURL('image/png'); };
 window.__probe = form => pvProbe(form);
 window.__compareR = () => pvCompareR();
+window.__annotateT2 = () => pvAnnotateT2();
 
 /* 预览：点按钮切形态；?form=r|island-collapsed|island-expanded|t2|base 定格 */
 (async () => {
