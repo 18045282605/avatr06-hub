@@ -163,8 +163,8 @@ function pvBuildSprites() {
     lyrDim: lyr(PV_LYR_MAIN, 66, { color: '#f4f7ff', shade: true }),
     lyrLit: lyr(PV_LYR_MAIN, 66, { color: '#fff3e2', glow: 'rgba(255,196,130,0.55)', glowBlur: 24 }),
     nextDim: lyr(PV_LYR_NEXT, 42, { color: '#f4f7ff', shade: true }),
-    lyr96Dim: lyr(PV_LYR_MAIN, 96, { color: '#f4f7ff', shade: true }),                 // v7 沉浸式歌词：96 号当前句
-    lyr96Lit: lyr(PV_LYR_MAIN, 96, { color: '#fff3e2', glow: 'rgba(255,196,130,0.55)', glowBlur: 34 }),
+    lyr96Dim: lyr(PV_LYR_MAIN, 96, { track: 0.06, color: '#f4f7ff', shade: true }),    // v7 沉浸式歌词：96 号当前句（§4.10：Noto 300 / 96 / +.06em）
+    lyr96Lit: lyr(PV_LYR_MAIN, 96, { track: 0.06, color: '#fff3e2', glow: 'rgba(255,196,130,0.55)', glowBlur: 34 }),
     dist: makeTextSprite('266', { size: 88, wght: 500, track: 0.02, color: '#f6f8ff', glow: 'rgba(190,216,255,0.45)', glowBlur: 18 }),
     unit: makeTextSprite('m', { size: 30, wght: 400, track: 0, color: 'rgba(255,255,255,0.64)' }),
     navLabel: makeTextSprite('前方 · 右转', { size: 20, wght: 400, track: 0.3, color: 'rgba(255,255,255,0.66)', glow: 'rgba(190,216,255,0.35)', glowBlur: 8 }),
@@ -648,6 +648,17 @@ function pvForms() {
       }
     };
   })();
+  /* ---------- v7.2 沉浸式：除歌词外全部 α 归 0（时间、模式标、驾驶簇、侧翼、灯环、卡框一个都不留；下一句 α 0） ---------- */
+  F['v7-2-lyric'] = {
+    label: '沉浸式 · v7.2（96 号只出当前句 · 其余全部 α 0）', ptrK: 0,
+    env: px => 1 - 0.85 * pvBand(px, V7.lyric.cx, 400),                              // 只留歌词身后的光场让位
+    gaps: [],
+    els: [{
+      id: 'lyric-96', spec: `歌词当前句「${PV_LYR_MAIN}」· ${V7.lyric.size}px · 框 ${V7.lyric.x0}–${V7.lyric.x1} 单行 · 居中 ${V7.lyric.cx} · 基线 ${V7.lyric.base} · α 1.0`,
+      draw: ctx => { drawSprite(ctx, SP.lyr96Dim, V7.lyric.cx, V7.lyric.base, 1); drawSprite(ctx, SP.lyr96Lit, V7.lyric.cx, V7.lyric.base, 1); }
+    }],
+    pools: (ctx, hy) => pvPool(ctx, V7.lyric.cx, hy, 780, [120, 214, 236], 0.11)     // 歌词在湿地面的柔光（属歌词层，片内 drawPools 同款）
+  };
   F['t1-v61'] = {
     label: 'T1 导航 · v6.1（模式标在左 404–604）', ptrK: 0,
     env: px => pvTextEnv(px, V6.card1.x0 + V6.card1.w / 2, V6.card1.w / 2)
