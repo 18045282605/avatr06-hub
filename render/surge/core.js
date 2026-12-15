@@ -46,10 +46,26 @@ const bayX = x => boxK(BAY, x, 130, 0.92);                          // 只看横
 const HAIR_X0 = 312;                                          // 发丝线自车速块右缘起
 
 /* ---------- 日间「提亮皮」：同一构图，只抬底色、加粗线条、提高柔光倍率；信息层字重与亮度不变。?skin=day ---------- */
-const SKIN = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('skin')) === 'day' ? 'day' : 'night';
+const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+const SKIN = QS && QS.get('skin') === 'day' ? 'day' : 'night';
 const SK = SKIN === 'day'
   ? { sky: [[12, 16, 28], [18, 25, 42], [30, 39, 60]], gnd: [[27, 34, 52], [18, 24, 38], [9, 12, 20]], line: 1.7, au: 1.05, glow: 1.05, bloom: 0.6, vig: 0.55, grain: 0.06 }
   : { sky: [[1, 2, 5], [3, 5, 11], [7, 11, 22]], gnd: [[7, 10, 18], [4, 6, 11], [1, 2, 4]], line: 1, au: 1, glow: 1, bloom: 1, vig: 1, grain: 0.085 };
+
+/* ---------- 日间皮的 BAY / BAR 蒙层（P1 日间版遮挡修复）----------
+ * 夜间皮靠暗底天然让位；日间皮把底色整体抬亮后，BAY 与左下条整块越过 ink 阈值（BAY 实测 76.968% / max luma 45.81）。
+ * 处理方式：纯黑叠 alpha，**只覆盖两个窗口本身**，窗外一个像素都不压。
+ * 两个窗口 alpha 不同（BAY 压整块抬亮的底色，BAR 只压地面反光），都取「刚好把窗内 max luma 压到 ≤23（ink 归零）」
+ * 的最小值，二分过程与 alpha 曲线表见 docs/qa/p1-day-occlusion-fix.md。
+ * 边缘两版：feather = 向外 2px 羽化（窗内仍是满 alpha，窗内数值不变，默认）；hard = 矩形直接盖（?edge=hard）。 */
+const BAY_SCRIM = SKIN === 'day' && QS.get('bay') === 'scrim' ? {
+  edge: QS.get('edge') === 'hard' ? 'hard' : 'feather',
+  feather: 2,
+  win: [
+    { id: 'BAY', x0: 0, y0: 60, x1: 300, y1: 200, a: 0.489 },
+    { id: 'BAR', x0: 40, y0: 218, x1: 404, y1: 236, a: 0.202 }
+  ]
+} : null;
 
 /* ---------- 车速（km/h）：日常区间 —— 起步 50、巡航 50、再加速到 100 为上限 ---------- */
 const V_CRUISE = 50, V_PEAK = 100;
