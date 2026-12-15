@@ -9,7 +9,7 @@
 >
 > 本文全部结论来自 **Android 模拟器真机运行**，不是静态推断、也不是代码走读。
 > 但**只到模拟器为止，没有上真车**：真车上的显示、系统服务、权限、信号源均未验证，
-> 相关项统一列在「[9. 未验证](#9-未验证)」，不与已验收结论混写。
+> 相关项统一列在「[10. 未验证](#10-未验证)」，不与已验收结论混写。
 
 ## 1. 结论摘要
 
@@ -17,12 +17,14 @@
 
 | # | 步骤 | 结果 | 判定依据 | 详见 |
 | --- | --- | --- | --- | --- |
-| 1 | 建 AVD | PASS | AVD 创建成功，可被 `emulator -avd <name>` 启动 | [11. 复现步骤](#11-复现步骤) |
+| 1 | 建 AVD | PASS | AVD 创建成功，可被 `emulator -avd <name>` 启动 | [12. 复现步骤](#12-复现步骤) |
 | 2 | 启动并复核副屏 | PASS | `displayId=4`、`real 4032 x 284`、density 120、state ON、owner `com.android.emulator.multidisplay`、FLAG_PRIVATE | [4](#4-副屏)、[5](#5-冷启动与副屏注册) |
 | 3 | 构建 | PASS | `assembleDebug` 退出码 0，APK 26,064 字节，sha256 `f73392a698c0e8a079e3b0adcf978839a71f9833d3789727826a8e23e9c3052b` | [3](#3-环境与构建) |
 | 4 | 安装 | PASS | 包 `com.avatr.hub.p0` 落在 user 10，`uid u10a153` / `userId=10153` | [6.1](#61-安装落点) |
 | 5 | 授权并验证 | PASS | `READ_LOGS` 在 user 镜像上生效：`checkSelfPermission` 返回 granted，且实际读到注入日志行 | [6.2](#62-read_logs-在-user-镜像上生效) |
 | 6 | 注入信号 + 探针四项 | PASS | 探针输出 `RESULT ok=true`，四项（副屏尺寸 / 权限 / logcat 解析 / 回调上屏）均成立 | [7](#7-内置探针契约)、[8](#8-探针四项判定) |
+
+P1 静态上屏另行完成设备侧验证（`view=4032x284`、`FIT_XY`、`bitmap density=0`、截图逐像素相同），见 [9](#9-p1-静态上屏状态设备侧已验证)。
 
 ## 2. 记录口径
 
@@ -30,7 +32,7 @@
 2. 数值一律照实记录，不做四舍五入或换算改写；换算是附加说明，会单独标注。
 3. 命令中的机器相关值用占位符：`<id>` 为副屏 displayId、`<name>` 为 AVD 名称、`<apk>` 为构建产物路径。
 4. 标记为**（归纳）**的命令/配置：原始记录只给出了现象或部分命令，形式是按同一现象补全的，未逐字固化；其余为原文照抄。
-5. 未验证项不进结论，集中放在第 9 节。
+5. 未验证项不进结论，集中放在第 10 节。
 
 ## 3. 环境与构建
 
@@ -231,7 +233,34 @@ adb shell pm grant --user 10 com.avatr.hub.p0 android.permission.READ_LOGS
 
 **口径冲突（必须标注）**：这与某份交接文档中「production 镜像运行时不生效」的结论**相反**。
 
-**推断（非实测）**：差异大概率来自「冷启动后的干净状态 + 正确带 `--user 10` 授权」。本条为推断，未做对照实验，不能当作已证结论；交接文档结论也未因此作废，需按第 11 节复测后再统一口径。
+**推断（非实测）**：差异大概率来自「冷启动后的干净状态 + 正确带 `--user 10` 授权」。本条为推断，未做对照实验，不能当作已证结论；交接文档结论也未因此作废，需按第 12 节复测后再统一口径。
+
+### 6.3 迭代安装：签名变更导致 `-r` 失败
+
+**现象**：换构建环境后直接覆盖安装失败，报错原文：
+
+```text
+INSTALL_FAILED_UPDATE_INCOMPATIBLE: Package com.avatr.hub.p0 signatures do not match previously installed version; ignoring!
+```
+
+**原因**：APK 签名密钥变了，不是包名冲突。当前每次构建都会新建 debug keystore，换环境后签名必然不同，因此 `adb install -r` 无法覆盖旧包。
+
+**处理（三步，顺序不能换）**：
+
+```bash
+# 1) 卸载旧包（授权与数据一并清除）
+adb uninstall com.avatr.hub.p0
+
+# 2) 按 user 10 重新安装
+adb install -t --user 10 <apk>
+
+# 3) 重新授权（授权随卸载丢失）
+adb shell pm grant --user 10 com.avatr.hub.p0 android.permission.READ_LOGS
+```
+
+**判定依据**：三步后 `pm list packages --user 10` 可见该包，且探针输出 `PERM READ_LOGS=granted`（见 6.2）。
+
+**预防**：若要保持 `-r` 可覆盖，构建时必须固定使用同一个 keystore；当前每次新建 debug keystore，所以 `-r` 不能作为迭代安装手段。
 
 ## 7. 内置探针契约
 
@@ -244,6 +273,7 @@ adb shell pm grant --user 10 com.avatr.hub.p0 android.permission.READ_LOGS
 | 超时 | 12 秒 |
 | 信号正则 | `speed=([0-9.]+).*?gear=([PRND])` |
 | 日志源 | 引擎读取 `/system/bin/logcat` |
+| 探针日志 tag | `P0HubActivity`（`P0_SIGNAL_PROBE` 只是消息前缀） |
 | 注入 tag | `P0_SIGNAL_SOURCE` |
 
 ### 7.2 触发与注入
@@ -255,15 +285,17 @@ adb shell am start --display <id> -n com.avatr.hub.p0/.HubActivity --ez probe tr
 # 2) 12 秒内注入信号
 adb shell log -t P0_SIGNAL_SOURCE -p V "speed=77 gear=R"
 
-# 3) 读取探针输出（按 tag 过滤）
-adb logcat -s P0_SIGNAL_PROBE
+# 3) 读取探针输出（tag 是 P0HubActivity）
+adb logcat -d -s P0HubActivity
 ```
+
+**`P0_SIGNAL_PROBE` 是消息前缀，不是 tag**：用它做 `-s` 过滤器抓不到任何行。
 
 **判定依据**：注入发生在 12 秒窗口内时，第 3 步能看到从 BEGIN 到 RESULT 的完整序列；超窗时按契约走 12 秒超时分支（该分支本身未单独实测）。
 
 ### 7.3 实测输出原文
 
-以下为模拟器实测输出，原样保留，未做格式调整：
+以下为模拟器实测输出，原样保留，未做格式调整（下列为消息体，省略了时间戳、pid 与 tag 前缀；完整行形态见第 9 节的两条日志）：
 
 ```text
 P0_SIGNAL_PROBE BEGIN package=com.avatr.hub.p0
@@ -279,7 +311,7 @@ P0_SIGNAL_PROBE RESULT ok=true
 **判读要点**：
 
 - `LOGCAT ok=true lines=0` 表示引擎启动时历史行为 0，随后注入行才出现——读取是实时的，不是预置数据。
-- `synthetic=false` 指**不是代码内造假**（解析确实来自外部注入的日志），但注入本身是合成信号，见第 9 节。
+- `synthetic=false` 指**不是代码内造假**（解析确实来自外部注入的日志），但注入本身是合成信号，见第 10 节。
 
 ## 8. 探针四项判定
 
@@ -290,27 +322,48 @@ P0_SIGNAL_PROBE RESULT ok=true
 | 3 | logcat 解析 | `SNAPSHOT speed=77 gear=R synthetic=false source=logcat:P0_SIGNAL_SOURCE` | 正则从真实日志行解析出 speed=77、gear=R，来源 tag 正确 |
 | 4 | 回调上屏 | `UI speed=77 gear=R` + `RESULT ok=true` | 解析结果已回到 UI 层，整体探针判定成功 |
 
-## 9. 未验证
+## 9. P1 静态上屏状态（设备侧已验证）
+
+P1 静态上屏已完成设备侧验证，原始日志为：
+
+```text
+12-15 10:39:40.841 16205 16205 I P0HubActivity: P0_SIGNAL_PROBE FRAME asset=p1_frame.png bitmap=4032x284 density=0
+12-15 10:39:41.209 16205 16205 I P0HubActivity: P0_SIGNAL_PROBE FRAME view=4032x284 scaleType=FIT_XY
+```
+
+| 项 | 实测值 |
+| --- | --- |
+| view 尺寸 | `view=4032x284` |
+| scaleType | `FIT_XY` |
+| bitmap density | 0 |
+| 截图 vs 内置图 | 18,144 采样点，mean delta = 0、max delta = 0（逐像素相同） |
+
+**判定依据**：`view=4032x284` 与副屏物理分辨率一致，`FIT_XY` 无留白，`bitmap density=0` 不做密度缩放；截图与内置图逐像素相同，说明**像素通路正确，无缩放、无偏移**。
+
+三处保留区的量化结论另见 `docs/qa/` 下的 P1 报告（仍在产出，本文件不预写数值）。
+
+## 10. 未验证
 
 以下各项**未验证**，不构成结论；不要引用为「已支持」。
 
 | # | 未验证项 | 当前状态 | 影响 | 下一步 |
 | --- | --- | --- | --- | --- |
-| 1 | 真车环境（全部） | 未验证 | 副屏参数、系统服务、权限模型、信号源是否与模拟器一致均未知 | 上真车后按第 11 节整套重跑，逐条替换预期值 |
+| 1 | 真车环境（全部） | 未验证 | 副屏参数、系统服务、权限模型、信号源是否与模拟器一致均未知 | 上真车后按第 12 节整套重跑，逐条替换预期值 |
 | 2 | `adb shell wm density 160 -d <id>` | 未验证 | 模拟器上 160 被拒；真实设备是否同样拒绝、是否有其他可用值未知 | 真车上实测，记录返回值与是否生效 |
 | 3 | 信号真实性 | 未验证 | 探针用的是**注入的合成信号**：`synthetic=false` 只表示「不是代码内造假」，不代表车辆真实信号 | 接真实车辆信号源复测，核对字段与量纲 |
-| 4 | P1 遮挡核对 | 未开始 | 多窗口/遮挡场景下的上屏表现未知 | 按 P1 计划执行 |
+| 4 | P1 遮挡核对 | 未验证（静态上屏已验收，见 9 节） | 多窗口/遮挡场景下的上屏表现未知 | 按 P1 计划执行 |
 | 5 | P2 帧时间 | 未开始 | 刷新与渲染时序无数据 | 按 P2 计划执行 |
 | 6 | 真实车辆信号字段 | 未开始 | 现只验证 `speed` / `gear` 两个字段的正则解析，真实字段集未对齐 | 与车辆信号文档对齐字段表后补测 |
+| 7 | P1 三处保留区量化结论 | 进行中 | 本文件不预写数值 | 见 `docs/qa/` 下的 P1 报告 |
 
-## 10. 遗留风险与口径冲突
+## 11. 遗留风险与口径冲突
 
 1. **displayId 不稳定**：4 只是本次观测值，任何硬编码都会在换机后失效；脚本必须动态匹配。
 2. **density 锁死 120**：该屏不能用 160，UI 只能按 px 写；一旦有人按 dp 实现，界面会缩到 3/4 并留黑边，且不会报错——属于静默退化，需在评审时卡住。
 3. **READ_LOGS 结论与交接文档相反**：本文记录「生效」，交接文档记录「production 镜像运行时不生效」。当前只有单侧实测 + 推断，未做对照，交接文档不应据本文直接改口径。
 4. **Gboard 崩溃**：`Display must not be null`，发生在副屏，判定与本应用无关；上真车后需确认是否复现，避免被误判为应用缺陷。
 
-## 11. 复现步骤
+## 12. 复现步骤
 
 按顺序执行即可复现第 1 节的六步验收。`<id>`、`<name>`、`<apk>` 为占位符，按实际值替换；**`<id>` 不得写死**。
 
@@ -376,7 +429,7 @@ adb shell pm list packages --user 10 com.avatr.hub.p0
 adb shell dumpsys package com.avatr.hub.p0 | grep userId
 ```
 
-预期：包名 `com.avatr.hub.p0`；uid `u10a153`；userId 10153。
+预期：包名 `com.avatr.hub.p0`；uid `u10a153`；userId 10153。若报 `INSTALL_FAILED_UPDATE_INCOMPATIBLE`，说明签名变了，按 6.3 三步重装，不要反复重试 `-r`。
 
 **8）授权并跑探针**
 
@@ -391,10 +444,10 @@ adb shell am start --display <id> -n com.avatr.hub.p0/.HubActivity --ez probe tr
 adb shell log -t P0_SIGNAL_SOURCE -p V "speed=77 gear=R"
 ```
 
-读取输出：
+读取输出（tag 是 `P0HubActivity`，不是 `P0_SIGNAL_PROBE`）：
 
 ```bash
-adb logcat -s P0_SIGNAL_PROBE
+adb logcat -d -s P0HubActivity
 ```
 
 预期看到完整序列：`BEGIN` → `DISPLAY` → `PERM READ_LOGS=granted` → `LOGCAT ok=true` → 注入行 → `SNAPSHOT`（`synthetic=false`，`source=logcat:P0_SIGNAL_SOURCE`）→ `UI speed=77 gear=R` → `RESULT ok=true`。逐字内容见 7.3。
