@@ -1,0 +1,75 @@
+﻿scenario,form,item,text,fix_type,proposed_value,remeasured_c05,target,check
+night,t0,time-large,21:47,night_scale,0.37,3.097354,3.0,PASS
+night,t0,aqi,AQI 42 · 优,night_scale,0.75,3.053125,3.0,PASS
+night,t0,fan,风量 3,night_scale,0.60,3.071852,3.0,PASS
+night_linear,t0,aqi,AQI 42 · 优,alpha,0.85,3.008442,3.0,PASS
+night_linear,t0,aqi,AQI 42 · 优,night_scale,0.53,3.036435,3.0,PASS
+night_linear,t0,fan,风量 3,alpha,0.85,3.007861,3.0,PASS
+night_linear,t0,fan,风量 3,night_scale,0.32,3.027964,3.0,PASS
+night,t1-nav,time-small,21:47,night_scale,0.57,3.083763,3.0,PASS
+night,t1-nav,distance,266,night_scale,0.50,4.603380,4.5,PASS
+night,t1-nav,road,星澜路,night_scale,0.64,4.507914,4.5,PASS
+night,t1-nav,aqi,AQI 42 · 优,night_scale,0.75,3.065359,3.0,PASS
+night,t1-nav,fan,风量 3,night_scale,0.60,3.056058,3.0,PASS
+night_linear,t1-nav,time-small,21:47,alpha,0.81,3.047757,3.0,PASS
+night_linear,t1-nav,time-small,21:47,night_scale,0.29,3.031243,3.0,PASS
+night_linear,t1-nav,road,星澜路,night_scale,0.37,4.576408,4.5,PASS
+night_linear,t1-nav,aqi,AQI 42 · 优,alpha,0.85,3.032749,3.0,PASS
+night_linear,t1-nav,aqi,AQI 42 · 优,night_scale,0.52,3.004938,3.0,PASS
+night_linear,t1-nav,fan,风量 3,alpha,0.86,3.062675,3.0,PASS
+night_linear,t1-nav,fan,风量 3,night_scale,0.32,3.015003,3.0,PASS
+night,t1-cruise,time-small,21:47,night_scale,0.57,3.076668,3.0,PASS
+night,t1-cruise,aqi,AQI 42 · 优,night_scale,0.74,3.041744,3.0,PASS
+night,t1-cruise,fan,风量 3,night_scale,0.60,3.059604,3.0,PASS
+night_linear,t1-cruise,time-small,21:47,alpha,0.81,3.020223,3.0,PASS
+night_linear,t1-cruise,time-small,21:47,night_scale,0.29,3.011866,3.0,PASS
+night_linear,t1-cruise,aqi,AQI 42 · 优,alpha,0.85,3.043215,3.0,PASS
+night_linear,t1-cruise,aqi,AQI 42 · 优,night_scale,0.52,3.023954,3.0,PASS
+night_linear,t1-cruise,fan,风量 3,alpha,0.86,3.042961,3.0,PASS
+night_linear,t1-cruise,fan,风量 3,night_scale,0.32,3.034828,3.0,PASS
+day_a035,t2,distance,266,alpha,0.82,4.524409,4.5,PASS
+day_a035,t2,distance,266,bg_scale_keep_alpha,0.28,4.511613,4.5,PASS
+day_a035,t2,road,星澜路,alpha,0.78,4.545091,4.5,PASS
+night,t2,lyric-main,把夜色折成一条河,night_scale,0.54,4.527275,4.5,PASS
+night,t2,distance,266,night_scale,0.68,4.503760,4.5,PASS
+night,t2,road,星澜路,night_scale,0.81,4.558431,4.5,PASS
+night,t2,timecode,1:42 / 3:28,night_scale,0.74,3.036524,3.0,PASS
+night_linear,t2,distance,266,alpha,0.92,4.545180,4.5,PASS
+night_linear,t2,distance,266,night_scale,0.42,4.518828,4.5,PASS
+night_linear,t2,road,星澜路,night_scale,0.62,4.516986,4.5,PASS
+night_linear,t2,timecode,1:42 / 3:28,alpha,0.85,3.062160,3.0,PASS
+night_linear,t2,timecode,1:42 / 3:28,night_scale,0.52,3.030985,3.0,PASS
+night,r,gear,R,night_scale,0.49,4.544992,4.5,PASS
+night,island-collapsed,time-small,21:47,night_scale,0.57,3.067069,3.0,PASS
+night,island-collapsed,aqi,AQI 42 · 优,night_scale,0.74,3.002948,3.0,PASS
+night,island-collapsed,fan,风量 3,night_scale,0.60,3.055912,3.0,PASS
+night,island-collapsed,island-nav,导航 · 266 m,night_scale,0.59,4.589588,4.5,PASS
+night_linear,island-collapsed,time-small,21:47,alpha,0.81,3.042220,3.0,PASS
+night_linear,island-collapsed,time-small,21:47,night_scale,0.29,3.039517,3.0,PASS
+night_linear,island-collapsed,aqi,AQI 42 · 优,alpha,0.85,3.022410,3.0,PASS
+night_linear,island-collapsed,aqi,AQI 42 · 优,night_scale,0.53,3.035200,3.0,PASS
+night_linear,island-collapsed,fan,风量 3,alpha,0.85,3.019544,3.0,PASS
+night_linear,island-collapsed,fan,风量 3,night_scale,0.32,3.015584,3.0,PASS
+night_linear,island-collapsed,island-nav,导航 · 266 m,night_scale,0.30,4.576280,4.5,PASS
+day_a035,island-expanded,road,星澜路,bg_scale_keep_alpha,0.80,4.547642,4.5,PASS
+day_a035,island-expanded,road,星澜路,bg_scale_alpha1,0.98,4.529524,4.5,PASS
+night,island-expanded,time-small,21:47,night_scale,0.56,3.029291,3.0,PASS
+night,island-expanded,aqi,AQI 42 · 优,night_scale,0.74,3.024745,3.0,PASS
+night,island-expanded,fan,风量 3,night_scale,0.60,3.063088,3.0,PASS
+night,island-expanded,distance,266,night_scale,0.50,4.500720,4.5,PASS
+night,island-expanded,road,星澜路,night_scale,0.68,4.579947,4.5,PASS
+night_linear,island-expanded,time-small,21:47,alpha,0.80,3.004461,3.0,PASS
+night_linear,island-expanded,time-small,21:47,night_scale,0.29,3.057355,3.0,PASS
+night_linear,island-expanded,aqi,AQI 42 · 优,alpha,0.85,3.047943,3.0,PASS
+night_linear,island-expanded,aqi,AQI 42 · 优,night_scale,0.52,3.016727,3.0,PASS
+night_linear,island-expanded,fan,风量 3,alpha,0.85,3.003108,3.0,PASS
+night_linear,island-expanded,fan,风量 3,night_scale,0.32,3.021698,3.0,PASS
+night_linear,island-expanded,road,星澜路,night_scale,0.40,4.532475,4.5,PASS
+night,voice,time-large,21:47,night_scale,0.37,3.097712,3.0,PASS
+night,voice,aqi,AQI 42 · 优,night_scale,0.75,3.043105,3.0,PASS
+night,voice,fan,风量 3,night_scale,0.60,3.073784,3.0,PASS
+night_linear,voice,aqi,AQI 42 · 优,alpha,0.85,3.014498,3.0,PASS
+night_linear,voice,aqi,AQI 42 · 优,night_scale,0.53,3.025466,3.0,PASS
+night_linear,voice,fan,风量 3,alpha,0.85,3.014115,3.0,PASS
+night_linear,voice,fan,风量 3,night_scale,0.32,3.032557,3.0,PASS
+night,immersive,lyric-main,把夜色折成一条河,night_scale,0.50,4.558418,4.5,PASS

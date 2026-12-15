@@ -1,0 +1,83 @@
+{
+  "run_date": "2026-12-16",
+  "input": "/trae/shared/agv2_ac275a347a2bef9bdf3a0106dbf936d2821755f1/p3-v11",
+  "frames": {
+    "t0": {
+      "file": "p3-v11-t0-4032x284.png",
+      "sha256": "33b0fa7baf698ea2dbdc65aea2233917c642b6f2c1533d15e8a3ec237dab84c1"
+    },
+    "t1-nav": {
+      "file": "p3-v11-t1-nav-4032x284.png",
+      "sha256": "9a85b5706cf2ce6de06e22c13027eb5de0be24e750249c99542ae5a3936c1384"
+    },
+    "t1-cruise": {
+      "file": "p3-v11-t1-cruise-4032x284.png",
+      "sha256": "dfdaa52408b1a67f15d0013c1e2e4e963ae495a3b4bf3e4967252efcfcf83ffe"
+    },
+    "t2": {
+      "file": "p3-v11-t2-4032x284.png",
+      "sha256": "b20dfdc803b55206ba9267acb9286c6ca75e6bde0f0da4d9b9cd7098b2b2533d"
+    },
+    "t3": {
+      "file": "p3-v11-t3-4032x284.png",
+      "sha256": "487cd5b0f731371f6536211bd4ac0c81c8ed05b21ae2406bc72c918166dabc4d"
+    },
+    "r": {
+      "file": "p3-v11-r-4032x284.png",
+      "sha256": "3424ae0249faa64d4b4ce3aac6e098195341ce50280ba67d39ebd6fbdecdd92d"
+    },
+    "charging": {
+      "file": "p3-v11-charging-4032x284.png",
+      "sha256": "38e5106e4a733b29b053dce62018e929820dfe9c8604fd1cade495d95eeaccb9"
+    },
+    "island-collapsed": {
+      "file": "p3-v11-island-collapsed-4032x284.png",
+      "sha256": "e2838162728597e71e86f1211b78244bf4d2813d69d13b71424991e231fee825"
+    },
+    "island-expanded": {
+      "file": "p3-v11-island-expanded-4032x284.png",
+      "sha256": "e4f336cd72fc16ec946a16966403de58801f15581f86286165da2c40a52e7472"
+    },
+    "voice": {
+      "file": "p3-v11-voice-4032x284.png",
+      "sha256": "a954e94b4db4f7b99702b7cdf3700ec8fed7a494d156c56e5d10b6ff34df6826"
+    },
+    "immersive": {
+      "file": "p3-v11-immersive-4032x284.png",
+      "sha256": "3246d9ad5b47c2bb490daf0cd5c849711aee33547774f5ccee00d922d06a3453"
+    }
+  },
+  "method": {
+    "contrast": "WCAG relative luminance; (max(Lf,Lb)+0.05)/(min(Lf,Lb)+0.05), measured on rendered pixels",
+    "verdict": "C05 = 5th percentile of per-pixel ratios over core glyph pixels; PASS when C05 >= target. C50 and min also reported.",
+    "core_mask": "Within each isolated text draw, alpha estimate >= 0.75*source alpha and <=1.35; minimum 30 pixels.",
+    "primary_target": 4.5,
+    "micro_and_other_readable_target": 3.0,
+    "dim_policy": "R/T3 intentionally reduced layers reported as DIM-BELOW/DIM-PASS and excluded from form active PASS/FAIL.",
+    "day": "sRGB source-over white with alpha=peak*(1-(0.5*x/(W-1)+0.5*y/(H-1))), peak at top-left and zero at bottom-right; then output^(1/1.3), round to 8-bit.",
+    "night": "night multiplies sRGB code values by 0.25; night_linear multiplies linear RGB by 0.25 and re-encodes. Both use independent per-channel Gaussian noise sigma=1.0 in 8-bit code, seeded by 20261216 plus form checksum, then round/clip. Foreground and its paired background pixel use the same noise realization in contrast ratios to avoid treating two independent samples as display signal.",
+    "noise": "independent RGB Gaussian sigma=1.0 code value; this is an arbitrary mild-noise model, not measured display/camera noise.",
+    "alpha_fix": "Binary search minimum source alpha holding glyph geometry and local background; rounded upward only in textual recommendation. Not a specification change.",
+    "bg_fix": "Maximum local source-background code scale that still meets C05 at fixed alpha; assumes background-only multiplier and no other layer changes.",
+    "font_whitelist": [
+      16,
+      20,
+      25,
+      28,
+      30,
+      34,
+      36,
+      42,
+      60,
+      66,
+      88,
+      96,
+      100
+    ]
+  },
+  "totals": {
+    "text_draws_per_source_set": 140,
+    "contrast_rows": 840,
+    "failure_rows_including_dim": 388
+  }
+}
