@@ -1,6 +1,6 @@
 {
   "schema": "avatr06.index/2",
-  "generated_at": "2026-12-15T15:29:47.851Z",
+  "generated_at": "2026-12-15T16:24:51.709Z",
   "count": 77,
   "modules": [
     {
@@ -359,7 +359,7 @@
       "source": "2026-12-15 v10.1 三条小项（AQI 比例段 α 0.76 / §4.9 圆角等价判据 / §7 第 34 条改底板口径）+ 2026-12-15 时间接力裁定（守 40px/帧红线，拉到 1840ms，代价 T0↔T1 ≈ 2.0s）+ 2026-12-15 v10 审美验收结论（岛底板 FAIL 必改 / R 档进度 α / §7 白名单 / 刻度层定性 / R 档文案定 A 组）+ 2026-12-15 v9 六条批准修订（卡框红线时长 / R 档副体 α0.28 在场 / 灵动岛复核 / 歌词字距裁决 / 电平柱 y / 微标签 α0.76）+ 用户方向确认（2026-12-15 v6 裁定：分级 / R 档按档位态重做 / 充电不设计 / 语音按可接接口出版式 / 接管与 OTA 不做 / 灵动岛）+ 2026-12-15 v8 审图意见（纯导航时右翼太空 → 补空调风量/温度与天气；模式标位置以 v6.8 左侧 404–604 为准；R 档提示语要有格调；灵动岛移到屏幕最上方最中间、卡片背景改高斯模糊不纯黑）+ 本库 fs-surge-film §5/§8、fs-layout-spec、fs-widgets、fs-pd-unbounded-a、hmi-traffic-light-render §4.2/§5",
       "status": "ready",
       "updated": "2026-12-15",
-      "chars": 74206,
+      "chars": 74211,
       "path": "content/entries/remote-screen/fs-info-layer.md",
       "url": "/content/entries/remote-screen/fs-info-layer.md"
     },

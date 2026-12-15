@@ -146,7 +146,7 @@ updated: 2026-12-15
 ```js
 const W = 4032, H = 284;
 const BAND = { top: 48, bottom: 236, h: 188 };   // 半开区间 [48, 236)
-const SAFE_TEXT = { l: 404, r: 3944 };
+const SAFE_TEXT = { l: 0, r: 3944 };
 const SAFE_GFX  = { r: 4008 };                   // 距屏右 ≥24
 const LINE = 172, HERO = 2016;
 const SPEED_ZONE = { x0: 57, x1: 243, y0: 87, y1: 184 };   // v10 车速覆盖区（数字 + km/h）：区内许可板光场，禁可读文字
@@ -159,7 +159,7 @@ const LANE = { x: 1250, y: 96, w: 404, h: 100, unit: 68, gap: 16, step: 84, arro
 const RING = { r: 36, gap: 24, cy: 172 };         // cx = card.x + card.w + gap + r
 const BADGE = { x: 404, w: 200, cx: 504 };        // 驾驶簇：模式标（v6.1 左移）
 const MUSIC = { l: 3120, r: 3868, y0: 56, y1: 232, cover: 148 }; // 音乐侧翼包络（v6.7 左缘 3120）
-const ZONE  = { drive: [404, 1654], stage: [1616, 2416], play: [3120, 3868] }; // 左驾驶 / 中舞台（锚 2016，片源锁定）/ 右娱乐
+const ZONE  = { drive: [0, 1654], stage: [1616, 2416], play: [3120, 3868] }; // 左驾驶（v10 左缘 0）/ 中舞台（锚 2016，片源锁定）/ 右娱乐
 const LANE_T2 = { x: 1190, y: 96, w: 404, h: 100 }; // T2 巡航：卡框右缘 +146，左移 60，不收起
 const EDGE = 88;                                  // 端部安全边距：右端仍为硬门；左端随 BAY 取消放开（v10）
 const ISLAND = { ax: 2016, ay: 48, r: 22, cw: 240, ch: 44, ew: 640, eh: 152, sigma: 16, mix: 0.55, lift: 0.07 }; // v8：顶部正中；底板 = 背景采样高斯模糊 σ16（非纯黑）

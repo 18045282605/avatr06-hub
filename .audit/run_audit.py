@@ -40,7 +40,7 @@ BAND = (48, 236)                 # 内容带 y0–y1（不含 y1）
 HALO_HW, FAR_D = 672, 1150       # 晕区半宽 / 远场起始距离
 HL_T = 240                       # 高亮阈值
 INK_T = 200                      # 墨迹阈值
-BAY = (0, 300, 60, 200)          # x0, x1, y0, y1（含端点）
+BAY = (0, 300, 60, 200)          # x0, x1, y0, y1（含端点）；v10 已取消让位窗，仅作旧窗口记录
 BAR = (40, 404, 218, 236)
 BAND_MAX_LIMIT = 6.72            # v6 现状：系统带最大亮度 6.72，必须保住
 FLAT_HALO, FLAT_MEDIAN = 3.2, 7.8
@@ -307,7 +307,7 @@ def write_report(path, before, after, cont_b, cont_a, init_b, init_a, facts, sha
     edge_ok = all(m["edge_step_max"] <= 5 for m in afr.values())
     x300_ok = all(m["x300_step"] <= 1 for m in afr.values())
     ratio_ok = all(m["bay_neighbor_ratio"] >= 0.8 for m in afr.values())
-    w(f"| BAY 让位窗（x≤300, y60–200） | **v10 已取消**：底板光场允许进入（只记录） | ink {max(m['bay_ink'] for m in bfr.values())} / max {max(m['bay_max'] for m in bfr.values())} | ink {max(m['bay_ink'] for m in afr.values())} / max {max(m['bay_max'] for m in afr.values())} | 已按 v10 取消 |")
+    w(f"| 原 BAY 窗（x≤300, y60–200，v10 已取消，仅记录） | 底板光场允许进入（不作判据） | ink {max(m['bay_ink'] for m in bfr.values())} / max {max(m['bay_max'] for m in bfr.values())} | ink {max(m['bay_ink'] for m in afr.values())} / max {max(m['bay_max'] for m in afr.values())} | 已按 v10 取消 |")
     w(f"| 车速覆盖区（X57–243, y87–184） | 可读文字 / 关键信息 ink = 0（底板光场允许） | max {max(m['speed_cov_max'] for m in bfr.values())} | max {max(m['speed_cov_max'] for m in afr.values())} | 本片左侧无文字层，PASS |")
     w(f"| 左缘无阶跃（6 帧最差） | y60–200 行均剖面 x0–300 相邻列最大阶跃 ≤ 5（§7.34） | {max(m['edge_step_max'] for m in bfr.values())} | {max(m['edge_step_max'] for m in afr.values())} | {'PASS' if edge_ok else 'FAIL'} |")
     w(f"| 旧 BAY 边界 x=300 处台阶 | ≤ 1（§7.34） | {max(m['x300_step'] for m in bfr.values())} | {max(m['x300_step'] for m in afr.values())} | {'PASS' if x300_ok else 'FAIL'} |")

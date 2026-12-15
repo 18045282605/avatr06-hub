@@ -117,9 +117,9 @@ def write_tables(path, data):
     def mx(d, key):
         return max(f[key] for f in d["frames"].values())
 
-    w("| BAY ink（luma > 24） | = 0 | " + " | ".join(str(mx(d, "bay_ink")) for d in data) + " |")
-    w("| BAY 内 luma ≥ 64 | = 0 | " + " | ".join(str(mx(d, "bay_ge64")) for d in data) + " |")
-    w("| BAY 内最大亮度 | 记录 | " + " | ".join(f"{mx(d, 'bay_max'):.2f}" for d in data) + " |")
+    w("| 原 BAY 窗 ink（luma > 24，v10 已取消，仅记录） | 不作判据 | " + " | ".join(str(mx(d, "bay_ink")) for d in data) + " |")
+    w("| 原 BAY 窗内 luma ≥ 64（v10 已取消，仅记录） | 不作判据 | " + " | ".join(str(mx(d, "bay_ge64")) for d in data) + " |")
+    w("| 原 BAY 窗内最大亮度（v10 已取消，仅记录） | 记录 | " + " | ".join(f"{mx(d, 'bay_max'):.2f}" for d in data) + " |")
     w("| BAR ink（luma > 24） | = 0 | " + " | ".join(str(mx(d, "bar_ink")) for d in data) + " |")
     w("| BAR 内最大亮度 | 记录 | " + " | ".join(f"{mx(d, 'bar_max'):.2f}" for d in data) + " |")
     w("| 系统带最大亮度 | ≤ 6.72 | " + " | ".join(f"{mx(d, 'band_max'):.2f}" for d in data) + " |")
@@ -145,7 +145,7 @@ def write_tables(path, data):
     w(f"| 爆表帧暗晕比 | {ab['frames'][1334]['halo_ratio']:.3f}，越过 3.2 的「被压平」线（现状 {base['frames'][1334]['halo_ratio']:.3f} 仍在线上），爆表帧不再读平 |")
     w(f"| 爆表帧远场中位 | {ab['frames'][1334]['median']:.2f}，四组最低；黑位回压最彻底，而亮带 / 闪电 / 刻度不吃环境光倍率，峰值不受影响 |")
     w(f"| 一镜到底 | 爆表段最大帧间亮度差 {ab['cont']['max_delta']:.3f}、>3 突跳 {ab['cont']['jumps_over_3']} 处，均优于现状（{base['cont']['max_delta']:.3f} / {base['cont']['jumps_over_3']} 处）；环境光改恒定倍率后全片无开关点 |")
-    w(f"| BAY 余量 | 窗内最大亮度 {mx(ab, 'bay_max'):.2f}（现状 {mx(base, 'bay_max'):.2f}），让位余量反而变大 |")
+    w(f"| 原 BAY 窗内最大亮度（v10 已取消，仅记录） | 叠加组 {mx(ab, 'bay_max'):.2f}（现状 {mx(base, 'bay_max'):.2f}），作为底板光场亮度记录 |")
     w("")
     w("回退的两组：候选一单独、候选二单独都不落地（前者高频未过线，后者 R 与暗晕比余量都小于叠加组）。两组仍可由本脚本一键重建复测，不保留在源码里。")
     w("")

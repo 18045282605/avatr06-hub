@@ -143,37 +143,6 @@ function drawGlints(g, t, S, hy, infoEnv) {
 
 /* ---------- 背景与地平线光带 ---------- */
 const rgb3 = c => `rgb(${c[0]},${c[1]},${c[2]})`;
-/* 日间皮的 BAY / BAR 蒙层：纯黑叠 alpha，只覆盖窗口本身，窗外一个像素都不压。
- * 两个窗口 alpha 不同（BAY 要压掉整块抬亮的底色，BAR 只要压掉地面反光），
- * 取「刚好把窗内 max luma 压到 ≤23、ink 归零」的最小值，二分过程见 docs/qa/p1-day-occlusion-fix.md。
- * 边缘两版：feather = 向外 2px 羽化（默认，窗内仍是满 alpha，不改变窗内数值）；hard = 矩形直接盖。 */
-const scrimMasks = new Map();
-function scrimMask(w, h, a, pad) {
-  const key = `${w}x${h}|${a}|${pad}`;
-  if (scrimMasks.has(key)) return scrimMasks.get(key);
-  const c = document.createElement('canvas');
-  c.width = w + pad * 2; c.height = h + pad * 2;
-  const k = c.getContext('2d'), img = k.createImageData(c.width, c.height), d = img.data;
-  for (let y = 0; y < c.height; y++) {
-    const oy = Math.max(pad - y, y - (pad + h - 1), 0);          // 距窗口外缘的像素数
-    for (let x = 0; x < c.width; x++) {
-      const ox = Math.max(pad - x, x - (pad + w - 1), 0);
-      const f = pad === 0 ? (ox === 0 && oy === 0 ? 1 : 0) : Math.max(0, 1 - Math.max(ox, oy) / pad);
-      d[(y * c.width + x) * 4 + 3] = Math.round(255 * a * f);
-    }
-  }
-  k.putImageData(img, 0, 0);
-  scrimMasks.set(key, c);
-  return c;
-}
-function drawBayScrim(ctx) {
-  if (!BAY_SCRIM) return;
-  const pad = BAY_SCRIM.edge === 'feather' ? BAY_SCRIM.feather : 0;
-  for (const S of BAY_SCRIM.win) {
-    const w = S.x1 - S.x0 + 1, h = S.y1 - S.y0 + 1;
-    ctx.drawImage(scrimMask(w, h, S.a, pad), S.x0 - pad, S.y0 - pad);
-  }
-}
 function drawSky(g, t, S, hy) {
   const gr = g.createLinearGradient(0, 0, 0, hy);
   gr.addColorStop(0, rgb3(SK.sky[0]));
