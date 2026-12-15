@@ -310,7 +310,7 @@ node scripts/verify/pixel-diff.mjs --frames <PNG 目录> --video "$M" --threshol
 
 - 文字精灵、封面、模式标等预渲染资源**不动**（§15.3 共同约束：不逐帧 blur、不逐帧排版）。
 - 砍完必须重跑 §4.4 的判据；任何一档都不许动 4032×284 / 60fps / 34.20 s / 2052 帧 / 关键帧时间码。
-- **⑧ 是合规项不是性能项**：片中闪电约 2.9 次/秒，实装要求 ≤2 次/秒（§15.8）。**现有母版不满足**，上屏前必须三选一：重渲闪电（要重跑 §11 的亮度突跳 36 处、孤立差分尖峰 5 处等验收）、爆表态段不上屏、或产品豁免。这是 P2 的待裁决项，见 §6。
+- **⑧ 是合规项不是性能项**：片中闪电约 2.9 次/秒，实装要求 ≤2 次/秒（§15.8）。**现有母版不满足**，上屏前必须三选一：重渲闪电（要重跑 §11 的亮度突跳 36 处、孤立差分尖峰 5 处等验收）、爆表态段不上屏、或产品豁免。这是 P2 的待裁决项，见 §6。**已于 2026-12-15 裁定：产品豁免，保持 2.9 次/秒，见 `fs-surge-film` §15.8；此处"三选一"不再适用**
 
 ### 4.3 一个反直觉但必须说清的结论
 
@@ -387,7 +387,7 @@ node scripts/verify/pixel-diff.mjs --frames <PNG 目录> --video "$M" --threshol
 | 冻结值、验收结果、实装方案 | `content/entries/remote-screen/fs-surge-film.md` §9 / §11 / §15 |
 | 技术路线 A/B 档、性能预算与降级 | 同上 §15.3（280 行起）/ §15.4（286 行起） |
 | 信号口径、模拟器链路、装包与投送 | 同上 §15.9（326 行起） |
-| 闪烁频率 ≤2 次/秒 | 同上 §15.8 |
+| 闪烁频率 ≤2 次/秒（已豁免，见 §15.8） | 同上 §15.8 |
 | 真机性能红线 26 ms / janky 83.44% | `content/entries/general/design-aesthetic-criteria.md:99`；`content/entries/remote-screen/fs-ritual-sequence.md:39` |
 | 1.145 M px/帧、局部脏矩形、帧时间增量 ≤2.0 ms | `content/files/general/20261213/verdict-remote-screen.md:817,864,871` |
 | 帧率只看 timestats present2present；模拟器不作数 | `content/files/general/20261213/chief-engineer-manual.md:177`；`content/files/general/20261213/verdict-engineering.md:254` |
