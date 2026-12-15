@@ -45,6 +45,12 @@ function buildSprites() {
   };
   for (let d = NAV.d0; d >= NAV.dMin; d -= 5) SPR.dist[d] = makeTextSprite(String(d), { size: 88, wght: 500, track: 0.02, color: '#f6f8ff', glow: 'rgba(190,216,255,0.45)', glowBlur: 18 });
   for (let n = 1; n <= LIGHT_N; n++) SPR.light[n] = makeTextSprite(String(n), { size: 42, wght: 500, track: 0, color: '#f4fffb', shade: true });
+  const pcLight = document.createElement('canvas').getContext('2d');
+  pcLight.font = '500 42px "SairaWide"';
+  for (let n = 1; n <= LIGHT_N; n++) {
+    const mt = pcLight.measureText(String(n));
+    SPR.light[n].inkBase = (mt.actualBoundingBoxAscent - mt.actualBoundingBoxDescent) / 2;   // 基线偏移：墨框中心对环心
+  }
   for (const M of MODES) SPR.mode.push({
     zh: makeTextSprite(M.zh, { size: 36, wght: 500, cjkWght: 500, track: 0.16, color: rgba(M.text), shade: true }),
     en: makeTextSprite(M.en, { size: 16, wght: 500, track: 0.42, color: rgba(M.col, 0.88), shade: true })
@@ -262,10 +268,6 @@ function drawMusicCard(t, S, hy) {
 /* ---------- 导航：转向 + 微地图 + 红绿灯倒计时（全部无壳，直接浮在光场上） ---------- */
 const NAV = { d0: 320, dMin: 215, speed: 50 / 3.6, arrowW: 56, gap: 36, hw: 185 };   // 距离按巡航车速实时递减
 const MAP_S = 1.3, MAP = { x: 1209, y: 74, w: 406, h: 135, lw: 312, lh: 104, cx: 156, turn: 33, pxPerM: 1 / 6 };   // 逻辑坐标 312×104，×1.3 输出
-MAP.roads = [
-  [[156, 0], [156, 104]], [[0, 33], [312, 33]], [[74, 0], [74, 104]], [[240, 0], [240, 70]],
-  [[0, 96], [312, 96]], [[250, 104], null, [258, 60], [312, 54]], [[0, 70], [74, 33]]
-];
 let mapCv = null;
 const distAt = t => NAV.d0 - NAV.speed * Math.max(0, t - ST.navIn);
 
@@ -280,7 +282,7 @@ function drawTurnArrow(ctx, cx, cy, alpha, dx) {
   ctx.fillStyle = '#f6f8ff';
   ctx.lineWidth = 5;
   ctx.lineJoin = 'round';
-  ctx.lineCap = 'butt';
+  ctx.lineCap = 'round';
   ctx.shadowColor = 'rgba(190,216,255,0.5)';
   ctx.shadowBlur = 14;
   ctx.beginPath();
@@ -296,66 +298,113 @@ function drawTurnArrow(ctx, cx, cy, alpha, dx) {
   ctx.restore();
 }
 
+let mapHi = null;
 function drawMiniMap(ctx, t, S) {
   const k = S.nav;
   if (k <= 0.004) return;
   if (!mapCv) { mapCv = document.createElement('canvas'); mapCv.width = MAP.w; mapCv.height = MAP.h; }
+  if (!mapHi) { mapHi = document.createElement('canvas'); mapHi.width = MAP.w * 3; mapHi.height = MAP.h * 3; }
   const c = mapCv.getContext('2d');
-  c.setTransform(1, 0, 0, 1, 0, 0);
-  c.globalCompositeOperation = 'source-over';
-  c.shadowBlur = 0;
-  c.clearRect(0, 0, MAP.w, MAP.h);
-  c.setTransform(MAP_S, 0, 0, MAP_S, 0, 0);
-  c.lineCap = 'round';
-  c.lineJoin = 'round';
-  /* 路网 */
-  c.strokeStyle = 'rgba(200,220,255,0.3)';
-  c.lineWidth = 1.3;
-  c.beginPath();
-  for (const r of MAP.roads) { c.moveTo(r[0][0], r[0][1]); if (r[1]) c.lineTo(r[1][0], r[1][1]); else c.quadraticCurveTo(r[2][0], r[2][1], r[3][0], r[3][1]); }
-  c.stroke();
-  /* 路线：已走段淡，剩余段亮；车标是阿维塔的三角 */
+  const hc = mapHi.getContext('2d');
+  const SS = 3;
+  hc.setTransform(1, 0, 0, 1, 0, 0);
+  hc.clearRect(0, 0, mapHi.width, mapHi.height);
+  hc.setTransform(SS * MAP_S, 0, 0, SS * MAP_S, 0, 0);
+  hc.lineCap = 'butt'; hc.lineJoin = 'round';
+  hc.globalCompositeOperation = 'source-over';
+  hc.shadowBlur = 0;
+  /* 1) 支路 1.0 / α0.09 */
+  hc.strokeStyle = 'rgba(200,220,255,0.09)'; hc.lineWidth = 1;
+  hc.beginPath();
+  for (const x of [24, 48, 100, 124, 184, 208, 264, 288]) { hc.moveTo(x, 4); hc.lineTo(x, 100); }
+  for (const y of [16, 54, 88]) { hc.moveTo(4, y); hc.lineTo(308, y); }
+  hc.stroke();
+  /* 2) 次干道 1.4 / α0.17 */
+  hc.strokeStyle = 'rgba(200,220,255,0.17)'; hc.lineWidth = 1.4;
+  hc.beginPath();
+  for (const x of [74, 240]) { hc.moveTo(x, 4); hc.lineTo(x, 100); }
+  hc.moveTo(4, 72); hc.lineTo(308, 72);
+  hc.stroke();
+  /* 3) 主干道 2.0 / α0.28 */
+  hc.strokeStyle = 'rgba(200,220,255,0.28)'; hc.lineWidth = 2;
+  hc.beginPath();
+  hc.moveTo(156, 4); hc.lineTo(156, 100);
+  hc.moveTo(4, 33); hc.lineTo(308, 33);
+  hc.stroke();
+  /* 4) 主干道车道虚线 1.0 / 实5空5 / α0.22 */
+  hc.strokeStyle = 'rgba(200,220,255,0.22)'; hc.lineWidth = 1; hc.setLineDash([5, 5]);
+  hc.beginPath();
+  hc.moveTo(156, 4); hc.lineTo(156, 100);
+  hc.moveTo(4, 33); hc.lineTo(308, 33);
+  hc.stroke();
+  hc.setLineDash([]);
+  /* 5) 路口示意：右转路口 (156,33) 南进口斑马线 + 停止线 */
+  hc.strokeStyle = 'rgba(200,220,255,0.30)'; hc.lineWidth = 1.2;
+  hc.beginPath();
+  for (const y of [41, 44.5, 48]) { hc.moveTo(146, y); hc.lineTo(166, y); }
+  hc.stroke();
+  hc.strokeStyle = 'rgba(200,220,255,0.34)'; hc.lineWidth = 1.2;
+  hc.beginPath(); hc.moveTo(146, 50.5); hc.lineTo(166, 50.5); hc.stroke();
+  /* 6) 路线：起点底部 (156,104) 向北，右转圆角 r8，向东至 (292,33) */
   const carY = MAP.turn + distAt(t) * MAP.pxPerM;
-  c.strokeStyle = 'rgba(255,244,226,0.3)';
-  c.lineWidth = 2;
-  c.beginPath(); c.moveTo(MAP.cx, MAP.lh); c.lineTo(MAP.cx, carY); c.stroke();
-  c.strokeStyle = 'rgba(255,244,226,0.96)';
-  c.lineWidth = 3;
-  c.shadowColor = 'rgba(255,214,170,0.9)';
-  c.shadowBlur = 10;
-  c.beginPath();
-  c.moveTo(MAP.cx, carY);
-  c.lineTo(MAP.cx, MAP.turn + 8);
-  c.arc(MAP.cx + 8, MAP.turn + 8, 8, Math.PI, Math.PI * 1.5);
-  c.lineTo(292, MAP.turn);
-  c.stroke();
-  c.shadowBlur = 0;
-  c.strokeStyle = 'rgba(255,255,255,0.9)';
-  c.lineWidth = 1.5;
-  c.beginPath(); c.arc(292, MAP.turn, 4.5, 0, Math.PI * 2); c.stroke();
-  c.fillStyle = 'rgba(255,255,255,0.95)';
-  c.beginPath(); c.arc(292, MAP.turn, 1.6, 0, Math.PI * 2); c.fill();
+  const RR = 8;
+  const remainPath = () => {
+    hc.beginPath();
+    hc.moveTo(MAP.cx, carY);
+    hc.lineTo(MAP.cx, MAP.turn + RR);
+    hc.arcTo(MAP.cx, MAP.turn, MAP.cx + RR, MAP.turn, RR);
+    hc.lineTo(292, MAP.turn);
+  };
+  hc.save();
+  hc.lineCap = 'round'; hc.lineJoin = 'round';
+  hc.strokeStyle = 'rgba(255,244,226,0.10)'; hc.lineWidth = 5.5; remainPath(); hc.stroke();
+  /* 已走段：淡 */
+  hc.strokeStyle = 'rgba(255,244,226,0.30)'; hc.lineWidth = 2.2;
+  hc.beginPath(); hc.moveTo(MAP.cx, MAP.lh); hc.lineTo(MAP.cx, carY); hc.stroke();
+  /* 剩余段：亮 */
+  hc.strokeStyle = 'rgba(255,244,226,0.95)'; hc.lineWidth = 3.2;
+  hc.shadowColor = 'rgba(255,214,170,0.9)';
+  hc.shadowBlur = 8;
+  remainPath(); hc.stroke();
+  hc.shadowBlur = 0;
+  hc.restore();
+  /* 7) 终点：光晕 + 环 + 芯点 */
+  const dg = hc.createRadialGradient(292, MAP.turn, 0, 292, MAP.turn, 13);
+  dg.addColorStop(0, 'rgba(255,244,226,0.16)'); dg.addColorStop(1, 'rgba(255,244,226,0)');
+  hc.fillStyle = dg; hc.beginPath(); hc.arc(292, MAP.turn, 13, 0, Math.PI * 2); hc.fill();
+  hc.strokeStyle = 'rgba(255,255,255,0.90)'; hc.lineWidth = 1.5;
+  hc.beginPath(); hc.arc(292, MAP.turn, 4.5, 0, Math.PI * 2); hc.stroke();
+  hc.fillStyle = 'rgba(255,255,255,0.95)';
+  hc.beginPath(); hc.arc(292, MAP.turn, 1.6, 0, Math.PI * 2); hc.fill();
+  /* 每秒一圈涟漪 */
   const u = ((t - ST.navIn) / 1.4) % 1, tp = u < 0.5 ? Math.sin(Math.PI * u * 2) * 0.5 : 0;
-  c.strokeStyle = `rgba(255,236,206,${(0.7 * tp).toFixed(3)})`;
-  c.lineWidth = 1.2;
-  c.beginPath(); c.arc(MAP.cx, MAP.turn, 5 + 6 * tp, 0, Math.PI * 2); c.stroke();
-  const hg = c.createRadialGradient(MAP.cx, carY, 0, MAP.cx, carY, 20);
+  hc.strokeStyle = `rgba(255,236,206,${(0.7 * tp).toFixed(3)})`;
+  hc.lineWidth = 1.2;
+  hc.beginPath(); hc.arc(MAP.cx, MAP.turn, 5 + 6 * tp, 0, Math.PI * 2); hc.stroke();
+  /* 8) 车标光晕 + 三角 */
+  const hg = hc.createRadialGradient(MAP.cx, carY, 0, MAP.cx, carY, 18);
   hg.addColorStop(0, 'rgba(255,244,226,0.34)');
   hg.addColorStop(1, 'rgba(255,244,226,0)');
-  c.fillStyle = hg;
-  c.beginPath(); c.arc(MAP.cx, carY, 20, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#ffffff';
-  c.beginPath(); c.moveTo(MAP.cx, carY - 7); c.lineTo(MAP.cx + 5, carY + 5); c.lineTo(MAP.cx, carY + 2.2); c.lineTo(MAP.cx - 5, carY + 5); c.closePath(); c.fill();
+  hc.fillStyle = hg;
+  hc.beginPath(); hc.arc(MAP.cx, carY, 18, 0, Math.PI * 2); hc.fill();
+  hc.fillStyle = '#ffffff';
+  hc.beginPath(); hc.moveTo(MAP.cx, carY - 7); hc.lineTo(MAP.cx + 5, carY + 5); hc.lineTo(MAP.cx, carY + 2.2); hc.lineTo(MAP.cx - 5, carY + 5); hc.closePath(); hc.fill();
+  /* 3× 超采样降采样到 1× */
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalCompositeOperation = 'source-over';
+  c.clearRect(0, 0, MAP.w, MAP.h);
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  c.drawImage(mapHi, 0, 0, MAP.w, MAP.h);
   /* 无壳：四周渐隐，融进光场 */
   c.globalCompositeOperation = 'destination-in';
-  let mg = c.createLinearGradient(0, 0, MAP.lw, 0);
+  let mg = c.createLinearGradient(0, 0, MAP.w, 0);
   mg.addColorStop(0, 'rgba(0,0,0,0)'); mg.addColorStop(0.14, 'rgba(0,0,0,1)'); mg.addColorStop(0.86, 'rgba(0,0,0,1)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
   c.fillStyle = mg;
-  c.fillRect(0, 0, MAP.lw, MAP.lh);
-  mg = c.createLinearGradient(0, 0, 0, MAP.lh);
+  c.fillRect(0, 0, MAP.w, MAP.h);
+  mg = c.createLinearGradient(0, 0, 0, MAP.h);
   mg.addColorStop(0, 'rgba(0,0,0,0)'); mg.addColorStop(0.15, 'rgba(0,0,0,1)'); mg.addColorStop(0.76, 'rgba(0,0,0,1)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
   c.fillStyle = mg;
-  c.fillRect(0, 0, MAP.lw, MAP.lh);
+  c.fillRect(0, 0, MAP.w, MAP.h);
   c.globalCompositeOperation = 'source-over';
   ctx.save();
   ctx.globalAlpha = clamp(k);
@@ -367,19 +416,25 @@ function drawMiniMap(ctx, t, S) {
 function drawLight(ctx, t, S, hy) {
   const k = S.lightK;
   if (k <= 0.004) return;
-  const cx = LIGHT_X, cy = hy, r = 36, frac = S.lightLeft / LIGHT_N, pulse = Math.exp(-S.lightTick * 5), age = S.lightTick;
+  const cx = LIGHT_X, cy = hy, r = 36, LW = 3.6, GAP = 24, SWEEP = (360 - GAP) * Math.PI / 180;
+  const a0 = (-90 + GAP / 2) * Math.PI / 180;
+  const frac = clamp(S.lightLeft / LIGHT_N), pulse = Math.exp(-S.lightTick * 5), age = S.lightTick;
   ctx.save();
   ctx.globalAlpha = clamp(k);
-  ctx.lineCap = 'round';
+  ctx.lineCap = 'butt';
+  /* 暗轨（336° 内，与亮弧共用 12 点 24° 缺口） */
   ctx.strokeStyle = rgba(GO, 0.22);
-  ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = rgba(GO, 0.95);
-  ctx.lineWidth = 4.5;
-  ctx.shadowColor = rgba(GO, 0.8);
-  ctx.shadowBlur = 14 + 12 * pulse;
-  ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); ctx.stroke();
-  ctx.shadowBlur = 0;
+  ctx.lineWidth = LW;
+  ctx.beginPath(); ctx.arc(cx, cy, r, a0, a0 + SWEEP); ctx.stroke();
+  /* 亮弧：自缺口右侧顺时针，剩余比例 */
+  if (frac > 1e-4) {
+    ctx.strokeStyle = rgba(GO, 0.95);
+    ctx.lineWidth = LW;
+    ctx.shadowColor = rgba(GO, 0.8);
+    ctx.shadowBlur = 14 + 12 * pulse;
+    ctx.beginPath(); ctx.arc(cx, cy, r, a0, a0 + SWEEP * frac); ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
   if (age < 0.7) {                                           // 每秒一圈涟漪
     const e = 1 - age / 0.7;
     ctx.strokeStyle = rgba(GO, 0.5 * e * e);
@@ -388,7 +443,7 @@ function drawLight(ctx, t, S, hy) {
   }
   ctx.restore();
   const n = clamp(Math.ceil(S.lightLeft), 1, LIGHT_N);
-  drawSprite(ctx, SPR.light[n], cx, cy + 15, k);
+  drawSprite(ctx, SPR.light[n], cx, cy + SPR.light[n].inkBase, k);
   drawSprite(ctx, SPR.goLabel, cx + r + 20 + SPR.goLabel.visW / 2, cy - 12, 0.94 * k);
   drawSprite(ctx, SPR.lightLabel, cx + r + 20 + SPR.lightLabel.visW / 2, cy + 28, 0.62 * k);
 }
