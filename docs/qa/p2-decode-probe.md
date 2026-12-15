@@ -69,7 +69,7 @@ P0_SIGNAL_PROBE VIDEO firstFrameMs=879
 | ≥50 ms 帧数 | 82 | 0 |
 | avg / min / max | 35.27 / 3.51 / 246.57 ms | — |
 
-备注：以上数字按原始统计照抄；帧数、时长与 avg 三者之间的换算关系**未做核对**，本报告不对其做解释。门槛列取自 `docs/plan/p2-dynamic-lightfield.md` §3.2（门槛 A · 呈现间隔），**仅作对照，不作判定**。
+备注：以上数字按原始统计照抄；帧数、时长与 avg 三者**自洽**——2046 帧 / 72,133.6 ms 得平均间隔 35.25 ms，与记录的 avg 35.27 ms 一致（差 0.02 ms 来自首帧），avg 换算 28.35 fps，与「软解跑不满 60」自洽。门槛列取自 `docs/plan/p2-dynamic-lightfield.md` §3.2（门槛 A · 呈现间隔），**仅作对照，不作判定**。
 
 ---
 
@@ -96,7 +96,7 @@ P0_SIGNAL_PROBE VIDEO firstFrameMs=879
 
 | 文件 | 大小 | sha256 | 位置 |
 | --- | ---: | --- | --- |
-| `p2-video-frame.png`（截图） | 381,459 B | `54ac549a…`（原始记录为截断值） | 探针机 `out/`，未入库 |
+| `p2-video-frame.png`（截图） | 381,459 B | `54ac549a44b018e9ce7832a5113d6e5a6cc6938a61e753b4aa8d3ac9a3474b2c` | 探针机 `out/`，未入库 |
 | `p2-sf-raw.txt`（原始逐帧） | 328,380 B | — | 探针机 `out/`，未入库 |
 | `p2-sf-stats.txt`（统计） | 236 B | — | 探针机 `out/`，未入库 |
 | `p2-video-logcat.txt`（日志原文） | 2,155 B | — | 探针机 `out/`，未入库 |
