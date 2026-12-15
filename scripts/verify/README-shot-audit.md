@@ -110,6 +110,7 @@ node scripts/verify/shot-audit.mjs --input shot.png --region speed=0,60,300,200
 
 - 20261215 重跑 P1 海报：`speed`（BAY 0,60,300,200）**0.000% / max 20.29**；`left-instrument`（0,48,1042,236）**37.937% / max 191.56**。两者名字与类型在报告里分开，`left-instrument` 不参与 PASS/FAIL。
 - 同次 P1 海报的 `top-band` / `bottom-band` 为 0.000%，`left-bottom` 默认大框 0.009%（2 px，x575/y200 附近）；按实际 BAR `40,218,404,236` 覆盖后为 0.000%。工具整体仍会因上下黑边 36/39 报 FAIL，这是海报自带黑边，不是遮挡缺陷。
+- 20261215 重跑 P1 日间版：`speed`（BAY）**76.968% / max 45.81** FAIL；`left-instrument` **81.585% / max 213.62** 参考；`top-band` / `bottom-band` 0.000%；实际 BAR `40,218,404,236` **4.715% / max 28.66** FAIL。日间版不是昼夜双通过，详见 `docs/qa/p1-day-occlusion.md`。
 - 参考区回归：4032×284 背景 luma 10，仅在 `x600–800, y90–190` 放白块（`left-instrument` 有 ink、`speed` 为 0）时，工具仍 PASS，证明 `reference` 不参与 PASS/FAIL。
 - 合成夹具：干净满屏 PASS；左边 40px 黑边报 left=40；上下各 10px 黑边报 top=10 / bottom=10；内容下移 20px 报 ink bbox 超出 y48–236、底部系统带侵入；不同参考图触发差异 FAIL；同图自比差异 PASS。
 - 16-bit RGB 与 16-bit RGBA 夹具、真实 RGBA 截图均可解码，数值与 8-bit 版本一致。

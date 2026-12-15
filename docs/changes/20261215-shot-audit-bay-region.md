@@ -6,7 +6,8 @@
 | --- | --- |
 | `scripts/verify/shot-audit.mjs` | `speed` 默认区域由 `0,48,1042,236` 改为真正的让位窗 BAY `0,60,300,200`；新增独立指标 `left-instrument`（`0,48,1042,236`），类型为 `reference`，只给数值，不参与 PASS/FAIL。区域新增 `kind: gate / reference`；报告与 JSON 都分开标注，`gate` 才计入失败项与总表。 |
 | `scripts/verify/README-shot-audit.md` | 同步区域表、类型、用途、出处与复现示例；写明 `speed` = 让位判据、`left-instrument` = 参考指标。 |
-| `docs/qa/p1-occlusion.md` | 新增 P1 遮挡核对报告。 |
+| `docs/qa/p1-occlusion.md` | 新增 P1 遮挡核对报告（夜间版）。 |
+| `docs/qa/p1-day-occlusion.md` | 新增 P1 日间版遮挡核对报告；日间 BAY 76.968% FAIL，给出 46.8% 黑幕建议。 |
 | `docs/changes/20261215-shot-audit-bay-region.md` | 本文件。 |
 
 ## 区域出处
