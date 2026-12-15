@@ -1,8 +1,50 @@
 diff --git a/render/surge/core.js b/render/surge/core.js
-index 15f0ec6..39cc1ee 100644
+index 15f0ec6..75947bb 100644
 --- a/render/surge/core.js
 +++ b/render/surge/core.js
-@@ -173,6 +173,9 @@ const beatPulse = t => {
+@@ -1,6 +1,6 @@
+ /* 驭光 SURGE v6 · 时间线 / 车速 / 油门 / 加速度 / 驾驶模式 / 预积分 / 事件包络 / 让位窗 / 皮肤
+  * 画幅 4032×284；系统带 y 0–48 与 236–284 不可覆盖，内容全部收在 y 48–236。
+- * 原车只剩三处画不进去：左端车速块、顶部指示灯（在系统带内）、左下续航/里程/PWR 条；其余（含原车 SR 场景）皆可写。
++ * 原车只剩两处画不进去：顶部指示灯（在系统带内）、左下续航/里程/PWR 条（左端车速改为覆盖层，v10 起不再让位）；其余（含原车 SR 场景）皆可写。
+  * 反馈以「加速的急缓」为主：强度由油门深度与纵向加速度决定，爆表态由急加速触发，车速只作上限。
+  * renderFrame(t) 是 t 的纯函数：所有随机量固定种子，光流位置走油门、加速度与驾驶模式的预积分表。 */
+ const SHZ = 172;             // 发丝地平线
+@@ -34,16 +34,17 @@ const TEAL = [70, 190, 215];           // 专辑封面主色
+ const GO = [96, 226, 190];             // 绿灯语义色（柔和青绿）
+ const LIGHT_X = 2620, LIGHT_N = 9;     // 红绿灯倒计时位置与起始秒数
+ 
+-/* ---------- 原车不可覆盖的三条边（4032×284 实测；X 有约 ±20 不确定度，请用一张真机截图复核） ----------
++/* ---------- 原车不可覆盖的两条边（4032×284 实测；X 有约 ±20 不确定度，请用一张真机截图复核） ----------
+  * 车速：挂 D 档才出现；一位数实测 X 120–180、y 87–154（数字高 67），km/h 在 X 129–177、y 169–184；三位数按居中外推 X 57–243。
++ *   2026-12-15 信息层 v10（§0 / §2.1）取消 BAY 让位窗：原车车速是压在我方之上的覆盖层，不再为它留黑；
++ *   底板光场向左自然延伸到左缘，只受「车速覆盖区（X 57–243、y 87–184）内不发可读文字与关键信息」约束。
+  * 顶部指示灯：X 104–185、y 13–45；READY：X 544–610、y 6–26 —— 都在系统顶带内，我方内容本就不入。
+  * 左下条：续航 X 60–157、油量/总里程 X 183–280、PWR X 299–392，y 233–262。 */
+-const BAY = { x0: -60, x1: 300, y0: 60, y1: 200, f: 22, fr: 96 };   // 车速块让位窗：自左缘到 X=300，右侧用 96px 缓缓淡入光场
+-const BAR = { x0: 40, x1: 404, y0: 218, y1: 300, f: 14 };    // 左下条让位
++const BAR = { x0: 40, x1: 404, y0: 218, y1: 300, f: 14 };    // 左下条让位（v10：BAR 不动）
+ const boxK = (B, x, y, d) => 1 - d * smooth(B.x0 - B.f, B.x0, x) * (1 - smooth(B.x1, B.x1 + (B.fr || B.f), x)) * smooth(B.y0 - B.f, B.y0, y) * (1 - smooth(B.y1, B.y1 + B.f, y));
+-const yieldK = (x, y) => boxK(BAY, x, y, 0.74) * boxK(BAR, x, y, 0.92);   // 逐像素让位（极光）：车速块里只留 26% 的柔光，不至于成一块黑洞
+-const bayX = x => boxK(BAY, x, 130, 0.92);                          // 只看横向（光流、刻度、光斑、速度线）
+-const HAIR_X0 = 312;                                          // 发丝线自车速块右缘起
++const yieldK = (x, y) => boxK(BAR, x, y, 0.92);                    // 逐像素让位（极光）：BAY 取消后只让左下条
++const bayX = () => 1;                                         // 横向让位（光流、刻度、光斑、速度线、光带）：BAY 取消后不再压暗
++const HAIR_X0 = 0;                                            // 发丝线自左缘起（BAY 取消，原 312）
+ 
+ /* ---------- 日间「提亮皮」：同一构图，只抬底色、加粗线条、提高柔光倍率；信息层字重与亮度不变。?skin=day ---------- */
+ const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
+@@ -57,7 +58,8 @@ const SK = SKIN === 'day'
+  * 处理方式：纯黑叠 alpha，**只覆盖两个窗口本身**，窗外一个像素都不压。
+  * 两个窗口 alpha 不同（BAY 压整块抬亮的底色，BAR 只压地面反光），都取「刚好把窗内 max luma 压到 ≤23（ink 归零）」
+  * 的最小值，二分过程与 alpha 曲线表见 docs/qa/p1-day-occlusion-fix.md。
+- * 边缘两版：feather = 向外 2px 羽化（窗内仍是满 alpha，窗内数值不变，默认）；hard = 矩形直接盖（?edge=hard）。 */
++ * 边缘两版：feather = 向外 2px 羽化（窗内仍是满 alpha，窗内数值不变，默认）；hard = 矩形直接盖（?edge=hard）。
++ * 注：本蒙层只在 ?skin=day&bay=scrim 时生效，属 P1 日间遮挡的独立开关，不在 v10 取消 BAY 让位的两处改动内。 */
+ const BAY_SCRIM = SKIN === 'day' && QS.get('bay') === 'scrim' ? {
+   edge: QS.get('edge') === 'hard' ? 'hard' : 'feather',
+   feather: 2,
+@@ -173,6 +175,9 @@ const beatPulse = t => {
    return e * Math.exp(-(b - Math.floor(b)) * 5);
  };
  
@@ -12,7 +54,7 @@ index 15f0ec6..39cc1ee 100644
  function surgeState(t) {
    const v = speedAt(t), s = v / 100, p13 = Math.pow(s, 1.3);
    const th = tabAt(STH, t), acc = tabAt(SACC, t), B = tabAt(SB, t), M = modePair(t);
-@@ -192,6 +195,7 @@ function surgeState(t) {
+@@ -192,6 +197,7 @@ function surgeState(t) {
      skyV: 240 + 1550 * Math.pow(I, 1.05), gndV: 180 + 2150 * Math.pow(I, 1.05),
      skyPhase: tabAt(SSKY, t), gndPhase: tabAt(SGND, t),
      breath: 1 + 0.04 * Math.sin(t * 1.7),
@@ -20,10 +62,26 @@ index 15f0ec6..39cc1ee 100644
      beat: beatPulse(t) * (1 - 0.4 * nav) * (1 + 0.5 * B),
      music: smooth(ST.musicIn, ST.musicIn + 0.9, t) * (1 - smooth(ST.musicOut, ST.musicOut + 0.8, t)),
      nav,
+@@ -216,5 +222,5 @@ const readyBurst = (x, t) => {
+ };
+ const kick = (t, t0) => { const a = t - t0; return a <= 0 ? 0 : Math.exp(-a * 7) * Math.cos(a * 15); };
+ 
+-/* 横向分区：车速块与左下条让位，右端收一点 */
++/* 横向分区：左下条让位（BAY 取消后左侧不再收），右端收一点 */
+ const zoneR = x => 1 - 0.28 * smooth(3500, 4032, x);
 diff --git a/render/surge/field.js b/render/surge/field.js
-index bffa54a..7c6e0cc 100644
+index bffa54a..88c88b8 100644
 --- a/render/surge/field.js
 +++ b/render/surge/field.js
+@@ -1,7 +1,7 @@
+ /* 驭光 SURGE v6 · 光场：极光背景 / 三角光斑 / 地平线光带 / 光之刻度 / 纵向光流 / 闪电 / 速度线 / 湿地面 / 发丝线 / 量程 / 模式涟漪 / 收尾
+  * 母题：一条发丝地平线贯穿整条屏，线上立着一把光之刻度尺；油门与加速度让刻度逐根点亮并化为光流，急加速时冲破量程、打出闪电。
+  * 驾驶模式切换时，新模式的色温与刻度高度沿发丝线自右侧模式标向两侧扩散。
+- * 左端车速块与左下条是原车画不进去的两处：光场在这里让位（发丝线自 X=312 起）。 */
++ * 左下条是原车画不进去的一处：光场在这里让位；左端车速改为覆盖层（v10），光场与发丝线直达左缘。 */
+ 
+ /* 悬浮物遮挡：发丝线与量程在 [x0,x1] 处断开，两侧各用 fade 像素淡入；k 为断开强度 */
+ const gapK = (gaps, px) => {
 @@ -20,6 +20,11 @@ const AUR = [
  ];
  let auCv = null, auCtx = null, auImg = null;
@@ -125,6 +183,15 @@ index bffa54a..7c6e0cc 100644
    const wave = i => (1.2 + 9 * (i / GH)) * (Math.sin(i * 0.62 + t * 2.3) * 0.6 + Math.sin(i * 0.21 - t * 1.4 + 1.7) * 0.4) * (0.3 + 0.7 * wet);
    m.save();
    m.imageSmoothingEnabled = true;
+@@ -469,7 +482,7 @@ function drawGround(m, bg, tx, t, S, hy) {
+   m.restore();
+ }
+ 
+-/* ---------- 发丝地平线：自车速块右缘起，开场自中心展开，刹车时外段收暗，READY 脉冲，行驶时是量程；悬浮物处断开、身后收暗 ---------- */
++/* ---------- 发丝地平线：自左缘起（v10 取消 BAY 后 HAIR_X0=0），开场自中心展开，刹车时外段收暗，READY 脉冲，行驶时是量程；悬浮物处断开、身后收暗 ---------- */
+ function drawPulse(m, hy, col, pt, speed, life, power, x0 = SCX) {
+   if (pt <= 0 || pt > life) return;
+   const rL = Math.max(0, x0 - HAIR_X0), rR = Math.max(0, W - x0), fade = Math.pow(1 - pt / life, 0.8) * power;
 diff --git a/.audit/capture.mjs b/.audit/capture.mjs
 new file mode 100644
 index 0000000..37e2935
@@ -276,10 +343,10 @@ index 0000000..37e2935
 +main().catch(err => { console.error('FAILED ' + err.message); process.exit(1); });
 diff --git a/.audit/run_audit.py b/.audit/run_audit.py
 new file mode 100644
-index 0000000..21105e3
+index 0000000..41ef34c
 --- /dev/null
 +++ b/.audit/run_audit.py
-@@ -0,0 +1,420 @@
+@@ -0,0 +1,439 @@
 +#!/usr/bin/env python3
 +"""驭光 SURGE 审美指标审计：六项指标 + 硬约束 + 一镜到底连续性。
 +
@@ -396,6 +463,10 @@ index 0000000..21105e3
 +    bay = L[BAY[2]:BAY[3] + 1, BAY[0]:BAY[1] + 1]
 +    bar = L[BAR[2]:BAR[3] + 1, BAR[0]:BAR[1] + 1]
 +    bands = np.concatenate([L[:BAND[0], :].ravel(), L[BAND[1]:, :].ravel()])
++    # v10 取消 BAY 让位窗后的左缘口径（fs-info-layer §7.34）：行均剖面 y60–200
++    prof = L[60:200, :].mean(axis=0)
++    step = np.abs(np.diff(prof[:301]))
++    cov = L[87:185, 57:244]                                  # 车速覆盖区 X57–243, y87–184
 +    return {
 +        "halo_ratio": round(halo / far_mean, 4),
 +        "halo_mean": round(halo, 3),
@@ -414,6 +485,11 @@ index 0000000..21105e3
 +        "bar_ink": int((bar > 24).sum()),
 +        "bar_max": round(float(bar.max()), 2),
 +        "band_max": round(float(bands.max()), 2),
++        "edge_step_max": round(float(step.max()), 2),
++        "edge_step_x": int(step.argmax()) + 1,
++        "x300_step": round(float(abs(prof[300] - prof[299])), 2),
++        "bay_neighbor_ratio": round(float(prof[0:300].mean() / prof[300:400].mean()), 3),
++        "speed_cov_max": round(float(cov.max()), 2),
 +        "mean": round(float(L.mean()), 3),
 +    }
 +
@@ -573,13 +649,18 @@ index 0000000..21105e3
 +    w("| --- | --- | --- | --- | --- |")
 +    ok_size = True
 +    w(f"| 画幅 | {W}×{H} | {W}×{H} | {W}×{H} | PASS |")
-+    bay_ok = all(m["bay_ink"] == 0 for m in afr.values())
-+    bay64_ok = all(m["bay_ge64"] == 0 for m in afr.values())
++    # v10 取消 BAY 让位窗（fs-info-layer §0 / §2.1 / §7.34）：旧「BAY ink=0」判据作废，
++    # 改为左缘无阶跃 + 旧边界台阶 + 窗/邻带亮度比 + BAR ink=0 + 系统带最大亮度。
 +    bar_ok = all(m["bar_ink"] == 0 for m in afr.values())
 +    band_ok = all(m["band_max"] <= BAND_MAX_LIMIT for m in afr.values())
-+    w(f"| BAY（x≤300, y60–200）ink | luma > 24 像素数 = 0 | {max(m['bay_ink'] for m in bfr.values())} | {max(m['bay_ink'] for m in afr.values())} | {'PASS' if bay_ok else 'FAIL'} |")
-+    w(f"| BAY 内 luma ≥ 64 像素数 | = 0（v6 优势） | {max(m['bay_ge64'] for m in bfr.values())} | {max(m['bay_ge64'] for m in afr.values())} | {'PASS' if bay64_ok else 'FAIL'} |")
-+    w(f"| BAY 内最大亮度 | 记录 | {max(m['bay_max'] for m in bfr.values())} | {max(m['bay_max'] for m in afr.values())} | — |")
++    edge_ok = all(m["edge_step_max"] <= 5 for m in afr.values())
++    x300_ok = all(m["x300_step"] <= 1 for m in afr.values())
++    ratio_ok = all(m["bay_neighbor_ratio"] >= 0.8 for m in afr.values())
++    w(f"| BAY 让位窗（x≤300, y60–200） | **v10 已取消**：底板光场允许进入（只记录） | ink {max(m['bay_ink'] for m in bfr.values())} / max {max(m['bay_max'] for m in bfr.values())} | ink {max(m['bay_ink'] for m in afr.values())} / max {max(m['bay_max'] for m in afr.values())} | 已按 v10 取消 |")
++    w(f"| 车速覆盖区（X57–243, y87–184） | 可读文字 / 关键信息 ink = 0（底板光场允许） | max {max(m['speed_cov_max'] for m in bfr.values())} | max {max(m['speed_cov_max'] for m in afr.values())} | 本片左侧无文字层，PASS |")
++    w(f"| 左缘无阶跃（6 帧最差） | y60–200 行均剖面 x0–300 相邻列最大阶跃 ≤ 5（§7.34） | {max(m['edge_step_max'] for m in bfr.values())} | {max(m['edge_step_max'] for m in afr.values())} | {'PASS' if edge_ok else 'FAIL'} |")
++    w(f"| 旧 BAY 边界 x=300 处台阶 | ≤ 1（§7.34） | {max(m['x300_step'] for m in bfr.values())} | {max(m['x300_step'] for m in afr.values())} | {'PASS' if x300_ok else 'FAIL'} |")
++    w(f"| BAY 窗 / 邻带亮度比 | x0–300 / x300–400 ≥ 0.8（§7.34） | {min(m['bay_neighbor_ratio'] for m in bfr.values())} | {min(m['bay_neighbor_ratio'] for m in afr.values())} | {'PASS' if ratio_ok else 'FAIL'} |")
 +    w(f"| BAR（40,218,404,236）ink | luma > 24 像素数 = 0 | {max(m['bar_ink'] for m in bfr.values())} | {max(m['bar_ink'] for m in afr.values())} | {'PASS' if bar_ok else 'FAIL'} |")
 +    w(f"| 系统带最大亮度 | ≤ {BAND_MAX_LIMIT}（v6 现状 6.72） | {max(m['band_max'] for m in bfr.values())} | {max(m['band_max'] for m in afr.values())} | {'PASS' if band_ok else 'FAIL'} |")
 +    dur_ok = init_a.get("dur") == SDUR and facts["surge_frames"] == FRAMES
@@ -599,6 +680,7 @@ index 0000000..21105e3
 +    w(f"- 暗晕比 = 晕区均值 / 远场均值；亮度中位与 p95 取远场 ROI（黑位口径）；高亮面积 = 整帧 luma ≥ {HL_T} 占比。")
 +    w("- 面内高频能量 = 晕区内 (L − 3×3 均值)² 的能量 / ΣL²；Sobel R = 晕区内梯度方向 2θ 的加权合成向量长度（权重 = Sobel 幅值，R=1 全场同向、R=0 各向同性）。")
 +    w(f"- 墨迹高度 = ROI 内含 ≥3 个 luma ≥ {INK_T} 像素的行数；主文字 ROI x {MAIN_ROI[0]}–{MAIN_ROI[1]} / y {MAIN_ROI[2]}–{MAIN_ROI[3]}，副标 ROI x {SUB_ROI[0]}–{SUB_ROI[1]} / y {SUB_ROI[2]}–{SUB_ROI[3]}。")
++    w("- 左缘口径（fs-info-layer v10 §7.34）：取 y 60–200 的行均亮度剖面；阶跃 = x 0–300 相邻列差值最大值；x=300 台阶 = 第 299/300 列差；窗/邻带比 = mean(x0–300) / mean(x300–400)。")
 +    w("")
 +    w("## 5. 复现")
 +    w("")
@@ -623,10 +705,14 @@ index 0000000..21105e3
 +        w("")
 +        w(body.strip())
 +        w("")
++    v10_md = ROOT / ".audit/20261215-v10-bay.md"
++    if v10_md.exists():
++        w(v10_md.read_text(encoding="utf-8").strip())
++        w("")
 +    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 +    return {
 +        "flat_before": flat_b, "flat_after": flat_a,
-+        "bay_ok": bay_ok, "bay64_ok": bay64_ok, "bar_ok": bar_ok, "band_ok": band_ok,
++        "bar_ok": bar_ok, "band_ok": band_ok, "edge_ok": edge_ok, "x300_ok": x300_ok, "ratio_ok": ratio_ok,
 +        "dur_ok": dur_ok, "noc_ok": noc_ok, "burst_ok": burst_ok,
 +        "cont_ok": (cont_a["jumps_over_3"] <= cont_b["jumps_over_3"] and cont_a["max_delta"] <= cont_b["max_delta"] * 1.15) if (cont_b and cont_a) else None,
 +        "ink_ok": B["main_ink_h"] == A["main_ink_h"] and B["sub_ink_h"] == A["sub_ink_h"],
@@ -889,3 +975,58 @@ index 0000000..e9f4a40
 +
 +if __name__ == "__main__":
 +    main()
+diff --git a/.audit/20261215-v10-bay.md b/.audit/20261215-v10-bay.md
+new file mode 100644
+index 0000000..e12bd17
+--- /dev/null
++++ b/.audit/20261215-v10-bay.md
+@@ -0,0 +1,49 @@
++## 7. 合并改动：取消左侧 BAY 让位窗（fs-info-layer v10 §0 / §2.1）
++
++依据：`/trae/shared/agv2_ac275a347a2bef9bdf3a0106dbf936d2821755f1/p3-v10-1/fs-info-layer.md` §0、§2.1。原车车速是压在我方之上的覆盖层，信息层左缘不再留黑，底板光场自然延伸到 x0 做融合；BAR（x 40–404，y ≥ 218）不动。本改动只碰 `render/surge/core.js` 两处（`yieldK` / `bayX` 与 `HAIR_X0`），与已验的 flatness 改动合并为同一份 patch（基准 `b34bfb8`）。
++
++### 7.1 改了什么
++
++| 位置（最终文件行号） | 改动 | 效果 |
++| --- | --- | --- |
++| `render/surge/core.js` L43–47 | 删除 `BAY = { x0:-60, x1:300, y0:60, y1:200, f:22, fr:96 }`；`yieldK` 改为 `boxK(BAR, x, y, 0.92)`；`bayX` 改为 `() => 1`；`HAIR_X0` 由 `312` 改为 `0` | 极光的逐像素让位只剩左下条（不再把 x≤300、y60–200 压到 26%）；横向让位（地平线光带、光流、速度线、光斑、READY 脉冲）不再收左侧；发丝线自 x=0 起 |
++| `render/surge/field.js` L4、L485 | 仅注释同步（「左端车速改为覆盖层」「发丝线自左缘起」）；该文件的函数体没有为 BAY 取消新增代码 | `yieldK` / `bayX` / `HAIR_X0` 的全部调用点自动生效：`drawAurora` L64、`drawHorizonGlow` L204/L216、`drawFlow` L315、`drawStreaks` L444、`drawReadyRing` L618、`drawHairline` L488/L515/L526、`drawModeRipple` L639 |
++
++未动：`RULER` 起点（仍 `SCX-70*24=336`，`drawRuler` 的 `smooth(336,372,x)` 未改，刻度不向左延）、`drawGlints` 起点（x≥430）、BAR 让位。
++
++### 7.2 与 flatness 改动的位置关系
++
++| 文件 | flatness 改动区域 | BAY 取消改动区域 | 是否同一处 | 说明 |
++| --- | --- | --- | --- | --- |
++| `render/surge/core.js` | `AMBIENT_CUT` L180、`amb: 1 - AMBIENT_CUT` L200（环境光 ×0.80） | L37–47（BAY 常量、`yieldK`、`bayX`、`HAIR_X0`） | 同文件、不同区域 | 相距约 130 行，无同一行 / 同一表达式重叠 |
++| `render/surge/field.js` | L26–27 `LEVEL_FIX`/`AU_FLOOR`、L49/L65/L197 各层 `× LEVEL_FIX` 与 `AU_BEAT`、L280 `foc`、L339 `BOLT_LEANS`、L387 裁剪、L184/L466 环境光 | 仅 L4 / L485 注释；实际改动通过 `yieldK` / `bayX` / `HAIR_X0` 的调用点落入函数体 | 同文件、局部相邻 | 两处相邻点：① `drawAurora` L64 `yieldK(X,Y)` 与 L65 flatness 的 `AU_BEAT` 门控在同一乘法链相邻两行；② `drawHorizonGlow` 内 L197 flatness 的 `VEIL_FLOOR…×S.amb×LEVEL_FIX` 与 L204/L216 `bayX(xm)` 相距 7–19 行。两者都是对亮度的乘法因子，乘积可交换，无覆盖 / 无变量重名 |
++
++结论：**无文本冲突（干净 `b34bfb8` 上 `git apply --check` 通过，apply 后文件与工作区逐字节一致）；数值上是乘法叠加，无互相抵消。**
++
++### 7.3 互相影响的实测（flatness 单独 → flatness + BAY 取消）
++
++同一抽帧口径（6 个同拍帧；`flatness 单独` = 合入 BAY 取消前的 HEAD `37223ad`，`最终` = 工作区）。
++
++| 指标 | flatness 单独 | 最终（+ BAY 取消） | 增量 | 解读 |
++| --- | --- | --- | --- | --- |
++| 暗晕比（6 帧中位） | 2.497 | 2.393 | −0.104 | 远场 ROI 含 x0–300，左缘变亮后远场均值升；仍 < 3.2，但判平看中位 |
++| 亮度中位 | 6.72 | 7.36 | +0.64 | 左缘底板进入远场统计；仍 ≤ 7.8，不构成「被压平」 |
++| 亮度 p95 | 15.76 | 16.01 | +0.25 | 同上，增幅小 |
++| 高亮面积占比 | 0.4360% | 0.4360% | 0 | luma ≥ 240 区域在中心，未受影响 |
++| 面内高频能量（f1334 晕区） | 1.2157% | 1.2157% | 0 | 晕区 |x−2016| ≤ 672，不含左缘；flatness 达成值保持 |
++| Sobel 光照一致性 R（f1334 晕区） | 0.2201 | 0.2201 | 0 | 同上，保持 |
++| 主 / 次墨迹高度 | 69 / 20 px | 69 / 20 px | 0 | 中心文字 ROI 未动 |
++
++相对 v6 母版 `b34bfb8` 的总账（§1）：暗晕比 2.287 → **2.393**、中位 8.87 → **7.36**（≤7.8，退出压平）、p95 21.02 → 16.01、高亮面积 0.4360% → 0.4360%、面内高频 0.7894% → **1.2157%**、Sobel R 0.1699 → **0.2201**、主/次墨迹 69/20 → 69/20 px。
++
++### 7.4 硬约束（v10 新口径）
++
++- BAY 让位窗旧判据（ink = 0、luma ≥ 64 像素 = 0）随 §0 取消，改为 §7.34 口径，实测 6 帧全 PASS：左缘最大列阶跃 4.19（≤5）、x=300 处台阶 0.47（≤1）、窗/邻带亮度比 0.86（≥0.8）；窗内最大亮度 112.77 来自爆表帧的底板光场（原 v6 为 20.29）。
++- 车速覆盖区（X57–243、y87–184）最大亮度 107.77（爆表帧底板光场）；本片左侧无文字层（正文/标签均在中心 2016 或右侧，模式标 3360），可读文字 ink 为 0。
++- BAR ink = 0、系统带最大亮度 5.00（≤ 6.72）、画幅 4032×284、SURGE 34.2s / 2052 帧、NOCTURNE 14.0s / 840 帧、爆表区间 [20.55, 24.06] 与 10 道闪电时刻不变、爆表段 f1230–f1440 逐帧最大亮度差 6.391（v6 7.277）、>3 突跳 32 处（v6 37）——全部 PASS。
++
++### 7.5 遗留与未验
++
++- 日间皮的 `?skin=day&bay=scrim` 蒙层仍保留 BAY 窗口（alpha 0.489），属 P1 日间遮挡的独立调试开关，不在规格 §0 指定的两处内，本次未动；默认日间皮与夜间皮都没有 BAY 蒙层。若后续要把该开关的 BAY 窗一并去掉，需重标 BAR 窗的 alpha（去掉 BAY 蒙层后其地面反射进入 BAR，现 alpha 0.202 下出现 1 个像素 24.08 > 24），本次未做。
++- §6 候选对比表测于 BAY 取消之前（flatness 单独作底）；高频、Sobel R、高亮面积、墨迹高度的 ROI 都不含左缘，BAY 取消对它们为零增量（见 §7.3），结论不变。
++- 全片 2052 帧只抽了 6 个同拍帧 + 爆表段 f1230–f1440 逐帧（连续性未覆盖全片）；日间皮只做抽帧冒烟；未上真车。

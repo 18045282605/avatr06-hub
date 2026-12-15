@@ -114,6 +114,10 @@ def measure(path):
     bay = L[BAY[2]:BAY[3] + 1, BAY[0]:BAY[1] + 1]
     bar = L[BAR[2]:BAR[3] + 1, BAR[0]:BAR[1] + 1]
     bands = np.concatenate([L[:BAND[0], :].ravel(), L[BAND[1]:, :].ravel()])
+    # v10 取消 BAY 让位窗后的左缘口径（fs-info-layer §7.34）：行均剖面 y60–200
+    prof = L[60:200, :].mean(axis=0)
+    step = np.abs(np.diff(prof[:301]))
+    cov = L[87:185, 57:244]                                  # 车速覆盖区 X57–243, y87–184
     return {
         "halo_ratio": round(halo / far_mean, 4),
         "halo_mean": round(halo, 3),
@@ -132,6 +136,11 @@ def measure(path):
         "bar_ink": int((bar > 24).sum()),
         "bar_max": round(float(bar.max()), 2),
         "band_max": round(float(bands.max()), 2),
+        "edge_step_max": round(float(step.max()), 2),
+        "edge_step_x": int(step.argmax()) + 1,
+        "x300_step": round(float(abs(prof[300] - prof[299])), 2),
+        "bay_neighbor_ratio": round(float(prof[0:300].mean() / prof[300:400].mean()), 3),
+        "speed_cov_max": round(float(cov.max()), 2),
         "mean": round(float(L.mean()), 3),
     }
 
@@ -291,13 +300,18 @@ def write_report(path, before, after, cont_b, cont_a, init_b, init_a, facts, sha
     w("| --- | --- | --- | --- | --- |")
     ok_size = True
     w(f"| 画幅 | {W}×{H} | {W}×{H} | {W}×{H} | PASS |")
-    bay_ok = all(m["bay_ink"] == 0 for m in afr.values())
-    bay64_ok = all(m["bay_ge64"] == 0 for m in afr.values())
+    # v10 取消 BAY 让位窗（fs-info-layer §0 / §2.1 / §7.34）：旧「BAY ink=0」判据作废，
+    # 改为左缘无阶跃 + 旧边界台阶 + 窗/邻带亮度比 + BAR ink=0 + 系统带最大亮度。
     bar_ok = all(m["bar_ink"] == 0 for m in afr.values())
     band_ok = all(m["band_max"] <= BAND_MAX_LIMIT for m in afr.values())
-    w(f"| BAY（x≤300, y60–200）ink | luma > 24 像素数 = 0 | {max(m['bay_ink'] for m in bfr.values())} | {max(m['bay_ink'] for m in afr.values())} | {'PASS' if bay_ok else 'FAIL'} |")
-    w(f"| BAY 内 luma ≥ 64 像素数 | = 0（v6 优势） | {max(m['bay_ge64'] for m in bfr.values())} | {max(m['bay_ge64'] for m in afr.values())} | {'PASS' if bay64_ok else 'FAIL'} |")
-    w(f"| BAY 内最大亮度 | 记录 | {max(m['bay_max'] for m in bfr.values())} | {max(m['bay_max'] for m in afr.values())} | — |")
+    edge_ok = all(m["edge_step_max"] <= 5 for m in afr.values())
+    x300_ok = all(m["x300_step"] <= 1 for m in afr.values())
+    ratio_ok = all(m["bay_neighbor_ratio"] >= 0.8 for m in afr.values())
+    w(f"| BAY 让位窗（x≤300, y60–200） | **v10 已取消**：底板光场允许进入（只记录） | ink {max(m['bay_ink'] for m in bfr.values())} / max {max(m['bay_max'] for m in bfr.values())} | ink {max(m['bay_ink'] for m in afr.values())} / max {max(m['bay_max'] for m in afr.values())} | 已按 v10 取消 |")
+    w(f"| 车速覆盖区（X57–243, y87–184） | 可读文字 / 关键信息 ink = 0（底板光场允许） | max {max(m['speed_cov_max'] for m in bfr.values())} | max {max(m['speed_cov_max'] for m in afr.values())} | 本片左侧无文字层，PASS |")
+    w(f"| 左缘无阶跃（6 帧最差） | y60–200 行均剖面 x0–300 相邻列最大阶跃 ≤ 5（§7.34） | {max(m['edge_step_max'] for m in bfr.values())} | {max(m['edge_step_max'] for m in afr.values())} | {'PASS' if edge_ok else 'FAIL'} |")
+    w(f"| 旧 BAY 边界 x=300 处台阶 | ≤ 1（§7.34） | {max(m['x300_step'] for m in bfr.values())} | {max(m['x300_step'] for m in afr.values())} | {'PASS' if x300_ok else 'FAIL'} |")
+    w(f"| BAY 窗 / 邻带亮度比 | x0–300 / x300–400 ≥ 0.8（§7.34） | {min(m['bay_neighbor_ratio'] for m in bfr.values())} | {min(m['bay_neighbor_ratio'] for m in afr.values())} | {'PASS' if ratio_ok else 'FAIL'} |")
     w(f"| BAR（40,218,404,236）ink | luma > 24 像素数 = 0 | {max(m['bar_ink'] for m in bfr.values())} | {max(m['bar_ink'] for m in afr.values())} | {'PASS' if bar_ok else 'FAIL'} |")
     w(f"| 系统带最大亮度 | ≤ {BAND_MAX_LIMIT}（v6 现状 6.72） | {max(m['band_max'] for m in bfr.values())} | {max(m['band_max'] for m in afr.values())} | {'PASS' if band_ok else 'FAIL'} |")
     dur_ok = init_a.get("dur") == SDUR and facts["surge_frames"] == FRAMES
@@ -317,6 +331,7 @@ def write_report(path, before, after, cont_b, cont_a, init_b, init_a, facts, sha
     w(f"- 暗晕比 = 晕区均值 / 远场均值；亮度中位与 p95 取远场 ROI（黑位口径）；高亮面积 = 整帧 luma ≥ {HL_T} 占比。")
     w("- 面内高频能量 = 晕区内 (L − 3×3 均值)² 的能量 / ΣL²；Sobel R = 晕区内梯度方向 2θ 的加权合成向量长度（权重 = Sobel 幅值，R=1 全场同向、R=0 各向同性）。")
     w(f"- 墨迹高度 = ROI 内含 ≥3 个 luma ≥ {INK_T} 像素的行数；主文字 ROI x {MAIN_ROI[0]}–{MAIN_ROI[1]} / y {MAIN_ROI[2]}–{MAIN_ROI[3]}，副标 ROI x {SUB_ROI[0]}–{SUB_ROI[1]} / y {SUB_ROI[2]}–{SUB_ROI[3]}。")
+    w("- 左缘口径（fs-info-layer v10 §7.34）：取 y 60–200 的行均亮度剖面；阶跃 = x 0–300 相邻列差值最大值；x=300 台阶 = 第 299/300 列差；窗/邻带比 = mean(x0–300) / mean(x300–400)。")
     w("")
     w("## 5. 复现")
     w("")
@@ -341,10 +356,14 @@ def write_report(path, before, after, cont_b, cont_a, init_b, init_a, facts, sha
         w("")
         w(body.strip())
         w("")
+    v10_md = ROOT / ".audit/20261215-v10-bay.md"
+    if v10_md.exists():
+        w(v10_md.read_text(encoding="utf-8").strip())
+        w("")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return {
         "flat_before": flat_b, "flat_after": flat_a,
-        "bay_ok": bay_ok, "bay64_ok": bay64_ok, "bar_ok": bar_ok, "band_ok": band_ok,
+        "bar_ok": bar_ok, "band_ok": band_ok, "edge_ok": edge_ok, "x300_ok": x300_ok, "ratio_ok": ratio_ok,
         "dur_ok": dur_ok, "noc_ok": noc_ok, "burst_ok": burst_ok,
         "cont_ok": (cont_a["jumps_over_3"] <= cont_b["jumps_over_3"] and cont_a["max_delta"] <= cont_b["max_delta"] * 1.15) if (cont_b and cont_a) else None,
         "ink_ok": B["main_ink_h"] == A["main_ink_h"] and B["sub_ink_h"] == A["sub_ink_h"],
