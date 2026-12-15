@@ -31,6 +31,8 @@ const FILES = {
   'island-collapsed': 'p3-v6-preview-island-collapsed-4032x284.png',
   'island-expanded': 'p3-v6-preview-island-expanded-4032x284.png',
   t2: 'p3-v6-preview-t2-cruise-4032x284.png',
+  'v6-pill': 'p3-v6-spec-pill-collapsed-4032x284.png',
+  'v6-pill-open': 'p3-v6-spec-pill-open-4032x284.png',
   compare: 'p3-v6-preview-r-lyric-overlap-compare.png'
 };
 const DEFAULT_FORMS = ['r', 'island-collapsed', 'island-expanded', 't2'];

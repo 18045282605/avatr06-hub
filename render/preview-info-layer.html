@@ -54,6 +54,10 @@ const V6 = {
    * 宽：收缩 232 = R 档主角框宽；展开 480 = 内容宽约 342 + 两侧各 69，且主缓动 380ms 下边缘峰值 29.1 px/帧（≤ 40 红线）。
    *     若 v6 定 640 / 800，展开时长下限分别为 520 / 660 ms（见 docs/qa/p3-v6-preview.md）。 */
   island:{ cx: 2016, y0: 124, h: 40, collapsed: [1900, 2132], expanded: [1776, 2256], fill: 'rgba(6,9,13,0.72)' },
+  /* v6 补丁 §4.9 的 PILL（实拍对照阶段才看到补丁，补画规格侧两张；默认四张静帧不变）：
+   * 240×44 @ 3628,52（右对齐 3868）· 一行 20px · 不套壳、不加投影，只一条 1px 描边（白 12%）· 展开 = T1 卡框 640×152 @ 1696,72 */
+  pill:  { x0: 3628, y0: 52, w: 240, h: 44, textBase: 82 },
+  card1: { x0: 1696, y0: 72, w: 640, h: 152 },
   mode:  { cx: MODE_X, alpha: 1 }                                              // v4 T2 沿用（3260–3460）
 };
 const PV_LYR_MAIN = '夜色被雨洗得很轻', PV_LYR_NEXT = '路灯一盏一盏后退';     // 片内歌词，8 字
@@ -97,8 +101,14 @@ function pvBuildSprites() {
     modeEn: makeTextSprite(M.en, { size: 16, wght: 500, track: 0.42, color: rgba(M.col, 0.88), shade: true }),
     islVal: makeTextSprite('266 m', { size: 25, wght: 500, track: 0.02, color: '#f6f8ff', glow: 'rgba(190,216,255,0.45)', glowBlur: 12 }),
     islLeft: makeTextSprite('前方右转', { size: 25, wght: 400, cjkWght: 400, track: 0.1, color: 'rgba(255,255,255,0.9)' }),
-    islRight: makeTextSprite('星澜路', { size: 25, wght: 400, cjkWght: 400, track: 0.1, color: 'rgba(255,255,255,0.9)' })
+    islRight: makeTextSprite('星澜路', { size: 25, wght: 400, cjkWght: 400, track: 0.1, color: 'rgba(255,255,255,0.9)' }),
+    pillText: makeTextSprite('导航 · 266 m', { size: 20, wght: 400, cjkWght: 400, track: 0.3, color: 'rgba(255,255,255,0.72)', glow: 'rgba(190,216,255,0.35)', glowBlur: 8 })
   };
+  /* 胶囊内 20px 文字垂直居中：按字形墨迹的上下界求基线（v6 未给基线） */
+  const pm = document.createElement('canvas').getContext('2d');
+  pm.font = '400 20px "SairaNorm", "Noto Sans SC", sans-serif';
+  const pt = pm.measureText('导航 · 266 m');
+  V6.pill.textBase = +(V6.pill.y0 + V6.pill.h / 2 + (pt.actualBoundingBoxAscent - pt.actualBoundingBoxDescent) / 2).toFixed(2);
 }
 
 /* ---------- 图形 ---------- */
@@ -279,6 +289,31 @@ function pvForms() {
     },
     'island-collapsed': { label: '灵动岛 · 收缩态', ptrK: 0, gaps: [], ...islC },
     'island-expanded': { label: '灵动岛 · 展开态', ptrK: 0, gaps: [], ...islE },
+    /* 规格侧 · v6 补丁 §4.9（实拍对照用，默认四张静帧不含这两张） */
+    'v6-pill': {
+      label: '规格侧 · v6 PILL 收缩态', ptrK: 0, gaps: [],
+      env: px => 1 - 0.45 * pvBand(px, V6.pill.x0 + V6.pill.w / 2, V6.pill.w / 2),
+      els: [
+        { id: 'pill-stroke', spec: `PILL x${V6.pill.x0}–${V6.pill.x0 + V6.pill.w} · y${V6.pill.y0}–${V6.pill.y0 + V6.pill.h} · 全圆 r${V6.pill.h / 2} · 只 1px 描边（白 12%）· 无填充`,
+          draw: ctx => { ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(V6.pill.x0 + 0.5, V6.pill.y0 + 0.5, V6.pill.w - 1, V6.pill.h - 1, (V6.pill.h - 1) / 2); ctx.stroke(); } },
+        { id: 'pill-text', spec: `导航 · 266 m · 20px（微标签档）· 垂直居中 · 基线 ${V6.pill.textBase}（推导）`, draw: ctx => drawSprite(ctx, SP.pillText, V6.pill.x0 + V6.pill.w / 2, V6.pill.textBase, 1) }
+      ]
+    },
+    'v6-pill-open': {
+      label: '规格侧 · v6 PILL 展开态（= T1 卡框）', ptrK: 0,
+      env: px => pvTextEnv(px, V6.card1.x0 + V6.card1.w / 2, V6.card1.w / 2),
+      gaps: [[1710, 1818, 14, 1]],
+      els: (() => {
+        const distR = 2312 - SP.unit.visW, numR = distR - 12;
+        return [
+          { id: 'spec-card-arrow', spec: '箭头 · 左上 1720,128 · 88×88 · 线宽 2 · α 1.0', draw: ctx => pvTurnArrow(ctx, 1764, 172, 88, 2, 1) },
+          { id: 'spec-card-dist', spec: '266 m · 右对齐 2312（x2032–2312）· 基线 152 · Saira 88 / 500', draw: ctx => { drawSprite(ctx, SP.dist, numR - SP.dist.visW / 2, 152, 1); drawSprite(ctx, SP.unit, distR + SP.unit.visW / 2, 152, 0.9); } },
+          { id: 'spec-card-label', spec: '前方 · 右转 · 左 1836 · 基线 100 · Saira 20 / 400', draw: ctx => drawSprite(ctx, SP.navLabel, 1836 + SP.navLabel.visW / 2, 100, 1) },
+          { id: 'spec-card-road', spec: '星澜路 · 左 1836 · 基线 216 · Noto 34', draw: ctx => drawSprite(ctx, SP.road, 1836 + SP.road.visW / 2, 216, 1) }
+        ];
+      })(),
+      pools: (ctx, hy) => pvPool(ctx, V6.card1.x0 + V6.card1.w / 2, hy, 400, [190, 214, 255], 0.09)
+    },
     t2: {
       label: 'T2 巡航', ptrK: 0,
       env: px => (1 - 0.85 * pvBand(px, V6.lyric.cx, 270))
@@ -383,7 +418,9 @@ function pvCompareR() {
   return c.toDataURL('image/png');
 }
 
-window.__init = async () => {
+/* 初始化做成单例：页面自启与出图脚本共用同一个 Promise，避免两次 loadFonts / 别名字体并发导致字形落点不一致 */
+let pvInit = null;
+window.__init = () => pvInit || (pvInit = (async () => {
   await loadFonts();
   await pvAliasCJK();
   await document.fonts.load('300 30px "Noto Sans SC"', '晚上好雨夜早安晴');
@@ -392,7 +429,7 @@ window.__init = async () => {
   const widths = {};
   for (const k in SP) widths[k] = +SP[k].visW.toFixed(2);
   return Object.assign(fontProbe(), { t: PV_T, hy: PV_HY, cjkAlias: pvCjkAlias, spriteW: widths, forms: Object.keys(FORMS) });
-};
+})());
 window.__shot = form => { pvRender(form); return cv.toDataURL('image/png'); };
 window.__probe = form => pvProbe(form);
 window.__compareR = () => pvCompareR();

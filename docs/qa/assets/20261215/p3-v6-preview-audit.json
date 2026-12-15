@@ -27,7 +27,8 @@
       "modeEn": 128.67,
       "islVal": 92.35,
       "islLeft": 101.05,
-      "islRight": 75.2
+      "islRight": 75.2,
+      "pillText": 171.7
     },
     "forms": [
       "base",
@@ -35,6 +36,8 @@
       "r-literal",
       "island-collapsed",
       "island-expanded",
+      "v6-pill",
+      "v6-pill-open",
       "t2"
     ]
   },
@@ -532,6 +535,161 @@
               122,
               3424,
               205
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "form": "v6-pill",
+      "file": "p3-v6-spec-pill-collapsed-4032x284.png",
+      "bytes": 1029904,
+      "sha256": "6ff5a29b21c7c807d25577161e2c4a6485486615c8f50232e41a14a7be196095",
+      "audit": {
+        "size": "4032x284",
+        "deltaPixels": 3508,
+        "deltaRatio": 0.00306,
+        "bbox": [
+          2010,
+          52,
+          3898,
+          222
+        ],
+        "maxDelta": 189,
+        "outOfBand": 0,
+        "leftOfEnd": 0,
+        "rightOfEnd": 0,
+        "inBay": 0,
+        "inBar": 0,
+        "pass": true
+      },
+      "probe": {
+        "form": "v6-pill",
+        "label": "规格侧 · v6 PILL 收缩态",
+        "t": 13,
+        "hy": 172,
+        "elements": [
+          {
+            "id": "pill-stroke",
+            "spec": "PILL x3628–3868 · y52–96 · 全圆 r22 · 只 1px 描边（白 12%）· 无填充",
+            "ink": null,
+            "halo": [
+              3628,
+              52,
+              3867,
+              95
+            ]
+          },
+          {
+            "id": "pill-text",
+            "spec": "导航 · 266 m · 20px（微标签档）· 垂直居中 · 基线 82（推导）",
+            "ink": [
+              3663,
+              66,
+              3831,
+              83
+            ],
+            "halo": [
+              3661,
+              64,
+              3832,
+              84
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "form": "v6-pill-open",
+      "file": "p3-v6-spec-pill-open-4032x284.png",
+      "bytes": 1045373,
+      "sha256": "f1763662c58ef10944c0f042152fbc5552ca9283acb4ae796c91ff6d276d8d2f",
+      "audit": {
+        "size": "4032x284",
+        "deltaPixels": 50189,
+        "deltaRatio": 0.04383,
+        "bbox": [
+          1462,
+          60,
+          2571,
+          226
+        ],
+        "maxDelta": 239,
+        "outOfBand": 0,
+        "leftOfEnd": 0,
+        "rightOfEnd": 0,
+        "inBay": 0,
+        "inBar": 0,
+        "pass": true
+      },
+      "probe": {
+        "form": "v6-pill-open",
+        "label": "规格侧 · v6 PILL 展开态（= T1 卡框）",
+        "t": 13,
+        "hy": 172,
+        "elements": [
+          {
+            "id": "spec-card-arrow",
+            "spec": "箭头 · 左上 1720,128 · 88×88 · 线宽 2 · α 1.0",
+            "ink": [
+              1741,
+              135,
+              1788,
+              200
+            ],
+            "halo": [
+              1733,
+              127,
+              1796,
+              201
+            ]
+          },
+          {
+            "id": "spec-card-dist",
+            "spec": "266 m · 右对齐 2312（x2032–2312）· 基线 152 · Saira 88 / 500",
+            "ink": [
+              2066,
+              90,
+              2307,
+              152
+            ],
+            "halo": [
+              2055,
+              78,
+              2308,
+              164
+            ]
+          },
+          {
+            "id": "spec-card-label",
+            "spec": "前方 · 右转 · 左 1836 · 基线 100 · Saira 20 / 400",
+            "ink": [
+              1837,
+              84,
+              1947,
+              101
+            ],
+            "halo": [
+              1835,
+              83,
+              1948,
+              102
+            ]
+          },
+          {
+            "id": "spec-card-road",
+            "spec": "星澜路 · 左 1836 · 基线 216 · Noto 34",
+            "ink": [
+              1838,
+              189,
+              1939,
+              219
+            ],
+            "halo": [
+              1833,
+              183,
+              1945,
+              225
             ]
           }
         ]
