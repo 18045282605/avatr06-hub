@@ -77,6 +77,17 @@ const V61 = {
   ringT1:    1153,                                                                      // 灯环挂到车道示意左侧
   laneT1:    { x0: 1239, x1: 1643, y0: 122, y1: 222 }                                   // 推导：灯环右缘 + 50，与 T2 同间距
 };
+/* v6.2 口径（用户 2026-12-15 追加）：只动三处 —— 封面 136×136 @3732,60 · 电平柱 9 根 8×22 间距 9.5 右对齐 3868 ·
+ * T2 微标签只留中文「舒适」基线 71。曲名「超 180px 降 28 号、再超省略号」本轮用占位文案（166.2px，触发不到），预览未实现。 */
+const V62 = {
+  wing: {
+    cover:  { x0: 3732, x1: 3868, y0: 60, y1: 196, r: 8, alpha: 1.0 },                 // 136×136 @ 3732,60
+    title:  V61.wing.title, artist: V61.wing.artist, track: V61.wing.track, played: V61.wing.played,
+    bars:   { x0: 3720, x1: 3868, y0: 210, y1: 232, n: 9, w: 8, gap: 9.5, alpha: 0.76 } // 右对齐 3868：9×8 + 8×9.5 = 148 → x3720–3868
+  },
+  modeMicro: { x: 404, base: 71, size: 20, text: '舒适' },
+  barH: [0.62, 1.0, 0.45, 0.82, 0.55, 0.9, 0.38, 0.72, 0.5]                            // 9 根柱的静帧柱高（占位）
+};
 const PV_LYR_MAIN = '夜色被雨洗得很轻', PV_LYR_NEXT = '路灯一盏一盏后退';     // 片内歌词，8 字
 
 const cv = document.getElementById('cv'), m = cv.getContext('2d');
@@ -124,6 +135,7 @@ function pvBuildSprites() {
     wingTitle: makeTextSprite(V61.wing.title.text, { size: 34, wght: 500, track: 0, color: '#f6f8ff', glow: 'rgba(190,216,255,0.4)', glowBlur: 8 }),
     wingArtist: makeTextSprite(V61.wing.artist.text, { size: 20, wght: 400, cjkWght: 400, track: 0.2, color: '#ffffff' }),
     modeMicro: makeTextSprite(V61.modeMicro.text, { size: 20, wght: 400, cjkWght: 400, track: 0.42, color: 'rgba(255,255,255,0.68)', glow: 'rgba(255,214,170,0.4)', glowBlur: 9 }),
+    modeMicro62: makeTextSprite(V62.modeMicro.text, { size: 20, wght: 400, cjkWght: 400, track: 0.42, color: 'rgba(255,255,255,0.68)', glow: 'rgba(255,214,170,0.4)', glowBlur: 9 }),
     timeMicro: makeTextSprite('21:47', { size: 20, wght: 400, track: 0.42, color: 'rgba(255,255,255,0.68)', glow: 'rgba(255,214,170,0.4)', glowBlur: 9 })
   };
   /* 胶囊内 20px 文字垂直居中：按字形墨迹的上下界求基线（v6 未给基线） */
@@ -254,11 +266,10 @@ function pvCover() {
   return c;
 }
 
-/* v6.1 右侧音乐侧翼（T2）：封面方卡 + 曲名 + 歌手 + 进度轨 / 已播 + 五根电平柱 */
-function pvWingEls() {
-  const w = V61.wing, B = w.bars, cw = w.cover.x1 - w.cover.x0, ch = w.cover.y1 - w.cover.y0;
+/* v6.1 右侧音乐侧翼（T2）：封面方卡 + 曲名 + 歌手 + 进度轨 / 已播 + 电平柱；v6.2 换一组封面 / 柱参数即可 */
+function pvWingEls(w = V61.wing, hs = [0.62, 1.0, 0.45, 0.82, 0.55]) {   // hs：静帧里的柱高（占位；片内按节拍起伏）
+  const B = w.bars, cw = w.cover.x1 - w.cover.x0, ch = w.cover.y1 - w.cover.y0;
   const playedW = Math.round((w.played.x1 - w.played.x0) * w.played.frac);
-  const hs = [0.62, 1.0, 0.45, 0.82, 0.55];                     // 静帧里的柱高（占位；片内按节拍起伏）
   return [
     { id: 'wing-cover', spec: `封面方卡 · x${w.cover.x0}–${w.cover.x1} · y${w.cover.y0}–${w.cover.y1}（${cw}×${ch} · 圆角 ${w.cover.r}）· α 1.0`,
       draw: ctx => {
@@ -449,6 +460,21 @@ function pvForms() {
       pvPool(ctx, V6.lyric.cx, hy, 540, [120, 214, 236], 0.11);
       pvPool(ctx, C.x + C.w / 2, hy, 320, [190, 214, 255], 0.09 * C.alpha);
       pvPool(ctx, 3794, hy, 150, [255, 244, 226], 0.07);
+    }
+  };
+  /* ---------- v6.2：T2 只动三处（封面 136×136 @3732,60 · 电平柱 9 根间距 9.5 右对齐 3868 · 微标签「舒适」基线 71），其余沿用 v6.1 ---------- */
+  F['t2-v62'] = {
+    label: 'T2 巡航 · v6.2', ptrK: 0,
+    env: F['t2-v61'].env,
+    gaps: F.t2.gaps.filter((g, i) => i !== 3).concat([[V62.wing.cover.x0 - 10, V62.wing.cover.x1 + 10, 20, 1]]),
+    els: F.t2.els.filter(e => e.id !== 'mode').concat([
+      { id: 'mode-micro', spec: `模式标（退成微标签）· 左 ${V62.modeMicro.x} · 基线 ${V62.modeMicro.base} · ${V62.modeMicro.size}px · 「${V62.modeMicro.text}」（v6.2）`,
+        draw: ctx => drawSprite(ctx, SP.modeMicro62, V62.modeMicro.x + SP.modeMicro62.visW / 2, V62.modeMicro.base, 1) }
+    ], pvWingEls(V62.wing, V62.barH)),
+    pools: (ctx, hy) => {
+      pvPool(ctx, V6.lyric.cx, hy, 540, [120, 214, 236], 0.11);
+      pvPool(ctx, C.x + C.w / 2, hy, 320, [190, 214, 255], 0.09 * C.alpha);
+      pvPool(ctx, (V62.wing.cover.x0 + V62.wing.cover.x1) / 2, hy, 150, [255, 244, 226], 0.07);
     }
   };
   F['t1-v61'] = {
