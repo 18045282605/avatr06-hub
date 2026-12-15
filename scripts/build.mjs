@@ -136,23 +136,49 @@ function collectGitCommitTimes() {
   return times;
 }
 
+function isShallowRepo() {
+  try {
+    return execFileSync("git", ["rev-parse", "--is-shallow-repository"], { cwd: ROOT, encoding: "utf8" }).trim() === "true";
+  } catch {
+    return false;
+  }
+}
+
+function loadPreviousFilesModified() {
+  const map = new Map();
+  try {
+    const prev = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "files.json"), "utf8"));
+    for (const item of prev.items || []) map.set(item.id, { sha256: item.sha256, modified: item.modified });
+  } catch {
+    // 首次构建或旧文件不可读：退回 git log / 文件 mtime
+  }
+  return map;
+}
+
 async function collectFiles() {
   const items = [];
   let totalBytes = 0;
   const gitTimes = collectGitCommitTimes();
+  const shallow = isShallowRepo();
+  const previous = shallow ? loadPreviousFilesModified() : new Map();
 
   for (const abs of walk(FILES_DIR)) {
     const rel = toPosix(path.relative(FILES_DIR, abs));
     const stat = fs.statSync(abs);
     const digest = await sha256File(abs);
     totalBytes += stat.size;
+    const prev = previous.get(rel);
+    const modified =
+      shallow && prev && prev.sha256 === digest && prev.modified
+        ? prev.modified
+        : gitTimes.get(`content/files/${rel}`) || stat.mtime.toISOString();
     items.push({
       id: rel,
       name: path.basename(rel),
       ext: path.extname(rel).replace(".", "").toLowerCase(),
       size_bytes: stat.size,
       sha256: digest,
-      modified: gitTimes.get(`content/files/${rel}`) || stat.mtime.toISOString(),
+      modified,
       path: `content/files/${rel}`,
       url: `/content/files/${rel}`,
       referenced_by: []
