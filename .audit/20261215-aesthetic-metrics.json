@@ -404,15 +404,15 @@
         "mean": 8.052
       },
       "660": {
-        "halo_ratio": 1.6979,
-        "halo_mean": 14.626,
-        "far_mean": 8.614,
-        "median": 6.864,
-        "p95": 15.23,
-        "band_median": 8.152,
+        "halo_ratio": 1.6919,
+        "halo_mean": 14.387,
+        "far_mean": 8.503,
+        "median": 6.723,
+        "p95": 14.94,
+        "band_median": 8.008,
         "highlight_pct": 0.0002,
-        "hf_pct": 2.7459,
-        "sobel_r": 0.5403,
+        "hf_pct": 2.8212,
+        "sobel_r": 0.5365,
         "main_ink": {
           "top": 143,
           "bottom": 145,
@@ -429,18 +429,18 @@
         "bar_ink": 0,
         "bar_max": 4.29,
         "band_max": 5.0,
-        "mean": 8.103
+        "mean": 7.986
       },
       "780": {
-        "halo_ratio": 2.3473,
-        "halo_mean": 22.944,
-        "far_mean": 9.775,
-        "median": 6.864,
-        "p95": 16.936,
-        "band_median": 8.868,
+        "halo_ratio": 2.3539,
+        "halo_mean": 22.739,
+        "far_mean": 9.66,
+        "median": 6.795,
+        "p95": 16.515,
+        "band_median": 8.795,
         "highlight_pct": 0.4201,
-        "hf_pct": 3.177,
-        "sobel_r": 0.3921,
+        "hf_pct": 3.2004,
+        "sobel_r": 0.3915,
         "main_ink": {
           "top": 104,
           "bottom": 159,
@@ -457,18 +457,18 @@
         "bar_ink": 0,
         "bar_max": 7.08,
         "band_max": 5.0,
-        "mean": 10.331
+        "mean": 10.218
       },
       "1080": {
-        "halo_ratio": 2.9375,
-        "halo_mean": 25.254,
-        "far_mean": 8.597,
+        "halo_ratio": 2.9554,
+        "halo_mean": 25.089,
+        "far_mean": 8.489,
         "median": 6.723,
-        "p95": 15.438,
-        "band_median": 8.795,
+        "p95": 15.008,
+        "band_median": 8.723,
         "highlight_pct": 0.4519,
-        "hf_pct": 2.1971,
-        "sobel_r": 0.3139,
+        "hf_pct": 2.2082,
+        "sobel_r": 0.3134,
         "main_ink": {
           "top": 92,
           "bottom": 159,
@@ -485,18 +485,18 @@
         "bar_ink": 0,
         "bar_max": 5.08,
         "band_max": 5.0,
-        "mean": 10.505
+        "mean": 10.411
       },
       "1334": {
-        "halo_ratio": 3.0016,
-        "halo_mean": 78.522,
-        "far_mean": 26.16,
-        "median": 17.285,
-        "p95": 69.638,
-        "band_median": 29.714,
-        "highlight_pct": 1.2911,
-        "hf_pct": 0.8201,
-        "sobel_r": 0.1793,
+        "halo_ratio": 3.4237,
+        "halo_mean": 64.878,
+        "far_mean": 18.95,
+        "median": 12.144,
+        "p95": 49.497,
+        "band_median": 22.217,
+        "highlight_pct": 0.8011,
+        "hf_pct": 1.2157,
+        "sobel_r": 0.2201,
         "main_ink": {
           "top": 84,
           "bottom": 159,
@@ -509,21 +509,21 @@
         },
         "bay_ink": 0,
         "bay_ge64": 0,
-        "bay_max": 20.08,
+        "bay_max": 13.65,
         "bar_ink": 0,
-        "bar_max": 8.08,
-        "band_max": 5.08,
-        "mean": 32.605
+        "bar_max": 6.0,
+        "band_max": 4.51,
+        "mean": 25.571
       },
       "1800": {
-        "halo_ratio": 1.4911,
-        "halo_mean": 13.13,
-        "far_mean": 8.806,
-        "median": 6.723,
-        "p95": 19.519,
+        "halo_ratio": 1.4916,
+        "halo_mean": 13.098,
+        "far_mean": 8.781,
+        "median": 6.651,
+        "p95": 19.516,
         "band_median": 7.936,
         "highlight_pct": 0.0,
-        "hf_pct": 4.4628,
+        "hf_pct": 4.4696,
         "sobel_r": 0.3346,
         "main_ink": null,
         "sub_ink": {
@@ -537,16 +537,16 @@
         "bar_ink": 0,
         "bar_max": 4.22,
         "band_max": 5.0,
-        "mean": 7.734
+        "mean": 7.714
       }
     },
     "agg": {
-      "halo_ratio": 2.4933,
-      "median": 6.793,
-      "p95": 16.187,
+      "halo_ratio": 2.4966,
+      "median": 6.723,
+      "p95": 15.761,
       "highlight_pct": 0.436,
-      "hf_pct": 0.8201,
-      "sobel_r": 0.1793,
+      "hf_pct": 1.2157,
+      "sobel_r": 0.2201,
       "main_ink_h": 69,
       "sub_ink_h": 20
     }
@@ -560,10 +560,10 @@
   },
   "continuity_after": {
     "frames": 211,
-    "max_delta": 7.134,
-    "max_at": 1306,
-    "jumps_over_3": 35,
-    "mean_delta": 1.1
+    "max_delta": 6.301,
+    "max_at": 1411,
+    "jumps_over_3": 30,
+    "mean_delta": 0.961
   },
   "facts": {
     "surge_dur": 34.2,

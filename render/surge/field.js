@@ -20,10 +20,11 @@ const AUR = [
 ];
 let auCv = null, auCtx = null, auImg = null;
 const auC = new Float64Array(AU_W * 3), auM = new Float64Array(AU_W * 3), auR = new Float64Array(AU_W * 3), auK = new Float64Array(AU_W * 9);
-/* 审美返修 2026-12-15（只修「平」，不动版式）：夜间皮把极光与 veil 的最低档 ×0.83，把远场黑位压回去；
- * 日间皮的底色是按 BAY / BAR 蒙层 alpha 调过的，底色不动，只跟随结构性改动（律动门控、刻度收拢、闪电倾角与裁剪）。 */
+/* 审美返修 2026-12-15（只修「平」，不动版式）：夜间皮把极光与 veil **整档** ×0.83（最低档与 I / B 项一起压），
+ * 把远场黑位压回去；律动增益改按局部带权重门控——只抬亮部，远场基底一像素不动。
+ * 日间皮的底色是按 BAY / BAR 蒙层 alpha 调过的，整档倍率不动，只跟随结构性改动（律动门控、刻度收拢、闪电倾角与裁剪）。 */
 const LEVEL_FIX = SKIN === 'day' ? 1 : 0.83;
-const AU_FLOOR = 0.085 * LEVEL_FIX, VEIL_FLOOR = 0.04 * LEVEL_FIX, AU_BEAT = 0.07, VEIL_BEAT = 0.05;
+const AU_FLOOR = 0.085, VEIL_FLOOR = 0.04, AU_BEAT = 0.07, VEIL_BEAT = 0.05;
 
 function drawAurora(g, t, S, hy) {
   if (!auCv) {
@@ -45,7 +46,7 @@ function drawAurora(g, t, S, hy) {
       auK[o * 3] = c[0]; auK[o * 3 + 1] = c[1]; auK[o * 3 + 2] = c[2];
     }
   }
-  const d = auImg.data, base = (AU_FLOOR + 0.1 * Math.min(I, 1.2) + 0.06 * S.B) * SK.au * S.amb;
+  const d = auImg.data, base = (AU_FLOOR + 0.1 * Math.min(I, 1.2) + 0.06 * S.B) * SK.au * S.amb * LEVEL_FIX;
   let o = 0;
   for (let py = 0; py < AU_H; py++) {
     const Y = (py + 0.5) * AU_S;
@@ -180,7 +181,7 @@ function drawSky(g, t, S, hy) {
   gr.addColorStop(1, rgb3(SK.sky[2]));
   g.fillStyle = gr;
   g.fillRect(0, 0, W, hy);
-  if (S.amb < 0.999) { g.fillStyle = rgba([0, 0, 0], 1 - S.amb); g.fillRect(0, 0, W, hy); }   // 环境光 ×0.80（非闪电段）
+  if (S.amb < 0.999) { g.fillStyle = rgba([0, 0, 0], 1 - S.amb); g.fillRect(0, 0, W, hy); }   // 环境光 ×0.80（夜间皮，全片恒定）
 }
 
 const glowCol = (M, px, B) => mix(modeCol(M, px, [130, 160, 230], [255, 178, 104], [255, 150, 80], [120, 196, 240]), GOLD, B * 0.8);
@@ -193,7 +194,7 @@ function streakK(u) {
 
 function drawHorizonGlow(g, t, S, hy, env) {
   const M = S.M, I = clamp(S.I, 0, 1.1), F = flashAt(t);
-  const a = (VEIL_FLOOR + 0.11 * I + 0.08 * S.B + 0.1 * F) * S.breath * SK.glow * S.amb;
+  const a = (VEIL_FLOOR + 0.11 * I + 0.08 * S.B + 0.1 * F) * S.breath * SK.glow * S.amb * LEVEL_FIX;
   g.save();
   g.globalCompositeOperation = 'lighter';
   /* 全宽薄光带，按让位窗与悬浮物让位横向衰减（分条画，避免接缝） */
@@ -462,7 +463,7 @@ function drawGround(m, bg, tx, t, S, hy) {
   base.addColorStop(1, rgb3(SK.gnd[2]));
   m.fillStyle = base;
   m.fillRect(0, hy, W, H - hy);
-  if (S.amb < 0.999) { m.fillStyle = rgba([0, 0, 0], 1 - S.amb); m.fillRect(0, hy, W, H - hy); }   // 环境光 ×0.80（非闪电段）
+  if (S.amb < 0.999) { m.fillStyle = rgba([0, 0, 0], 1 - S.amb); m.fillRect(0, hy, W, H - hy); }   // 环境光 ×0.80（夜间皮，全片恒定）
   const wave = i => (1.2 + 9 * (i / GH)) * (Math.sin(i * 0.62 + t * 2.3) * 0.6 + Math.sin(i * 0.21 - t * 1.4 + 1.7) * 0.4) * (0.3 + 0.7 * wet);
   m.save();
   m.imageSmoothingEnabled = true;

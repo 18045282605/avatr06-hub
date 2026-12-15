@@ -188,9 +188,9 @@ def capture(root, out, frames):
     return init
 
 
-def export_head(dst):
-    """把 git HEAD 的 render/ 导出到 dst（改动前母版 = 冻结底版）"""
-    r = subprocess.run(["git", "archive", "HEAD", "render"], cwd=ROOT, capture_output=True)
+def export_head(dst, rev):
+    """把指定版本的 render/ 导出到 dst（改动前母版 = 冻结底版；默认 HEAD）"""
+    r = subprocess.run(["git", "archive", rev, "render"], cwd=ROOT, capture_output=True)
     if r.returncode != 0:
         raise SystemExit("git archive 失败：" + r.stderr.decode(errors="replace"))
     with tarfile.open(fileobj=io.BytesIO(r.stdout)) as tf:
@@ -198,8 +198,8 @@ def export_head(dst):
     return dst / "render"
 
 
-def head_sha():
-    r = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True)
+def head_sha(rev="HEAD"):
+    r = subprocess.run(["git", "rev-parse", "--short", rev], cwd=ROOT, capture_output=True, text=True)
     return r.stdout.strip() or "unknown"
 
 
@@ -239,7 +239,7 @@ def write_report(path, before, after, cont_b, cont_a, init_b, init_a, facts, sha
     w = lines.append
     w("# 驭光 SURGE 审美指标审计 · 20261215")
     w("")
-    w(f"- 改动前母版：git HEAD `{sha}`（`git archive HEAD render` 导出后抽帧）")
+    w(f"- 改动前母版：`{sha}`（`git archive {sha} render` 导出后抽帧；本节所有「改动前」数值都来自该版本）")
     w(f"- 改动后：工作区{'（有未提交改动）' if worktree_dirty else '（与 HEAD 一致）'}")
     w(f"- 抽帧：`render/capture-film.mjs` 同口径（deviceScaleFactor=1、`canvas.toDataURL('image/png')`、`t = f / 60`），{W}×{H} / {FPS}fps / {SDUR}s / {FRAMES} 帧")
     w(f"- 同拍帧集：{len(BEATS)} 帧（f{'; f'.join(str(f) for f, _, _ in BEATS)}），聚合 = 帧间中位；面内高频与 Sobel R 取爆表帧 f{BURST_F}；墨迹高度取主视觉帧 f{HERO_F}")
@@ -254,6 +254,7 @@ def write_report(path, before, after, cont_b, cont_a, init_b, init_a, facts, sha
     w(f"| 亮度中位 | 远场 ROI luma 中位 | {fmt(B['median'], 2)} | {fmt(A['median'], 2)} | {delta(B['median'], A['median'], 2)} | > {FLAT_MEDIAN} 记平 |")
     w(f"| 亮度 p95 | 远场 ROI luma p95 | {fmt(B['p95'], 2)} | {fmt(A['p95'], 2)} | {delta(B['p95'], A['p95'], 2)} | — |")
     w(f"| 高亮面积占比 | 整帧 luma ≥ {HL_T} | {fmt(B['highlight_pct'], 4)}% | {fmt(A['highlight_pct'], 4)}% | {delta(B['highlight_pct'], A['highlight_pct'], 4)} | 不变 = 墨迹未动 |")
+    w(f"| 高亮面积（爆表帧 f{BURST_F}） | 整帧 luma ≥ {HL_T}，单帧 | {fmt(bfr[BURST_F]['highlight_pct'], 4)}% | {fmt(afr[BURST_F]['highlight_pct'], 4)}% | {delta(bfr[BURST_F]['highlight_pct'], afr[BURST_F]['highlight_pct'], 4)} | 见 §6 代价 |")
     w(f"| 面内高频能量 | 爆表帧晕区 Σ(L−3×3均值)²/ΣL² | {fmt(B['hf_pct'], 4)}% | {fmt(A['hf_pct'], 4)}% | {delta(B['hf_pct'], A['hf_pct'], 4)} | ≥ 1.0% |")
     w(f"| Sobel 光照一致性 R | 爆表帧晕区梯度方向 2θ 合成向量长度 | {fmt(B['sobel_r'], 4)} | {fmt(A['sobel_r'], 4)} | {delta(B['sobel_r'], A['sobel_r'], 4)} | ≥ 0.30 |")
     w(f"| 主墨迹高度 | f{HERO_F} 主文字 luma ≥ {INK_T} 行数 | {B['main_ink_h']} px | {A['main_ink_h']} px | {delta(B['main_ink_h'], A['main_ink_h'], 0)} | 必须不变 |")
@@ -320,10 +321,26 @@ def write_report(path, before, after, cont_b, cont_a, init_b, init_a, facts, sha
     w("## 5. 复现")
     w("")
     w("```bash")
-    w("python3 .audit/run_audit.py            # 抽帧（HEAD 作改动前、工作区作改动后）+ 出本报告")
+    w(f"python3 .audit/run_audit.py --base {sha}     # 抽帧（--base 指定改动前母版，默认 HEAD）+ 出本报告")
     w("python3 .audit/run_audit.py --no-capture --before-dir out/audit-before --after-dir out/audit-after")
+    w("python3 .audit/variants.py                   # 四组候选杠杆逐组复测（§6 的表 1 / 表 2 由它生成）")
     w("```")
     w("")
+    cmp_md = ROOT / ".audit/20261215-variant-compare.md"
+    if cmp_md.exists():
+        body = cmp_md.read_text(encoding="utf-8")
+        body = body.split("\n", 1)[1] if body.startswith("# ") else body
+        i = body.find("## 表 1")
+        if i > 0:
+            body = body[i:]
+        w("## 6. 候选杠杆对比与选型（2026-12-15 用户裁定后补）")
+        w("")
+        w("上一版（①②③）落地后两项指标未达标：面内高频 0.8201%（目标 ≥1.0%）、Sobel R 0.1793（目标 ≥0.30）。"
+          "用户裁定把两组候选杠杆分别实现、分别复测，取综合最好的一组落地，另一组回退。"
+          "四组都由当前工作区源码机械派生（`.audit/variants.py`），差异只有两个开关：极光/veil 是否**整档** ×0.83、环境光 ×0.80 是否作用到爆表段；抽帧口径与 §1 完全一致。")
+        w("")
+        w(body.strip())
+        w("")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return {
         "flat_before": flat_b, "flat_after": flat_a,
@@ -342,6 +359,7 @@ def main():
     ap.add_argument("--json", default=str(ROOT / ".audit/20261215-aesthetic-metrics.json"))
     ap.add_argument("--no-capture", action="store_true", help="只量已有帧目录")
     ap.add_argument("--no-dense", action="store_true", help="不抽爆表段逐帧（跳过连续性）")
+    ap.add_argument("--base", default="HEAD", help="改动前母版（git rev），默认 HEAD")
     args = ap.parse_args()
 
     frames = [f for f, _, _ in BEATS]
@@ -355,7 +373,7 @@ def main():
         for d in (before_dir, after_dir):
             d.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory() as td:
-            head_root = export_head(Path(td))
+            head_root = export_head(Path(td), args.base)
             if not all((before_dir / f"frame_{f:05d}.png").exists() for f in want):
                 init_b = capture(head_root, before_dir, want)
         if not all((after_dir / f"frame_{f:05d}.png").exists() for f in want):
@@ -374,7 +392,7 @@ def main():
     cont_b = None if args.no_dense else continuity(before_dir)
     cont_a = None if args.no_dense else continuity(after_dir)
     facts = source_facts()
-    sha = head_sha()
+    sha = head_sha(args.base)
     dirty = bool(subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout.strip())
     verdict = write_report(Path(args.report), before, after, cont_b, cont_a, init_b, init_a, facts, sha, dirty)
     Path(args.json).write_text(json.dumps({

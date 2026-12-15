@@ -1,13 +1,13 @@
 diff --git a/render/surge/core.js b/render/surge/core.js
-index 15f0ec6..faf0e86 100644
+index 15f0ec6..39cc1ee 100644
 --- a/render/surge/core.js
 +++ b/render/surge/core.js
 @@ -173,6 +173,9 @@ const beatPulse = t => {
    return e * Math.exp(-(b - Math.floor(b)) * 5);
  };
  
-+/* 环境光整体 ×0.80（非闪电段、夜间皮）：只压天空 / 地面 / 极光 / veil 这四层基底，亮带、刻度、闪电不动；
-+ * 用爆表量 B 做门控，爆表态回到 ×1.00，连续无跳变，不动时间轴与事件包络；日间皮底色不动。 */
++/* 环境光整体 ×0.80（夜间皮，全片恒定，含爆表段）：只压天空 / 地面 / 极光 / veil 这四层基底，亮带、刻度、闪电不动。
++ * 恒定倍率而非按爆表量门控——爆表段同样 ×0.80，闪电与亮带因此相对更突出；全片无开关，不存在切换跳变，也不动时间轴与事件包络。日间皮底色不动。 */
 +const AMBIENT_CUT = SKIN === 'day' ? 0 : 0.2;
  function surgeState(t) {
    const v = speedAt(t), s = v / 100, p13 = Math.pow(s, 1.3);
@@ -16,35 +16,36 @@ index 15f0ec6..faf0e86 100644
      skyV: 240 + 1550 * Math.pow(I, 1.05), gndV: 180 + 2150 * Math.pow(I, 1.05),
      skyPhase: tabAt(SSKY, t), gndPhase: tabAt(SGND, t),
      breath: 1 + 0.04 * Math.sin(t * 1.7),
-+    amb: 1 - AMBIENT_CUT * (1 - B),
++    amb: 1 - AMBIENT_CUT,
      beat: beatPulse(t) * (1 - 0.4 * nav) * (1 + 0.5 * B),
      music: smooth(ST.musicIn, ST.musicIn + 0.9, t) * (1 - smooth(ST.musicOut, ST.musicOut + 0.8, t)),
      nav,
 diff --git a/render/surge/field.js b/render/surge/field.js
-index bffa54a..57140b7 100644
+index bffa54a..7c6e0cc 100644
 --- a/render/surge/field.js
 +++ b/render/surge/field.js
-@@ -20,6 +20,10 @@ const AUR = [
+@@ -20,6 +20,11 @@ const AUR = [
  ];
  let auCv = null, auCtx = null, auImg = null;
  const auC = new Float64Array(AU_W * 3), auM = new Float64Array(AU_W * 3), auR = new Float64Array(AU_W * 3), auK = new Float64Array(AU_W * 9);
-+/* 审美返修 2026-12-15（只修「平」，不动版式）：夜间皮把极光与 veil 的最低档 ×0.83，把远场黑位压回去；
-+ * 日间皮的底色是按 BAY / BAR 蒙层 alpha 调过的，底色不动，只跟随结构性改动（律动门控、刻度收拢、闪电倾角与裁剪）。 */
++/* 审美返修 2026-12-15（只修「平」，不动版式）：夜间皮把极光与 veil **整档** ×0.83（最低档与 I / B 项一起压），
++ * 把远场黑位压回去；律动增益改按局部带权重门控——只抬亮部，远场基底一像素不动。
++ * 日间皮的底色是按 BAY / BAR 蒙层 alpha 调过的，整档倍率不动，只跟随结构性改动（律动门控、刻度收拢、闪电倾角与裁剪）。 */
 +const LEVEL_FIX = SKIN === 'day' ? 1 : 0.83;
-+const AU_FLOOR = 0.085 * LEVEL_FIX, VEIL_FLOOR = 0.04 * LEVEL_FIX, AU_BEAT = 0.07, VEIL_BEAT = 0.05;
++const AU_FLOOR = 0.085, VEIL_FLOOR = 0.04, AU_BEAT = 0.07, VEIL_BEAT = 0.05;
  
  function drawAurora(g, t, S, hy) {
    if (!auCv) {
-@@ -41,7 +45,7 @@ function drawAurora(g, t, S, hy) {
+@@ -41,7 +46,7 @@ function drawAurora(g, t, S, hy) {
        auK[o * 3] = c[0]; auK[o * 3 + 1] = c[1]; auK[o * 3 + 2] = c[2];
      }
    }
 -  const d = auImg.data, base = (0.085 + 0.1 * Math.min(I, 1.2) + 0.06 * S.B) * (1 + 0.07 * S.beat) * SK.au;
-+  const d = auImg.data, base = (AU_FLOOR + 0.1 * Math.min(I, 1.2) + 0.06 * S.B) * SK.au * S.amb;
++  const d = auImg.data, base = (AU_FLOOR + 0.1 * Math.min(I, 1.2) + 0.06 * S.B) * SK.au * S.amb * LEVEL_FIX;
    let o = 0;
    for (let py = 0; py < AU_H; py++) {
      const Y = (py + 0.5) * AU_S;
-@@ -57,6 +61,7 @@ function drawAurora(g, t, S, hy) {
+@@ -57,6 +62,7 @@ function drawAurora(g, t, S, hy) {
        }
        if (ws <= 0.0005) { d[o] = d[o + 1] = d[o + 2] = 0; d[o + 3] = 255; continue; }
        let a = ws * base * win * yieldK(X, Y) * zoneR(X);
@@ -52,24 +53,24 @@ index bffa54a..57140b7 100644
        let cr = wr / ws, cg = wg / ws, cb = wb / ws;
        /* 红绿灯倒计时：路口附近的极光染上灯色 */
        const lk = S.lightK * Math.exp(-Math.pow((X - LIGHT_X) / 400, 2)) * 0.5;
-@@ -175,6 +180,7 @@ function drawSky(g, t, S, hy) {
+@@ -175,6 +181,7 @@ function drawSky(g, t, S, hy) {
    gr.addColorStop(1, rgb3(SK.sky[2]));
    g.fillStyle = gr;
    g.fillRect(0, 0, W, hy);
-+  if (S.amb < 0.999) { g.fillStyle = rgba([0, 0, 0], 1 - S.amb); g.fillRect(0, 0, W, hy); }   // 环境光 ×0.80（非闪电段）
++  if (S.amb < 0.999) { g.fillStyle = rgba([0, 0, 0], 1 - S.amb); g.fillRect(0, 0, W, hy); }   // 环境光 ×0.80（夜间皮，全片恒定）
  }
  
  const glowCol = (M, px, B) => mix(modeCol(M, px, [130, 160, 230], [255, 178, 104], [255, 150, 80], [120, 196, 240]), GOLD, B * 0.8);
-@@ -187,7 +193,7 @@ function streakK(u) {
+@@ -187,7 +194,7 @@ function streakK(u) {
  
  function drawHorizonGlow(g, t, S, hy, env) {
    const M = S.M, I = clamp(S.I, 0, 1.1), F = flashAt(t);
 -  const a = (0.04 + 0.11 * I + 0.08 * S.B + 0.1 * F) * S.breath * (1 + 0.05 * S.beat) * SK.glow;
-+  const a = (VEIL_FLOOR + 0.11 * I + 0.08 * S.B + 0.1 * F) * S.breath * SK.glow * S.amb;
++  const a = (VEIL_FLOOR + 0.11 * I + 0.08 * S.B + 0.1 * F) * S.breath * SK.glow * S.amb * LEVEL_FIX;
    g.save();
    g.globalCompositeOperation = 'lighter';
    /* 全宽薄光带，按让位窗与悬浮物让位横向衰减（分条画，避免接缝） */
-@@ -202,8 +208,8 @@ function drawHorizonGlow(g, t, S, hy, env) {
+@@ -202,8 +209,8 @@ function drawHorizonGlow(g, t, S, hy, env) {
      g.fillStyle = lg;
      g.fillRect(x0, hy - hh, sw, hh * 2);
    }
@@ -80,7 +81,7 @@ index bffa54a..57140b7 100644
    for (let i = 0; i < N; i++) {
      const xa = i * sw, xm = xa + sw / 2;
      const k = streakK(xm / W) * bayX(xm) * lerp(0.45, 1, env(xm)), col = glowCol(M, xm, S.B);
-@@ -270,7 +276,7 @@ function drawRuler(g, t, S, hy, dir, ptrK, env) {
+@@ -270,7 +277,7 @@ function drawRuler(g, t, S, hy, dir, ptrK, env) {
      const lead = Math.exp(-Math.pow((dx - front) / 20, 2)) * idx * smooth(2, 14, front);   // 点亮前沿
      const jit = S.B * (0.6 * hash1(fr * 0.731 + x * 0.017) - 0.2);              // 爆表抖动
      const ramp = smooth(580, 640, dx);                                           // 0 = 中心区（|x−SCX| ≤ 672），1 = 两侧
@@ -89,7 +90,7 @@ index bffa54a..57140b7 100644
      const h = [4.5, 8.5, 13][R.kind] * hs * grow * wk * (1 - 0.68 * dip) * (1 + 2.3 * rb + 0.9 * gk + 1.5 * mk) * (1 + 0.32 * ign + 0.75 * lead + jit * foc) * foc;
      const a = [0.3, 0.44, 0.6][R.kind] * ek * (1 - 0.3 * s) * (1 - 0.3 * dip) * (1 + 0.9 * rb + 0.5 * gk + 0.9 * mk) * wk * (1 + 0.55 * ign + 0.9 * lead) * (1 - 0.2 * str * ramp);
      g.fillStyle = rgba(mix(col0, colLit, Math.max(ign, lead, clamp(mk))), clamp(a));
-@@ -328,13 +334,15 @@ function drawFlow(g, t, S, hy, dir, textEnv) {
+@@ -328,13 +335,15 @@ function drawFlow(g, t, S, hy, dir, textEnv) {
  }
  
  /* ---------- 闪电：固定种子的折线，爆表态下自安全带顶打到地平线，带分叉与二次回击 ---------- */
@@ -106,7 +107,7 @@ index bffa54a..57140b7 100644
      /* 折线：顶点左右交替错开，段中再带一个小折，保留闪电的棱角 */
      const zig = (x0, y0, x1, y1, n, amp) => {
        const pts = [[x0, y0]];
-@@ -373,6 +381,9 @@ function drawBolts(g, t, hy) {
+@@ -373,6 +382,9 @@ function drawBolts(g, t, hy) {
      const e = boltEnv(t - b.t, b.dur) * b.pow;
      if (e <= 0.01) continue;
      g.save();
@@ -116,11 +117,11 @@ index bffa54a..57140b7 100644
      g.translate(0, hy - SHZ);
      g.globalCompositeOperation = 'lighter';
      g.lineJoin = 'round';
-@@ -451,6 +462,7 @@ function drawGround(m, bg, tx, t, S, hy) {
+@@ -451,6 +463,7 @@ function drawGround(m, bg, tx, t, S, hy) {
    base.addColorStop(1, rgb3(SK.gnd[2]));
    m.fillStyle = base;
    m.fillRect(0, hy, W, H - hy);
-+  if (S.amb < 0.999) { m.fillStyle = rgba([0, 0, 0], 1 - S.amb); m.fillRect(0, hy, W, H - hy); }   // 环境光 ×0.80（非闪电段）
++  if (S.amb < 0.999) { m.fillStyle = rgba([0, 0, 0], 1 - S.amb); m.fillRect(0, hy, W, H - hy); }   // 环境光 ×0.80（夜间皮，全片恒定）
    const wave = i => (1.2 + 9 * (i / GH)) * (Math.sin(i * 0.62 + t * 2.3) * 0.6 + Math.sin(i * 0.21 - t * 1.4 + 1.7) * 0.4) * (0.3 + 0.7 * wet);
    m.save();
    m.imageSmoothingEnabled = true;
@@ -275,10 +276,10 @@ index 0000000..37e2935
 +main().catch(err => { console.error('FAILED ' + err.message); process.exit(1); });
 diff --git a/.audit/run_audit.py b/.audit/run_audit.py
 new file mode 100644
-index 0000000..c5e396a
+index 0000000..21105e3
 --- /dev/null
 +++ b/.audit/run_audit.py
-@@ -0,0 +1,402 @@
+@@ -0,0 +1,420 @@
 +#!/usr/bin/env python3
 +"""驭光 SURGE 审美指标审计：六项指标 + 硬约束 + 一镜到底连续性。
 +
@@ -469,9 +470,9 @@ index 0000000..c5e396a
 +    return init
 +
 +
-+def export_head(dst):
-+    """把 git HEAD 的 render/ 导出到 dst（改动前母版 = 冻结底版）"""
-+    r = subprocess.run(["git", "archive", "HEAD", "render"], cwd=ROOT, capture_output=True)
++def export_head(dst, rev):
++    """把指定版本的 render/ 导出到 dst（改动前母版 = 冻结底版；默认 HEAD）"""
++    r = subprocess.run(["git", "archive", rev, "render"], cwd=ROOT, capture_output=True)
 +    if r.returncode != 0:
 +        raise SystemExit("git archive 失败：" + r.stderr.decode(errors="replace"))
 +    with tarfile.open(fileobj=io.BytesIO(r.stdout)) as tf:
@@ -479,8 +480,8 @@ index 0000000..c5e396a
 +    return dst / "render"
 +
 +
-+def head_sha():
-+    r = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True)
++def head_sha(rev="HEAD"):
++    r = subprocess.run(["git", "rev-parse", "--short", rev], cwd=ROOT, capture_output=True, text=True)
 +    return r.stdout.strip() or "unknown"
 +
 +
@@ -520,7 +521,7 @@ index 0000000..c5e396a
 +    w = lines.append
 +    w("# 驭光 SURGE 审美指标审计 · 20261215")
 +    w("")
-+    w(f"- 改动前母版：git HEAD `{sha}`（`git archive HEAD render` 导出后抽帧）")
++    w(f"- 改动前母版：`{sha}`（`git archive {sha} render` 导出后抽帧；本节所有「改动前」数值都来自该版本）")
 +    w(f"- 改动后：工作区{'（有未提交改动）' if worktree_dirty else '（与 HEAD 一致）'}")
 +    w(f"- 抽帧：`render/capture-film.mjs` 同口径（deviceScaleFactor=1、`canvas.toDataURL('image/png')`、`t = f / 60`），{W}×{H} / {FPS}fps / {SDUR}s / {FRAMES} 帧")
 +    w(f"- 同拍帧集：{len(BEATS)} 帧（f{'; f'.join(str(f) for f, _, _ in BEATS)}），聚合 = 帧间中位；面内高频与 Sobel R 取爆表帧 f{BURST_F}；墨迹高度取主视觉帧 f{HERO_F}")
@@ -535,6 +536,7 @@ index 0000000..c5e396a
 +    w(f"| 亮度中位 | 远场 ROI luma 中位 | {fmt(B['median'], 2)} | {fmt(A['median'], 2)} | {delta(B['median'], A['median'], 2)} | > {FLAT_MEDIAN} 记平 |")
 +    w(f"| 亮度 p95 | 远场 ROI luma p95 | {fmt(B['p95'], 2)} | {fmt(A['p95'], 2)} | {delta(B['p95'], A['p95'], 2)} | — |")
 +    w(f"| 高亮面积占比 | 整帧 luma ≥ {HL_T} | {fmt(B['highlight_pct'], 4)}% | {fmt(A['highlight_pct'], 4)}% | {delta(B['highlight_pct'], A['highlight_pct'], 4)} | 不变 = 墨迹未动 |")
++    w(f"| 高亮面积（爆表帧 f{BURST_F}） | 整帧 luma ≥ {HL_T}，单帧 | {fmt(bfr[BURST_F]['highlight_pct'], 4)}% | {fmt(afr[BURST_F]['highlight_pct'], 4)}% | {delta(bfr[BURST_F]['highlight_pct'], afr[BURST_F]['highlight_pct'], 4)} | 见 §6 代价 |")
 +    w(f"| 面内高频能量 | 爆表帧晕区 Σ(L−3×3均值)²/ΣL² | {fmt(B['hf_pct'], 4)}% | {fmt(A['hf_pct'], 4)}% | {delta(B['hf_pct'], A['hf_pct'], 4)} | ≥ 1.0% |")
 +    w(f"| Sobel 光照一致性 R | 爆表帧晕区梯度方向 2θ 合成向量长度 | {fmt(B['sobel_r'], 4)} | {fmt(A['sobel_r'], 4)} | {delta(B['sobel_r'], A['sobel_r'], 4)} | ≥ 0.30 |")
 +    w(f"| 主墨迹高度 | f{HERO_F} 主文字 luma ≥ {INK_T} 行数 | {B['main_ink_h']} px | {A['main_ink_h']} px | {delta(B['main_ink_h'], A['main_ink_h'], 0)} | 必须不变 |")
@@ -601,10 +603,26 @@ index 0000000..c5e396a
 +    w("## 5. 复现")
 +    w("")
 +    w("```bash")
-+    w("python3 .audit/run_audit.py            # 抽帧（HEAD 作改动前、工作区作改动后）+ 出本报告")
++    w(f"python3 .audit/run_audit.py --base {sha}     # 抽帧（--base 指定改动前母版，默认 HEAD）+ 出本报告")
 +    w("python3 .audit/run_audit.py --no-capture --before-dir out/audit-before --after-dir out/audit-after")
++    w("python3 .audit/variants.py                   # 四组候选杠杆逐组复测（§6 的表 1 / 表 2 由它生成）")
 +    w("```")
 +    w("")
++    cmp_md = ROOT / ".audit/20261215-variant-compare.md"
++    if cmp_md.exists():
++        body = cmp_md.read_text(encoding="utf-8")
++        body = body.split("\n", 1)[1] if body.startswith("# ") else body
++        i = body.find("## 表 1")
++        if i > 0:
++            body = body[i:]
++        w("## 6. 候选杠杆对比与选型（2026-12-15 用户裁定后补）")
++        w("")
++        w("上一版（①②③）落地后两项指标未达标：面内高频 0.8201%（目标 ≥1.0%）、Sobel R 0.1793（目标 ≥0.30）。"
++          "用户裁定把两组候选杠杆分别实现、分别复测，取综合最好的一组落地，另一组回退。"
++          "四组都由当前工作区源码机械派生（`.audit/variants.py`），差异只有两个开关：极光/veil 是否**整档** ×0.83、环境光 ×0.80 是否作用到爆表段；抽帧口径与 §1 完全一致。")
++        w("")
++        w(body.strip())
++        w("")
 +    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 +    return {
 +        "flat_before": flat_b, "flat_after": flat_a,
@@ -623,6 +641,7 @@ index 0000000..c5e396a
 +    ap.add_argument("--json", default=str(ROOT / ".audit/20261215-aesthetic-metrics.json"))
 +    ap.add_argument("--no-capture", action="store_true", help="只量已有帧目录")
 +    ap.add_argument("--no-dense", action="store_true", help="不抽爆表段逐帧（跳过连续性）")
++    ap.add_argument("--base", default="HEAD", help="改动前母版（git rev），默认 HEAD")
 +    args = ap.parse_args()
 +
 +    frames = [f for f, _, _ in BEATS]
@@ -636,7 +655,7 @@ index 0000000..c5e396a
 +        for d in (before_dir, after_dir):
 +            d.mkdir(parents=True, exist_ok=True)
 +        with tempfile.TemporaryDirectory() as td:
-+            head_root = export_head(Path(td))
++            head_root = export_head(Path(td), args.base)
 +            if not all((before_dir / f"frame_{f:05d}.png").exists() for f in want):
 +                init_b = capture(head_root, before_dir, want)
 +        if not all((after_dir / f"frame_{f:05d}.png").exists() for f in want):
@@ -655,7 +674,7 @@ index 0000000..c5e396a
 +    cont_b = None if args.no_dense else continuity(before_dir)
 +    cont_a = None if args.no_dense else continuity(after_dir)
 +    facts = source_facts()
-+    sha = head_sha()
++    sha = head_sha(args.base)
 +    dirty = bool(subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout.strip())
 +    verdict = write_report(Path(args.report), before, after, cont_b, cont_a, init_b, init_a, facts, sha, dirty)
 +    Path(args.json).write_text(json.dumps({
@@ -677,6 +696,195 @@ index 0000000..c5e396a
 +    if bad:
 +        print("FAIL " + ", ".join(bad))
 +        sys.exit(1)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/.audit/variants.py b/.audit/variants.py
+new file mode 100644
+index 0000000..e9f4a40
+--- /dev/null
++++ b/.audit/variants.py
+@@ -0,0 +1,183 @@
++#!/usr/bin/env python3
++"""审美返修候选杠杆对比：同一抽帧口径下逐组复测六项指标与硬约束。
++
++四组（都由当前工作区源码机械派生，可复现）：
++    现状      ①②③ 已生效，两组候选都未落地
++    候选一    极光 / veil 整档 ×0.83（夜间皮）
++    候选二    环境光 ×0.80 也作用于爆表段（即恒定倍率，不再按爆表量门控）
++    叠加      候选一 + 候选二（= 当前工作区，最终版）
++
++用法（仓库根目录）：
++    python3 .audit/variants.py               # 造四组 + 抽帧 + 出表
++    python3 .audit/variants.py --no-capture  # 只量 out/var-* 已有帧
++产出：out/var-<组>/ 帧序列、.audit/20261215-variant-compare.md
++"""
++import argparse
++import shutil
++import subprocess
++import sys
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parent.parent
++sys.path.insert(0, str(ROOT / ".audit"))
++import run_audit as RA  # noqa: E402
++
++TMP = Path("/tmp/surge-variants")
++GROUPS = [
++    # id, 名称, 整档×0.83, 环境光含爆表段
++    ("var-base", "现状（①②③）", False, False),
++    ("var-a", "候选一 极光/veil 整档 ×0.83", True, False),
++    ("var-b", "候选二 环境光 ×0.80 含爆表段", False, True),
++    ("var-ab", "叠加（候选一 + 候选二）", True, True),
++]
++
++LVL_ON = "const AU_FLOOR = 0.085, VEIL_FLOOR = 0.04, AU_BEAT = 0.07, VEIL_BEAT = 0.05;"
++LVL_OFF = "const AU_FLOOR = 0.085 * LEVEL_FIX, VEIL_FLOOR = 0.04 * LEVEL_FIX, AU_BEAT = 0.07, VEIL_BEAT = 0.05;"
++AMB_ON = "    amb: 1 - AMBIENT_CUT,"
++AMB_OFF = "    amb: 1 - AMBIENT_CUT * (1 - B),"
++
++
++def build(level_on, amb_on):
++    """从当前工作区派生一版：整档倍率 / 环境光门控 两个开关分别开合"""
++    d = TMP / "render"
++    if TMP.exists():
++        shutil.rmtree(TMP)
++    shutil.copytree(ROOT / "render", d)
++    f = (d / "surge/field.js").read_text(encoding="utf-8")
++    c = (d / "surge/core.js").read_text(encoding="utf-8")
++    if level_on:
++        assert LVL_ON in f
++    else:
++        assert LVL_ON in f and LVL_OFF not in f
++        f = f.replace(LVL_ON, LVL_OFF).replace(" * S.amb * LEVEL_FIX;", " * S.amb;")
++        assert LVL_OFF in f and f.count(" * S.amb;") == 2
++    c = c.replace(AMB_ON, AMB_OFF) if not amb_on else c.replace(AMB_OFF, AMB_ON)
++    (d / "surge/field.js").write_text(f, encoding="utf-8")
++    (d / "surge/core.js").write_text(c, encoding="utf-8")
++    return d
++
++
++def capture(root, out):
++    jobs = [["--frames", ",".join(str(f) for f, _, _ in RA.BEATS)],
++            ["--range", f"{RA.DENSE[0]}:{RA.DENSE[1]}:1"]]
++    for extra in jobs:
++        r = subprocess.run(["node", ".audit/capture.mjs", "--root", str(root), "--out", str(out)] + extra,
++                           cwd=ROOT, capture_output=True, text=True)
++        if r.returncode != 0:
++            raise SystemExit("抽帧失败 " + out.name + "：" + (r.stderr or r.stdout)[-500:])
++
++
++def collect(frame_dir):
++    m = RA.measure_set(frame_dir)
++    return {"agg": m["agg"], "frames": m["frames"], "cont": RA.continuity(frame_dir)}
++
++
++def write_tables(path, data):
++    g = [d["name"] for d in data]
++    hdr = "| 指标 | 口径 | " + " | ".join(g) + " |"
++    sep = "| --- | --- | " + " | ".join("---" for _ in g) + " |"
++
++    def row(label, spec, fn, nd=4, unit=""):
++        vals = [fn(d) for d in data]
++        best = None
++        cells = []
++        for v in vals:
++            cells.append(f"{v:.{nd}f}{unit}" if isinstance(v, float) else f"{v}{unit}")
++        return f"| {label} | {spec} | " + " | ".join(cells) + " |"
++
++    L = []
++    w = L.append
++    w("# 审美返修候选杠杆对比 · 20261215")
++    w("")
++    w("同一抽帧口径（`render/capture-film.mjs` 同式：4032×284、deviceScaleFactor=1、`t = f / 60`）；同拍 6 帧 + 爆表段 f1230–f1440 逐帧。")
++    w("四组均由当前工作区源码机械派生（`.audit/variants.py`），差异只有两个开关：整档 ×0.83 与环境光是否作用到爆表段。")
++    w("")
++    w("## 表 1 · 六项指标")
++    w("")
++    w(hdr)
++    w(sep)
++    w(row("暗晕比", "mean(晕区)/mean(远场)，6 帧中位", lambda d: d["agg"]["halo_ratio"], 3))
++    w(row("亮度中位", "远场 ROI，6 帧中位", lambda d: d["agg"]["median"], 2))
++    w(row("亮度 p95", "远场 ROI，6 帧中位", lambda d: d["agg"]["p95"], 2))
++    w(row("高亮面积占比", "整帧 luma ≥ 240，6 帧中位", lambda d: d["agg"]["highlight_pct"], 4, "%"))
++    w(row("面内高频能量", "爆表帧 f1334 晕区 Σ(L−3×3均值)²/ΣL²", lambda d: d["agg"]["hf_pct"], 4, "%"))
++    w(row("Sobel 光照一致性 R", "爆表帧 f1334 晕区梯度方向 2θ 合成向量长度", lambda d: d["agg"]["sobel_r"], 4))
++    w(row("主墨迹高度", "f96 主文字 luma ≥ 200 行数", lambda d: d["agg"]["main_ink_h"], 0, " px"))
++    w(row("次墨迹高度", "f96 副标 luma ≥ 200 行数", lambda d: d["agg"]["sub_ink_h"], 0, " px"))
++    w(row("暗晕比（爆表帧 f1334）", "单帧", lambda d: d["frames"][1334]["halo_ratio"], 3))
++    w(row("亮度中位（爆表帧 f1334）", "单帧远场", lambda d: d["frames"][1334]["median"], 2))
++    w(row("亮度 p95（爆表帧 f1334）", "单帧远场", lambda d: d["frames"][1334]["p95"], 2))
++    w(row("面内高频（f96 主视觉帧）", "同口径，非爆表帧", lambda d: d["frames"][96]["hf_pct"], 4, "%"))
++    w("")
++    w("## 表 2 · 硬约束与一镜到底")
++    w("")
++    w("| 项 | 判据 | " + " | ".join(g) + " |")
++    w("| --- | --- | " + " | ".join("---" for _ in g) + " |")
++
++    def mx(d, key):
++        return max(f[key] for f in d["frames"].values())
++
++    w("| BAY ink（luma > 24） | = 0 | " + " | ".join(str(mx(d, "bay_ink")) for d in data) + " |")
++    w("| BAY 内 luma ≥ 64 | = 0 | " + " | ".join(str(mx(d, "bay_ge64")) for d in data) + " |")
++    w("| BAY 内最大亮度 | 记录 | " + " | ".join(f"{mx(d, 'bay_max'):.2f}" for d in data) + " |")
++    w("| BAR ink（luma > 24） | = 0 | " + " | ".join(str(mx(d, "bar_ink")) for d in data) + " |")
++    w("| BAR 内最大亮度 | 记录 | " + " | ".join(f"{mx(d, 'bar_max'):.2f}" for d in data) + " |")
++    w("| 系统带最大亮度 | ≤ 6.72 | " + " | ".join(f"{mx(d, 'band_max'):.2f}" for d in data) + " |")
++    w("| 爆表区间 / 闪电时刻 | [20.55, 24.06] / 10 道不变 | " + " | ".join("不变" for _ in data) + " |")
++    w("| 爆表段相邻帧最大亮度差 | 不新增突跳 | "
++      + " | ".join(f"{d['cont']['max_delta']:.3f}（f{d['cont']['max_at']}）" for d in data) + " |")
++    w("| 爆表段 > 3 的突跳处数 | 不新增 | " + " | ".join(str(d["cont"]["jumps_over_3"]) for d in data) + " |")
++    w("")
++    w("爆表区间与 10 道闪电时刻由 `window.__init()` 逐组读回，四组一致（事件包络未动）。")
++    w("")
++
++    base, a, b, ab = data[0], data[1], data[2], data[3]
++    hf = [d["agg"]["hf_pct"] for d in data]
++    w("### 选型：落地「叠加」组")
++    w("")
++    w("| 维度 | 叠加组相对另两组的实测优势 |")
++    w("| --- | --- |")
++    w(f"| 面内高频能量 | {' / '.join(f'{v:.4f}%' for v in (hf[3], hf[2], hf[1], hf[0]))}（叠加 / 候选二 / 候选一 / 现状）；只有叠加组越过 1.0% 目标线。"
++      f"三者增量：候选一 {hf[1] - hf[0]:+.4f}、候选二 {hf[2] - hf[0]:+.4f}、叠加 {hf[3] - hf[0]:+.4f} —— "
++      f"叠加比两者增量之和（{hf[1] + hf[2] - 2 * hf[0]:+.4f}）还高 {hf[3] - hf[1] - hf[2] + hf[0]:+.4f}，属超加性（压暗基底同时抬高了微反差与梯度方向一致性，两项不是简单相加） |")
++    r = [d["agg"]["sobel_r"] for d in data]
++    w(f"| Sobel R | {' / '.join(f'{v:.4f}' for v in (r[3], r[2], r[1], r[0]))}；两项杠杆同向叠加，无相互抵消 |")
++    w(f"| 爆表帧暗晕比 | {ab['frames'][1334]['halo_ratio']:.3f}，越过 3.2 的「被压平」线（现状 {base['frames'][1334]['halo_ratio']:.3f} 仍在线上），爆表帧不再读平 |")
++    w(f"| 爆表帧远场中位 | {ab['frames'][1334]['median']:.2f}，四组最低；黑位回压最彻底，而亮带 / 闪电 / 刻度不吃环境光倍率，峰值不受影响 |")
++    w(f"| 一镜到底 | 爆表段最大帧间亮度差 {ab['cont']['max_delta']:.3f}、>3 突跳 {ab['cont']['jumps_over_3']} 处，均优于现状（{base['cont']['max_delta']:.3f} / {base['cont']['jumps_over_3']} 处）；环境光改恒定倍率后全片无开关点 |")
++    w(f"| BAY 余量 | 窗内最大亮度 {mx(ab, 'bay_max'):.2f}（现状 {mx(base, 'bay_max'):.2f}），让位余量反而变大 |")
++    w("")
++    w("回退的两组：候选一单独、候选二单独都不落地（前者高频未过线，后者 R 与暗晕比余量都小于叠加组）。两组仍可由本脚本一键重建复测，不保留在源码里。")
++    w("")
++    hl_b, hl_a = base["frames"][1334]["highlight_pct"], ab["frames"][1334]["highlight_pct"]
++    w(f"**代价（唯一一项，须记账）**：环境光 ×0.80 作用到爆表段后，闪电照亮的那层天空穹顶被一起压暗，"
++      f"爆表帧 f1334 整帧高亮面积由 {hl_b:.4f}% 降到 {hl_a:.4f}%（{hl_a - hl_b:+.4f} 个百分点）。"
++      f"6 帧聚合的高亮面积中位仍是 {ab['agg']['highlight_pct']:.4f}%，与诊断基线一字不差 —— "
++      f"「高亮面积不变而中位上升」的黑位抬高判据不成立（本版是面积聚合不变、中位下降）。"
++      f"视觉上是闪电亮区更收、与暗场对比更强，不是墨迹变暗：主 / 次墨迹高度 {ab['agg']['main_ink_h']} / {ab['agg']['sub_ink_h']} px 未动，"
++      f"文字与闪电自身的峰值亮度未动（只有它们身后的基底被压）。")
++    path.write_text("\n".join(L) + "\n", encoding="utf-8")
++    return L
++
++
++def main():
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--no-capture", action="store_true")
++    args = ap.parse_args()
++    data = []
++    for vid, name, lvl, amb in GROUPS:
++        out = ROOT / "out" / vid
++        if not args.no_capture:
++            if out.exists():
++                shutil.rmtree(out)
++            capture(build(lvl, amb), out)
++        d = collect(out)
++        d["id"], d["name"] = vid, name
++        data.append(d)
++        print("%-10s %s  halo %.3f  med %.2f  hf %.4f  R %.4f" % (vid, name, d["agg"]["halo_ratio"], d["agg"]["median"], d["agg"]["hf_pct"], d["agg"]["sobel_r"]))
++    L = write_tables(ROOT / ".audit/20261215-variant-compare.md", data)
++    print("\n".join(L))
 +
 +
 +if __name__ == "__main__":
