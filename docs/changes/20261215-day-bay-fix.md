@@ -1,64 +1,71 @@
-# 20261215 · 修 P1 日间版 BAY 让位窗侵入
+# 20261215 · 修 P1 日间版 BAY / BAR 遮挡（改用蒙层）
 
-## 背景
+## 背景与方向变更
 
-夜间皮 BAY（`0,60,300,200`）干净，日间皮不干净：日间 poster 在 BAY 内 **ink 77.006% / max luma 46.09**（任务书实测 76.968% / 45.81 @(171,140) RGB 40/46/61，对比度 13.56:1），实际 BAR `40,218,404,236` 也带 4.355% / max 27.95。
+日间皮 BAY（`0,60,300,200`）实测 ink 76.968% / max luma 45.81，实际 BAR（`40,218,404,236`）也带 4.355% / max 27.95；夜间皮干净。
 
-根因不是装饰层没让位：夜间皮靠的是「暗底 + `yieldK` 只留 26% 极光」，日间皮把天空/地面基色整体抬亮到 luma 20–39，而 `yieldK` 只作用在极光上，**底色本身没有让位通道**，所以 BAY 整块越过 ink 阈值（24）。同理，BAR 的抬亮也来自地面基色。
+根因：夜间靠「暗底 + 极光只留 26%」；日间把天空/地面基色抬到 luma 20–39，而基色没有让位通道，BAY 与左下条整块越过 ink 阈值。
+
+**第一版做的是 A（改构图：日间底色在左端退回暗底 + 装饰退场）**，BAY 能到 0.000% / 13.65。用户否决：不要阴影，要「只在窗口内叠一层可控蒙层」。A 已**完整回退**（`dayLeftShade`、`dayBayK` 全部删除，不带蒙层的 `?skin=day` 与原始代码逐像素相同），A 的数值与图片见 `docs/qa/p1-day-occlusion-fix.md` §2 的作废说明。
+
+## 最终方案：纯黑蒙层，两个窗口各自 alpha
+
+| 窗口 | 矩形 | alpha | 覆盖 |
+| --- | --- | --- | --- |
+| BAY | `0,60,300,200` | **0.489** | 只盖窗口本身 |
+| BAR | `40,218,404,236` | **0.202** | 只盖窗口本身 |
+
+- 颜色是纯黑 `rgba(0,0,0,α)`，不带色调；窗外一个像素都不压。
+- alpha 用二分找「刚好把窗内 max luma 压到 ≤23（ink 归零）」的最小值，搜索帧取各窗口全时间轴 worst 帧（BAY 22.2333 s 的 46.09；BAR 20.90 s 的 29.66），每一步真渲染 + `shot-audit` 复算，终止宽度 0.002。轨迹与曲线见 `docs/qa/p1-day-occlusion-fix.md` §4。
+- 边缘两版：`hard`（矩形直接盖，默认）与 `feather`（向外 2px 羽化，窗内仍是满 alpha）。两版窗内数值完全一致，都过 gate，等用户挑；切换只改 query 的 `edge`。
 
 ## 改动
 
 | 文件 | 位置 | 改动 |
 | --- | --- | --- |
-| `render/surge/core.js` | 第 49–67 行 | `SKIN` 改用 `QS` 统一取参；新增 `DAY_BAY_MODE`（`comp` / `scrim`）、`DAY_BAY = { x1:300, fade:460, keep:0.07, tint:[5,8,15] }`、`BAY_SCRIM = { x1:300, fade:96, a:0.468 }`、`dayBayK(x)`（窗内 0.07，x=760 回到 1） |
-| `render/surge/field.js` | 第 140–150 行 | 新增 `dayLeftShade()`：横向把日间底色退回夜间暗底，`x≤300` 只留 7% 日间底色 + 93% 夜间暗底，`300→760` smoothstep 缓回；停靠点按坡道取样 |
-| `render/surge/field.js` | 第 163–171 行 | `drawSky()` 填完天空渐变后压 `dayLeftShade` |
-| `render/surge/field.js` | 第 447 行 | `drawGround()` 填完地面基色后压同一条坡道（地平线两侧不产生横向接缝） |
-| `render/surge/field.js` | 第 59 / 125 / 190 / 202 / 301 / 425 / 599 行 | 极光、光斑、地平线光带、拉丝亮带、光流、速度线、READY 涟漪各乘 `dayBayK(x)`：日间装饰在 BAY 内退场 |
-| `render/surge/field.js` | 第 151–162 行 | 新增 `drawBayScrim()`：方案 B 的 46.8% 纯黑蒙层（右缘 96px 淡出） |
-| `render/surge/main.js` | 第 547 行 | `renderFrame()` 在 `finish()` 之后调用 `drawBayScrim(m)`（默认空操作） |
-| `render/surge/main.js` | 第 560 行 | `__init()` 回报 `bay`，便于复算确认跑的是哪套方案 |
-| `render/surge/main.js` | 第 571 行 | 预览注释补 `?skin=day&bay=scrim` |
+| `render/surge/core.js` | 第 49–68 行 | `SKIN` 统一用 `QS` 取参；新增 `BAY_SCRIM`：`edge`（hard/feather）、`feather: 2`、`win` 两个窗口（id / 矩形 / alpha） |
+| `render/surge/field.js` | 第 140–170 行 | 新增 `scrimMask()`（按窗口尺寸 + alpha + 羽化宽度生成并缓存掩膜，逐像素算 alpha）与 `drawBayScrim()`（按窗口画到画布） |
+| `render/surge/main.js` | 第 547 行 | `renderFrame()` 在 `finish()` 之后、原车示意叠层之前调用 `drawBayScrim(m)`；非 `?skin=day&bay=scrim` 时为空操作 |
+| `render/surge/main.js` | 第 560 行 | `__init()` 回报 `scrim: [edge, [id, alpha], ...]`，便于复算确认参数 |
+| `render/surge/main.js` | 第 571 行 | 预览注释补 `?skin=day&bay=scrim`（默认硬边）与 `&edge=feather` |
 
-## 为什么是 A 不是 B
-
-| | A 构图让位（采用） | B 46.8% 蒙层（退路） |
-| --- | --- | --- |
-| BAY | **0.000% / 13.65**，对比度 19.33:1 | 0.047% / 25.01（20 px 仍越阈值），对比度 17.55:1 |
-| BAR `40,218,404,236` | **0.000% / 10.87** | 1.413% / 27.95（不覆盖 BAR） |
-| 窗内观感 | 暗底，窗沿 460px 渐变 | 灰雾仍在，右缘 396 处有可见边界 |
-| 余量 | 阈值 24 下留 10.35 luma | 重新渲染基线 46.09 就漏 20 px；提到 50% 才 23.15 |
-
-48%–50% 那条路留在 `?skin=day&bay=scrim`，默认不启用；A 是默认 `?skin=day`。
+撤销的 A 代码：`dayLeftShade()`、`DAY_SHADE_X`、`dayBayK` 及其在极光 / 光斑 / 地平线光带 / 拉丝 / 光流 / 速度线 / READY 涟漪 / 天空 / 地面上的全部乘子。
 
 ## 验证
 
-- 四个 gate（实际 BAR 口径）：BAY 0.000% / 13.65、BAR 0.000% / 10.87、top 0.000% / 22.74、bottom 0.000% / 21.59；`left-instrument` 48.928%（reference，不判）。改前同帧：77.006% / 46.09、4.355% / 27.95、0.000% / 22.74、0.000% / 21.59、81.598%。
-- 11 帧时间轴抽样：BAY / BAR 全程 0.000%，BAY max luma 10.65–15.80，BAR max luma 10.08–10.87，四边黑边全程 0。唯一非零是 `3.60 s` 的 bottom-band 0.077% / 27.80，**改前改后同值**，属预存在（READY 涟漪探底），不在本次范围。
-- 夜间分支：原始三文件（`f9cd982`）与新代码各渲一次，12.00 / 17.40 / 22.23 s 三帧 `maxDelta = 0`、`meanDelta = 0`、差异像素 0。
-- 详细数值、对比图与复算命令：`docs/qa/p1-day-occlusion-fix.md`。
+- 四个 gate（poster 帧 22.2333 s，实际 BAR 口径）：BAY **0.000% / 22.94**、BAR **0.000% / 21.94**、top **0.000% / 22.74**、bottom **0.000% / 21.59**；`left-instrument` 64.865%（reference，不判）；四边黑边 **0/0/0/0**，整体 `PASS`。
+- 改前同帧：BAY 77.006% / 46.09、BAR 4.355% / 27.95、top 0.000% / 22.74、bottom 0.000% / 21.59、left-instrument 81.598%。
+- 12 帧时间轴抽样：BAY / BAR 全部 0.000%，窗内 max luma 15.73–22.94，四边黑边全程 0。唯一非零是 `3.60 s` 的 bottom-band 0.077%，**改前改后同值**（READY 涟漪探底），属预存在，不在本次范围。
+- 夜间分支：3 帧（12.00 / 17.40 / 22.23 s）对原始代码 `maxDelta = 0`、`meanDelta = 0`、差异像素 0。
+- 日间不带蒙层：22.23 s 对原始代码 `maxDelta = 0`、差异像素 0（A 已完全回退）。
+- 硬边 / 羽化：窗内 BAY/BAR 的 max luma 与 ink 完全相同，差异只在窗口外沿 2px。
 
 ## 产物
 
 | 文件 | 说明 |
 | --- | --- |
-| `docs/qa/assets/20261215/surge-v6-day-poster-bayfix-4032x284.png` | 新日间 poster，4032×284，t=22.2333 s（第 1334 帧），sha256 `8545504d86c2de9096d90e37bdfdce3ff6e116741b1a46fa25239a176c638f3e` |
-| `docs/qa/assets/20261215/p1-day-bay-left-closeup-before-after.png` | 左端 1200px 近景，上=改前 下=改后，红框 BAY |
-| `docs/qa/assets/20261215/p1-day-bay-3frames-before-after.png` | 3 帧全幅对比（12.00 / 17.40 / 22.23 s），左=改前 右=改后 |
-| `docs/qa/assets/20261215/p1-day-bay-comp-vs-scrim.png` | A vs B 同帧对比 |
+| `docs/qa/assets/20261215/surge-v6-day-poster-scrim-4032x284.png` | 新日间 poster（硬边，默认），4032×284，t=22.2333 s（第 1334 帧），sha256 `620ce6aa7c70a8202351aea9ea542b534ae9b9f229d52091357f9a4e3ac1f949` |
+| `docs/qa/assets/20261215/surge-v6-day-poster-scrim-feather-4032x284.png` | 同帧羽化版，sha256 `4a402be251a270d15578ae9cfc615205f29b61853990fdeebc32e62103d97cde` |
+| `docs/qa/assets/20261215/p1-day-scrim-edge-hard-closeup.png` | 硬边左端近景（红框 BAY / 青框 BAR） |
+| `docs/qa/assets/20261215/p1-day-scrim-edge-feather-closeup.png` | 羽化左端近景 |
+| `docs/qa/assets/20261215/p1-day-scrim-edge-zoom-hard-vs-feather.png` | 5× 放大窗沿对比（上硬边 / 下羽化） |
+| `docs/qa/assets/20261215/p1-day-scrim-before-after-22.23.png` | 改前 / 加蒙层 同帧全幅 |
 | `docs/qa/assets/20261215/p1-night-regression-before-after-diff.png` | 夜间回归：改前 / 改后 / 差异图（全黑） |
 
-`content/files/remote-screen/20261214/` 下的 v6 图一张没动。
+A 的旧图（`*-bayfix-*`、`p1-day-bay-*`）已删除；`content/files/remote-screen/20261214/` 下的 v6 图一张没动。
+
+详细数值、二分表、alpha 曲线与复算命令：`docs/qa/p1-day-occlusion-fix.md`。
 
 ## 约束遵守
 
-- 只改 `render/surge/{core.js,field.js,main.js}` 的日间分支；夜间分支逐像素未变（`dayBayK ≡ 1`、`DAY_BAY = null`、`drawBayScrim` 空操作）。
+- 只改 `render/surge/{core.js,field.js,main.js}`；夜间分支与不带蒙层的日间皮逐像素未变（均已实测 `maxDelta = 0`）。
 - 未动 `content/`、`data/`、`llms.txt`；未跑 `scripts/build.mjs`；未 push。
 - 冻结值未动：4032×284、60fps、`SDUR = 34.2`、2052 帧、`ST` 时间线、`BAY` / `BAR` 矩形。
-- 一镜到底：只是把日间底色/装饰在 x 方向的让位曲线改了，没有新增图层、没有切分镜、没有位置跳变。
+- 一镜到底：蒙层是静态叠层，不新增时间事件、不改任何转场。
 
 ## 已知残留
 
 1. `3.60 s` bottom-band 0.077%（预存在，建议另开单）。
-2. `left-bottom` 默认大框 `0,200,600,236` 仍 3.980%，全部落在 x497–600、y≤217，即实际 BAR 之外；本轮按实际 BAR 判定。
-3. 未上真车，BAY 标定仍有约 ±20 单位不确定度。
+2. `left-bottom` 默认大框 `0,200,600,236` 仍 46.130% / max 47.16，但 10258 px 全部在实际 BAR 之外（8693 px 在 y200–217、1565 px 在 x405–600，BAR 内 0 px）；本轮按实际 BAR `40,218,404,236` 判定为 0.000%。
+3. 硬边 / 羽化待用户选；选定后只需把 `core.js` 的 `edge` 默认值改成对应值。
+4. 未上真车，BAY 标定仍有约 ±20 单位不确定度。

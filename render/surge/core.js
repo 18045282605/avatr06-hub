@@ -52,19 +52,20 @@ const SK = SKIN === 'day'
   ? { sky: [[12, 16, 28], [18, 25, 42], [30, 39, 60]], gnd: [[27, 34, 52], [18, 24, 38], [9, 12, 20]], line: 1.7, au: 1.05, glow: 1.05, bloom: 0.6, vig: 0.55, grain: 0.06 }
   : { sky: [[1, 2, 5], [3, 5, 11], [7, 11, 22]], gnd: [[7, 10, 18], [4, 6, 11], [1, 2, 4]], line: 1, au: 1, glow: 1, bloom: 1, vig: 1, grain: 0.085 };
 
-/* ---------- 日间皮的 BAY 让位（P1 日间版遮挡修复）----------
- * 夜间皮靠暗底天然让位；日间皮把底色整体抬亮后，BAY（x≤300, y60–200）整块越过 ink 阈值（实测 76.968% / max luma 45.81）。
- * 两套方案，夜间皮两套都不参与（dayBayK ≡ 1，渲染路径与数值逐像素不变）：
- *   comp（默认，A）：把日间日光重新布置成「以舞台为中心的一池光」。左端落在阴影里——底色在 x≤300 只留 7%，
- *                   300→760 用 smoothstep 缓回日间底色；极光 / 地平线光带 / 光流 / 速度线 / 光斑 / 涟漪在同一段退场。
- *                   退让坡道与底色同一条曲线，所以窗内是「暗底」而不是「黑框」，窗沿没有硬边。
- *                   阴影收敛色取夜间暗底（5,8,15）而不是纯黑：避免左端整列 luma ≤4 被读成黑边。
- *   scrim（B，退路）：构图不动，BAY 上叠 46.8% 纯黑蒙层（?skin=day&bay=scrim）。 */
-const DAY_BAY_MODE = SKIN === 'day' ? (QS.get('bay') === 'scrim' ? 'scrim' : 'comp') : null;
-const DAY_BAY = DAY_BAY_MODE === 'comp' ? { x1: 300, fade: 460, keep: 0.07, tint: [5, 8, 15] } : null;
-const BAY_SCRIM = DAY_BAY_MODE === 'scrim' ? { x1: 300, fade: 96, a: 0.468 } : null;
-/* 日间装饰层的横向让位倍率：窗内 7%，x=760 回到 1。 */
-const dayBayK = x => (DAY_BAY ? DAY_BAY.keep + (1 - DAY_BAY.keep) * smooth(DAY_BAY.x1, DAY_BAY.x1 + DAY_BAY.fade, x) : 1);
+/* ---------- 日间皮的 BAY / BAR 蒙层（P1 日间版遮挡修复）----------
+ * 夜间皮靠暗底天然让位；日间皮把底色整体抬亮后，BAY 与左下条整块越过 ink 阈值（BAY 实测 76.968% / max luma 45.81）。
+ * 处理方式：纯黑叠 alpha，**只覆盖两个窗口本身**，窗外一个像素都不压。
+ * 两个窗口 alpha 不同（BAY 压整块抬亮的底色，BAR 只压地面反光），都取「刚好把窗内 max luma 压到 ≤23（ink 归零）」
+ * 的最小值，二分过程与 alpha 曲线表见 docs/qa/p1-day-occlusion-fix.md。
+ * 边缘两版：hard = 矩形直接盖；feather = 向外 2px 羽化（窗内仍是满 alpha，窗内数值不变）。默认 hard。 */
+const BAY_SCRIM = SKIN === 'day' && QS.get('bay') === 'scrim' ? {
+  edge: QS.get('edge') === 'feather' ? 'feather' : 'hard',
+  feather: 2,
+  win: [
+    { id: 'BAY', x0: 0, y0: 60, x1: 300, y1: 200, a: 0.489 },
+    { id: 'BAR', x0: 40, y0: 218, x1: 404, y1: 236, a: 0.202 }
+  ]
+} : null;
 
 /* ---------- 车速（km/h）：日常区间 —— 起步 50、巡航 50、再加速到 100 为上限 ---------- */
 const V_CRUISE = 50, V_PEAK = 100;
