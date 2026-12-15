@@ -17,7 +17,7 @@
 | 站点 | <https://18045282605.github.io/avatr06-hub/> |
 | 仓库 | <https://github.com/18045282605/avatr06-hub>，**public**（仓库页、raw、匿名 `clone`/`ls-remote` 实测均可读） |
 | 发布方式 | GitHub Pages「Deploy from a branch」，源分支 `main`，目录 `/(root)`，直接发布仓库文件树 |
-| main 当前 tip | `b34bfb8`（2026-12-15T15:34:19+08:00；2026-12-15 更新） |
+| **核对基点（会过期，部署前以 `git rev-parse origin/main` 为准）** | `b34bfb8`（提交时间 2026-12-15T15:34:19+08:00；核对时间 2026-12-15） |
 | 构建命令 | `node scripts/build.mjs`（零依赖，只 import `node:fs`/`node:path`/`node:crypto`/`node:child_process`/`node:url`） |
 | 构建产物 | `data/manifest.json` `data/index.json` `data/entries.json` `data/entries.jsonl` `data/files.json` `llms.txt`，**已提交进仓库**，Pages 原样发布 |
 | Pages 是否跑构建 | 不跑（仓库只有 `.github/workflows/ci.yml`，无部署工作流；线上文件与提交树 sha256 逐字节一致） |
