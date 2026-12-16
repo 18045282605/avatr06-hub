@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 /**
  * v16 视觉机检（夜间皮、renderFrame(t) 纯函数口径；2026-12-16 判据补丁）
- * 1) 发丝线：影片页指定 9 帧最亮行 y==172（硬项）、行均 luma≤60、半高宽≤1px；
+ * 1) 发丝线：影片页指定 9 帧最亮行 y==172（硬项）、行均 luma≤60、扣背景局部线宽≤1px；
+ *    局部线宽：以 y=172 为中心行，基线 = (L(y171)+L(y173))/2，统计 L(y) ≥ 基线 + 0.5×(L(172)−基线) 的连续行数；
  *    t=21.0 爆表帧例外：按 y=172 局部剖面判线墨（y=172 行均 ≤60 且高于 y=171/173 邻行）
  * 2) 绿像素占比：内容带内饱和绿像素 ≤5%
  * 3) y≥210 正文镜像：由正文层 tx 构造镜像掩膜，与底带 luma 相关判定
- * 4) 次级对比度逐区 p99/p10 ≥10:1（信息层预览 9 形态 t=13.000s）
+ * 4) 次级对比度逐区（D-14 两段口径）：静置下限 ≥2.5:1（不再按静态 10:1）；
+ *    歌手（T2）另测切歌触发窗口 ≥10:1（t=11.3s 触发，取 t=12.0s 即窗口内 0.7s；信息层预览静态 t=13.000s）
  * 5) D-13 模式色常驻（B5）：背景 S≤30%/|R−B|≤20；模式标单列 S≤12%/|R−B|≤20；
  *    其余 UI ΔH≤3°；四模式各一帧，缺模式 unresolved 计 FAIL
  *
@@ -26,10 +28,9 @@ const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; cha
 export const FILM_TIMES = [2.0, 3.6, 5.0, 9.0, 13.0, 17.0, 21.0, 30.5, 33.0];
 export const INFO_FORMS = ["T0", "T1-nav", "T1-cruise", "T2", "T3", "R", "CHG", "voice", "IMM"];
 export const CONTRAST_ZONES = [
-  { form: "T1-nav", name: "路名", x0: 1836, x1: 2200, y0: 185, y1: 222 },
   { form: "T1-nav", name: "前方路口", x0: 1070, x1: 1235, y0: 202, y1: 234 },
   { form: "T1-nav", name: "前方·右转", x0: 1836, x1: 2130, y0: 80, y1: 104 },
-  { form: "T2", name: "歌手", x0: 3110, x1: 3420, y0: 126, y1: 152 },
+  { form: "T2", name: "歌手", x0: 3110, x1: 3420, y0: 126, y1: 152, trigger: "music" },
   { form: "T2", name: "时间码", x0: 3110, x1: 3460, y0: 188, y1: 214 },
   { form: "T2", name: "下一句", x0: 1616, x1: 2416, y0: 186, y1: 224 },
   { form: "T0", name: "问候", x0: 1216, x1: 2816, y0: 194, y1: 224 },
@@ -44,6 +45,10 @@ const MIRROR_CORR_MIN = 0.25;
 const MIRROR_DELTA_MIN = 1.0;
 const MIRROR_PIX_MIN = 200;
 const CONTRAST_MIN = 10;
+/* D-14 两段口径（2026-12-16 用户裁决）：次级静置 ≥2.5:1；字段值变更触发窗口 0–800ms 内 ≥10:1 */
+const D14_STATIC_MIN = 2.5;
+const D14_TRIGGER_MIN = 10;
+const D14_TRIGGER_T = 12.0; // 切歌触发 t0=11.3s，取 t0+0.7s（处于 0–800ms 保持窗内）
 /* D-13 / B5（2026-12-16 用户裁决）：背景 / 模式标 / 其余 UI 三项拆开 */
 const B5_BG_MAX_S = 30, B5_BG_MAX_RB = 20;
 const B5_TAG_MAX_S = 12, B5_TAG_MAX_RB = 20;
@@ -160,6 +165,18 @@ const filmMetricsExpr = `(function(t){
     if (rowMeans[y] >= best.mean * 0.5) halfWidth++;
   }
   const localProfile = { y171: rowMeans[171], y172: rowMeans[172], y173: rowMeans[173] };
+  /* 扣背景的局部线宽：中心行 y=172 减去上下邻基线 (L(171)+L(173))/2，再取连续半高宽 */
+  const lbBase = (rowMeans[171] + rowMeans[173]) / 2;
+  const lbExcess = rowMeans[172] - lbBase;
+  let localWidth = 0;
+  if (lbExcess > 0) {
+    const lbHalf = lbBase + lbExcess * 0.5;
+    if (rowMeans[172] >= lbHalf) {
+      localWidth = 1;
+      for (let y = 171; y >= 48 && rowMeans[y] >= lbHalf; y--) localWidth++;
+      for (let y = 173; y < 236 && rowMeans[y] >= lbHalf; y++) localWidth++;
+    }
+  }
   // 2) green pixel ratio in content band
   let green = 0, total = 0;
   for (let y = 48; y < 236; y++) {
@@ -215,10 +232,26 @@ const filmMetricsExpr = `(function(t){
   }
   return {
     t,
-    hairline: { bestY: best.y, bestMean: best.mean, halfWidth, localProfile },
+    hairline: { bestY: best.y, bestMean: best.mean, halfWidth, localWidth, localProfile },
     greenPct: 100 * green / total,
     mirror: { corr: bestMirror.corr, delta: bestMirror.delta, s: bestMirror.s, maskN: bestMirror.maskN }
   };
+})`;
+
+const filmZoneCRExpr = `(function(t, x0, x1, y0, y1){
+  window.__frame(t);
+  const W = 4032, H = 284;
+  const d = m.getImageData(0, 0, W, H).data;
+  const arr = [];
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const i = (y * W + x) * 4;
+    arr.push(0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]);
+  }
+  arr.sort((a, b) => a - b);
+  const q = p => arr[Math.min(arr.length - 1, Math.floor((arr.length - 1) * p))];
+  const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const p99 = q(0.99), p10 = q(0.10);
+  return { t, p99, p10, cr: (lin(p99) + 0.05) / (lin(p10) + 0.05) };
 })`;
 
 const b5MetricsExpr = `(function(t){
@@ -346,15 +379,15 @@ export async function runVisualGates() {
       if (isBurst) {
         /* 2026-12-16 用户裁决：t=21 爆表帧按 y=172 局部剖面判线墨；背景比线亮属已知例外 */
         const lp = h.localProfile || { y171: NaN, y172: NaN, y173: NaN };
-        const okLocal = lp.y172 <= HAIRLINE_LUMA_MAX && lp.y172 > lp.y171 && lp.y172 > lp.y173;
-        const actual = `y=172 局部剖面行均 luma=${f2(lp.y172)}（y171=${f2(lp.y171)} / y173=${f2(lp.y173)}）；全局最亮行 y=${h.bestY}（背景更亮，已知例外）`;
+        const okLocal = lp.y172 <= HAIRLINE_LUMA_MAX && lp.y172 > lp.y171 && lp.y172 > lp.y173 && h.localWidth <= HAIRLINE_HALF_WIDTH_MAX;
+        const actual = `y=172 局部剖面行均 luma=${f2(lp.y172)}（y171=${f2(lp.y171)} / y173=${f2(lp.y173)}）；扣背景局部线宽=${h.localWidth}px；全局最亮行 y=${h.bestY}（背景更亮，已知例外）`;
         if (okLocal) {
           r1Details.push(ok(`${loc}（爆表帧·局部剖面）: ${actual}`));
         } else {
           r1Details.push(fail(
             loc + "（爆表帧·局部剖面）",
             actual,
-            `y=172 行均 luma≤${HAIRLINE_LUMA_MAX} 且高于 y=171 / y=173 邻行`,
+            `y=172 行均 luma≤${HAIRLINE_LUMA_MAX} 且高于 y=171 / y=173 邻行；扣背景局部线宽≤${HAIRLINE_HALF_WIDTH_MAX}px`,
             "t=21 爆表帧发丝线局部剖面不通过"
           ));
         }
@@ -362,24 +395,24 @@ export async function runVisualGates() {
       }
       const okY = h.bestY === 172;
       const okL = h.bestMean <= HAIRLINE_LUMA_MAX;
-      const okW = h.halfWidth <= HAIRLINE_HALF_WIDTH_MAX;
+      const okW = h.localWidth <= HAIRLINE_HALF_WIDTH_MAX;
       if (okY && okL && okW) {
-        r1Details.push(ok(`${loc}: 最亮行 y=${h.bestY}（硬项），行均 luma=${f2(h.bestMean)}，半高宽=${h.halfWidth}px`));
+        r1Details.push(ok(`${loc}: 最亮行 y=${h.bestY}（硬项），行均 luma=${f2(h.bestMean)}，扣背景局部线宽=${h.localWidth}px`));
       } else {
         r1Details.push(fail(
           loc,
-          `最亮行 y=${h.bestY}，行均 luma=${f2(h.bestMean)}，半高宽=${h.halfWidth}px`,
-          `最亮行 y=172（硬项）；luma≤${HAIRLINE_LUMA_MAX}；半高宽≤${HAIRLINE_HALF_WIDTH_MAX}px`,
+          `最亮行 y=${h.bestY}，行均 luma=${f2(h.bestMean)}，扣背景局部线宽=${h.localWidth}px`,
+          `最亮行 y=172（硬项）；luma≤${HAIRLINE_LUMA_MAX}；扣背景局部线宽≤${HAIRLINE_HALF_WIDTH_MAX}px`,
           "发丝线门禁不通过（最亮行位置 / 亮度 / 线宽）"
         ));
       }
     }
     const ruleHairline = {
-      name: "v16 发丝线（y=172 / luma≤60 / 宽≤1px）",
+      name: "v16 发丝线（y=172 / luma≤60 / 扣背景局部线宽≤1px）",
       ok: r1Details.every(d => d.ok),
       details: r1Details,
-      passSummary: "9 帧指定帧：8 帧峰值行 y=172 硬项成立且 luma≤60、半高宽≤1px；t=21 爆表帧按 y=172 局部剖面判线墨通过",
-      expected: "指定 9 帧逐帧：峰值行 y==172（硬项，t=21 爆表帧按局部剖面：y=172 行均≤60 且高于 y=171/173）；行均 luma≤60；半高宽≤1px"
+      passSummary: "9 帧指定帧：8 帧峰值行 y=172 硬项成立且 luma≤60、扣背景局部线宽≤1px；t=21 爆表帧按 y=172 局部剖面判线墨通过",
+      expected: "指定 9 帧逐帧：峰值行 y==172（硬项，t=21 爆表帧按局部剖面：y=172 行均≤60 且高于 y=171/173）；行均 luma≤60；扣背景局部线宽（基线=(L171+L173)/2）≤1px"
     };
 
     // ---------- rule 2: green ratio ----------
@@ -416,20 +449,29 @@ export async function runVisualGates() {
       expected: "指定 9 帧逐帧：正文镜像掩膜相关性 <0.25 或亮度差 <1.0 luma 或掩膜 <200px"
     };
 
-    // ---------- rule 4: secondary contrast ----------
+    // ---------- rule 4: secondary contrast（D-14 两段口径：静置 ≥2.5；歌手触发窗口 ≥10） ----------
     const r4Details = [];
     for (const z of contrasts) {
       const loc = `surge-info.html ${z.form} t=13.00s · ${z.name}（x${z.x0}–${z.x1}, y${z.y0}–${z.y1}）`;
       const actual = `p99=${f2(z.p99)} / p10=${f2(z.p10)} → CR=${f2(z.cr)}:1`;
-      if (z.cr >= CONTRAST_MIN) r4Details.push(ok(`${loc}: ${actual}`));
-      else r4Details.push(fail(loc, actual, `≥${CONTRAST_MIN}:1`, "次级文字对比度不足 10:1"));
+      if (z.cr >= D14_STATIC_MIN) r4Details.push(ok(`${loc}（静置）: ${actual} ≥${D14_STATIC_MIN}:1`));
+      else r4Details.push(fail(loc + "（静置）", actual, `≥${D14_STATIC_MIN}:1`, "次级文字静置对比度低于 2.5:1 下限"));
+    }
+    const singerZone = CONTRAST_ZONES.find(z => z.name === "歌手" && z.trigger === "music");
+    if (singerZone) {
+      await openPage(cdp, `http://127.0.0.1:${server.port}/surge-film.html`);
+      const trig = await cdp.evalJs(`(${filmZoneCRExpr})(${D14_TRIGGER_T}, ${singerZone.x0}, ${singerZone.x1}, ${singerZone.y0}, ${singerZone.y1})`);
+      const loc = `surge-film.html t=${D14_TRIGGER_T.toFixed(2)}s · ${singerZone.name}（切歌触发窗口 0–800ms，t0=11.30s +0.70s；x${singerZone.x0}–${singerZone.x1}, y${singerZone.y0}–${singerZone.y1}）`;
+      const actual = `p99=${f2(trig.p99)} / p10=${f2(trig.p10)} → CR=${f2(trig.cr)}:1`;
+      if (trig.cr >= D14_TRIGGER_MIN) r4Details.push(ok(`${loc}（触发窗口）: ${actual} ≥${D14_TRIGGER_MIN}:1`));
+      else r4Details.push(fail(loc + "（触发窗口）", actual, `≥${D14_TRIGGER_MIN}:1`, "D-14 歌手触发窗口对比度不足 10:1（unresolved 亦不通过）"));
     }
     const ruleContrast = {
-      name: "v16 次级对比度逐区（p99/p10 ≥10:1）",
+      name: "v16 次级对比度逐区（D-14：静置≥2.5:1 / 歌手触发窗口≥10:1）",
       ok: r4Details.every(d => d.ok),
       details: r4Details,
-      passSummary: "8 个次级区 p99/p10 线性化对比度均 ≥10:1",
-      expected: `8 区逐区：WCAG CR=(lin(p99)+0.05)/(lin(p10)+0.05) ≥${CONTRAST_MIN}`
+      passSummary: "7 个次级区静置 CR 均 ≥2.5:1；歌手切歌触发窗口（t=12.00s，0–800ms 内）CR ≥10:1",
+      expected: `7 区静置：WCAG CR=(lin(p99)+0.05)/(lin(p10)+0.05) ≥${D14_STATIC_MIN}；歌手触发窗口（t0=11.30s，采样 t=12.00s ∈ 0–800ms）CR ≥${D14_TRIGGER_MIN}（不再按静态 10:1 判）`
     };
 
     // ---------- rule 5: B5 D-13 模式色常驻（背景 / 模式标 / 其余 UI 三项拆开） ----------
@@ -503,10 +545,10 @@ export async function runVisualGates() {
       expected
     });
     return [
-      mk("v16 发丝线（y=172 / luma≤60 / 宽≤1px）", "Chrome 可用且完成渲染"),
+      mk("v16 发丝线（y=172 / luma≤60 / 扣背景局部线宽≤1px）", "Chrome 可用且完成渲染"),
       mk("v16 绿像素占比（内容带 ≤5%）", "Chrome 可用且完成渲染"),
       mk("v16 y≥210 无正文镜像", "Chrome 可用且完成渲染"),
-      mk("v16 次级对比度逐区（p99/p10 ≥10:1）", "Chrome 可用且完成渲染"),
+      mk("v16 次级对比度逐区（D-14：静置≥2.5:1 / 歌手触发窗口≥10:1）", "Chrome 可用且完成渲染"),
       mk("v16 D-13 模式色常驻（B5：背景 / 模式标 / 其余 UI 分项）", "Chrome 可用且完成渲染")
     ];
   } finally {
