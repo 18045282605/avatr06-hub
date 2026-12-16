@@ -56,7 +56,11 @@ function filmLaneSw() {
 /* 返回 INFO.evalInfoFrame 结果（含 frame / A / pos / microMode / ops） */
 function filmInfoState(t, S) {
   const fadeK = 1 - clamp(S.fade);
-  const ops = (form, extra) => Object.assign({ form, signal: filmSignalFor(form, t), gate: 1, t, now: t * 1000, laneState: filmLaneSw() }, extra || {});
+  const ops = (form, extra) => Object.assign({
+    form, signal: filmSignalFor(form, t), gate: 1, t, now: t * 1000, laneState: filmLaneSw(),
+    /* 歌词逐字扫光进度：按该句在影片时间轴内的起止线性推进，与 __frame(t) 同源，不改句子起止 */
+    lyricProgress: info => clamp((info.t - ST.musicIn) / (ST.musicOut - ST.musicIn))
+  }, extra || {});
   let o;
   if (t < ST.modeIn) {
     /* wake → T0 问候：开场黑场/唤醒前为 0，0.95 起淡入，2.35 起淡出 */
