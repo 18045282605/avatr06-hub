@@ -53,11 +53,43 @@ function filmLaneSw() {
   return filmLaneState;
 }
 
+/* ---------- 影片驾驶模式标：4 档动态名称 + 4 枚档位三角 + 切换瞬时色晕（D-13） ----------
+ * 常驻模式色只弥漫在背景光场（field.js，低饱和、R−B 收敛）；UI 层保持中性。
+ * 切换瞬间模式标 + 墨框外扩 ≤24px 椭圆色晕：0–120ms 线性升到 α≤0.35，120–400ms 线性淡出，
+ * 400ms 后色晕 α=0（回到常驻水平：常驻段色晕本身为 0，背景保持常驻弥漫色）。
+ * 文字单层 180ms 线性 Δα=0.0926（≤0.10）；三角单层 165ms 线性 Δα=0.1010（≤0.11）；旧退/新进错峰 ≤400ms。 */
+const FILM_MODE_T = {
+  textDur: 0.18, textInStart: 0.15, enOutStart: 0.03, enInStart: 0.21,
+  pipDur: 0.165, pipOutStagger: 0.010, pipInStart: 0.16, pipInStagger: 0.015,
+  haloRise: 0.12, haloFall: 0.28, haloPeak: 0.35
+};
+function filmModeFor(t, S) {
+  const M = S.M, age = M.age, sw = age < 0.60, T = FILM_MODE_T;
+  let halo = 0;
+  if (age < T.haloRise + T.haloFall) {
+    halo = T.haloPeak * (age < T.haloRise ? clamp(age / T.haloRise) : clamp((T.haloRise + T.haloFall - age) / T.haloFall));
+  }
+  const out = start => sw ? 1 - clamp((age - start) / T.textDur) : 0;
+  const inn = start => sw ? clamp((age - start) / T.textDur) : 1;
+  const pipOld = [], pipNew = [];
+  for (let i = 0; i < 4; i++) {
+    pipOld.push(sw ? 1 - clamp((age - i * T.pipOutStagger) / T.pipDur) : 0);
+    pipNew.push(sw ? clamp((age - (T.pipInStart + i * T.pipInStagger)) / T.pipDur) : 1);
+  }
+  const a = sw ? M.a : M.b, b = M.b;
+  return {
+    a, b, sw, age: sw ? age : 99, halo, col: MODES[b].col, colA: MODES[a].col, pipsA: MODES[a].pips, pipsB: MODES[b].pips,
+    zhOut: out(0), zhIn: inn(T.textInStart), enOut: out(T.enOutStart), enIn: inn(T.enInStart),
+    miOut: out(0), miIn: inn(T.textInStart), pipOld, pipNew
+  };
+}
+
 /* 返回 INFO.evalInfoFrame 结果（含 frame / A / pos / microMode / ops） */
 function filmInfoState(t, S) {
   const fadeK = 1 - clamp(S.fade);
   const ops = (form, extra) => Object.assign({
     form, signal: filmSignalFor(form, t), gate: 1, t, now: t * 1000, laneState: filmLaneSw(),
+    filmMode: filmModeFor(t, S),
     /* 歌词逐字扫光进度：按该句在影片时间轴内的起止线性推进，与 __frame(t) 同源，不改句子起止 */
     lyricProgress: info => clamp((info.t - ST.musicIn) / (ST.musicOut - ST.musicIn))
   }, extra || {});
@@ -228,7 +260,8 @@ function drawPools(ctx, t, S, hy, A, pos, microMode) {
   drawPool(ctx, pos.laneX + 202, hy, 260, [190, 214, 255], 0.08 * A('lane'));
   drawPool(ctx, pos.cardX + 320, hy, 200, [190, 214, 255], 0.07 * Math.max(A('navCard'), A('map')));
   const age = S.M.age, flash = age < 3 ? Math.exp(-age * 3) : 0;
-  drawPool(ctx, microMode ? 404 : 504, hy, 150 + 120 * flash, MODES[S.M.b].col, (0.09 + 0.2 * flash) * A('modeTag'));
+  /* 模式标脚下水面柔光是氛围层：固定中性白，不随模式染色（模式色只在模式标 + 墨框外扩 ≤24px 的瞬时色晕里） */
+  drawPool(ctx, microMode ? 404 : 504, hy, 150 + 120 * flash, UI_WARM, (0.09 + 0.2 * flash) * A('modeTag'));
 }
 
 /* 原车不可覆盖的三处（仅合成预览用，位置按实拍标定，X 有约 ±20 不确定度）：
@@ -329,6 +362,12 @@ window.__init = async () => {
   INFO.sprites.define('filmParkMicro', 'P · AVATR 06', { size: 18, wght: 400, track: 0.42, color: 'rgba(255,255,255,0.68)', glow: 'rgba(255,214,170,0.4)', glowBlur: 9 });
   INFO.sprites.define('filmParkTime', '21:48', { size: 100, wght: 500, track: 0.02, color: '#fff3e2', glow: 'rgba(255,196,130,0.55)', glowBlur: 28 });
   INFO.sprites.define('filmParkSub', '下次见', { size: 25, wght: 400, track: 0.34, color: 'rgba(255,255,255,0.9)', shade: true });
+  /* 影片驾驶模式标：4 个模式（节能/舒适/运动/智能）各自的 36/16 骑线名与 20 微标签，字号/字重/字距/颜色对齐 INFO 模式标 */
+  MODES.forEach((md, i) => {
+    INFO.sprites.define('fmodeZh:' + i, md.zh, { size: 36, wght: 500, cjkWght: 500, track: 0.16, color: 'rgba(255,246,234,0.96)', shade: true });
+    INFO.sprites.define('fmodeEn:' + i, md.en, { size: 16, wght: 500, track: 0.42, color: 'rgba(255,235,206,0.88)', shade: true });
+    INFO.sprites.define('fmodeMicro:' + i, md.zh, { size: 20, wght: 500, cjkWght: 500, track: 0.10, color: 'rgba(255,255,255,0.90)' });
+  });
   const pc = document.createElement('canvas').getContext('2d');
   pc.font = '500 100px "SairaNorm"';
   const mt = pc.measureText('0');

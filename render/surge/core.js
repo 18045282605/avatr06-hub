@@ -27,10 +27,10 @@ const ST = {
   fadeOut: 33.45
 };
 
-const COOL = [200, 222, 255], WARM = [255, 206, 152], AMBER = [255, 180, 90], INK = [236, 242, 255];
+const COOL = [210, 222, 240], WARM = [250, 236, 200], AMBER = [255, 180, 90], INK = [236, 242, 255];
 const GOLD = [255, 240, 214];          // 爆表态的炽白金
-const HOT = [255, 158, 84];            // 运动模式的炽橙
-const ICE = [150, 212, 255];           // 节能模式的冰蓝
+const HOT = [252, 229, 184];           // 运动模式的常驻暖橙（只许弥漫：S≤30%、R−B 收敛）
+const ICE = [202, 221, 243];           // 节能模式的常驻冰蓝（只许弥漫：S≤30%、R−B 收敛）
 const TEAL = [70, 190, 215];           // 专辑封面主色
 const GO = [96, 226, 190];             // 绿灯语义色（柔和青绿）
 const LIGHT_X = 2620, LIGHT_N = 9;     // 红绿灯倒计时位置与起始秒数
@@ -116,12 +116,6 @@ const modeVal = (M, x, key) => lerp(MODES[M.a][key], MODES[M.b][key], modeK(M, x
 const modeWarm = (M, x) => lerp(MODES[M.a].wf(M.w), MODES[M.b].wf(M.w), modeK(M, x));
 function modeCol(M, x, cool, warm, hot, ice) {
   const w = modeWarm(M, x);
-  if (w <= 0) return mix(cool, ice, clamp(-w / 0.25));
-  return w <= 1 ? mix(cool, warm, w) : mix(warm, hot, clamp((w - 1) / 0.45));
-}
-/* 中性单色：不再随驾驶模式换色温（强调色不得常驻）；仍随油门/车速的 w 做冷→暖响应 */
-function neutralCol(M, cool, warm, hot, ice) {
-  const w = clamp(M.w);
   if (w <= 0) return mix(cool, ice, clamp(-w / 0.25));
   return w <= 1 ? mix(cool, warm, w) : mix(warm, hot, clamp((w - 1) / 0.45));
 }

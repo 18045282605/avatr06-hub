@@ -592,6 +592,59 @@
     return { lanes: laneSwap.cur, lanesPrev: laneSwap.active ? laneSwap.prev : null, mix: laneSwap.active ? laneSwap.mix : 1 };
   }
 
+  /* ---------- 影片模式标专用：4 枚档位三角 + 切换瞬时椭圆色晕（预览无 opts.filmMode，不走这里） ---------- */
+  function filmModeInkBox(fm, mx, my, mix) {
+    const S = INFO.sprites;
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    const add = r => { if (r) { x0 = Math.min(x0, r[0]); y0 = Math.min(y0, r[1]); x1 = Math.max(x1, r[2]); y1 = Math.max(y1, r[3]); } };
+    if (mix < 0.999) {
+      add(S.inkBox('fmodeZh:' + fm.b, mx, my));
+      add(S.inkBox('fmodeEn:' + fm.b, mx, my + 32));
+      add([mx - 35, my - 45, mx + 35, my - 33]);           // 4 枚三角行（间距 19、半宽 6.5、高 12）
+    }
+    if (mix > 0.001) add(S.inkBox('fmodeMicro:' + fm.b, mx, my));
+    return x1 > x0 && y1 > y0 ? [x0, y0, x1, y1] : null;
+  }
+  function drawFilmModeHalo(c, fm, mx, my, mix, modeA) {
+    const a = fm.halo * clamp01(modeA);
+    if (a <= 0.002) return;
+    const b = filmModeInkBox(fm, mx, my, mix);
+    if (!b) return;
+    const pad = 24;                                         // 墨框外扩 ≤24px
+    const x0 = Math.max(0, b[0] - pad), y0 = Math.max(48, b[1] - pad), x1 = Math.min(W, b[2] + pad), y1 = Math.min(236, b[3] + pad);
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = Math.max(1, (x1 - x0) / 2), ry = Math.max(1, (y1 - y0) / 2), col = fm.col;
+    c.save();
+    c.translate(cx, cy);
+    c.scale(rx, ry);
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${a.toFixed(4)})`);
+    g.addColorStop(0.55, `rgba(${col[0]},${col[1]},${col[2]},${(a * 0.45).toFixed(4)})`);
+    g.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},0)`);
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(0, 0, 1, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+  function drawFilmPips(c, cx, baseY, fm, bodyK) {
+    if (bodyK <= 0.0005) return;
+    const P = 4, gap = 19, hw = 6.5, hgt = 12;
+    const row = (pips, alphas) => {
+      for (let i = 0; i < P; i++) {
+        const a = alphas[i] * bodyK;
+        if (a <= 0.0008) continue;
+        const x = cx + (i - (P - 1) / 2) * gap, lit = i < pips;
+        c.fillStyle = lit ? `rgba(255,246,234,${(0.96 * a).toFixed(4)})` : `rgba(255,255,255,${(0.22 * a).toFixed(4)})`;
+        c.beginPath();
+        c.moveTo(x - hw, baseY); c.lineTo(x + hw, baseY); c.lineTo(x, baseY - hgt);
+        c.closePath();
+        c.fill();
+      }
+    };
+    if (fm.sw) { row(fm.pipsA, fm.pipOld); row(fm.pipsB, fm.pipNew); }
+    else row(fm.pipsB, fm.pipNew);
+  }
+
   /* ---------- 信息层主体绘制（预览与影片共用同一套 INFO 绘制路径） ---------- */
   function drawInfoContent(c, o) {
     const frame = o.frame, pos = o.pos, A = o.A, targetForm = o.targetForm, microMode = o.microMode, t = o.t, opts = o.opts || {};
@@ -683,13 +736,34 @@
       const mx = pos.modeX != null ? pos.modeX : mAnchor.x;
       const my = pos.modeY != null ? pos.modeY : mAnchor.y;
       const mix = pos.modeMix != null ? clamp01(pos.modeMix) : (micro ? 1 : 0);
-      /* 双字形同锚交叉淡变：pure non-micro = modeZh(1)/modeEn(.88)，pure micro = modeMicro(.76) */
-      if (mix < 0.999) {
-        INFO.sprites.draw(c, 'modeZh', mx, my, modeA * (1 - mix));
-        INFO.sprites.draw(c, 'modeEn', mx, my + 32, 0.88 * modeA * (1 - mix));
-      }
-      if (mix > 0.001) {
-        INFO.sprites.draw(c, 'modeMicro', mx, my, 0.76 * modeA * mix);
+      const fm = opts.filmMode;
+      if (fm) {
+        /* 影片驾驶模式标：动态 4 模式名 + 4 枚档位三角 + 切换瞬时色晕（常驻无模式色；预览页不走此分支） */
+        const body = modeA * (1 - mix), miK = modeA * mix;
+        drawFilmModeHalo(c, fm, mx, my, mix, modeA);
+        if (body > 0.0005) {
+          const dxO = fm.sw ? -10 * clamp01(fm.age / 0.18) : 0, dxN = fm.sw ? 10 * (1 - clamp01((fm.age - 0.15) / 0.18)) : 0;
+          if (fm.sw && fm.zhOut > 0.0005) INFO.sprites.draw(c, 'fmodeZh:' + fm.a, mx + dxO, my, body * fm.zhOut);
+          if (fm.sw && fm.enOut > 0.0005) INFO.sprites.draw(c, 'fmodeEn:' + fm.a, mx + dxO, my + 32, 0.88 * body * fm.enOut);
+          if (fm.zhIn > 0.0005) INFO.sprites.draw(c, 'fmodeZh:' + fm.b, mx + dxN, my, body * fm.zhIn);
+          if (fm.enIn > 0.0005) INFO.sprites.draw(c, 'fmodeEn:' + fm.b, mx + dxN, my + 32, 0.88 * body * fm.enIn);
+          drawFilmPips(c, mx, my - 33, fm, body);
+        }
+        if (miK > 0.0005) {
+          if (fm.sw) {
+            if (fm.miOut > 0.0005) INFO.sprites.draw(c, 'fmodeMicro:' + fm.a, mx, my, 0.76 * miK * fm.miOut);
+            if (fm.miIn > 0.0005) INFO.sprites.draw(c, 'fmodeMicro:' + fm.b, mx, my, 0.76 * miK * fm.miIn);
+          } else INFO.sprites.draw(c, 'fmodeMicro:' + fm.b, mx, my, 0.76 * miK);
+        }
+      } else {
+        /* 预览页保持既有静态模式标路径（signal.js 的 mode 读取不改） */
+        if (mix < 0.999) {
+          INFO.sprites.draw(c, 'modeZh', mx, my, modeA * (1 - mix));
+          INFO.sprites.draw(c, 'modeEn', mx, my + 32, 0.88 * modeA * (1 - mix));
+        }
+        if (mix > 0.001) {
+          INFO.sprites.draw(c, 'modeMicro', mx, my, 0.76 * modeA * mix);
+        }
       }
     }
     /* R 档 / 执行窗口 */

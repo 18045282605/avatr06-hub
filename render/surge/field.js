@@ -4,6 +4,9 @@
  * 左下条是原车画不进去的一处：光场在这里让位；左端车速改为覆盖层（v10），光场与发丝线直达左缘。 */
 
 /* 悬浮物遮挡：发丝线与量程在 [x0,x1] 处断开，两侧各用 fade 像素淡入；k 为断开强度 */
+/* UI 中性色（文字/刻度/发丝线/涟漪/柔光等一律不随驾驶模式染色） */
+const UI_WARM = [245, 241, 233], UI_COOL = [208, 218, 236];
+
 const gapK = (gaps, px) => {
   let k = 1;
   for (const q of gaps) k *= 1 - q[3] * smooth(q[0] - q[2], q[0], px) * (1 - smooth(q[1], q[1] + q[2], px));
@@ -13,10 +16,11 @@ const gapK = (gaps, px) => {
 /* ---------- 极光：三道柔光带，低分辨率逐像素算好再放大，天然无接缝 ----------
  * 音乐律动只改这张图的亮度与起伏幅度（两个倍率），不新增图层、不加逐像素计算。 */
 const AU_S = 4, AU_W = W / AU_S, AU_H = Math.ceil(H / AU_S);
+/* 常驻模式色只许弥漫：低饱和（S≤30%）、暖冷偏移收敛（R−B 不超上限），无边界、无轮廓、不做色块 */
 const AUR = [
-  { h: 98, amp: 8, sig: 12, a: 0.55, f1: 0.0029, p1: 0.4, f2: 0.0071, p2: 2.1, cool: [84, 112, 226], warm: [255, 146, 112], hot: [255, 118, 70], ice: [92, 168, 238], teal: [92, 156, 232] },
-  { h: 70, amp: 12, sig: 19, a: 0.9, f1: 0.0023, p1: 3.3, f2: 0.0058, p2: 0.9, cool: [50, 126, 214], warm: [255, 176, 104], hot: [255, 138, 72], ice: [66, 172, 232], teal: [70, 190, 215] },
-  { h: 40, amp: 7, sig: 27, a: 0.6, f1: 0.0034, p1: 5.2, f2: 0.0083, p2: 3.7, cool: [56, 150, 204], warm: [255, 198, 130], hot: [255, 158, 84], ice: [68, 194, 226], teal: [58, 198, 206] }
+  { h: 98, amp: 8, sig: 12, a: 0.55, f1: 0.0029, p1: 0.4, f2: 0.0071, p2: 2.1, cool: [192, 208, 236], warm: [249, 232, 206], hot: [251, 227, 190], ice: [192, 216, 240], teal: [92, 156, 232] },
+  { h: 70, amp: 12, sig: 19, a: 0.9, f1: 0.0023, p1: 3.3, f2: 0.0058, p2: 0.9, cool: [188, 209, 237], warm: [249, 233, 208], hot: [251, 228, 192], ice: [190, 217, 241], teal: [70, 190, 215] },
+  { h: 40, amp: 7, sig: 27, a: 0.6, f1: 0.0034, p1: 5.2, f2: 0.0083, p2: 3.7, cool: [193, 213, 239], warm: [249, 234, 210], hot: [251, 229, 194], ice: [192, 218, 242], teal: [58, 198, 206] }
 ];
 let auCv = null, auCtx = null, auImg = null;
 const auC = new Float64Array(AU_W * 3), auM = new Float64Array(AU_W * 3), auR = new Float64Array(AU_W * 3), auK = new Float64Array(AU_W * 9);
@@ -184,7 +188,7 @@ function drawSky(g, t, S, hy) {
   if (S.amb < 0.999) { g.fillStyle = rgba([0, 0, 0], 1 - S.amb); g.fillRect(0, 0, W, hy); }   // 环境光 ×0.80（夜间皮，全片恒定）
 }
 
-const glowCol = (M, px, B) => mix(modeCol(M, px, [130, 160, 230], [255, 178, 104], [255, 150, 80], [120, 196, 240]), GOLD, B * 0.8);
+const glowCol = (M, px, B) => mix(modeCol(M, px, [210, 222, 240], [250, 236, 200], [252, 229, 184], [202, 221, 243]), GOLD, B * 0.8);
 /* 拉丝亮带沿 x 的亮度分布（峰值在舞台中心） */
 const STREAK_K = [[0, 0.1], [0.085, 0.16], [0.3, 0.6], [0.5, 1], [0.72, 0.62], [0.88, 0.36], [1, 0.14]];
 function streakK(u) {
@@ -248,13 +252,14 @@ function drawRuler(g, t, S, hy, dir, ptrK, env) {
   const s = Math.min(S.s, 1.25), hs = dir < 0 ? 1 : 0.62;
   const str = clamp(0.9 * S.B + 0.4 * smooth(0.7, 1, S.th));                    // 爆表态：刻度向中心收拢——中心 1/3 拔高，两侧压到一半以下
   const idx = smooth(ST.gear, ST.gear + 0.18, t) * (1 - smooth(ST.park + 0.2, ST.park + 0.9, t));
-  const front = S.front, fr = Math.floor(t * 60), colC = modeCol(M, SCX, INK, [255, 238, 212], [255, 214, 170], [214, 236, 255]);
+  const front = S.front, fr = Math.floor(t * 60), colC = UI_WARM;
   for (const R of RULER) {
     const x = R.x, dx = Math.abs(x - SCX), e0 = zoneR(x) * (1 - smooth(3960, 4032, x)) * smooth(336, 372, x), ek = e0 * env(x);
     const wk = wakeK(x, t);
     if (wk <= 0) continue;
     const rb = readyBurst(x, t), mk = modeKick(M, x), mr = modeVal(M, x, 'ruler');
-    const col0 = modeCol(M, x, COOL, [255, 228, 198], [255, 198, 142], ICE), colLit = mix(mix(colC, MODES[M.b].col, clamp(mk * 1.2)), GOLD, S.B);
+    /* 刻度是线（UI 层）：颜色固定中性，只随爆表白金；模式前沿只掀起高度/亮度波，不染色 */
+    const col0 = mix(UI_WARM, UI_COOL, 0.55), colLit = mix(colC, GOLD, S.B);
     const grow = (1 + 1.1 * s + 0.45 * S.B + 0.5 * S.th) * mr;
     if (R.kind === 3) {
       if (idx <= 0.004) continue;
@@ -520,7 +525,7 @@ function drawHairline(m, t, S, hy, G) {
     }
     a = lerp(0.3, a, kx) * gapK(G.gaps, px) * lerp(0.5, 1, G.env(px)) * smooth(HAIR_X0, HAIR_X0 + 26, px);
     if (a <= 0.004) continue;
-    m.fillStyle = rgba(mix(modeCol(M, px, INK, [255, 232, 204], [255, 206, 160], [214, 236, 255]), GOLD, S.B), clamp(a));
+    m.fillStyle = rgba(mix(UI_WARM, GOLD, S.B), clamp(a));
     m.fillRect(i * SL, hy - (lw - 1) / 2, SL, lw);
   }
   drawPulse(m, hy, INK, pt, ST.wakeSpeed, 1.3, 1);
@@ -529,15 +534,15 @@ function drawHairline(m, t, S, hy, G) {
   for (const b of BOLTS) drawPulse(m, hy, GOLD, t - b.t, 2400, 0.6, 0.85 * b.pow, b.x);
   /* 红绿灯倒计时：每秒一次，涟漪从路口位置沿发丝线扩散 */
   if (S.lightK > 0.01) drawPulse(m, hy, GO, S.lightTick, 900, 0.7, 0.55 * S.lightK, LIGHT_X);
-  /* 驾驶模式切换：脉冲自模式标沿发丝线向两侧跑，带出新模式的颜色 */
-  for (const s of MODE_SW) drawPulse(m, hy, MODES[s.to].col, t - s.t, MODE_WAVE, 1.0, 0.95, MODE_X);
+  /* 驾驶模式切换：脉冲自模式标沿发丝线向两侧跑（发丝线是线，保持中性白，不带模式色） */
+  for (const s of MODE_SW) drawPulse(m, hy, UI_WARM, t - s.t, MODE_WAVE, 1.0, 0.95, MODE_X);
 }
 
 /* 量程：挂档后出现轨道，油门与车速决定充能长度；爆表时充能越过轨道端帽，端帽迸出火花；悬浮物处断开 */
 function drawGauge(m, t, S, hy, G) {
   const track = smooth(ST.gear, ST.gear + 0.3, t) * (1 - smooth(ST.park, ST.park + 0.5, t));
   if (track <= 0.004) return;
-  const M = S.M, col = mix(modeCol(M, SCX, INK, [255, 232, 204], [255, 206, 160], [214, 236, 255]), GOLD, S.B);
+  const M = S.M, col = mix(UI_WARM, GOLD, S.B);
   const over = smooth(0.98, 1.06, S.g), fr = Math.floor(t * 60), SL = 6, lw = SK.line, th = Math.min(4, 3 * lw);
   for (let px = SCX - 520; px < SCX + 520; px += SL) {
     const gk = gapK(G.gaps, px + SL / 2);
@@ -628,7 +633,7 @@ function drawReadyRing(m, t, S, hy) {
 function drawModeRipple(m, t, S, hy) {
   const age = S.M.age;
   if (age > 90 || age > 1.5) return;
-  const col = MODES[S.M.b].col;
+  const col = UI_WARM;   // 涟漪是轮廓线：中性白，不带模式色（模式色只在切换瞬间的模式标色晕里出现）
   m.save();
   m.beginPath();
   m.rect(HAIR_X0, STOP, W - HAIR_X0, SBOT - STOP);
