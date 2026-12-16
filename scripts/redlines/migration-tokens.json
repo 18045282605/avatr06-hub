@@ -1,0 +1,131 @@
+{
+  "schema": "avatr06.redlines.migration-tokens/1",
+  "source": "content/entries/remote-screen/fs-info-layer.md",
+  "tokens": [
+    {
+      "line": 729,
+      "scene": "T0 → T1",
+      "element": "时间",
+      "action": "100→20，中心(2016,152)→左(404,74) 缩放+位移，α 1→0.76",
+      "kind": "move",
+      "dist": 1614,
+      "dur": 1840
+    },
+    {
+      "line": 749,
+      "scene": "T1 → T2",
+      "element": "模式标",
+      "action": "36/16 骑线 → 20 微标签（404 / 74），180ms 缩放 + 位移",
+      "kind": "move",
+      "dist": 140,
+      "dur": 180
+    },
+    {
+      "line": 781,
+      "scene": "T2 → T1",
+      "element": "模式标",
+      "action": "20 微标签 → 36/16 骑线（504 / 172），180ms",
+      "kind": "move",
+      "dist": 140,
+      "dur": 180
+    },
+    {
+      "line": 794,
+      "scene": "T1 → T0",
+      "element": "时间",
+      "action": "α .76→1 + 20→100，左(404,74)→中心(2016,152)",
+      "kind": "move",
+      "dist": 1612,
+      "dur": 1840
+    },
+    {
+      "line": 817,
+      "scene": "T2 → T0",
+      "element": "模式标",
+      "action": "20 微标签 → 36/16 骑线（504 / 172），180ms 缩放 + 位移（**v10.1 补**；透明度线性）",
+      "kind": "move",
+      "dist": 140,
+      "dur": 180
+    },
+    {
+      "line": 818,
+      "scene": "T2 → T0",
+      "element": "时间",
+      "action": "α 0→1（线性，1840ms）+ 20→100 归中（位移主缓动）",
+      "kind": "move",
+      "dist": 1612,
+      "dur": 1840
+    },
+    {
+      "line": 827,
+      "scene": "T0 → T2 直达",
+      "element": "时间（大字）",
+      "action": "α 1→0 + 缩到 20 并向 404 离去",
+      "kind": "move",
+      "dist": 1612,
+      "dur": 1840
+    },
+    {
+      "line": 832,
+      "scene": "T0 → T2 直达",
+      "element": "模式标",
+      "action": "36/16 骑线 → 20 微标签（404 / 71），180ms 缩放 + 位移（**v10.1 补**）",
+      "kind": "move",
+      "dist": 140,
+      "dur": 180
+    },
+    {
+      "line": 852,
+      "scene": "任意态 → R 档",
+      "element": "在途迁移",
+      "action": "**不取消**，从当前帧实际值继续；R 档的位移叠加在它上面，200ms 内收敛到新目标",
+      "kind": "overlay",
+      "dur": 200
+    },
+    {
+      "line": 854,
+      "scene": "任意态 → R 档",
+      "element": "提示语第 1 句",
+      "action": "α 0→1（自 +4px 落位）",
+      "kind": "move",
+      "dist": 4,
+      "dur": 280
+    },
+    {
+      "line": 860,
+      "scene": "任意态 → R 档",
+      "element": "时间（若来自 T0）",
+      "action": "100→20，中心(2016,152)→左(404,74)",
+      "kind": "move",
+      "dist": 1614,
+      "dur": 1840
+    },
+    {
+      "line": 869,
+      "scene": "任意态 → R 档",
+      "element": "提示语换第 2 / 第 3 句",
+      "action": "旧句 α→0 + 上移 4（140ms，线性）；新句 α 0→1 + 自 +4 落位（起 80，140ms，线性；总 220ms）",
+      "kind": "move",
+      "dist": 4,
+      "dur": 140
+    },
+    {
+      "line": 876,
+      "scene": "R 档 → 出档",
+      "element": "档位字 `R`",
+      "action": "α 1→0 + 上移 4",
+      "kind": "move",
+      "dist": 4,
+      "dur": 280
+    },
+    {
+      "line": 880,
+      "scene": "R 档 → 出档",
+      "element": "时间",
+      "action": "20→100 归中（若目标态是 T0）",
+      "kind": "move",
+      "dist": 1612,
+      "dur": 1840
+    }
+  ]
+}

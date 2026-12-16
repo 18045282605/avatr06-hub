@@ -24,7 +24,8 @@ const CONFIG = Object.freeze({
     contentEntries: "content/entries",
     contentFiles: "content/files",
     dataDir: "data",
-    llms: "llms.txt"
+    llms: "llms.txt",
+    migrationTokens: "scripts/redlines/migration-tokens.json"
   }),
   motion: Object.freeze({
     peakRatio: 2.7346, // cubic-bezier(.40, 0, .20, 1) 峰值速度比
@@ -33,10 +34,15 @@ const CONFIG = Object.freeze({
     peakLimit: 40, // px/帧
     epsilon: 1e-6,
     boundName: "解析上界",
-    boundFormula: "位移 ÷ 时长 × 16.667 × 2.7346 ≤ 40（主缓动峰值速度比，解析口径）",
-    tokenGlobalRegex: /@rl:[A-Za-z0-9_;.=-]+/g,
-    tokenRegex: /^@rl:(move|overlay)(?:;dist=(\d+(?:\.\d+)?))?(?:;dur=(\d+(?:\.\d+)?))?$/,
-    tokenHint: "@rl:move;dist=<px>;dur=<ms> 或 @rl:overlay;dur=<ms>"
+    boundFormula: "位移 ÷ 时长 × 16.667 × 2.7346 ≤ 40（主缓动峰值速度比，解析口径）"
+  }),
+  migrationTokens: Object.freeze({
+    schema: "avatr06.redlines.migration-tokens/1",
+    source: "content/entries/remote-screen/fs-info-layer.md",
+    allowedKinds: Object.freeze(["move", "overlay"]),
+    inlineMarkerRegex: /@rl:[A-Za-z0-9_;.=-]+/g,
+    entryHint:
+      "将机器元数据写入 scripts/redlines/migration-tokens.json 对应行（move 需正数 dist/dur；overlay 只需正数 dur）"
   }),
   // 冻结值基线：脚本内独立 oracle，集中一处，不从规格反解。
   frozen: Object.freeze({
@@ -138,6 +144,67 @@ function parseJsonOrThrow(raw, rel) {
   } catch (err) {
     throw new GateParseError(`JSON 解析失败：${rel}：${err.message}`, rel);
   }
+}
+
+function loadMigrationTokens() {
+  const rel = CONFIG.paths.migrationTokens;
+  const abs = path.join(ROOT, rel);
+  if (!fs.existsSync(abs)) throw new GateInputError(`门禁 sidecar 缺失：${rel}`, rel);
+  let raw;
+  try {
+    raw = fs.readFileSync(abs, "utf8");
+  } catch (err) {
+    throw new GateInputError(`无法读取门禁 sidecar ${rel}：${err.message}`, rel);
+  }
+  const data = parseJsonOrThrow(raw, rel);
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new GateParseError(`sidecar 顶层必须为对象：${rel}`, rel);
+  }
+  if (data.schema !== CONFIG.migrationTokens.schema) {
+    throw new GateParseError(
+      `sidecar schema 不一致：期望 ${CONFIG.migrationTokens.schema}，实际 ${String(data.schema)}`,
+      rel
+    );
+  }
+  if (data.source !== CONFIG.migrationTokens.source) {
+    throw new GateParseError(
+      `sidecar source 不一致：期望 ${CONFIG.migrationTokens.source}，实际 ${String(data.source)}`,
+      rel
+    );
+  }
+  if (!Array.isArray(data.tokens)) throw new GateParseError("sidecar tokens 必须为数组", rel);
+  const isPositive = (v) => typeof v === "number" && Number.isFinite(v) && v > 0;
+  const byLine = new Map();
+  data.tokens.forEach((entry, idx) => {
+    const where = `${rel} tokens[${idx}]`;
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      throw new GateParseError(`${where} 必须为对象`, rel);
+    }
+    if (!Number.isInteger(entry.line) || entry.line < 1) {
+      throw new GateParseError(`${where}.line 必须为正整数`, rel);
+    }
+    if (byLine.has(entry.line)) throw new GateParseError(`${where}.line 重复：${entry.line}`, rel);
+    if (typeof entry.scene !== "string" || !entry.scene.trim()) {
+      throw new GateParseError(`${where}.scene 必须为非空字符串`, rel);
+    }
+    if (typeof entry.element !== "string" || !entry.element.trim()) {
+      throw new GateParseError(`${where}.element 必须为非空字符串`, rel);
+    }
+    if (typeof entry.action !== "string" || !entry.action.trim()) {
+      throw new GateParseError(`${where}.action 必须为非空字符串`, rel);
+    }
+    if (!CONFIG.migrationTokens.allowedKinds.includes(entry.kind)) {
+      throw new GateParseError(`${where}.kind 非法：${String(entry.kind)}`, rel);
+    }
+    if (!isPositive(entry.dur)) throw new GateParseError(`${where}.dur 必须为正数`, rel);
+    if (entry.kind === "move") {
+      if (!isPositive(entry.dist)) throw new GateParseError(`${where}.dist 必须为正数（move）`, rel);
+    } else if (Object.prototype.hasOwnProperty.call(entry, "dist") && entry.dist !== null) {
+      throw new GateParseError(`${where}.dist 不应存在（overlay）`, rel);
+    }
+    byLine.set(entry.line, { ...entry });
+  });
+  return { rel, tokens: data.tokens, byLine };
 }
 
 function findLine(lines, predicate) {
@@ -445,26 +512,9 @@ function parseDurationCellStrict(cell) {
 
 function hasDisplacementSemantics(action) {
   if (/不位移|不动位|不动(?:、|，|）|$)/.test(action)) return false;
-  return /translate[XY]|\bcx\s*\d|位移|上移|下移|左移|右移|归中|落位|移动|离去|缩到\s*\d+|中心\s*\(|左\s*\(\s*\d+\s*,\s*\d+\s*\)\s*→|右\s*\(\s*\d+\s*,\s*\d+\s*\)\s*→/.test(
+  return /translate[XY]|\bcx\s*\d|位移|上移|下移|左移|右移|归中|落位|移动|离去|缩到\s*\d+|中心\s*\(|左\s*\(\s*\d+\s*,\s*\d+\s*\)\s*→|右\s*\(\s*\d+\s*,\s*\d+\s*\)\s*→|骑线|→[^|]*（\s*\d+\s*\/\s*\d+\s*）/.test(
     action
   );
-}
-
-function parseRedlineToken(raw) {
-  const m = raw.match(CONFIG.motion.tokenRegex);
-  if (!m) return { error: `token 格式非法：${raw}` };
-  const kind = m[1];
-  const dist = m[2] !== undefined ? Number(m[2]) : null;
-  const dur = m[3] !== undefined ? Number(m[3]) : null;
-  if (kind === "move") {
-    if (dist === null || !(dist > 0) || dur === null || !(dur > 0)) {
-      return { error: `move token 必须包含正数 dist 与 dur：${raw}` };
-    }
-    return { kind, dist, dur };
-  }
-  if (dist !== null) return { error: `overlay token 不应包含 dist：${raw}` };
-  if (dur === null || !(dur > 0)) return { error: `overlay token 必须包含正数 dur：${raw}` };
-  return { kind, dist: null, dur };
 }
 
 function findInfoMigrationSection(lines) {
@@ -484,7 +534,10 @@ function ruleMigrationPeak() {
   const rel = CONFIG.paths.info;
   const lines = specLines(rel);
   const details = [];
-  const { peakLimit, epsilon, boundName, boundFormula, tokenHint } = CONFIG.motion;
+  const { peakLimit, epsilon, boundName, boundFormula } = CONFIG.motion;
+  const { entryHint } = CONFIG.migrationTokens;
+  const sidecar = loadMigrationTokens();
+  const consumedSidecarLines = new Set();
   const section = findInfoMigrationSection(lines);
 
   if (!section) {
@@ -584,53 +637,79 @@ function ruleMigrationPeak() {
         scene = currentScene;
         const loc = `${rel}:${k + 1}${currentScene ? `（${currentScene} · ${element}）` : `（${element}）`}`;
 
-        const tokens = action.match(CONFIG.motion.tokenGlobalRegex) || [];
-        if (tokens.length > 0) {
-          if (tokens.length > 1) {
+        const inlineMarkers = action.match(CONFIG.migrationTokens.inlineMarkerRegex) || [];
+        if (inlineMarkers.length > 0) {
+          details.push(
+            detailFail(
+              loc,
+              `公开规格正文含机器 token：${inlineMarkers.join(", ")}`,
+              "公开 Markdown 不含 @rl token（机器元数据放受控 sidecar）",
+              "机器 token 泄漏到公开规格正文"
+            )
+          );
+          continue;
+        }
+
+        const sidecarEntry = sidecar.byLine.get(k + 1);
+        if (sidecarEntry) {
+          consumedSidecarLines.add(k + 1);
+          const sidecarLoc = `${sidecar.rel}:${k + 1}`;
+          if (sidecarEntry.scene !== currentScene) {
             details.push(
-              detailFail(loc, `${tokens.length} 个 token（${tokens.join(", ")}）`, "每行最多 1 个 @rl token", "位移行 token 重复")
+              detailFail(
+                sidecarLoc,
+                `sidecar scene「${sidecarEntry.scene}」vs 规格「${currentScene}」`,
+                "sidecar 与规格行场景一致",
+                "sidecar 条目与规格行不一致"
+              )
             );
             continue;
           }
-          const token = parseRedlineToken(tokens[0]);
-          if (token.error) {
-            details.push(detailFail(loc, token.error, tokenHint, "位移行 token 无法解析"));
+          if (sidecarEntry.element !== element || sidecarEntry.action !== action) {
+            details.push(
+              detailFail(
+                sidecarLoc,
+                `sidecar element/action「${sidecarEntry.element} / ${sidecarEntry.action}」vs 规格「${element} / ${action}」`,
+                "sidecar 与规格行的元素/动作逐字一致",
+                "sidecar 条目与规格行不一致"
+              )
+            );
             continue;
           }
           const rowTotal = parseDurationCellStrict(durationCell);
-          if (rowTotal !== null && token.dur > rowTotal + epsilon) {
+          if (rowTotal !== null && sidecarEntry.dur > rowTotal + epsilon) {
             details.push(
               detailFail(
                 loc,
-                `token dur=${token.dur} ms > 行时长 ${rowTotal} ms`,
-                "token 时长不得超过该行时长",
-                "位移行 token 与行时长不一致"
+                `sidecar dur=${sidecarEntry.dur} ms > 行时长 ${rowTotal} ms`,
+                "sidecar 位移时长不得超过该行时长",
+                "sidecar 条目与行时长不一致"
               )
             );
             continue;
           }
-          if (token.kind === "overlay") {
+          if (sidecarEntry.kind === "overlay") {
             parsedOverlayRows += 1;
             details.push(
               detailOk(
-                `${loc}：在途叠加（${CONFIG.motion.boundName}不单独计算；随在途迁移行受 ≤${peakLimit} px/帧约束，token dur=${token.dur} ms）`
+                `${loc}：在途叠加（${boundName}不单独计算；随在途迁移行受 ≤${peakLimit} px/帧约束，sidecar dur=${sidecarEntry.dur} ms）`
               )
             );
             continue;
           }
-          const peak = peakBound(token.dist, token.dur);
+          const peak = peakBound(sidecarEntry.dist, sidecarEntry.dur);
           if (peak > peakLimit + epsilon) {
             details.push(
               detailFail(
                 loc,
-                formatBound(token.dist, token.dur),
-                `≤ ${peakLimit} px/帧（时长 ≥ ${minDurationLabel(token.dist)} ms，${boundName}）`,
-                "单元素相邻帧位移超过 40px 红线（token）"
+                formatBound(sidecarEntry.dist, sidecarEntry.dur),
+                `≤ ${peakLimit} px/帧（时长 ≥ ${minDurationLabel(sidecarEntry.dist)} ms，${boundName}）`,
+                "单元素相邻帧位移超过 40px 红线（sidecar）"
               )
             );
           } else {
             parsedMoveRows += 1;
-            details.push(detailOk(`${loc}：${formatBound(token.dist, token.dur)}（token）`));
+            details.push(detailOk(`${loc}：${formatBound(sidecarEntry.dist, sidecarEntry.dur)}（sidecar）`));
           }
           continue;
         }
@@ -665,8 +744,8 @@ function ruleMigrationPeak() {
           details.push(
             detailFail(
               loc,
-              `包含位移语义但无法解析，且缺少 @rl token：${action}`,
-              `可解析的位移写法或 ${tokenHint}`,
+              `包含位移语义但无法解析，且 sidecar 无对应条目：${action}`,
+              `可解析的位移写法或 ${entryHint}`,
               "位移行无法解析（默认拒绝，不再静默跳过）"
             )
           );
@@ -761,12 +840,24 @@ function ruleMigrationPeak() {
       detailFail(`${rel}（§5.2）`, "未解析到任何位移行", "至少 1 条可解析位移行", "位移行全部不可解析或缺失")
     );
   }
+  for (const entry of sidecar.tokens) {
+    if (!consumedSidecarLines.has(entry.line)) {
+      details.push(
+        detailFail(
+          `${sidecar.rel}:${entry.line}`,
+          `sidecar 条目未匹配到 §5.2 迁移表行（${entry.element}）`,
+          "每条 sidecar token 对应一条 §5.2 迁移表行",
+          "sidecar 存在孤儿或错位条目"
+        )
+      );
+    }
+  }
 
   return {
     name: "迁移峰值 ≤40px/帧",
     ok: details.every((d) => d.ok),
     details,
-    passSummary: `所有位移行${boundName}均 ≤ ${peakLimit} px/帧（解析 ${parsedMoveRows} 条位移行 + ${parsedOverlayRows} 条在途叠加，复核表 ${parsedReviewRows} 行）`,
+    passSummary: `所有位移行${boundName}均 ≤ ${peakLimit} px/帧（解析 ${parsedMoveRows} 条位移行 + ${parsedOverlayRows} 条在途叠加，sidecar ${sidecar.tokens.length} 条，复核表 ${parsedReviewRows} 行）`,
     expected: `每行 ${boundFormula}`
   };
 }
