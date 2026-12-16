@@ -9,6 +9,16 @@
   const LG = C.LANE_GLOW || {};
   const CFG_LANE = C.LANE || { x: 1250, y: 96, w: 404, h: 100, unit: 68, step: 84 };
   const BASE = C.LANE_BASE || { arrowW: 44, arrowH: 64, arrowY: 108, inset: 12, unit: 68, step: 84, own: 1.0, other: 0.30 };
+  const GAIN = LG.gain || 1;
+  function scl(css) {
+    if (GAIN === 1) return css;
+    const m = String(css).match(/rgba?\(([^)]+)\)/);
+    if (!m) return css;
+    const p = m[1].split(',').map(s => s.trim());
+    if (p.length < 4) return css;
+    p[3] = Math.min(1, +p[3] * GAIN).toFixed(3);
+    return `rgba(${p[0]},${p[1]},${p[2]},${p[3]})`;
+  }
   let glowCv = null;
 
   function glowCanvas() {
@@ -103,14 +113,14 @@
     /* 自车车道填充：宽 84，纵向 3 档 */
     const fill = LG.fill || { w: 84, stops: [[0, 0], [0.5, 0.11], [1, 0.03]], color: '255,244,226' };
     const grad = c.createLinearGradient(0, 0, 0, h);
-    for (const [p, a] of fill.stops) grad.addColorStop(p, `rgba(${fill.color},${a})`);
+    for (const [p, a] of fill.stops) grad.addColorStop(p, `rgba(${fill.color},${Math.min(1, a * GAIN)})`);
     c.fillStyle = grad;
     c.fillRect(cx - fill.w / 2, 0, fill.w, h);
-    /* 推荐车道两侧边界 2px/α0.90 + shadowBlur9 */
+    /* 推荐车道两侧边界 2px/α0.90 + shadowBlur9（gain 提亮至 Σα≥1500） */
     const edge = LG.edge || { dx: 42, lw: 2, color: 'rgba(255,244,226,0.90)', glow: 'rgba(255,214,170,0.75)', blur: 9 };
-    c.strokeStyle = edge.color;
+    c.strokeStyle = scl(edge.color);
     c.lineWidth = edge.lw;
-    c.shadowColor = edge.glow;
+    c.shadowColor = scl(edge.glow);
     c.shadowBlur = edge.blur;
     c.beginPath();
     c.moveTo(cx - edge.dx, 0); c.lineTo(cx - edge.dx, h);
@@ -119,7 +129,7 @@
     c.shadowBlur = 0;
     /* 相邻车道分隔：1.5px/α0.56 实 10 空 10 */
     const dash = LG.dash || { dx: 126, lw: 1.5, color: 'rgba(200,220,255,0.56)', pattern: [10, 10] };
-    c.strokeStyle = dash.color;
+    c.strokeStyle = scl(dash.color);
     c.lineWidth = dash.lw;
     c.setLineDash(dash.pattern);
     c.beginPath();
@@ -129,18 +139,18 @@
     c.setLineDash([]);
     /* 道路外缘：1.3px/α0.34 */
     const outer = LG.outer || { dx: 196, lw: 1.3, color: 'rgba(200,220,255,0.34)' };
-    c.strokeStyle = outer.color;
+    c.strokeStyle = scl(outer.color);
     c.lineWidth = outer.lw;
     c.beginPath();
     c.moveTo(cx - outer.dx, 0); c.lineTo(cx - outer.dx, h);
     c.moveTo(cx + outer.dx, 0); c.lineTo(cx + outer.dx, h);
     c.stroke();
     /* 三角自车标：中心 (cx−11.5, 62)（全局 184），shadowBlur12 */
-    const car = LG.car || { dx: -11.5, y: 62, tri: [[0, -13], [9.5, 9], [0, 4], [-9.5, 9]], glow: 'rgba(255,244,226,0.90)', blur: 12 };
+    const car = LG.car || { dx: -11.5, y: 64.5, tri: [[0, -13], [9.5, 9], [0, 4], [-9.5, 9]], glow: 'rgba(255,244,226,0.90)', blur: 12 };
     c.save();
     c.translate(cx + car.dx, car.y);
     c.fillStyle = '#ffffff';
-    c.shadowColor = car.glow;
+    c.shadowColor = scl(car.glow);
     c.shadowBlur = car.blur;
     c.beginPath();
     c.moveTo(car.tri[0][0], car.tri[0][1]);

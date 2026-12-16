@@ -105,7 +105,7 @@
   function drawBackdrop(c, t, skin) {
     const day = skin === 'day';
     const sky = day ? [[16, 22, 38], [26, 35, 55], [38, 50, 74]] : [[1, 2, 5], [4, 7, 15], [9, 14, 27]];
-    const gnd = day ? [[30, 38, 58], [20, 27, 43], [10, 14, 24]] : [[8, 11, 19], [4, 6, 11], [1, 2, 4]];
+    const gnd = day ? [[30, 38, 58], [20, 27, 43], [15, 20, 33]] : [[8, 11, 19], [4, 6, 11], [1, 2, 4]];
     const hz = 172;
     let gr = c.createLinearGradient(0, 0, 0, hz);
     gr.addColorStop(0, `rgb(${sky[0].join(',')})`); gr.addColorStop(0.55, `rgb(${sky[1].join(',')})`); gr.addColorStop(1, `rgb(${sky[2].join(',')})`);
@@ -143,7 +143,7 @@
     c.save();
     c.fillStyle = 'rgba(255,255,255,0.12)';
     const gs = (gaps || []).slice().sort((a, b) => a[0] - b[0]);
-    let cur = 0;
+    let cur = 336;
     for (const g of gs) {
       if (g[0] > cur) c.fillRect(cur, 172, g[0] - cur, 1);
       cur = Math.max(cur, g[1]);
@@ -185,6 +185,7 @@
     if (mu.cover !== null && mu.cover !== false) {
       const cover = buildCover();
       c.save();
+      c.globalAlpha = clamp01(a);
       c.beginPath(); c.roundRect(3720, 60, M.cover || 148, M.cover || 148, 8); c.clip();
       c.drawImage(cover, 3720, 60, M.cover || 148, M.cover || 148);
       c.restore();
@@ -303,31 +304,71 @@
 
   /* ---------- 物后轻压（v14 修订：底板压到 0.90±0.03，不做暗角） ---------- */
   let maskCv = null;
-  function occlusionBoxes(pos, A, microMode) {
+  function occlusionBoxes(pos, A, microMode, targetForm, frame) {
+    const S = INFO.sprites;
     const b = [];
-    const add = (x0, y0, x1, y1) => b.push([x0, y0, x1, y1]);
-    if (A('timeBig') > 0.01) add(1878, 78, 2154, 154);
-    if (A('timeSmall') > 0.01) add(404, 58, 500, 76);
-    if (A('avatr') > 0.01) add(404, 52, 500, 76);
-    if (A('greeting') > 0.01) add(1616, 196, 2416, 224);
-    if (A('modeTag') > 0.01) microMode ? add(404, 50, 500, 73) : add(440, 140, 568, 208);
-    if (A('navCard') > 0.01) {
-      add(pos.cardX + 24, 77, pos.cardX + 112, 166);
-      add(pos.cardX + 336, 64, pos.cardX + 616, 154);
-      add(pos.cardX + 140, 80, pos.cardX + 440, 102);
-      add(pos.cardX + 140, 182, pos.cardX + 500, 218);
+    const add = (x0, y0, x1, y1) => { if (x1 > x0 && y1 > y0) b.push([x0, y0, x1, y1]); };
+    const txt = (key, cx, baseY) => { const r = S.inkBox(key, cx, baseY); if (r) add(r[0], r[1], r[2], r[3]); };
+    const cxOf = key => S.get(key).visW / 2;
+
+    if (A('timeBig') > 0.01) txt('timeBig', 2016, 152);
+    if (A('timeSmall') > 0.01) txt('timeSmall', 404 + cxOf('timeSmall'), 74);
+    if (A('avatr') > 0.01) txt('avatr', 404 + cxOf('avatr'), 74);
+    if (A('greeting') > 0.01) txt('greeting', 2016, 220);
+    if (A('modeTag') > 0.01) {
+      if (microMode) txt('modeMicro', 404 + cxOf('modeMicro'), 71);
+      else { txt('modeZh', 504, 172); txt('modeEn', 504, 204); }
     }
-    if (A('map') > 0.01) add(pos.cardX - 447, 74, pos.cardX - 41, 209);
-    if (A('lane') > 0.01) add(pos.laneX, 96, pos.laneX + 404, 196);
-    if (A('ring') > 0.01) add(pos.ringCx - 70, 128, pos.ringCx + 70, 234);
-    if (A('lyrics') > 0.01) add(1616, 74, 2416, 164);
-    if (A('nextLyric') > 0.01) add(1616, 176, 2416, 224);
-    if (A('musicWing') > 0.01) add(3120, 56, 3868, 232);
-    if (A('cabinWing') > 0.01) add(3120, 56, 3868, 232);
-    if (A('R') > 0.01) add(1900, 54, 2132, 154);
-    if (A('hint') > 0.01) add(1616, 52, 2416, 98);
-    if (A('voice') > 0.01) add(1616, 52, 2416, 78);
-    if (A('max') > 0.01) { add(1396, 60, 1492, 162); add(2540, 60, 2636, 162); }
+    if (A('navCard') > 0.01) {
+      /* 卡内四件按实测墨迹收框，不再用 640×152 版式大框 */
+      const nd = frame.data.nav || {};
+      const distM = Math.max(0, Math.round(Number(nd.distanceM || 0)));
+      const dsp = S.get('dist:' + distM), unit = S.get('unit');
+      const total = (dsp ? dsp.visW : 0) + 8 + (unit ? unit.visW : 0);
+      const left = pos.cardX + 616 - total;
+      if (dsp) txt('dist:' + distM, left + dsp.visW / 2, 152);
+      if (unit) txt('unit', left + (dsp ? dsp.visW : 0) + 8 + unit.visW / 2, 146);
+      add(pos.cardX + 16, 85, pos.cardX + 105, 159);
+      txt('navLabel', pos.cardX + 140 + cxOf('navLabel'), 100);
+      txt('road', pos.cardX + 140 + cxOf('road'), 216);
+    }
+    if (A('map') > 0.01) add(pos.cardX - 441, 80, pos.cardX - 47, 202);
+    if (A('lane') > 0.01) add(pos.laneX, 122, pos.laneX + 404, 220);
+    if (A('ring') > 0.01) add(pos.ringCx - 40, 132, pos.ringCx + 40, 212);
+    if (A('lyrics') > 0.01) txt((targetForm === 'IMM') ? 'imm' : 'lyric', 2016, 152);
+    if (A('nextLyric') > 0.01) txt('nextLyric', 2016, 220);
+    if (A('voice') > 0.01) txt('voice', 2016, 74);
+    if (A('R') > 0.01) txt('R', 2016, 152);
+    if (A('hint') > 0.01) txt('hint', 2016, 96);
+    if (A('max') > 0.01) {
+      txt('max', 2548 + cxOf('max'), 128);
+      add(2524, 166, 2536, 178);
+    }
+    const M = C.MUSIC || { l: 3120, r: 3868, cover: 148 };
+    const rows = M.rows || { a: 116, b: 148, track: 182, c: 210 };
+    if (A('musicWing') > 0.01) {
+      add(3720, 60, 3720 + (M.cover || 148), 60 + (M.cover || 148));
+      txt('title', M.l + cxOf('title'), rows.a);
+      txt('artist', M.l + cxOf('artist'), rows.b);
+      add(M.l, rows.track - 1, M.l + 560, rows.track + 2);
+      txt('timecode', M.l + cxOf('timecode'), rows.c);
+      add(3497, 190, 3600, 232);
+    }
+    if (A('cabinWing') > 0.01) {
+      const K = C.CABIN || {};
+      const icon = K.icon || { x: 3120, y: 86, s: 36 };
+      const crows = (K.rows) || rows;
+      add(icon.x, icon.y, icon.x + icon.s, icon.y + icon.s);
+      txt('weather', 3168 + cxOf('weather'), crows.a);
+      txt('range', 3680 - cxOf('range'), crows.a);
+      txt('outdoor', 3120 + cxOf('outdoor'), crows.b);
+      txt('metrics', 3260 + cxOf('metrics'), crows.b);
+      add(3120, crows.track - 1, 3680, crows.track + 2);
+      txt('aqi', 3120 + cxOf('aqi'), crows.c);
+      txt('acTemp', 3720 + cxOf('acTemp'), crows.a);
+      txt('acFan', 3720 + cxOf('acFan'), crows.b);
+      add(3720, 168, 3868, 208);
+    }
     return b;
   }
   function drawOcclusion(c, boxes) {
@@ -340,7 +381,7 @@
     for (const [x0, y0, x1, y1] of boxes) mk.fillRect(x0 - 4, y0 - 4, x1 - x0 + 8, y1 - y0 + 8);
     c.save();
     if ('filter' in c) c.filter = 'blur(6px)';
-    c.globalAlpha = 0.10;
+    c.globalAlpha = 0.082;
     c.drawImage(maskCv, 0, 0);
     c.restore();
   }
@@ -372,7 +413,7 @@
     const mapA = A('map');
     const ringA = A('ring');
     const modeA = A('modeTag');
-    const boxes = occlusionBoxes(pos, A, microMode);
+    const boxes = occlusionBoxes(pos, A, microMode, targetForm, frame);
     if (!infoOn) {
       if (opts.occlusion) drawOcclusion(ctx, boxes);
       drawHairline(ctx, null);
@@ -460,8 +501,10 @@
     if (hintA > 0.004) INFO.sprites.draw(ctx, 'hint', 2016, 96, hintA);
     const maxA = A('max');
     if (maxA > 0.004) {
-      const fr = Math.floor(t * 60);
-      for (const dir of [-1, 1]) INFO.sprites.draw(ctx, 'max', 2016 + dir * 572, 158, maxA * (0.65 + 0.35 * ((Math.sin(fr * 5.3 + dir) * 43758.5453) % 1 + 1) % 1));
+      /* 单枚 MAX @ 左 2548 / 基线 128；端帽 12×12 @ 2524,166 */
+      INFO.sprites.draw(ctx, 'max', 2548 + INFO.sprites.get('max').visW / 2, 128, maxA);
+      ctx.fillStyle = `rgba(255,246,224,${maxA})`;
+      ctx.fillRect(2524, 166, 12, 12);
     }
     return frame;
   }
@@ -583,16 +626,20 @@
   function occlusionMetrics(form, region) {
     const saved = { form: state.form, caseName: state.caseName, skin: state.skin, transition: state.transition };
     state.form = form; state.caseName = 'default'; state.skin = 'night'; state.transition = null;
+    renderScene(0, { info: true });
+    const withCv = scratch(); withCv.getContext('2d').drawImage(cv, 0, 0);
     renderScene(0, { info: false });
     const baseCv = scratch(); baseCv.getContext('2d').drawImage(cv, 0, 0);
     renderScene(0, { info: false, occlusion: true });
     const occCv = scratch(); occCv.getContext('2d').drawImage(cv, 0, 0);
-    const a = pixels(baseCv), b = pixels(occCv);
+    const w = pixels(withCv), a = pixels(baseCv), b = pixels(occCv);
     const ks = [];
     for (let y = region[1]; y < region[3]; y++) {
       if (y >= 171 && y <= 173) continue;
       for (let x = region[0]; x < region[2]; x++) {
         const i = (y * W + x) * 4;
+        /* 排除元素自身墨迹 / 文字柔光（仅取正向增量，压板是负向） */
+        if (lumaAt(w, i) - lumaAt(a, i) > 3) continue;
         const lb = lumaAt(a, i), lo = lumaAt(b, i);
         if (lb > 6) ks.push(lo / lb);
       }
@@ -601,6 +648,111 @@
     const q = f => ks.length ? +ks[Math.min(ks.length - 1, Math.floor(f * (ks.length - 1)))].toFixed(3) : 0;
     state.form = saved.form; state.caseName = saved.caseName; state.skin = saved.skin; state.transition = saved.transition;
     return { kMed: q(0.5), p10: q(0.1), p90: q(0.9), samples: ks.length };
+  }
+
+  /* 文字柔光带：字形上方 2–18px 的 luma 增量（排除字形） */
+  function glowBand(key, cx, baseY, form) {
+    const saved = { form: state.form, caseName: state.caseName, skin: state.skin };
+    state.form = form || ((key === 'imm') ? 'IMM' : 'T2'); state.caseName = 'default'; state.skin = 'night'; state.transition = null;
+    renderScene(0, { info: true });
+    const withCv = scratch(); withCv.getContext('2d').drawImage(cv, 0, 0);
+    renderScene(0, { info: false });
+    const baseCv = scratch(); baseCv.getContext('2d').drawImage(cv, 0, 0);
+    const a = pixels(withCv), b = pixels(baseCv);
+    const box = INFO.sprites.inkBox(key, cx, baseY);
+    const ds = [], near = [];
+    if (box) {
+      for (let y = Math.max(48, box[1] - 12); y < box[1] - 1; y++) {
+        for (let x = box[0]; x < box[2]; x++) {
+          const i = (y * W + x) * 4;
+          const d = lumaAt(a, i) - lumaAt(b, i);
+          ds.push(d);
+          if (y >= box[1] - 4) near.push(d);
+        }
+      }
+    }
+    ds.sort((p, q) => p - q); near.sort((p, q) => p - q);
+    const q = f => ds.length ? +ds[Math.min(ds.length - 1, Math.floor(f * (ds.length - 1)))].toFixed(2) : 0;
+    const qn = f => near.length ? +near[Math.min(near.length - 1, Math.floor(f * (near.length - 1)))].toFixed(2) : 0;
+    state.form = saved.form; state.caseName = saved.caseName; state.skin = saved.skin;
+    return { p50: q(0.5), p90: q(0.9), max: ds.length ? +ds[ds.length - 1].toFixed(2) : 0, nearP90: qn(0.9), samples: ds.length, box };
+  }
+
+  /* 车道隔离层 Σα：CHG 反推底板（CHG = 0.35·base）后按 L = α·255 + (1−α)·0.90·base 求解 */
+  function laneSigma() {
+    const saved = { form: state.form, caseName: state.caseName, skin: state.skin, transition: state.transition };
+    state.form = 'T1-cruise'; state.caseName = 'default'; state.skin = 'night'; state.transition = null;
+    renderScene(0, { info: true });
+    const t1 = pixels(scratchFrom(cv));
+    state.form = 'CHG';
+    renderScene(0, { info: true });
+    const chg = pixels(scratchFrom(cv));
+    let a090 = 0, a100 = 0, add = 0, n = 0;
+    for (let y = 122; y <= 220; y++) {
+      if (y >= 171 && y <= 173) continue;
+      for (let x = 1256; x < 1648; x++) {
+        const i = (y * W + x) * 4;
+        const L = lumaAt(t1, i);
+        const b = lumaAt(chg, i) / 0.35;
+        for (const [k, acc] of [[0.90, 'a090'], [1.0, 'a100']]) {
+          const den = 255 - k * b;
+          const av = den > 4 ? (L - k * b) / den : 0;
+          if (av > 0) { if (acc === 'a090') a090 += Math.min(1, av); else a100 += Math.min(1, av); }
+        }
+        const ad = (L - b) / 255; if (ad > 0) add += ad;
+        n++;
+      }
+    }
+    state.form = saved.form; state.caseName = saved.caseName; state.skin = saved.skin; state.transition = saved.transition;
+    return { chg090: +a090.toFixed(1), chg100: +a100.toFixed(1), additive: +add.toFixed(1), px: n };
+  }
+  function scratchFrom(src) { const c = scratch(); c.getContext('2d').drawImage(src, 0, 0); return c; }
+
+  function coverMean(form) {
+    const saved = { form: state.form, caseName: state.caseName, skin: state.skin, transition: state.transition };
+    state.form = form; state.caseName = 'default'; state.skin = 'night'; state.transition = null;
+    renderScene(0, { info: true });
+    const a = pixels(cv);
+    renderScene(0, { info: false });
+    const b = pixels(cv);
+    let sw = 0, sb = 0, n = 0, pw = 0, pb = 0;
+    for (let y = 60; y < 208; y++) for (let x = 3720; x < 3868; x++) {
+      const i = (y * W + x) * 4; sw += lumaAt(a, i); sb += lumaAt(b, i); n++;
+      if (y === 100 && x === 3800) { pw = lumaAt(a, i); pb = lumaAt(b, i); }
+    }
+    state.form = saved.form; state.caseName = saved.caseName; state.skin = saved.skin; state.transition = saved.transition;
+    return { withMean: +(sw / n).toFixed(2), baseMean: +(sb / n).toFixed(2), ratio: +(sw / Math.max(1, sb)).toFixed(3), sample: [+pw.toFixed(1), +pb.toFixed(1)] };
+  }
+
+  function maxMetrics() {
+    const c = scratch(), g = c.getContext('2d');
+    INFO.sprites.draw(g, 'max', 2548 + INFO.sprites.get('max').visW / 2, 128, 1);
+    g.fillStyle = 'rgba(255,246,224,1)';
+    g.fillRect(2524, 166, 12, 12);
+    const d = pixels(c);
+    const m = alphaRegion(d, 2480, 60, 2660, 200, 3);
+    const letter = alphaRegion(d, 2540, 60, 2660, 160, 3);
+    const cap = alphaRegion(d, 2524, 166, 2536, 178, 3);
+    return { bbox: m.bbox, maxBBox: letter.bbox, capInk: cap.n };
+  }
+
+  function carMetrics() {
+    const c = scratch(), g = c.getContext('2d');
+    INFO.lane.drawLaneGlow(g, { x0: 1250 }, 1, 1);
+    const m = alphaRegion(pixels(c), 1415, 160, 1470, 205, 102);
+    return { bbox: m.bbox, corePx: m.n };
+  }
+
+  function bandMeans(form, skin) {
+    const saved = { form: state.form, caseName: state.caseName, skin: state.skin, transition: state.transition };
+    state.form = form; state.caseName = 'default'; state.skin = skin; state.transition = null;
+    renderScene(0, { info: false });
+    const d = pixels(cv);
+    let top = 0, bot = 0, nt = 0, nb = 0;
+    for (let y = 0; y < 48; y++) for (let x = 0; x < W; x++) { top += lumaAt(d, (y * W + x) * 4); nt++; }
+    for (let y = 236; y < H; y++) for (let x = 0; x < W; x++) { bot += lumaAt(d, (y * W + x) * 4); nb++; }
+    state.form = saved.form; state.caseName = saved.caseName; state.skin = saved.skin; state.transition = saved.transition;
+    return { top: +(top / nt).toFixed(1), bottom: +(bot / nb).toFixed(1) };
   }
 
   /* ---------- 自测 ---------- */
@@ -643,11 +795,29 @@
     /* 箭头 / 时间 */
     out.arrow = arrowMetrics();
     out.time = timeMetrics();
-    /* 物后轻压：T1-nav 微地图区、T2 歌词区（同帧底板 vs 只加轻压） */
+    /* 物后轻压：只取元素核心墨迹框 +4（排除墨迹与柔光），不再按版式大框铺 */
+    const lb = INFO.sprites.inkBox('lyric', 2016, 152);
     out.occlusion = {
-      'T1-nav': occlusionMetrics('T1-nav', [1270, 88, 1640, 196]),
-      T2: occlusionMetrics('T2', [1640, 90, 2390, 166])
+      'T1-nav': occlusionMetrics('T1-nav', [1255, 84, 1645, 198]),
+      T2: occlusionMetrics('T2', [lb[0] - 4, lb[1] - 4, lb[2] + 4, lb[3] + 4])
     };
+    out.glow = { lyric: glowBand('lyric', 2016, 152), imm: glowBand('imm', 2016, 152) };
+    const tw = INFO.sprites.get('title').visW;
+    out.glow.title = glowBand('title', 3120 + tw / 2, 116);
+    const dsp = INFO.sprites.get('dist:266'), usp = INFO.sprites.get('unit');
+    const dTotal = dsp.visW + 8 + usp.visW;
+    out.glow.dist = glowBand('dist:266', 2312 - dTotal + dsp.visW / 2, 152, 'T1-nav');
+    out.laneSigma = laneSigma();
+    out.cover = { T2: coverMean('T2'), T3: coverMean('T3'), R: coverMean('R') };
+    const cd = out.cover.T2.withMean - out.cover.T2.baseMean;
+    const cdPx = out.cover.T2.sample[0] - out.cover.T2.sample[1];
+    for (const f of ['T3', 'R']) {
+      out.cover[f].rel = +((out.cover[f].withMean - out.cover[f].baseMean) / Math.max(0.01, cd)).toFixed(3);
+      out.cover[f].relPx = +((out.cover[f].sample[0] - out.cover[f].sample[1]) / Math.max(0.01, cdPx)).toFixed(3);
+    }
+    out.t3 = maxMetrics();
+    out.car = carMetrics();
+    out.dayRows = { T0: bandMeans('T0', 'day'), T1: bandMeans('T1-nav', 'day') };
     /* 迁移：单层 Δα 峰值 & 主交接交叠 */
     for (const pair of ['T0>T1', 'T1>T0', 'T2>T0', 'T0>T2', 'T0>R', 'T2>R', 'R>T0', 'T1>T2', 'T2>T1', 'T1-nav>T1-cruise']) {
       const [from, to] = pair.split('>');
@@ -703,6 +873,12 @@
       ringGlowR55Zero: out.ring.T1.r55 < 0.02,
       arrowNoOverlap: out.arrow.overlapY170_173 === 0,
       occlusion090: Object.values(out.occlusion).every(o => Math.abs(o.kMed - 0.90) <= 0.03 && o.p10 >= 0.82 && o.p90 <= 0.98),
+      textGlowP90: out.glow.lyric.p90 >= 3 && out.glow.imm.p90 >= 3,
+      laneSigma1500: out.laneSigma.chg090 >= 1500,
+      coverDimmed: out.cover.T3.rel <= 0.35 && out.cover.T3.rel >= 0.20 && out.cover.R.rel <= 0.35 && out.cover.R.rel >= 0.20,
+      maxSingle: out.t3.capInk > 0 && out.t3.bbox && out.t3.bbox[0] >= 2520 && out.t3.bbox[2] <= 2660,
+      carCoreBBox: out.car.bbox && out.car.bbox[1] >= 173 && out.car.bbox[3] <= 195 && out.car.bbox[0] >= 1431 && out.car.bbox[2] <= 1450,
+      dayBandStep: Math.abs(out.dayRows.T0.top - out.dayRows.T0.bottom) <= 3 && Math.abs(out.dayRows.T1.top - out.dayRows.T1.bottom) <= 3,
       timeXfadeLinear: out.motion['T2>T0'].peakDelta <= 0.12,
       fadeMin140: Object.values(out.motion).every(m => m.minFade >= 140),
       unknownFallback: out.cases['guide-unknown'].source === 'fallback' && out.cases['guide-unknown'].logs.some(l => l.indexOf('fallback nav') >= 0),
