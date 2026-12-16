@@ -21,6 +21,7 @@ const ST = {
   modeSport: 19.62,           // 舒适 → 运动（再加速之前）
   surge: 19.80, burstEnd: 26.90,       // 再加速 56→100（急）：油门到底触发爆表，车速只作上限
   modeEco: 29.50,             // 运动 → 节能（减速途中）
+  modeSmart: 31.50,           // 节能 → 智能（末段，驻车前）
   decelEnd: 31.90,            // 减速 100→0
   park: 31.95, eIn: 32.20, eOut: 33.25, // 驻车 P
   fadeOut: 33.45
@@ -102,9 +103,10 @@ const MODE_X = 3360, MODE_WAVE = 3400;
 const MODES = [
   { zh: '节能', en: 'ECO', pips: 1, col: [132, 210, 255], text: [198, 232, 255], wf: w => 0.22 * w - 0.12, gain: 0.8, dens: 0.72, ruler: 0.88, ray: 0.55, flow: 0.8 },
   { zh: '舒适', en: 'COMFORT', pips: 2, col: [255, 226, 196], text: [255, 244, 232], wf: w => w, gain: 1, dens: 1, ruler: 1, ray: 1, flow: 1 },
-  { zh: '运动', en: 'SPORT', pips: 3, col: [255, 164, 84], text: [255, 196, 138], wf: w => w + 0.45, gain: 1.16, dens: 1.34, ruler: 1.3, ray: 1.4, flow: 1.18 }
+  { zh: '运动', en: 'SPORT', pips: 3, col: [255, 164, 84], text: [255, 196, 138], wf: w => w + 0.45, gain: 1.16, dens: 1.34, ruler: 1.3, ray: 1.4, flow: 1.18 },
+  { zh: '智能', en: 'SMART', pips: 4, col: [160, 176, 204], text: [214, 224, 240], wf: w => w, gain: 1, dens: 1, ruler: 1, ray: 1, flow: 1 }
 ];
-const MODE_SW = [{ t: ST.modeSport, from: 1, to: 2 }, { t: ST.modeEco, from: 2, to: 0 }];
+const MODE_SW = [{ t: ST.modeSport, from: 1, to: 2 }, { t: ST.modeEco, from: 2, to: 0 }, { t: ST.modeSmart, from: 0, to: 3 }];
 /* 当前模式对：a = 切换前，b = 切换后，age = 距上次切换的秒数（未切换为 99） */
 function modePair(t) { let a = 1, b = 1, age = 99; for (const s of MODE_SW) if (t >= s.t) { a = s.from; b = s.to; age = t - s.t; } return { a, b, age }; }
 /* 扩散前沿：x 处在 t 时刻从旧模式过渡到新模式的比例 */
@@ -114,6 +116,12 @@ const modeVal = (M, x, key) => lerp(MODES[M.a][key], MODES[M.b][key], modeK(M, x
 const modeWarm = (M, x) => lerp(MODES[M.a].wf(M.w), MODES[M.b].wf(M.w), modeK(M, x));
 function modeCol(M, x, cool, warm, hot, ice) {
   const w = modeWarm(M, x);
+  if (w <= 0) return mix(cool, ice, clamp(-w / 0.25));
+  return w <= 1 ? mix(cool, warm, w) : mix(warm, hot, clamp((w - 1) / 0.45));
+}
+/* 中性单色：不再随驾驶模式换色温（强调色不得常驻）；仍随油门/车速的 w 做冷→暖响应 */
+function neutralCol(M, cool, warm, hot, ice) {
+  const w = clamp(M.w);
   if (w <= 0) return mix(cool, ice, clamp(-w / 0.25));
   return w <= 1 ? mix(cool, warm, w) : mix(warm, hot, clamp((w - 1) / 0.45));
 }
