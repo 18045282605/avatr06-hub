@@ -350,6 +350,15 @@
     return y(tt);
   }
 
+  function modeMicroForm(f) { return f === 'T2' || f === 'IMM' || f === 'T3' || f === 'R'; }
+  function modeAnchor(form) {
+    if (modeMicroForm(form)) {
+      const sp = INFO.sprites && INFO.sprites.get ? INFO.sprites.get('modeMicro') : null;
+      return { x: 404 + (sp ? sp.visW / 2 : 0), y: 71 };
+    }
+    return { x: 504, y: 172 };
+  }
+
   function layoutFor(pair, ms, form) {
     let cardX = (form === 'T2' || form === 'T3' || form === 'R') ? 404 : 1696;
     let laneX = (form === 'T2' || form === 'T3' || form === 'R') ? 1190 : 1250;
@@ -362,7 +371,8 @@
     } else if (pair === 'T1>T0') {
       cardX = lerp(1696, 1936, E(ms / 300));
       laneX = lerp(1250, 1490, E(ms / 300));
-      ringCx = lerp(1153, 1393, E((ms - 80) / 260));
+      /* 规格表：导航组含灯环 240px / 300ms，峰值 36.46px/帧（原 260ms 实测 41.42 超线） */
+      ringCx = lerp(1153, 1393, E(ms / 300));
     } else if (pair === 'T0>T2') {
       cardX = lerp(644, 404, E((ms - 280) / 380));
       laneX = lerp(1250, 1190, E((ms - 280) / 380));
@@ -379,8 +389,27 @@
       cardX = lerp(404, 1696, E(ms / 1500));
       laneX = lerp(1190, 1250, E(ms / 380));
       ringCx = lerp(1104, 1153, E(ms / 380));
+    } else if (pair === 'R>T0') {
+      /* R 出到 T0：导航组 0.28→0 退场，待在 R 原位不瞬移（目标 T0 无导航组，不可见） */
+      cardX = 404; laneX = 1190; ringCx = 1104;
     }
-    return { cardX, laneX, ringCx };
+    /* 模式标锚点：骑线 (504,172) ⇄ 微标签 (404+visW/2,71)，按 180ms 线性位移，源/目标 seam 与静态帧一致 */
+    const srcForm = pair ? pair.split('>')[0] : form;
+    const dstForm = pair ? pair.split('>')[1] : form;
+    const A0 = modeAnchor(srcForm), A1 = modeAnchor(dstForm);
+    let mu = 1;
+    if (pair && (A0.x !== A1.x || A0.y !== A1.y)) {
+      let start = 0, dur = 180;
+      if (pair === 'T2>T1') start = 120;
+      else if (pair === 'T0>T2') start = 300;
+      else if (pair === 'T2>T0') start = 120;
+      else if (pair === 'R>T0') start = 120;
+      else if (pair === 'T1>T2') start = 0;
+      else if (pair === 'T0>R') start = 0;
+      mu = clamp01((ms - start) / dur);
+    }
+    const modeX = lerp(A0.x, A1.x, mu), modeY = lerp(A0.y, A1.y, mu);
+    return { cardX, laneX, ringCx, modeX, modeY };
   }
 
   /* 形态名 → 迁移表键（T1 两个变体共用一套 T1 迁移） */
@@ -564,13 +593,15 @@
       }, ringA);
     }
     if (modeA > 0.004) {
-      const micro = microMode != null ? microMode : (targetForm === 'T2' || targetForm === 'IMM' || targetForm === 'T3' || (targetForm === 'R' && o.pair !== 'T0>R'));
+      const micro = microMode != null ? microMode : (targetForm === 'T2' || targetForm === 'IMM' || targetForm === 'T3' || targetForm === 'R');
+      const mAnchor = modeAnchor(targetForm);
+      const mx = pos.modeX != null ? pos.modeX : mAnchor.x;
+      const my = pos.modeY != null ? pos.modeY : mAnchor.y;
       if (micro) {
-        const sp = INFO.sprites.get('modeMicro');
-        INFO.sprites.draw(c, 'modeMicro', 404 + sp.visW / 2, 71, 0.76 * modeA);
+        INFO.sprites.draw(c, 'modeMicro', mx, my, 0.76 * modeA);
       } else {
-        INFO.sprites.draw(c, 'modeZh', 504, 172, modeA);
-        INFO.sprites.draw(c, 'modeEn', 504, 204, 0.88 * modeA);
+        INFO.sprites.draw(c, 'modeZh', mx, my, modeA);
+        INFO.sprites.draw(c, 'modeEn', mx, my + 32, 0.88 * modeA);
       }
     }
     /* R 档 / 执行窗口 */
@@ -605,7 +636,7 @@
       return clamp01(v * gate);
     };
     const pos = ops.pos || layoutFor(pair, ms, targetForm);
-    const microMode = ops.microMode != null ? ops.microMode : (targetForm === 'T2' || targetForm === 'IMM' || targetForm === 'T3' || (targetForm === 'R' && pair !== 'T0>R'));
+    const microMode = ops.microMode != null ? ops.microMode : (targetForm === 'T2' || targetForm === 'IMM' || targetForm === 'T3' || targetForm === 'R');
     return { frame, pos, A, targetForm, microMode, pair, ms, plan, gate };
   }
 
@@ -628,10 +659,20 @@
     state.logs = INFO.signal.logs.slice();
     const pair = tr ? mkey(tr.from) + '>' + mkey(tr.to) : null;
     const ms = tr ? tr.ms : 0;
-    const plan = tr ? INFO.motion.evaluate(mkey(tr.from), mkey(tr.to), ms) : null;
+    const planFrom = tr ? tr.from : null, planTo = tr ? tr.to : null;
+    const plan = tr ? INFO.motion.evaluate(planFrom, planTo, ms) : null;
+    /* seam 统一：源静态帧 α → 迁移帧 → 目标静态帧 α，同一元素首尾连续，不在 seam 跳变 */
+    const srcFrame = tr ? INFO.signal.normalize(signalFor(tr.from, state.caseName), 0) : null;
     const A = (name) => {
-      if (plan && Object.prototype.hasOwnProperty.call(plan.alpha, name)) return clamp01(plan.alpha[name]);
-      return clamp01(frame.alpha[name] || 0);
+      const va = srcFrame ? clamp01(srcFrame.alpha[name] || 0) : clamp01(frame.alpha[name] || 0);
+      const vb = clamp01(frame.alpha[name] || 0);
+      if (!tr) return vb;
+      const trk = plan && plan.tracks[name];
+      const dur = plan && plan.duration ? plan.duration : 660;
+      let u;
+      if (trk && Math.abs(trk.to - trk.from) > 1e-6) u = clamp01((INFO.motion.sample(trk, ms) - trk.from) / (trk.to - trk.from));
+      else u = clamp01(ms / dur);
+      return clamp01(va + (vb - va) * u);
     };
     const pos = layoutFor(pair, ms, targetForm);
 
@@ -640,7 +681,7 @@
     /* v15 静帧合成：opts.plate 给定外部底板（影片 t=13.000s 关闭信息层的干净底板，自带发丝线）时不画替身光场 */
     const plate = opts.plate || null;
     if (plate) ctx.drawImage(plate, 0, 0, W, H); else drawBackdrop(ctx, t, state.skin);
-    const microMode = (targetForm === 'T2' || targetForm === 'IMM' || targetForm === 'T3' || (targetForm === 'R' && pair !== 'T0>R'));
+    const microMode = (targetForm === 'T2' || targetForm === 'IMM' || targetForm === 'T3' || targetForm === 'R');
     const laneA = A('lane');
     const mapA = A('map');
     const ringA = A('ring');
@@ -1174,6 +1215,7 @@
   INFO.evalInfoFrame = evalInfoFrame;
   INFO.drawInfoContent = drawInfoContent;
   INFO.layoutFor = layoutFor;
+  INFO.modeAnchor = modeAnchor;
   INFO.signalFor = signalFor;
   INFO.baseSignal = baseSignal;
   INFO.LANES5 = LANES5;

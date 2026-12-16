@@ -85,10 +85,18 @@ function filmInfoState(t, S) {
     o = ops('T1-nav', { from: 'T2', to: 'T1', ms, alpha, gate: fadeK });
   } else if (t < ST.navOut) {
     o = ops('T1-nav', { gate: fadeK });
-  } else if (t < ST.navOut + FILM_NAV_CRUISE) {
+  } else if (t < ST.navOut + 0.65) {
+    /* T1-nav → T1-cruise：微地图 19.60–19.80 淡出到 0；车道推迟到 19.85–20.25 淡入，
+     * 中间 19.80–19.85 至少 50ms 双零空档，杜绝同槽叠影；其余元素按目标 T1-cruise envelope */
     const ms = (t - ST.navOut) * 1000;
-    const plan = INFO.motion.evaluate('T1-nav', 'T1-cruise', ms);
-    o = ops('T1-cruise', { from: 'T1-nav', to: 'T1-cruise', ms, alpha: plan.alpha, gate: fadeK });
+    const fade = clamp(ms / 200);
+    const laneIn = clamp((t - (ST.navOut + 0.25)) / 0.40);
+    const alpha = {
+      navCard: 1 - fade, map: 1 - fade, lane: laneIn,
+      ring: 1, modeTag: 1, cabinWing: 1,
+      lyrics: 0, nextLyric: 0, musicWing: 0, timeBig: 0, avatr: 0, greeting: 0, voice: 0, R: 0, hint: 0, max: 0
+    };
+    o = ops('T1-cruise', { from: 'T1-nav', to: 'T1-cruise', ms: Math.min(ms, 200), alpha, gate: fadeK });
   } else if (t < ST.burst) {
     o = ops('T1-cruise', { gate: smooth(ST.modeIn, ST.modeIn + 0.6, t) * (1 - smooth(ST.park, ST.park + 0.5, t)) * fadeK });
   } else if (t < ST.burst + FILM_T3_IN) {
@@ -101,7 +109,8 @@ function filmInfoState(t, S) {
       cabinWing: 1 - smooth(0, 280, ms), max: clamp((ms - 60) / 140),
       lyrics: 0, nextLyric: 0, musicWing: 0, navCard: 0, map: 0, timeBig: 0, avatr: 0, greeting: 0, voice: 0, R: 0, hint: 0
     };
-    const pos = { cardX: lerp(1696, 404, p), laneX: lerp(1250, 1190, p), ringCx: lerp(1153, 1104, p) };
+    const m0 = INFO.modeAnchor('T1-cruise'), m1 = INFO.modeAnchor('T3');
+    const pos = { cardX: lerp(1696, 404, p), laneX: lerp(1250, 1190, p), ringCx: lerp(1153, 1104, p), modeX: lerp(m0.x, m1.x, p), modeY: lerp(m0.y, m1.y, p) };
     o = ops('T3', { alpha, pos, gate: fadeK, microMode: true });
   } else if (t < ST.burstOver) {
     o = ops('T3', { gate: fadeK, microMode: true });
@@ -114,7 +123,8 @@ function filmInfoState(t, S) {
       cabinWing: u, max: 1 - clamp(ms / 160),
       lyrics: 0, nextLyric: 0, musicWing: 0, navCard: 0, map: 0, timeBig: 0, avatr: 0, greeting: 0, voice: 0, R: 0, hint: 0
     };
-    const pos = { cardX: lerp(404, 1696, p), laneX: lerp(1190, 1250, p), ringCx: lerp(1104, 1153, p) };
+    const m0 = INFO.modeAnchor('T3'), m1 = INFO.modeAnchor('T1-cruise');
+    const pos = { cardX: lerp(404, 1696, p), laneX: lerp(1190, 1250, p), ringCx: lerp(1104, 1153, p), modeX: lerp(m0.x, m1.x, p), modeY: lerp(m0.y, m1.y, p) };
     o = ops('T1-cruise', { from: 'T3', to: 'T1-cruise', ms, alpha, pos, gate: fadeK });
   } else {
     /* 驻车：巡航层随 park 淡出；尾部 fadeOut 由 fadeK / finish 接管 */
