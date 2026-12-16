@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 项目红线门禁：5 条静态硬规则 + 4 条 v16 视觉机检（scripts/check-visual-gates.mjs），逐项输出 PASS / FAIL。
+ * 项目红线门禁：5 条静态硬规则 + 5 条 v16 视觉机检（scripts/check-visual-gates.mjs：发丝线/绿像素/镜像/次级对比度/D-13 模式色 B5），逐项输出 PASS / FAIL。
  * 用法：node scripts/check-redlines.mjs
  * 任一规则失败时退出码为 1。
  */

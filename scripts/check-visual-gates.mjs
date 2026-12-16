@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 /**
- * v16 视觉机检四门（夜间皮、renderFrame(t) 纯函数口径）
- * 1) 发丝线：影片页指定 9 帧最亮行 y==172、行均 luma≤45、半高宽≤1px
+ * v16 视觉机检（夜间皮、renderFrame(t) 纯函数口径；2026-12-16 判据补丁）
+ * 1) 发丝线：影片页指定 9 帧最亮行 y==172（硬项）、行均 luma≤60、半高宽≤1px；
+ *    t=21.0 爆表帧例外：按 y=172 局部剖面判线墨（y=172 行均 ≤60 且高于 y=171/173 邻行）
  * 2) 绿像素占比：内容带内饱和绿像素 ≤5%
  * 3) y≥210 正文镜像：由正文层 tx 构造镜像掩膜，与底带 luma 相关判定
  * 4) 次级对比度逐区 p99/p10 ≥10:1（信息层预览 9 形态 t=13.000s）
+ * 5) D-13 模式色常驻（B5）：背景 S≤30%/|R−B|≤20；模式标单列 S≤12%/|R−B|≤20；
+ *    其余 UI ΔH≤3°；四模式各一帧，缺模式 unresolved 计 FAIL
  *
  * 可由 scripts/check-redlines.mjs 导入 runVisualGates()，也可单独运行：
  *   node scripts/check-visual-gates.mjs
@@ -33,13 +36,30 @@ export const CONTRAST_ZONES = [
   { form: "T0", name: "天气副行", x0: 3110, x1: 3690, y0: 130, y1: 156 }
 ];
 
-const HAIRLINE_LUMA_MAX = 45;
+const HAIRLINE_LUMA_MAX = 60;
 const HAIRLINE_HALF_WIDTH_MAX = 1;
+const HAIRLINE_BURST_T = 21.0;
 const GREEN_RATIO_MAX = 5.0;
 const MIRROR_CORR_MIN = 0.25;
 const MIRROR_DELTA_MIN = 1.0;
 const MIRROR_PIX_MIN = 200;
 const CONTRAST_MIN = 10;
+/* D-13 / B5（2026-12-16 用户裁决）：背景 / 模式标 / 其余 UI 三项拆开 */
+const B5_BG_MAX_S = 30, B5_BG_MAX_RB = 20;
+const B5_TAG_MAX_S = 12, B5_TAG_MAX_RB = 20;
+const B5_UI_MAX_HUE_DEG = 3;
+const B5_SAMPLES = [
+  { name: "舒适", t: 10.0 },
+  { name: "运动", t: 20.5 },
+  { name: "节能", t: 30.5 },
+  { name: "智能", t: 31.85 }
+];
+const B5_ZONES = {
+  bg: [620, 1000, 60, 150],
+  modeTag: [430, 570, 120, 210],
+  stage: [1500, 2500, 55, 230],
+  right: [3400, 3960, 40, 240]
+};
 
 function findChrome() {
   const cands = [
@@ -139,6 +159,7 @@ const filmMetricsExpr = `(function(t){
   for (let y = Math.max(48, best.y - 6); y <= Math.min(235, best.y + 6); y++) {
     if (rowMeans[y] >= best.mean * 0.5) halfWidth++;
   }
+  const localProfile = { y171: rowMeans[171], y172: rowMeans[172], y173: rowMeans[173] };
   // 2) green pixel ratio in content band
   let green = 0, total = 0;
   for (let y = 48; y < 236; y++) {
@@ -194,9 +215,75 @@ const filmMetricsExpr = `(function(t){
   }
   return {
     t,
-    hairline: { bestY: best.y, bestMean: best.mean, halfWidth },
+    hairline: { bestY: best.y, bestMean: best.mean, halfWidth, localProfile },
     greenPct: 100 * green / total,
     mirror: { corr: bestMirror.corr, delta: bestMirror.delta, s: bestMirror.s, maskN: bestMirror.maskN }
+  };
+})`;
+
+const b5MetricsExpr = `(function(t){
+  window.__frame(t);
+  const W = 4032, H = 284;
+  const d = m.getImageData(0, 0, W, H).data;
+  const td = tx.getContext('2d').getImageData(0, 0, W, H).data;
+  const lum = (arr, i) => 0.2126 * arr[i] + 0.7152 * arr[i + 1] + 0.0722 * arr[i + 2];
+  const satHSL = (r, g, b) => {
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+    const den = 1 - Math.abs(2 * l - 1);
+    return den > 1e-9 ? ((mx - mn) / den) * 100 : 0;
+  };
+  const hueOf = (r, g, b) => {
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), df = mx - mn;
+    if (df < 1e-6) return null;
+    let h;
+    if (mx === r) h = ((g - b) / df) % 6;
+    else if (mx === g) h = (b - r) / df + 2;
+    else h = (r - g) / df + 4;
+    h *= 60; if (h < 0) h += 360;
+    return h;
+  };
+  const meanArea = (x0, x1, y0, y1) => {
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const i = (y * W + x) * 4; r += d[i]; g += d[i + 1]; b += d[i + 2]; n++;
+    }
+    const rr = r / n, gg = g / n, bb = b / n;
+    return { s: satHSL(rr, gg, bb), rb: rr - bb, hue: hueOf(rr, gg, bb), rgb: [rr, gg, bb] };
+  };
+  const inkArea = (x0, x1, y0, y1) => {
+    /* 用 tx 层 alpha>96 隔离信息层 UI 像素，避免把亮背景当 UI */
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const i = (y * W + x) * 4;
+      if (td[i + 3] > 96) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+    }
+    if (n < 20) return null;
+    const rr = r / n, gg = g / n, bb = b / n;
+    return { n, s: satHSL(rr, gg, bb), rb: rr - bb, hue: hueOf(rr, gg, bb), rgb: [rr, gg, bb] };
+  };
+  let green = 0, total = 0;
+  for (let y = 48; y < 236; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2];
+    total++;
+    if (g >= 80 && g >= 1.15 * r + 4 && g >= 1.05 * b + 2) green++;
+  }
+  const modes = (typeof MODES !== 'undefined' && Array.isArray(MODES)) ? MODES.map(x => x.zh) : [];
+  const S = (typeof surgeState === 'function') ? surgeState(t) : null;
+  const curMode = S && S.M && typeof S.M.b === 'number' && modes[S.M.b] ? modes[S.M.b] : null;
+  const BZ = ${JSON.stringify(B5_ZONES)};
+  const bg = meanArea(BZ.bg[0], BZ.bg[1], BZ.bg[2], BZ.bg[3]);
+  return {
+    t,
+    modes,
+    curMode,
+    bg,
+    ui: {
+      modeTag: inkArea(BZ.modeTag[0], BZ.modeTag[1], BZ.modeTag[2], BZ.modeTag[3]),
+      stage: inkArea(BZ.stage[0], BZ.stage[1], BZ.stage[2], BZ.stage[3]),
+      right: inkArea(BZ.right[0], BZ.right[1], BZ.right[2], BZ.right[3])
+    },
+    greenPct: 100 * green / total
   };
 })`;
 
@@ -255,26 +342,44 @@ export async function runVisualGates() {
     for (const m of film) {
       const loc = `surge-film.html t=${m.t.toFixed(2)}s`;
       const h = m.hairline;
+      const isBurst = Math.abs(m.t - HAIRLINE_BURST_T) < 1e-6;
+      if (isBurst) {
+        /* 2026-12-16 用户裁决：t=21 爆表帧按 y=172 局部剖面判线墨；背景比线亮属已知例外 */
+        const lp = h.localProfile || { y171: NaN, y172: NaN, y173: NaN };
+        const okLocal = lp.y172 <= HAIRLINE_LUMA_MAX && lp.y172 > lp.y171 && lp.y172 > lp.y173;
+        const actual = `y=172 局部剖面行均 luma=${f2(lp.y172)}（y171=${f2(lp.y171)} / y173=${f2(lp.y173)}）；全局最亮行 y=${h.bestY}（背景更亮，已知例外）`;
+        if (okLocal) {
+          r1Details.push(ok(`${loc}（爆表帧·局部剖面）: ${actual}`));
+        } else {
+          r1Details.push(fail(
+            loc + "（爆表帧·局部剖面）",
+            actual,
+            `y=172 行均 luma≤${HAIRLINE_LUMA_MAX} 且高于 y=171 / y=173 邻行`,
+            "t=21 爆表帧发丝线局部剖面不通过"
+          ));
+        }
+        continue;
+      }
       const okY = h.bestY === 172;
       const okL = h.bestMean <= HAIRLINE_LUMA_MAX;
       const okW = h.halfWidth <= HAIRLINE_HALF_WIDTH_MAX;
       if (okY && okL && okW) {
-        r1Details.push(ok(`${loc}: 最亮行 y=${h.bestY}，行均 luma=${f2(h.bestMean)}，半高宽=${h.halfWidth}px`));
+        r1Details.push(ok(`${loc}: 最亮行 y=${h.bestY}（硬项），行均 luma=${f2(h.bestMean)}，半高宽=${h.halfWidth}px`));
       } else {
         r1Details.push(fail(
           loc,
           `最亮行 y=${h.bestY}，行均 luma=${f2(h.bestMean)}，半高宽=${h.halfWidth}px`,
-          `y=172；luma≤${HAIRLINE_LUMA_MAX}；半高宽≤${HAIRLINE_HALF_WIDTH_MAX}px`,
+          `最亮行 y=172（硬项）；luma≤${HAIRLINE_LUMA_MAX}；半高宽≤${HAIRLINE_HALF_WIDTH_MAX}px`,
           "发丝线门禁不通过（最亮行位置 / 亮度 / 线宽）"
         ));
       }
     }
     const ruleHairline = {
-      name: "v16 发丝线（y=172 / luma≤45 / 宽≤1px）",
+      name: "v16 发丝线（y=172 / luma≤60 / 宽≤1px）",
       ok: r1Details.every(d => d.ok),
       details: r1Details,
-      passSummary: "9 帧指定帧最亮行均为 y=172、行均 luma≤45、半高宽≤1px",
-      expected: "指定 9 帧逐帧：最亮行 y==172，行均 luma≤45，半高宽≤1px"
+      passSummary: "9 帧指定帧：8 帧峰值行 y=172 硬项成立且 luma≤60、半高宽≤1px；t=21 爆表帧按 y=172 局部剖面判线墨通过",
+      expected: "指定 9 帧逐帧：峰值行 y==172（硬项，t=21 爆表帧按局部剖面：y=172 行均≤60 且高于 y=171/173）；行均 luma≤60；半高宽≤1px"
     };
 
     // ---------- rule 2: green ratio ----------
@@ -327,7 +432,67 @@ export async function runVisualGates() {
       expected: `8 区逐区：WCAG CR=(lin(p99)+0.05)/(lin(p10)+0.05) ≥${CONTRAST_MIN}`
     };
 
-    return [ruleHairline, ruleGreen, ruleMirror, ruleContrast];
+    // ---------- rule 5: B5 D-13 模式色常驻（背景 / 模式标 / 其余 UI 三项拆开） ----------
+    await openPage(cdp, `http://127.0.0.1:${server.port}/surge-film.html`);
+    const b5 = [];
+    for (const s of B5_SAMPLES) {
+      const mm = await cdp.evalJs(`(${b5MetricsExpr})(${s.t})`);
+      b5.push({ ...s, ...mm });
+    }
+    const b5Base = b5.find(x => x.name === "舒适") || b5[0];
+    const r5Details = [];
+    for (const s of b5) {
+      const loc = `surge-film.html ${s.name}（t=${s.t.toFixed(2)}s）`;
+      const modeOk = Array.isArray(s.modes) && s.modes.includes(s.name) && s.curMode === s.name;
+      if (!modeOk) {
+        const actual = `MODES=[${(s.modes || []).join(", ")}]${s.curMode ? `，当前=${s.curMode}` : ""} → unresolved（缺「${s.name}」模式）`;
+        r5Details.push(fail(loc, actual, `四模式齐全且当前模式为「${s.name}」`, "模式未实现，按证据阶梯记 unresolved 并计不通过"));
+        continue;
+      }
+      const bg = s.bg;
+      const mt = s.ui?.modeTag;
+      const bgOk = bg && bg.s <= B5_BG_MAX_S && Math.abs(bg.rb) <= B5_BG_MAX_RB;
+      const mtOk = mt && mt.s <= B5_TAG_MAX_S && Math.abs(mt.rb) <= B5_TAG_MAX_RB;
+      const otherParts = [];
+      let uiOk = true;
+      for (const key of ["stage", "right"]) {
+        const a = s.ui?.[key], b = b5Base?.ui?.[key];
+        const label = key === "stage" ? "文字/舞台" : "右翼";
+        if (!a || !b || a.hue == null || b.hue == null) {
+          uiOk = false;
+          otherParts.push(`${label}: unresolved（无 UI 亮墨）`);
+          continue;
+        }
+        const raw = Math.abs(a.hue - b.hue);
+        const dH = Math.min(raw, 360 - raw);
+        if (dH > B5_UI_MAX_HUE_DEG) uiOk = false;
+        otherParts.push(`${label}:ΔH=${f2(dH)}°`);
+      }
+      const greenOk = s.greenPct <= GREEN_RATIO_MAX;
+      const bgTxt = bg ? `S=${f2(bg.s)}%、R−B=${f2(bg.rb)}` : "unresolved";
+      const mtTxt = mt ? `S=${f2(mt.s)}%、R−B=${f2(mt.rb)}` : "unresolved（无 UI 亮墨）";
+      const actual = `背景 ${bgTxt}；模式标 ${mtTxt}；其余 UI ${otherParts.join(" / ")}；绿=${f2(s.greenPct)}%`;
+      const expected = `背景 S≤${B5_BG_MAX_S}%/|R−B|≤${B5_BG_MAX_RB}；模式标单列 S≤${B5_TAG_MAX_S}%/|R−B|≤${B5_TAG_MAX_RB}；其余 UI ΔH≤${B5_UI_MAX_HUE_DEG}°；绿≤${GREEN_RATIO_MAX}%`;
+      if (bgOk && mtOk && uiOk && greenOk) {
+        r5Details.push(ok(`${loc}: ${actual}`));
+      } else {
+        const problems = [];
+        if (!bgOk) problems.push(`背景 ${bgTxt}（期望 S≤${B5_BG_MAX_S}% 且 |R−B|≤${B5_BG_MAX_RB}）`);
+        if (!mtOk) problems.push(`模式标 ${mtTxt}（期望单列 S≤${B5_TAG_MAX_S}% 且 |R−B|≤${B5_TAG_MAX_RB}）`);
+        if (!uiOk) problems.push(`其余 UI 色相偏差 ${otherParts.join(" / ")}（期望 ΔH≤${B5_UI_MAX_HUE_DEG}°，模式标不并入此项）`);
+        if (!greenOk) problems.push(`绿像素 ${f2(s.greenPct)}% > ${GREEN_RATIO_MAX}%`);
+        r5Details.push(fail(loc, actual, expected, problems.join("；")));
+      }
+    }
+    const ruleModeColor = {
+      name: "v16 D-13 模式色常驻（B5：背景 / 模式标 / 其余 UI 分项）",
+      ok: r5Details.every(d => d.ok),
+      details: r5Details,
+      passSummary: "四模式常驻：背景 S≤30%/|R−B|≤20；模式标单列 S≤12%/|R−B|≤20；其余 UI ΔH≤3°；绿≤5%",
+      expected: "四模式各一帧（舒适 10.0 / 运动 20.5 / 节能 30.5 / 智能 31.85s）：背景 S≤30%/|R−B|≤20；模式标单列 S≤12%/|R−B|≤20（不并入 UI 色相项）；其余 UI ΔH≤3°；绿≤5%；缺模式 unresolved 计 FAIL"
+    };
+
+    return [ruleHairline, ruleGreen, ruleMirror, ruleContrast, ruleModeColor];
   } catch (err) {
     const message = err?.message || String(err);
     const mk = (name, expected) => ({
@@ -338,10 +503,11 @@ export async function runVisualGates() {
       expected
     });
     return [
-      mk("v16 发丝线（y=172 / luma≤45 / 宽≤1px）", "Chrome 可用且完成渲染"),
+      mk("v16 发丝线（y=172 / luma≤60 / 宽≤1px）", "Chrome 可用且完成渲染"),
       mk("v16 绿像素占比（内容带 ≤5%）", "Chrome 可用且完成渲染"),
       mk("v16 y≥210 无正文镜像", "Chrome 可用且完成渲染"),
-      mk("v16 次级对比度逐区（p99/p10 ≥10:1）", "Chrome 可用且完成渲染")
+      mk("v16 次级对比度逐区（p99/p10 ≥10:1）", "Chrome 可用且完成渲染"),
+      mk("v16 D-13 模式色常驻（B5：背景 / 模式标 / 其余 UI 分项）", "Chrome 可用且完成渲染")
     ];
   } finally {
     try { cdp?.close(); } catch {}
