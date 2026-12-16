@@ -74,18 +74,14 @@
       INFO.sprites.draw(ctx, 'light:' + n, cx, cy + 14, alpha);
     }
 
-    /* 标签：绿灯 30/400 基线 130；前方路口 30/400 基线 232（T1/T2 同位） */
+    /* v7 灯环组只留「绿灯 + 秒数」：「前方路口」标签已删除（环与数字几何不动） */
     if (o.labels === false) return;
     const labelKey = 'goLabel:' + (o.colorKey || 'green');
     if (o.profile === 'film') {
       const sp = INFO.sprites.get(labelKey);
       if (sp) INFO.sprites.draw(ctx, labelKey, cx + r + 20 + sp.visW / 2, cy - 12, 0.96 * alpha);
-      const ls = INFO.sprites.get('lightLabel');
-      if (ls) INFO.sprites.draw(ctx, 'lightLabel', cx + r + 20 + ls.visW / 2, cy + 28, 0.94 * alpha);
     } else {
       INFO.sprites.draw(ctx, labelKey, cx, o.goBase != null ? o.goBase : 130, 0.96 * alpha);
-      const labelDx = RG.labelDx != null ? RG.labelDx : -132;
-      INFO.sprites.draw(ctx, 'lightLabel', cx + labelDx, o.subBase != null ? o.subBase : 232, 0.94 * alpha);
     }
   }
 

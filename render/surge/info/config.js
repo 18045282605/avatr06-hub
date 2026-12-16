@@ -153,10 +153,7 @@
     TEXT: {
       avatr: 'AVATR 06',
       greeting: '晚上好 · 雨夜 18°C · 注意湿滑',
-      navLabel: '前方 · 右转',
-      road: '星澜路',
       goLabel: '绿灯',
-      lightLabel: '前方路口',
       modeZh: '舒适', modeEn: 'COMFORT', modeMicro: '舒适',
       title: '夜航 · 雾屿', artist: '林屿', timecode: '1:42 / 3:28',
       lyric: '把夜色折成一条河', nextLyric: '你把雾留在窗上',

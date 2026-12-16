@@ -97,7 +97,7 @@
     const clock = raw.clock && typeof raw.clock === 'object' ? raw.clock : null;
     const clockText = clock && clock.valid !== false && /^\d{1,2}:\d{2}$/.test(String(clock.text || '')) ? String(clock.text) : null;
     const nav = raw.nav && typeof raw.nav === 'object' ? raw.nav : null;
-    const navFieldsReady = !!(nav && str(nav.turn) && typeof nav.distanceM === 'number' && Number.isFinite(nav.distanceM) && str(nav.road));
+    const navFieldsReady = !!(nav && str(nav.turn) && typeof nav.distanceM === 'number' && Number.isFinite(nav.distanceM));
     const lanes = lanesOf(raw);
     const light = lightOf(raw);
     const music = raw.music && typeof raw.music === 'object' ? raw.music : null;

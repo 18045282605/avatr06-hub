@@ -37,7 +37,7 @@
       schema: 'InfoSignalV1', visible: true,
       glow: { visible: true, alphaMul: 1 },
       guideState: 'navigating',
-      nav: { turn: 'right', distanceM: 266, road: T.road, label: T.navLabel },
+      nav: { turn: 'right', distanceM: 266 },
       lanes: LANES5,
       light: { color: 'green', remainSec: 6, totalSec: 9 },
       clock: { text: '21:47', valid: true },
@@ -88,7 +88,7 @@
     const c = caseName || 'default';
     if (LANE_SETS[c] && s.lanes) s.lanes = LANE_SETS[c];
     if (c === 'lanes-missing') { s.lanes = null; s.guideState = 'cruise'; }
-    if (c === 'nav-card-missing') s.nav = { turn: 'right', distanceM: 266, road: null };
+    if (c === 'nav-card-missing') s.nav = { turn: 'right', distanceM: null };
     if (c === 'light-unknown') s.light = { color: '*', remainSec: 6, totalSec: 9 };
     if (c === 'light-no-countdown') s.light = { color: 'green', remainSec: null, totalSec: 9 };
     if (c === 'time-invalid') s.clock = { text: '--:--', valid: false };
@@ -498,8 +498,6 @@
         if (unit) txt(unitKey, left + (dsp ? dsp.visW : 0) + 8 + unit.visW / 2, 152);
       }
       add(pos.cardX + 16, 85, pos.cardX + 105, 159);
-      txt('navLabel', pos.cardX + 140 + cxOf('navLabel'), 100);
-      txt('road', pos.cardX + 140 + cxOf('road'), 216);
     }
     if (A('map') > 0.01) add(pos.cardX - 441, 80, pos.cardX - 47, 202);
     if (A('lane') > 0.01) add(pos.laneX, 122, pos.laneX + 404, 220);

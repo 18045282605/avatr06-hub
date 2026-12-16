@@ -179,8 +179,9 @@
     ctx.restore();
   }
 
-  /* 导航卡内四件：g = {alpha, cardX, compactMix, data:{turn,distanceM,road}}
-   * compactMix：0 = T1-nav（距离 88 / 单位 30），1 = T2 驾驶位（距离 42 / 单位 16）；
+  /* v7 导航卡只留箭头 + 距离（路名与「前方·右转」文字精灵已删除，左侧空位留白）：
+   * g = {alpha, cardX, compactMix, data:{turn,distanceM}}
+   * compactMix：0 = T1-nav（距离 88 / 单位 30），1 = T2 驾驶位（距离 60 / 单位 20）；
    * 中间值用于 T1↔T2 既有 1500ms 迁移内两档右对齐交叉淡变（右缘固定，无位移/缩放）。 */
   function drawNavCard(ctx, g) {
     const a = g.alpha;
@@ -188,7 +189,6 @@
     const cardX = g.cardX != null ? g.cardX : 1696;
     const mix = Math.max(0, Math.min(1, g.compactMix != null ? g.compactMix : 0));
     const distRight = cardX + 616;
-    const labelX = cardX + 140;
     const d = g.data || {};
     const dist = Math.max(0, Math.round(Number(d.distanceM || 0)));
     const drawScale = (key, unitKey, w) => {
@@ -202,9 +202,6 @@
     drawScale('dist:' + dist, 'unit', 1 - mix);
     drawScale('distT2:' + dist, 'unitT2', mix);
     drawTurnArrow(ctx, { x: cardX + 24, y: AR.yT1, w: AR.w, h: AR.h }, a);
-    const nl = INFO.sprites.get('navLabel'), rd = INFO.sprites.get('road');
-    if (nl) INFO.sprites.draw(ctx, 'navLabel', labelX + nl.visW / 2, 100, 0.94 * a);
-    if (rd) INFO.sprites.draw(ctx, 'road', labelX + rd.visW / 2, 216, 0.98 * a);
   }
 
   INFO.nav = { drawMiniMap, drawTurnArrow, drawNavCard, ROADS, SS };
