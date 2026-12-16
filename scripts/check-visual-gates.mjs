@@ -5,7 +5,9 @@
  *    局部线宽：以 y=172 为中心行，基线 = (L(y171)+L(y173))/2，统计 L(y) ≥ 基线 + 0.5×(L(172)−基线) 的连续行数；
  *    t=21.0 爆表帧例外：按 y=172 局部剖面判线墨（y=172 行均 ≤60 且高于 y=171/173 邻行）
  * 2) 绿像素占比：内容带内饱和绿像素 ≤5%
- * 3) y≥210 正文镜像：由正文层 tx 构造镜像掩膜，与底带 luma 相关判定
+ * 3) y≥210 正文镜像（因果判据）：同帧渲「开倒影 / 关倒影」两版，取 y≥210 逐像素亮度差 Δluma；
+ *    若 |Δluma| 与上方 tx 核心墨翻转掩膜的相关 ≥0.25 且掩膜内强差值像素（|Δluma|>1.0）≥200px，才判镜像
+ *    （背景光场倒影的差值分布不与正文翻转形态相关，天然不命中）
  * 4) 次级对比度逐区（D-14 两段口径）：静置下限 ≥2.5:1（不再按静态 10:1）；
  *    歌手（T2）另测切歌触发窗口 ≥10:1（t=11.3s 触发，取 t=12.0s 即窗口内 0.7s；信息层预览静态 t=13.000s）
  * 5) D-13 模式色常驻（B5）：背景 S≤30%/|R−B|≤20；模式标单列 S≤12%/|R−B|≤20；
@@ -42,7 +44,8 @@ const HAIRLINE_HALF_WIDTH_MAX = 1;
 const HAIRLINE_BURST_T = 21.0;
 const GREEN_RATIO_MAX = 5.0;
 const MIRROR_CORR_MIN = 0.25;
-const MIRROR_DELTA_MIN = 1.0;
+/* 因果判据：开/关倒影两版逐像素 |Δluma| 与翻转核心墨掩膜的相关 ≥0.25，且掩膜内 |Δluma|>1.0 的像素 ≥200px 判镜像 */
+const MIRROR_DIFF_MIN = 1.0;
 const MIRROR_PIX_MIN = 200;
 const CONTRAST_MIN = 10;
 /* D-14 两段口径（2026-12-16 用户裁决）：次级静置 ≥2.5:1；字段值变更触发窗口 0–800ms 内 ≥10:1 */
@@ -145,11 +148,34 @@ async function openPage(cdp, url) {
   return info;
 }
 
+const installReflectionToggleExpr = `(function(){
+  if (typeof window.drawGround !== "function") return false;
+  if (window.__setReflOff) return true;
+  const orig = window.drawGround;
+  let off = false;
+  /* 关倒影：仅跳过 drawGround 内部的 drawImage（湿地面反射行），保留底色与压暗；运行时不改渲染源码 */
+  window.drawGround = function(m, bg, tx, t, S, hy) {
+    if (!off) return orig(m, bg, tx, t, S, hy);
+    const proto = CanvasRenderingContext2D.prototype;
+    const od = proto.drawImage;
+    proto.drawImage = function() {};
+    try { return orig(m, bg, tx, t, S, hy); } finally { proto.drawImage = od; }
+  };
+  window.__setReflOff = v => { off = !!v; };
+  window.__render = t => renderFrame(t, false, true);
+  return true;
+})()`;
+
 const filmMetricsExpr = `(function(t){
-  window.__frame(t);
+  window.__setReflOff(false);
+  window.__render(t);
   const W = 4032, H = 284;
-  const d = m.getImageData(0, 0, W, H).data;
   const lum = (arr, i) => 0.2126 * arr[i] + 0.7152 * arr[i + 1] + 0.0722 * arr[i + 2];
+  const d = m.getImageData(0, 0, W, H).data;
+  window.__setReflOff(true);
+  window.__render(t);
+  const dOff = m.getImageData(0, 0, W, H).data;
+  window.__setReflOff(false);
   // 1) hairline: row mean luma in x 336..3944
   const rowMeans = new Array(H).fill(0);
   let best = { y: -1, mean: -1 };
@@ -186,9 +212,10 @@ const filmMetricsExpr = `(function(t){
       if (g >= 80 && g >= 1.15 * r + 4 && g >= 1.05 * b + 2) green++;
     }
   }
-  // 3) mirror of body text layer tx in y >= 210
-  //    2026-12-17 口径修正：排除 y>=210 的 tx 直接墨（灯环整圆/车道竖线跨线等直接层几何），
-  //    只以「非直接墨」的底带区域与镜像掩膜比亮度；阈值 corr>=0.25 / delta>=1 / mask>=200 不变
+  // 3) 因果镜像判据：开关倒影两版差值像素集 vs 上方 tx 核心墨翻转形态
+  //    背景光场倒影（规格允许）在开/关两版间也会产生差值，但其分布不与上方正文墨翻转形态相关，天然不命中；
+  //    只有关掉倒影会一并消失、且位置与翻转核心墨重合的差值像素才判为文字镜像。
+  //    仍排除 y>=210 的 tx 直接墨像素（直接层上下几何对称不算倒影）。
   const S = surgeState(t), hy = 172 + S.pitch;
   const td = tx.getContext('2d').getImageData(0, 0, W, H).data;
   const directBottom = new Uint8Array(26 * W);
@@ -202,21 +229,27 @@ const filmMetricsExpr = `(function(t){
   for (let ys = 48; ys < 236; ys++) {
     for (let x = 0; x < W; x++) {
       const i = (ys * W + x) * 4;
-      /* 镜像源只取 tx 核心墨（alpha>64）：低 α 光晕/水雾面会把水面池光误当正文墨 */
+      /* 翻转源只取上方 tx 核心墨（alpha>64 且 luma>12）：低 α 光晕/水雾不算正文墨 */
       if (td[i + 3] > 64 && lum(td, i) > 12) src.push(x, ys);
     }
   }
-  // precompute bottom band luma stats y 210..235（排除 tx 直接墨像素）
-  let bN = 0, bSum = 0, bSum2 = 0;
+  /* 开/关倒影差值：y>=210 且非直接墨，Δ=|Δluma|；同时统计差值集（Δ > MIRROR_DIFF_MIN）总量 */
+  const diffAbs = new Float32Array(26 * W);
+  let diffN = 0, diffSum = 0, diffSum2 = 0, diffPx = 0;
   for (let y = 210; y < 236; y++) {
     for (let x = 0; x < W; x++) {
-      if (directBottom[(y - 210) * W + x]) continue;
-      const l = lum(d, (y * W + x) * 4);
-      bN++; bSum += l; bSum2 += l * l;
+      const mi = (y - 210) * W + x;
+      if (directBottom[mi]) continue;
+      const i = (y * W + x) * 4;
+      const ad = Math.abs(lum(d, i) - lum(dOff, i));
+      diffAbs[mi] = ad;
+      diffN++; diffSum += ad; diffSum2 += ad * ad;
+      if (ad > ${MIRROR_DIFF_MIN}) diffPx++;
     }
   }
-  const bMean = bSum / bN, bVar = Math.max(0, bSum2 / bN - bMean * bMean), bStd = Math.sqrt(bVar);
-  let bestMirror = { corr: 0, delta: 0, s: 0, maskN: 0 };
+  const diffMean = diffSum / diffN;
+  const diffStd = Math.sqrt(Math.max(0, diffSum2 / diffN - diffMean * diffMean));
+  let bestMirror = { corr: 0, matchPx: 0, s: 0, maskN: 0 };
   for (const s of [1.0, 1.15, 1.3, 1.45, 1.6]) {
     const mask = new Uint8Array(26 * W);
     let maskN = 0;
@@ -230,24 +263,28 @@ const filmMetricsExpr = `(function(t){
       }
     }
     if (maskN < ${MIRROR_PIX_MIN}) continue;
-    let onSum = 0;
+    /* 点二列相关：翻转核心墨掩膜 M 与差值强度 |Δluma| 的相关（等效 Pearson） */
+    let onSum = 0, matchPx = 0;
     for (let y = 210; y < 236; y++) {
       for (let x = 0; x < W; x++) {
         const mi = (y - 210) * W + x;
-        if (mask[mi]) onSum += lum(d, (y * W + x) * 4);
+        if (!mask[mi]) continue;
+        const ad = diffAbs[mi];
+        onSum += ad;
+        if (ad > ${MIRROR_DIFF_MIN}) matchPx++;
       }
     }
     const meanOn = onSum / maskN;
-    const meanOff = (bSum - onSum) / (bN - maskN);
-    const p = maskN / bN;
-    const corr = bStd > 0 ? ((meanOn - meanOff) * Math.sqrt(p * (1 - p))) / bStd : 0;
-    if (corr > bestMirror.corr) bestMirror = { corr, delta: meanOn - meanOff, s, maskN };
+    const meanOff = (diffSum - onSum) / (diffN - maskN);
+    const p = maskN / diffN;
+    const corr = diffStd > 0 ? ((meanOn - meanOff) * Math.sqrt(p * (1 - p))) / diffStd : 0;
+    if (corr > bestMirror.corr) bestMirror = { corr, matchPx, s, maskN };
   }
   return {
     t,
     hairline: { bestY: best.y, bestMean: best.mean, halfWidth, localWidth, localProfile },
     greenPct: 100 * green / total,
-    mirror: { corr: bestMirror.corr, delta: bestMirror.delta, s: bestMirror.s, maskN: bestMirror.maskN }
+    mirror: { corr: bestMirror.corr, matchPx: bestMirror.matchPx, s: bestMirror.s, maskN: bestMirror.maskN, diffPx }
   };
 })`;
 
@@ -365,6 +402,8 @@ export async function runVisualGates() {
 
     // ---------- film frames ----------
     await openPage(cdp, `http://127.0.0.1:${server.port}/surge-film.html`);
+    const reflToggleOk = await cdp.evalJs(installReflectionToggleExpr);
+    if (!reflToggleOk) throw new Error("无法安装倒影开关：页面未暴露 drawGround / renderFrame");
     const film = [];
     for (const t of FILM_TIMES) {
       const m = await cdp.evalJs(`(${filmMetricsExpr})(${t})`);
@@ -444,22 +483,22 @@ export async function runVisualGates() {
       expected: `内容带内饱和绿像素 ÷ 内容带像素 ≤${GREEN_RATIO_MAX}%`
     };
 
-    // ---------- rule 3: body mirror in y>=210 ----------
+    // ---------- rule 3: body mirror in y>=210（因果判据：开/关倒影差值集 vs 翻转核心墨） ----------
     const r3Details = [];
     for (const m of film) {
       const loc = `surge-film.html t=${m.t.toFixed(2)}s`;
       const mi = m.mirror;
-      const hit = mi.corr >= MIRROR_CORR_MIN && mi.delta >= MIRROR_DELTA_MIN && mi.maskN >= MIRROR_PIX_MIN;
-      const actual = `corr=${mi.corr.toFixed(3)}，镜像区均值高出=${f2(mi.delta)} luma，镜像像素=${mi.maskN}（最佳压缩比 s=${mi.s}）`;
+      const hit = mi.corr >= MIRROR_CORR_MIN && mi.matchPx >= MIRROR_PIX_MIN;
+      const actual = `开/关倒影差值强度与翻转核心墨相关=${mi.corr.toFixed(3)}，掩膜内强差值像素（|Δluma|>${MIRROR_DIFF_MIN}）=${mi.matchPx}（掩膜 ${mi.maskN} / 差值集 ${mi.diffPx}，最佳压缩比 s=${mi.s}）`;
       if (!hit) r3Details.push(ok(`${loc}: 未检出镜像（${actual}）`));
-      else r3Details.push(fail(loc, actual, `corr<${MIRROR_CORR_MIN} 或 均值差<${MIRROR_DELTA_MIN} 或 镜像像素<${MIRROR_PIX_MIN}`, "y≥210 出现正文镜像副本"));
+      else r3Details.push(fail(loc, actual, `相关<${MIRROR_CORR_MIN} 或 掩膜内强差值像素<${MIRROR_PIX_MIN}`, "开/关倒影差值强度与翻转核心墨相关，y≥210 出现正文镜像副本"));
     }
     const ruleMirror = {
-      name: "v16 y≥210 无正文镜像",
+      name: "v16 y≥210 无正文镜像（因果：开/关倒影差值）",
       ok: r3Details.every(d => d.ok),
       details: r3Details,
-      passSummary: "9 帧 y≥210 均未检出正文镜像",
-      expected: "指定 9 帧逐帧：正文镜像掩膜相关性 <0.25 或亮度差 <1.0 luma 或掩膜 <200px"
+      passSummary: "9 帧 y≥210：开/关倒影差值强度与翻转核心墨相关均 <0.25 或掩膜内强差值像素 <200，未检出正文镜像",
+      expected: `指定 9 帧逐帧：同帧开/关倒影两版，y≥210 差值强度 |Δluma|（非直接墨）与上方 tx 核心墨翻转掩膜的相关 <${MIRROR_CORR_MIN} 或掩膜内强差值像素（|Δluma|>${MIRROR_DIFF_MIN}）<${MIRROR_PIX_MIN}px`
     };
 
     // ---------- rule 4: secondary contrast（D-14 两段口径：静置 ≥2.5；歌手触发窗口 ≥10） ----------
