@@ -30,7 +30,8 @@
   };
   const SWITCHES = { nav: true, cruise: true, lyrics: true, immersive: false, 'music-wing': true, voice: true, 'mode-tag': true };
   const CABIN = { weather: '小雨', outdoorC: 18, range: '今日 11°–24°', feels: 17, humidity: 72, wind: '东北风 2 级', aqi: 42, acTemp: 22, fanLevel: 3 };
-  const MUSIC = { playing: true, title: T.title, artist: T.artist, coverMode: 'abstract', progress: 0.42, elapsed: 102, duration: 208, lyric: T.lyric, nextLyric: T.nextLyric };
+  /* 封面改走「无封面」半档：默认不出封面、不出电平柱，其余锚点不动（避免合成假专辑读作不可点的播放键） */
+  const MUSIC = { playing: true, title: T.title, artist: T.artist, coverMode: 'none', progress: 0.42, elapsed: 102, duration: 208, lyric: T.lyric, nextLyric: T.nextLyric };
 
   function baseSignal() {
     return {
@@ -202,7 +203,7 @@
     const m = mu && mu.coverMode;
     if (m === 'none' || m === 'image' || m === 'abstract') return m;
     if (mu && (mu.cover === false || mu.cover === null)) return 'none';
-    return 'abstract';
+    return 'none';                 // 默认「无封面」半档
   }
 
   const REDUCED_MOTION = () => !!(root.__INFO_REDUCED_MOTION__ ||
@@ -316,11 +317,20 @@
     }
     if (mu.title) INFO.sprites.drawHL(c, 'title', M.l + INFO.sprites.get('title').visW / 2, rows.a, 0.96 * a, hlM);
     if (mu.artist) INFO.sprites.drawHL(c, 'artist', M.l + INFO.sprites.get('artist').visW / 2, rows.b, 0.95 * a, hlM);
-    const played = Math.round(560 * 0.42);
+    /* 进度按当前曲目 progress 取（缺省才回退 0.42）；已播段末端加 3px 圆头播放头，轨道坐标一律不动 */
+    const progRaw = (typeof mu.progress === 'number' && Number.isFinite(mu.progress))
+      ? mu.progress
+      : ((typeof mu.elapsed === 'number' && typeof mu.duration === 'number' && mu.duration > 0) ? mu.elapsed / mu.duration : 0.42);
+    const prog = clamp01(progRaw);
+    const played = Math.round(560 * prog);
     c.fillStyle = `rgba(255,255,255,${0.76 * a})`;
     c.fillRect(M.l, rows.track, played, 1);
     c.fillStyle = `rgba(255,255,255,${0.12 * a})`;
     c.fillRect(M.l + played, rows.track, 560 - played, 1);
+    c.fillStyle = `rgba(255,255,255,${0.92 * a})`;
+    c.beginPath();
+    c.arc(M.l + played + 0.5, rows.track + 0.5, 1.5, 0, Math.PI * 2);
+    c.fill();
     INFO.sprites.drawHL(c, 'timecode', M.l + INFO.sprites.get('timecode').visW / 2, rows.c, 0.92 * a, hlM);
     /* 电平柱 11 根 × 8×22，间距 9.5（只在非 none 档出） */
     if (showCover) drawLevelBars(c, a, t, mu);
@@ -1248,7 +1258,8 @@
       occlusion090: Object.values(out.occlusion).every(o => Math.abs(o.kMed - 0.90) <= 0.03 && o.p10 >= 0.82 && o.p90 <= 0.98),
       textGlowP90: out.glow.lyric.p90 >= 3 && out.glow.imm.p90 >= 3,
       laneSigma1500: out.laneSigma.chg090 >= 1500,
-      coverDimmed: out.cover.T3.rel <= 0.35 && out.cover.T3.rel >= 0.20 && out.cover.R.rel <= 0.35 && out.cover.R.rel >= 0.20,
+      /* v7d 起封面改走「无封面」半档：T2/T3/R 封面区与底板一致（不出封面、不出电平柱） */
+      coverNone: ['T2', 'T3', 'R'].every(f => Math.abs(out.cover[f].withMean - out.cover[f].baseMean) < 0.05),
       maxSingle: out.t3.capInk > 0 && out.t3.bbox && out.t3.bbox[0] >= 2520 && out.t3.bbox[2] <= 2660,
       carCoreBBox: out.car.bbox && out.car.bbox[1] >= 173 && out.car.bbox[3] <= 195 && out.car.bbox[0] >= 1431 && out.car.bbox[2] <= 1450,
       dayBandStep: Math.abs(out.dayRows.T0.top - out.dayRows.T0.bottom) <= 3 && Math.abs(out.dayRows.T1.top - out.dayRows.T1.bottom) <= 3,

@@ -77,6 +77,8 @@ function filmSignalFor(form, t) {
     return s;
   }
   const sig = INFO.signalFor(form, 'default');
+  /* 封面改走「无封面」半档：不出封面、不出电平柱，避免合成假专辑像不可点的播放键；其余锚点不动 */
+  if (sig.music && typeof sig.music === 'object') sig.music = Object.assign({}, sig.music, { coverMode: 'none' });
   if (form === 'T1-nav') {
     sig.nav = Object.assign({}, sig.nav, { distanceM: filmNavDist(t) });
     const remain = Math.max(0, LIGHT_N - Math.max(0, t - ST.lightIn));

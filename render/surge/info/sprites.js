@@ -28,7 +28,7 @@
     mk('timeBig', T.timeBig || '21:47', { size: 100, wght: 500, track: 0.02, color: '#fff3e2', tabular: true });
     mk('timeSmall', T.timeSmall || '21:47', { size: 20, wght: 400, track: 0.06, color: 'rgba(255,255,255,0.80)', tabular: true });
     mk('avatr', T.avatr, { size: 20, wght: 400, track: 0.42, color: 'rgba(255,255,255,0.68)' });
-    mk('greeting', T.greeting, { size: 25, wght: 400, cjkWght: 300, track: 0.20, color: 'rgba(255,255,255,0.96)', shade: true });
+    mk('greeting', T.greeting, { size: 30, wght: 400, cjkWght: 300, track: 0.20, color: 'rgba(255,255,255,0.94)', shade: true });
     mk('modeZh', T.modeZh, { size: 36, wght: 500, cjkWght: 500, track: 0.16, color: 'rgba(255,246,234,0.96)', shade: true });
     mk('modeEn', T.modeEn, { size: 16, wght: 500, track: 0.42, color: 'rgba(255,235,206,0.88)', shade: true });
     mk('modeMicro', T.modeMicro, { size: 20, wght: 500, cjkWght: 500, track: 0.10, color: 'rgba(255,255,255,0.90)' });
