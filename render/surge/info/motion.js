@@ -18,7 +18,7 @@
     'T0>T1': {
       duration: M.T01,
       tracks: {
-        timeBig: track(1, 0, 0, 360), timeSmall: track(0, 0.76, 0, 360),
+        timeBig: track(1, 0, 0, 360),
         avatr: track(1, 0, 0, 140), greeting: track(1, 0, 0, 280),
         navCard: track(0, 1, 120, 380), lane: track(0, 1, 160, 380),
         ring: track(0, 1, 200, 380), map: track(0, 1, 300, 360),
@@ -30,7 +30,7 @@
       duration: M.T10,
       tracks: {
         navCard: track(1, 0, 0, 300), lane: track(1, 0, 0, 300), map: track(1, 0, 0, 240),
-        ring: track(1, 0, 80, 260), timeSmall: track(0.76, 0, 0, 240), timeBig: track(0, 1, 0, 360),
+        ring: track(1, 0, 80, 260), timeBig: track(0, 1, 0, 360),
         avatr: track(0, 1, 80, 180), greeting: track(0, 1, 300, 360),
         cabinWing: track(1, 1, 0, 1), modeTag: track(1, 1, 0, 1)
       }
@@ -62,7 +62,7 @@
     'T0>R': {
       duration: M.RT0,
       tracks: {
-        timeBig: track(1, 0, 0, 360), timeSmall: track(0, 0.76, 80, 280),
+        timeBig: track(1, 0, 0, 360),
         R: track(0, 1, 160, 160), hint: track(0, 1, 300, 360),
         cabinWing: track(1, 0.28, 0, 200), modeTag: track(1, 0.28, 0, 200)
       }
@@ -83,7 +83,7 @@
       duration: M.RT0,
       tracks: {
         R: track(1, 0, 0, 280), hint: track(1, 0, 0, 240),
-        timeSmall: track(0.76, 0, 0, 140), timeBig: track(0, 1, 240, 420),
+        timeBig: track(0, 1, 240, 420),
         avatr: track(0, 1, 80, 180), greeting: track(0, 1, 300, 360),
         navCard: track(0.28, 0, 200, 400), lane: track(0.28, 0, 200, 400), ring: track(0.28, 0, 200, 400),
         modeTag: track(0.28, 1, 120, 180), cabinWing: track(0.28, 1, 200, 400)
@@ -114,7 +114,7 @@
       duration: M.T12,
       tracks: {
         navCard: track(1, 0.72, 0, 1500), ring: track(1, 0.72, 0, 380), map: track(1, 0, 0, 160),
-        lane: track(1, 0.72, 0, 380), timeSmall: track(0.76, 0, 0, 240), modeTag: track(1, 0.76, 0, 180),
+        lane: track(1, 0.72, 0, 380), modeTag: track(1, 0.76, 0, 180),
         lyrics: track(0, 1, 600, 360), nextLyric: track(0, 0.5, 640, 300),
         musicWing: track(0, 1, 700, 340), cabinWing: track(1, 0, 220, 240)
       }
@@ -124,7 +124,7 @@
       tracks: {
         lyrics: track(1, 0, 0, 240), nextLyric: track(0.5, 0, 0, 200), musicWing: track(1, 0, 0, 240),
         cabinWing: track(0, 1, 180, 240), navCard: track(0.72, 1, 0, 1500), ring: track(0.72, 1, 0, 380),
-        lane: track(0.72, 1, 0, 380), modeTag: track(0.76, 1, 120, 180), timeSmall: track(0, 0.76, 120, 240),
+        lane: track(0.72, 1, 0, 380), modeTag: track(0.76, 1, 120, 180),
         map: track(0, 1, 1180, 240)
       }
     },

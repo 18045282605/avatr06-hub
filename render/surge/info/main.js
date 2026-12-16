@@ -22,6 +22,12 @@
   const LANES5 = [
     { dir: 'left' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'straight' }, { dir: 'right' }
   ];
+  /* 演示用 2/3/4 车道集合（几条车道就画几条；recommended = 自车车道，恒对齐 cx） */
+  const LANE_SETS = {
+    'lanes-2': [{ dir: 'left' }, { dir: 'straight', recommended: true }],
+    'lanes-3': [{ dir: 'left' }, { dir: 'straight', recommended: true }, { dir: 'right' }],
+    'lanes-4': [{ dir: 'left' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'right' }]
+  };
   const SWITCHES = { nav: true, cruise: true, lyrics: true, immersive: false, 'music-wing': true, voice: true, 'mode-tag': true };
   const CABIN = { weather: '小雨', outdoorC: 18, range: '今日 11°–24°', feels: 17, humidity: 72, wind: '东北风 2 级', aqi: 42, acTemp: 22, fanLevel: 3 };
   const MUSIC = { playing: true, title: T.title, artist: T.artist, cover: true, progress: 0.42, elapsed: 102, duration: 208, lyric: T.lyric, nextLyric: T.nextLyric };
@@ -80,6 +86,7 @@
       default: break;
     }
     const c = caseName || 'default';
+    if (LANE_SETS[c] && s.lanes) s.lanes = LANE_SETS[c];
     if (c === 'lanes-missing') { s.lanes = null; s.guideState = 'cruise'; }
     if (c === 'nav-card-missing') s.nav = { turn: 'right', distanceM: 266, road: null };
     if (c === 'light-unknown') s.light = { color: '*', remainSec: 6, totalSec: 9 };
@@ -175,6 +182,93 @@
     return c;
   }
 
+  const REDUCED_MOTION = () => !!(root.__INFO_REDUCED_MOTION__ ||
+    (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches));
+
+  function mockLevel(i) {
+    /* 演示信号无 48 条原始电平时的静态包络；接入真实信号后优先用 music.levels 分组峰值 */
+    const hs = [10, 15, 21, 12, 18, 22, 13, 19, 9, 16, 11];
+    return clamp01((hs[i] - 8) / 14);
+  }
+
+  function levelValues(mu) {
+    const raw = Array.isArray(mu.levels) ? mu.levels : null;
+    const out = [];
+    for (let i = 0; i < 11; i++) {
+      if (!raw) { out.push(mockLevel(i)); continue; }
+      const i0 = Math.floor(i * 48 / 11), i1 = Math.max(i0 + 1, Math.floor((i + 1) * 48 / 11));
+      let v = 0;
+      for (let j = i0; j < i1 && j < raw.length; j++) v = Math.max(v, Number(raw[j]) || 0);
+      out.push(clamp01(v));
+    }
+    return out;
+  }
+
+  function capsule(c, x, y, w, h, r) {
+    const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+    c.beginPath();
+    c.roundRect(x, y, w, h, rr);
+  }
+
+  function drawLevelBars(c, a, t, music) {
+    const K = C.LEVEL;
+    if (!K) return;
+    const vals = levelValues(music || {});
+    const active = (music || {}).playing !== false && !REDUCED_MOTION();
+    c.save();
+    c.beginPath(); c.rect(3480, 180, 220, 56); c.clip(); // 内容带下沿 y=236：微光也不得出带
+    for (let i = 0; i < K.n; i++) {
+      const phi = i * K.phaseStep;
+      const s = active ? Math.sin(2 * Math.PI * t / K.period + phi) : 0;
+      const h = active
+        ? K.hMin + 14 * vals[i] * (0.65 + 0.35 * s)
+        : K.hMin + 14 * vals[i];
+      const ai = active ? 0.88 + 0.12 * s : 1.0;
+      const x = K.x0 + i * K.pitch, y = K.bottom - h;
+      const g = c.createLinearGradient(0, y, 0, K.bottom);
+      g.addColorStop(0, `rgba(${K.gradTop.join(',')},${K.gradTopA * ai * a})`);
+      g.addColorStop(1, `rgba(${K.gradBot.join(',')},${K.gradBotA * ai * a})`);
+      c.save();
+      c.shadowColor = `rgba(${K.glowColor},${K.glowAlpha * a})`;
+      c.shadowBlur = K.glowBlur;
+      c.fillStyle = g;
+      capsule(c, x, y, K.w, h, K.r);
+      c.fill();
+      c.restore();
+    }
+    c.restore();
+  }
+
+  function drawFanBars(c, a, t, cabin) {
+    const K = (C.CABIN || {}).fan;
+    if (!K) return;
+    const level = Math.max(1, Math.min(5, Math.round(Number((cabin || {}).fanLevel) || 3)));
+    const active = !REDUCED_MOTION();
+    for (let i = 0; i < K.n; i++) {
+      const lit = i < level;
+      const k = active && lit ? Math.sin(2 * Math.PI * t / K.T[level] + i * K.phaseStep) : 1;
+      const h = lit && active
+        ? K.h[i] * (1 - K.As[level] * (1 - k) / 2)
+        : K.h[i];
+      const ai = lit ? (active ? clamp01(K.lit * (1 + K.Aa[level] * k)) : K.lit) : 1;
+      const x = K.x0 + i * K.pitch, y = K.bottom - h;
+      c.save();
+      if (lit) {
+        const g = c.createLinearGradient(0, y, 0, K.bottom);
+        g.addColorStop(0, `rgba(${K.gradTop.join(',')},${K.gradTopA * ai * a})`);
+        g.addColorStop(1, `rgba(${K.gradBot.join(',')},${K.gradBotA * ai * a})`);
+        c.shadowColor = `rgba(${K.glowColor},${K.glowAlpha * a})`;
+        c.shadowBlur = K.glowBlur;
+        c.fillStyle = g;
+      } else {
+        c.fillStyle = `rgba(255,244,226,${K.dim * a})`;
+      }
+      capsule(c, x, y, K.w, h, K.r[i]);
+      c.fill();
+      c.restore();
+    }
+  }
+
   function drawMusicWing(c, a, t, music) {
     if (!(a > 0.003)) return;
     const mu = music || {};
@@ -199,13 +293,7 @@
     c.fillRect(M.l + played, rows.track, 560 - played, 1);
     INFO.sprites.draw(c, 'timecode', M.l + INFO.sprites.get('timecode').visW / 2, rows.c, 0.60 * a);
     /* 电平柱 11 根 × 8×22，间距 9.5（只在满档出） */
-    if (mu.cover !== null && mu.cover !== false) {
-      for (let i = 0; i < 11; i++) {
-        const hgt = 8 + 12 * (0.5 + 0.5 * Math.sin(t * 3.1 + i * 0.7));
-        c.fillStyle = `rgba(255,255,255,${0.76 * a})`;
-        c.fillRect(3497 + i * 9.5, 232 - hgt, 8, hgt);
-      }
-    }
+    if (mu.cover !== null && mu.cover !== false) drawLevelBars(c, a, t, mu);
     c.restore();
   }
 
@@ -227,7 +315,7 @@
     c.restore();
   }
 
-  function drawCabinWing(c, a, t) {
+  function drawCabinWing(c, a, t, cabin) {
     if (!(a > 0.003)) return;
     const K = C.CABIN || { rows: { a: 116, b: 148, track: 182, c: 210 } };
     const rows = K.rows;
@@ -235,23 +323,18 @@
     const icon = K.icon || { x: 3120, y: 86, s: 36 };
     drawWeatherIcon(c, icon.x, icon.y, icon.s, 0.92 * a);
     INFO.sprites.draw(c, 'weather', 3168 + INFO.sprites.get('weather').visW / 2, rows.a, a);
-    INFO.sprites.drawRight(c, 'range', 3680, rows.a, 0.60 * a);
-    INFO.sprites.draw(c, 'outdoor', 3120 + INFO.sprites.get('outdoor').visW / 2, rows.b, 0.76 * a);
-    INFO.sprites.draw(c, 'metrics', 3260 + INFO.sprites.get('metrics').visW / 2, rows.b, 0.60 * a);
-    /* AQI：比例段与轨底不叠画 */
+    /* v15：室外温度到行1右；今日区间到行2左；AQI 到行2右；删除体感长串与第4行 */
+    INFO.sprites.drawRight(c, 'outdoor', 3680, rows.a, 0.76 * a);
+    INFO.sprites.draw(c, 'range', 3120 + INFO.sprites.get('range').visW / 2, rows.b, 0.60 * a);
+    INFO.sprites.drawRight(c, 'aqi', 3680, rows.b, 0.60 * a);
+    /* AQI：比例段与轨底不叠画，y182 不动 */
     const ratio = Math.round(560 * Math.min(1, 42 / 300));
     c.fillStyle = `rgba(255,255,255,${0.76 * a})`; c.fillRect(3120, rows.track, ratio, 1);
     c.fillStyle = `rgba(255,255,255,${0.12 * a})`; c.fillRect(3120 + ratio, rows.track, 560 - ratio, 1);
-    INFO.sprites.draw(c, 'aqi', 3120 + INFO.sprites.get('aqi').visW / 2, rows.c, 0.60 * a);
     /* 空调卡 3720–3868 */
     INFO.sprites.draw(c, 'acTemp', 3720 + INFO.sprites.get('acTemp').visW / 2, rows.a, a);
     INFO.sprites.draw(c, 'acFan', 3720 + INFO.sprites.get('acFan').visW / 2, rows.b, 0.76 * a);
-    const fan = K.fan || { n: 5, w: 20, gap: 12, base: 208, h: [8, 16, 24, 32, 40], lit: 0.92, dim: 0.24 };
-    for (let i = 0; i < fan.n; i++) {
-      const lit = i < 3;
-      c.fillStyle = `rgba(255,255,255,${(lit ? fan.lit : fan.dim) * a})`;
-      c.fillRect(3720 + i * (fan.w + fan.gap), fan.base - fan.h[i], fan.w, fan.h[i]);
-    }
+    drawFanBars(c, a, t, cabin);
     c.restore();
   }
 
@@ -312,7 +395,7 @@
     const cxOf = key => S.get(key).visW / 2;
 
     if (A('timeBig') > 0.01) txt('timeBig', 2016, 152);
-    if (A('timeSmall') > 0.01) txt('timeSmall', 404 + cxOf('timeSmall'), 74);
+    /* v15：T1/T3/R 时间小号已删除，404/74 不占位；T0 的 AVATR 06 保留 */
     if (A('avatr') > 0.01) txt('avatr', 404 + cxOf('avatr'), 74);
     if (A('greeting') > 0.01) txt('greeting', 2016, 220);
     if (A('modeTag') > 0.01) {
@@ -360,11 +443,10 @@
       const crows = (K.rows) || rows;
       add(icon.x, icon.y, icon.x + icon.s, icon.y + icon.s);
       txt('weather', 3168 + cxOf('weather'), crows.a);
-      txt('range', 3680 - cxOf('range'), crows.a);
-      txt('outdoor', 3120 + cxOf('outdoor'), crows.b);
-      txt('metrics', 3260 + cxOf('metrics'), crows.b);
+      txt('outdoor', 3680 - cxOf('outdoor'), crows.a);
+      txt('range', 3120 + cxOf('range'), crows.b);
+      txt('aqi', 3680 - cxOf('aqi'), crows.b);
       add(3120, crows.track - 1, 3680, crows.track + 2);
-      txt('aqi', 3120 + cxOf('aqi'), crows.c);
       txt('acTemp', 3720 + cxOf('acTemp'), crows.a);
       txt('acFan', 3720 + cxOf('acFan'), crows.b);
       add(3720, 168, 3868, 208);
@@ -384,6 +466,41 @@
     c.globalAlpha = 0.082;
     c.drawImage(maskCv, 0, 0);
     c.restore();
+  }
+
+  /* ---------- 车道集合切换（线性交叉淡化，位移 0） ----------
+   * 只在调用方给 opts.clockMs 时推进；自测 / 量测路径不带 clockMs → 恒取终态（mix=1），保证 36 项自测与量测可复现。
+   * 淡化途中又来新集合：排队（深度 1，后者覆盖前者），等当前淡化走完再切，不产生硬切。 */
+  const laneSwap = { key: null, cur: null, prev: null, pending: null, t0: 0, active: false, mix: 1 };
+  function lanesKeyOf(lanes) {
+    if (!lanes || !lanes.length) return 'none';
+    return lanes.map(l => ((l && l.dir) || 'straight') + (l && l.recommended ? '*' : '')).join('|');
+  }
+  function resetLaneSwap(cur) {
+    laneSwap.key = lanesKeyOf(cur); laneSwap.cur = cur; laneSwap.prev = null; laneSwap.pending = null;
+    laneSwap.active = false; laneSwap.mix = 1; laneSwap.t0 = 0;
+  }
+  function resolveLanes(cur, clockMs) {
+    const dur = (C.MOTION && C.MOTION.LANE_SWAP) || 320;
+    if (clockMs == null) { resetLaneSwap(cur); return { lanes: laneSwap.cur, lanesPrev: null, mix: 1 }; }
+    if (laneSwap.key == null || !laneSwap.cur) resetLaneSwap(cur);
+    const key = lanesKeyOf(cur);
+    if (key !== laneSwap.key) {
+      if (laneSwap.active) laneSwap.pending = cur;
+      else { laneSwap.prev = laneSwap.cur; laneSwap.cur = cur; laneSwap.key = key; laneSwap.t0 = clockMs; laneSwap.active = true; laneSwap.mix = 0; }
+    } else laneSwap.pending = null;
+    if (laneSwap.active) {
+      laneSwap.mix = clamp01((clockMs - laneSwap.t0) / dur);
+      if (laneSwap.mix >= 1) {
+        laneSwap.prev = null; laneSwap.active = false;
+        if (laneSwap.pending) {
+          const nx = laneSwap.pending; laneSwap.pending = null;
+          laneSwap.prev = laneSwap.cur; laneSwap.cur = nx; laneSwap.key = lanesKeyOf(nx);
+          laneSwap.t0 = clockMs; laneSwap.active = true; laneSwap.mix = 0;
+        }
+      }
+    }
+    return { lanes: laneSwap.cur, lanesPrev: laneSwap.active ? laneSwap.prev : null, mix: laneSwap.active ? laneSwap.mix : 1 };
   }
 
   /* ---------- 场景渲染 ---------- */
@@ -407,7 +524,9 @@
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    drawBackdrop(ctx, t, state.skin);
+    /* v15 静帧合成：opts.plate 给定外部底板（影片 t=13.000s 关闭信息层的干净底板，自带发丝线）时不画替身光场 */
+    const plate = opts.plate || null;
+    if (plate) ctx.drawImage(plate, 0, 0, W, H); else drawBackdrop(ctx, t, state.skin);
     const microMode = (targetForm === 'T2' || targetForm === 'IMM' || targetForm === 'T3' || (targetForm === 'R' && pair !== 'T0>R'));
     const laneA = A('lane');
     const mapA = A('map');
@@ -416,7 +535,7 @@
     const boxes = occlusionBoxes(pos, A, microMode, targetForm, frame);
     if (!infoOn) {
       if (opts.occlusion) drawOcclusion(ctx, boxes);
-      drawHairline(ctx, null);
+      if (!plate) drawHairline(ctx, null);
       return frame;
     }
     if (frame.form === 'CHG') {
@@ -433,17 +552,17 @@
     if (mapA > 0.01) gaps.push([pos.cardX - 447 + 20, pos.cardX - 447 + 386]);
     if (ringA > 0.01) gaps.push([pos.ringCx - 44, pos.ringCx + 44]);
     if (modeA > 0.01) gaps.push([446, 562]);
-    drawHairline(ctx, gaps);
+    if (!plate) drawHairline(ctx, gaps);
 
     /* z3 右翼（座舱 / 音乐互斥） */
     const cabinA = A('cabinWing'), musicA = A('musicWing');
-    if (cabinA > 0.004) drawCabinWing(ctx, cabinA, t);
+    if (cabinA > 0.004) drawCabinWing(ctx, cabinA, t, frame.data.cabin || {});
     if (musicA > 0.004) drawMusicWing(ctx, musicA, t, frame.data.music || {});
 
     /* z4 主信息 */
-    const timeBigA = A('timeBig'), timeSmallA = A('timeSmall');
+    const timeBigA = A('timeBig');
     if (timeBigA > 0.004) INFO.sprites.draw(ctx, 'timeBig', 2016, 152, timeBigA);
-    if (timeSmallA > 0.004) INFO.sprites.draw(ctx, 'timeSmall', 404 + INFO.sprites.get('timeSmall').visW / 2, 74, timeSmallA);
+    /* v15：不再绘制 timeSmall（不是 α=0 占位，而是 draw call 已删除） */
     const avatrA = A('avatr');
     if (avatrA > 0.004) INFO.sprites.draw(ctx, 'avatr', 404 + INFO.sprites.get('avatr').visW / 2, 74, avatrA);
     const greetA = A('greeting');
@@ -473,7 +592,13 @@
     if (cardA > 0.004) INFO.nav.drawNavCard(ctx, { alpha: cardA, cardX: pos.cardX, data: frame.data.nav || {} });
     if (mapA > 0.004) INFO.nav.drawMiniMap(ctx, { x: pos.cardX - 447, y: 74 }, mapA);
     if (laneA > 0.004) {
-      INFO.lane.drawLane(ctx, { x0: pos.laneX, alpha: laneA, alphaMul: laneA, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0, lanes: (frame.data.lanes && frame.data.lanes.length ? frame.data.lanes : LANES5) });
+      const curLanes = (frame.data.lanes && frame.data.lanes.length) ? frame.data.lanes : LANES5;
+      const sw = resolveLanes(curLanes, opts.clockMs);
+      INFO.lane.drawLane(ctx, { x0: pos.laneX, alpha: laneA, alphaMul: laneA, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0, lanes: sw.lanes, lanesPrev: sw.lanesPrev, mix: sw.mix });
+    } else if (laneSwap.key != null) {
+      /* 车道层不可见：复位，重新出现时不从旧集合淡入 */
+      laneSwap.key = null; laneSwap.cur = null; laneSwap.prev = null; laneSwap.pending = null;
+      laneSwap.active = false; laneSwap.mix = 1; laneSwap.t0 = 0;
     }
     if (ringA > 0.004) {
       const light = frame.data.light;
@@ -906,7 +1031,7 @@
 
   function draw() {
     if (!state.ready) return null;
-    const frame = renderScene(state.t, { info: true });
+    const frame = renderScene(state.t, { info: true, clockMs: performance.now() });
     if (frame) updateHud(frame);
     return frame;
   }
@@ -962,7 +1087,7 @@
     }
     const cases = document.getElementById('cases');
     if (cases) {
-      const list = [['default', '默认'], ['loading', '加载中'], ['lanes-missing', '缺车道'], ['nav-card-missing', '缺卡内'], ['light-unknown', '灯未知'], ['light-no-countdown', '无倒计时'], ['time-invalid', '时间无效'], ['guide-unknown', 'guide 未知'], ['age-1500', 'age=1500'], ['age-1501', 'age=1501'], ['idle', 'idle'], ['empty', '空信号'], ['error', 'schema 错'], ['singer-missing', '缺歌手'], ['cover-missing', '缺封面']];
+      const list = [['default', '默认'], ['lanes-2', '2 车道'], ['lanes-3', '3 车道'], ['lanes-4', '4 车道'], ['loading', '加载中'], ['lanes-missing', '缺车道'], ['nav-card-missing', '缺卡内'], ['light-unknown', '灯未知'], ['light-no-countdown', '无倒计时'], ['time-invalid', '时间无效'], ['guide-unknown', 'guide 未知'], ['age-1500', 'age=1500'], ['age-1501', 'age=1501'], ['idle', 'idle'], ['empty', '空信号'], ['error', 'schema 错'], ['singer-missing', '缺歌手'], ['cover-missing', '缺封面']];
       for (const [key, label] of list) {
         const b = document.createElement('button');
         b.textContent = label; b.className = 'case' + (key === state.caseName ? ' on' : '');
@@ -993,7 +1118,7 @@
   };
   root.__frame = function (t) {
     state.t = t || 0;
-    renderScene(state.t, { info: true });
+    renderScene(state.t, { info: true, clockMs: (state.t || 0) * 1000 });
     return cv.toDataURL('image/png');
   };
   root.__frameComp = root.__frame;
@@ -1002,5 +1127,5 @@
   root.__setSkin = s => { state.skin = s; draw(); };
   root.__probe = () => selfTest();
   root.__info = () => ({ state: { form: state.form, caseName: state.caseName, skin: state.skin, transition: state.transition }, logs: state.logs, frame: state.lastFrame });
-  root.INFO_PREVIEW = { renderScene, selfTest, signalFor, state, setCanvas };
+  root.INFO_PREVIEW = { renderScene, selfTest, signalFor, state, setCanvas, laneSwap, resolveLanes, LANE_SETS, LANES5 };
 })(typeof window !== 'undefined' ? window : globalThis);

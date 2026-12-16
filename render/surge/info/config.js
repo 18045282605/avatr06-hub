@@ -19,7 +19,7 @@
     /* 落位框 */
     CARD: { w: 640, h: 152, y: 72, center: 1696, driver: 404 },
     MAP: { x: 1249, y: 74, w: 406, h: 135, dx: -447 },
-    LANE: { x: 1250, y: 96, w: 404, h: 100, unit: 68, gap: 16, step: 84, arrow: 44, ay: 108, ah: 64 },
+    LANE: { x: 1250, y: 96, w: 404, h: 100, unit: 58, gap: 14, step: 72, arrow: 38, ay: 108, ah: 64 },
     LANE_T2: { x: 1190, y: 96, w: 404, h: 100 },
     RING: { r: 36, gap: 24, cy: 172, cxT1: 1153, cxT2: 1104 },
     BADGE: { x: 404, w: 200, cx: 504 },
@@ -42,26 +42,30 @@
     /* 灯环（3× 离屏；shadowBlur 写 42 = 14 × SS） */
     RING_GFX: {
       r: 36, w: 3.6, arcW: 4.5, gapDeg: 24, startDeg: -78, sweepDeg: 336,
-      trackAlpha: 0.30, arcAlpha: 1.0, cap: 'butt', ss: 3,
+      trackAlpha: 0.30, arcAlpha: 1.0, cap: 'butt', ss: 3, span: 128, labelDx: -132,
       glow: { color: 'rgba(96,226,190,0.80)', blur: 42 },
       number: { size: 42, wght: 500 }
     },
 
-    /* 车道发光层（v6.1 恢复，404×100 @ (x0,122)） */
+    /* 车道发光层（v6.1 恢复，404×100 @ (x0,122)）
+     * v15：分隔虚线 / 道路外缘的位置不再写死 dx，按车道集合推导（5 车道 rec=2 时仍落在 ±108 / ±168）；
+     *      edge.dx 是自车车道半宽（不变量，恒在 cx 两侧），outer.inset 是外缘线自道路边界的内收量 */
     LANE_GLOW: {
       w: 404, h: 100, dy: 26, gain: 1.09,
-      fill: { w: 84, stops: [[0, 0], [0.5, 0.11], [1, 0.03]], color: '255,244,226' },
-      edge: { dx: 42, lw: 2, alpha: 0.90, color: 'rgba(255,244,226,0.90)', glow: 'rgba(255,214,170,0.75)', blur: 9 },
-      dash: { dx: 126, lw: 1.5, alpha: 0.56, color: 'rgba(200,220,255,0.56)', pattern: [10, 10] },
-      outer: { dx: 196, lw: 1.3, alpha: 0.34, color: 'rgba(200,220,255,0.34)' },
+      fill: { w: 72, stops: [[0, 0], [0.5, 0.11], [1, 0.03]], color: '255,244,226' },
+      edge: { dx: 36, lw: 2, alpha: 0.90, color: 'rgba(255,244,226,0.90)', glow: 'rgba(255,214,170,0.75)', blur: 9 },
+      dash: { lw: 1.5, alpha: 0.56, color: 'rgba(200,220,255,0.56)', pattern: [10, 10] },
+      outer: { inset: 12, lw: 1.3, alpha: 0.34, color: 'rgba(200,220,255,0.34)' },
       car: { dx: -11.5, y: 64.5, tri: [[0, -13], [9.5, 9], [0, 4], [-9.5, 9]], glow: 'rgba(255,244,226,0.90)', blur: 12 },
       fadeX: [0, 0.012, 0.988, 1], fadeY: [0, 0.14, 0.78, 0.99]
     },
 
-    /* 车道基线（v13 既有：5 箭头 + 4 虚线，一条不删） */
+    /* 车道基线（v13 既有：箭头 + 内部边界虚线；v15 起条数跟信号走，自车车道恒对齐 cx）
+     * turn：转向箭头几何（44×64 参考单元，横向偏移按 arrowW/44 缩放；armY=折点、apex=箭头尖、wing=翼尖回退、wingDy=翼半高） */
     LANE_BASE: {
-      arrowW: 44, arrowH: 64, arrowY: 108, inset: 12, dashAlpha: 0.12, dashLw: 1,
-      unit: 68, step: 84, own: 1.0, other: 0.30
+      arrowW: 38, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1,
+      step: 72, own: 1.0, other: 0.30,
+      turn: { armY: 14, apex: 16, wing: 7, wingDy: 6 }
     },
 
     /* 转向箭头（88×88 @ 1720,77；T2 428,77） */
@@ -75,7 +79,21 @@
       l: 3120, r: 3868, y0: 56, y1: 232, wx: 3680, acx: 3720, acy0: 60, acy1: 208,
       rows: { a: 116, b: 148, track: 182, c: 210 },
       icon: { x: 3120, y: 86, s: 36, lw: 2 },
-      fan: { n: 5, w: 20, gap: 12, base: 208, h: [8, 16, 24, 32, 40], lit: 0.92, dim: 0.24 }
+      fan: {
+        n: 5, x0: 3720, pitch: 32, w: 20, bottom: 208, h: [8, 16, 24, 32, 40], r: [4, 8, 10, 10, 10],
+        gradTop: [255, 236, 210], gradBot: [255, 244, 226], gradTopA: 1.0, gradBotA: 0.68,
+        lit: 0.92, dim: 0.18, glowColor: '255,214,170', glowAlpha: 0.45, glowBlur: 4,
+        T: { 1: 3.6, 2: 3.0, 3: 2.4, 4: 1.8, 5: 1.2 },
+        Aa: { 1: 0.05, 2: 0.08, 3: 0.11, 4: 0.15, 5: 0.19 },
+        As: { 1: 0.00, 2: 0.02, 3: 0.04, 4: 0.07, 5: 0.10 }, phaseStep: 0.35
+      }
+    },
+
+    /* 音乐侧翼 11 根律动胶囊（v15：pitch=17.5 是柱中心步进，不是净间距） */
+    LEVEL: {
+      n: 11, x0: 3497, pitch: 17.5, w: 8, bottom: 232, hMin: 8, hMax: 22, r: 4,
+      period: 1.8, phaseStep: 0.56, gradTop: [255, 246, 232], gradBot: [255, 224, 190],
+      gradTopA: 0.92, gradBotA: 0.44, glowColor: '255,224,180', glowAlpha: 0.45, glowBlur: 4
     },
 
     /* 可见性 / 倍率 */
@@ -101,7 +119,9 @@
     MOTION: {
       T01: 660, T10: 660, T20: 660, T02: 660, RT0: 660, RT2: 440,
       NAV_CRUISE: 200, T12: 1500, TIMEX: 360, STALE: 1500,
-      minFade: 140
+      minFade: 140,
+      /* 车道集合切换（路口变了）的交叉淡化：线性、位移 0，≥minFade，单帧 Δα = 16.67/320 = 0.052 */
+      LANE_SWAP: 320
     },
 
     /* 文案（接口接管前按规格写死的临时版式） */

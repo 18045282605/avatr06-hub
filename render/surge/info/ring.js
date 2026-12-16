@@ -25,14 +25,14 @@
     const r = o.r || RING.r || 36;
     const cy = o.cy || RING.cy || 172;
     const cx = o.cx;
-    const pad = 26;
-    const size = Math.ceil((r + pad) * 2);
+    const size = RG.span || 128; /* v15 D2c：92/124 → 128，避免轴向柔光被画幅裁切 */
+    const half = size / 2;
     const cv = offscreen(size * SS, size * SS);
     const c = cv.getContext('2d');
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, cv.width, cv.height);
     c.setTransform(SS, 0, 0, SS, 0, 0);
-    c.translate(r + pad, r + pad);
+    c.translate(half, half);
     c.lineCap = RG.cap || 'butt';
 
     const color = o.colorCss || 'rgb(96,226,190)';
@@ -65,7 +65,7 @@
     ctx.save();
     ctx.globalAlpha = alpha;
     const dst = size;
-    ctx.drawImage(cv, cx - size / 2, cy - size / 2, dst, dst);
+    ctx.drawImage(cv, cx - half, cy - half, dst, dst);
     ctx.restore();
 
     /* 数字：Saira 42 / 500，墨框几何居中（基线由墨框反算，画在 cy+14） */
@@ -84,7 +84,8 @@
       if (ls) INFO.sprites.draw(ctx, 'lightLabel', cx + r + 20 + ls.visW / 2, cy + 28, 0.62 * alpha);
     } else {
       INFO.sprites.draw(ctx, labelKey, cx, o.goBase != null ? o.goBase : 130, 0.92 * alpha);
-      INFO.sprites.draw(ctx, 'lightLabel', cx, o.subBase != null ? o.subBase : 232, 0.76 * alpha);
+      const labelDx = RG.labelDx != null ? RG.labelDx : -132;
+      INFO.sprites.draw(ctx, 'lightLabel', cx + labelDx, o.subBase != null ? o.subBase : 232, 0.76 * alpha);
     }
   }
 

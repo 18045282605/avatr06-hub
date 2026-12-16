@@ -139,7 +139,7 @@
     vis.master = masterVisible;
     vis.time = masterVisible && !!clockText;
     vis.timeBig = vis.time && (state === 'T0' || (state === 'T3' && raw.origin === 'T0'));
-    vis.timeSmall = vis.time && (state === 'T1' || (state === 'R' && raw.origin === 'T0'));
+    vis.timeSmall = false; // v15：T1/T3/R 小号时间彻底取消；T0 的 AVATR 06 不受影响
     vis.avatr = masterVisible && state === 'T0';
     vis.greeting = masterVisible && state === 'T0';
     vis.modeTag = masterVisible && !!sw['mode-tag'] && state !== 'CHG' && !imm;
