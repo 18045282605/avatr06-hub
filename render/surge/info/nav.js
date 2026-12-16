@@ -87,10 +87,8 @@
     path(); c.stroke();
     c.strokeStyle = `rgba(255,244,226,${R.core[1]})`;
     c.lineWidth = R.core[0];
-    c.shadowColor = 'rgba(255,214,170,0.35)';
-    c.shadowBlur = 4;
+    c.shadowBlur = 0;   // 信息层不发光
     path(); c.stroke();
-    c.shadowBlur = 0;
     /* 起点 / 终点 */
     const sd = MG.startDot || [3.0, 0.82];
     c.fillStyle = `rgba(255,255,255,${sd[1]})`;
@@ -157,8 +155,7 @@
     c.lineWidth = AR.lw || 2;
     c.lineCap = 'round';
     c.lineJoin = 'round';
-    c.shadowColor = 'rgba(190,216,255,0.45)';
-    c.shadowBlur = 6;
+    c.shadowBlur = 0;   // 信息层不发光
     c.beginPath();
     c.moveTo(P.vx, P.y0);
     c.lineTo(P.vx, P.y1);

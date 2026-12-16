@@ -127,12 +127,20 @@ function filmModeFor(t, S) {
 /* 返回 INFO.evalInfoFrame 结果（含 frame / A / pos / microMode / ops） */
 function filmInfoState(t, S) {
   const fadeK = 1 - clamp(S.fade);
-  const ops = (form, extra) => Object.assign({
-    form, signal: filmSignalFor(form, t), gate: 1, t, now: t * 1000, laneState: filmLaneSw(),
-    filmMode: filmModeFor(t, S), highlights: filmHighlights(t),
-    /* 歌词逐字扫光进度：按该句在影片时间轴内的起止线性推进，与 __frame(t) 同源，不改句子起止 */
-    lyricProgress: info => clamp((info.t - ST.musicIn) / (ST.musicOut - ST.musicIn))
-  }, extra || {});
+  const ops = (form, extra) => {
+    const o = Object.assign({
+      form, signal: filmSignalFor(form, t), gate: 1, t, now: t * 1000, laneState: filmLaneSw(),
+      filmMode: filmModeFor(t, S), highlights: filmHighlights(t),
+      /* 歌词逐字扫光进度：按该句在影片时间轴内的起止线性推进，与 __frame(t) 同源，不改句子起止 */
+      lyricProgress: info => clamp((info.t - ST.musicIn) / (ST.musicOut - ST.musicIn))
+    }, extra || {});
+    /* 左簇三坑位恒定（卡框 404 / 灯环 1104 / 车道·微地图 1190），切形态只换内容不挪位；
+     * 模式标收进卡框上方固定微标签坑位 (404+visW/2, 71)，全形态同址（压掉各分支旧迁移 pos） */
+    const sp = INFO.sprites && INFO.sprites.get ? (INFO.sprites.get('fmodeMicro:1') || INFO.sprites.get('modeMicro')) : null;
+    o.microMode = true;
+    o.pos = { cardX: 404, laneX: 1190, mapX: 1190, ringCx: 1104, modeX: 404 + (sp ? sp.visW / 2 : 0), modeY: 71, modeMix: 1 };
+    return o;
+  };
   let o;
   if (t < ST.modeIn) {
     /* wake → T0 问候：开场黑场/唤醒前为 0，0.95 起淡入，2.35 起淡出 */
@@ -148,7 +156,7 @@ function filmInfoState(t, S) {
     const plan = INFO.motion.evaluate('T1', 'T2', ms);
     const alpha = Object.assign({}, plan.alpha);
     alpha.map = 0;
-    alpha.navCard = 0.72 * clamp(ms / 380);
+    alpha.navCard = 1.0 * clamp(ms / 380);
     o = ops('T2', { from: 'T1', to: 'T2', ms, alpha, gate: fadeK });
   } else if (t < ST.navIn) {
     o = ops('T2', { gate: fadeK });
@@ -157,7 +165,7 @@ function filmInfoState(t, S) {
     const ms = (t - ST.navIn) * 1000;
     const plan = INFO.motion.evaluate('T2', 'T1', ms);
     const alpha = Object.assign({}, plan.alpha);
-    alpha.lane = 0.72 * (1 - smooth(0, 380, ms));
+    alpha.lane = 1.0 * (1 - smooth(0, 380, ms));
     o = ops('T1-nav', { from: 'T2', to: 'T1', ms, alpha, gate: fadeK });
   } else if (t < ST.navOut) {
     o = ops('T1-nav', { gate: fadeK });
@@ -234,10 +242,10 @@ function drawFilmHero(c, t, S) {
     const ak = clamp(a * fadeK);
     if (h.micro) {
       const sp = INFO.sprites.get(h.micro);
-      if (sp) INFO.sprites.draw(c, h.micro, 404 + sp.visW / 2, 74, 0.76 * ak);
+      if (sp) INFO.sprites.draw(c, h.micro, 404 + sp.visW / 2, 74, ak);
     }
     INFO.sprites.draw(c, h.main, 2016, 152, ak);
-    if (h.sub) INFO.sprites.draw(c, h.sub, 2016, 220, 0.9 * ak);
+    if (h.sub) INFO.sprites.draw(c, h.sub, 2016, 220, ak);
   }
 }
 
@@ -398,7 +406,7 @@ function renderFrame(t, overlay, infoOn = true) {
   drawAurora(g, t, S, hy);
   drawHorizonGlow(g, t, S, hy, ienv);
   drawGlints(g, t, S, hy, ienv);
-  drawRuler(g, t, S, hy, -1, ptrK, env);
+  /* 大数字/歌词底下的水平刻度尺按用户裁定移除：不再调用 drawRuler（g / m 两侧都不画） */
   drawFlow(g, t, S, hy, -1, env);
   drawBolts(g, t, hy);
   drawStreaks(g, t, S);
@@ -416,13 +424,12 @@ function renderFrame(t, overlay, infoOn = true) {
   m.clearRect(0, 0, W, H);
   m.drawImage(bg, 0, 0);
   drawGround(m, bg, tx, t, S, hy);
-  drawRuler(m, t, S, hy, 1, 0, env);
   drawFlow(m, t, S, hy, 1, env);
   bloom(m, S);
-  if (info) drawPools(m, t, S, hy, A, pos, microMode);
+  /* 信息层彻底不发光：不再给信息锚点叠水面柔光池，高光只保留地平线 y=172 的 1px 发丝线 */
   const G = { gaps, env: ienv };
   drawReadyRing(m, t, S, hy);
-  drawModeRipple(m, t, S, hy);
+  /* 信息层不发光：不再画模式标扩散涟漪（只留地平线 y=172 的 1px 发丝线高光） */
   finish(m, t, S, Math.round(t * FPS));
   /* 发丝线：影片只保留 INFO 锁定线（y=172 / 1px / rgba(255,255,255,.12) / shadowBlur=0），
    * 不再叠 field 的高亮动态线（原会随俯仰上下漂移、带脉冲柔光，导致行均 luma 超 60、FWHM>1）。
@@ -439,19 +446,21 @@ function renderFrame(t, overlay, infoOn = true) {
 window.__init = async () => {
   await loadFonts();
   INFO.sprites.init();
-  INFO.sprites.define('filmReady', 'READY', { size: 56, wght: 500, track: 0.5, color: '#eef4ff', glow: 'rgba(190,216,255,0.55)', glowBlur: 24 });
-  INFO.sprites.define('filmReadySub', '夜路有光', { size: 25, wght: 400, track: 0.34, color: 'rgba(255,255,255,0.9)', shade: true });
-  INFO.sprites.define('filmD', 'D', { size: 60, wght: 500, track: 0, color: '#fff6ea', glow: 'rgba(255,200,150,0.6)', glowBlur: 24 });
-  INFO.sprites.define('filmParkMicro', 'P · AVATR 06', { size: 18, wght: 400, track: 0.42, color: 'rgba(255,255,255,0.68)', glow: 'rgba(255,214,170,0.4)', glowBlur: 9 });
-  INFO.sprites.define('filmParkTime', '21:48', { size: 100, wght: 500, track: 0.02, color: '#fff3e2', glow: 'rgba(255,196,130,0.55)', glowBlur: 28 });
-  INFO.sprites.define('filmParkSub', '下次见', { size: 25, wght: 400, track: 0.34, color: 'rgba(255,255,255,0.9)', shade: true });
+  /* v9 尺寸分层：全片只在一个时刻出现 96（timeBig / 歌词 / 驻车时间），其余次级 60 / 36；
+   * 信息层不发光（无 glow / shade），文字统一由 INK_ALPHA 透出背景 */
+  INFO.sprites.define('filmReady', 'READY', { size: 60, wght: 500, track: 0.5, color: '#eef4ff' });
+  INFO.sprites.define('filmReadySub', '夜路有光', { size: 36, wght: 400, track: 0.30, color: '#ffffff' });
+  INFO.sprites.define('filmD', 'D', { size: 60, wght: 500, track: 0, color: '#fff6ea' });
+  INFO.sprites.define('filmParkMicro', 'P · AVATR 06', { size: 20, wght: 400, track: 0.42, color: '#ffffff' });
+  INFO.sprites.define('filmParkTime', '21:48', { size: 96, wght: 500, track: 0.02, color: '#fff3e2' });
+  INFO.sprites.define('filmParkSub', '下次见', { size: 36, wght: 400, track: 0.30, color: '#ffffff' });
   /* 影片驾驶模式标：4 个模式（节能/舒适/运动/智能）各自的 36/16 骑线名与 20 微标签；
    * 颜色 = 各模式色的低饱和同色相淡色（S≈7.5%，|R−B|≤20），模式标自身不常驻高饱和强调色 */
   MODES.forEach((md, i) => {
     const c = MODE_MARK_COL[i], rgb = c[0] + ',' + c[1] + ',' + c[2];
-    INFO.sprites.define('fmodeZh:' + i, md.zh, { size: 36, wght: 500, cjkWght: 500, track: 0.16, color: 'rgba(' + rgb + ',0.96)', shade: true });
-    INFO.sprites.define('fmodeEn:' + i, md.en, { size: 16, wght: 500, track: 0.42, color: 'rgba(' + rgb + ',0.88)', shade: true });
-    INFO.sprites.define('fmodeMicro:' + i, md.zh, { size: 20, wght: 500, cjkWght: 500, track: 0.10, color: 'rgba(' + rgb + ',0.90)' });
+    INFO.sprites.define('fmodeZh:' + i, md.zh, { size: 36, wght: 500, cjkWght: 500, track: 0.16, color: 'rgb(' + rgb + ')' });
+    INFO.sprites.define('fmodeEn:' + i, md.en, { size: 16, wght: 500, track: 0.42, color: 'rgb(' + rgb + ')' });
+    INFO.sprites.define('fmodeMicro:' + i, md.zh, { size: 20, wght: 500, cjkWght: 500, track: 0.10, color: 'rgb(' + rgb + ')' });
   });
   const pc = document.createElement('canvas').getContext('2d');
   pc.font = '500 100px "SairaNorm"';

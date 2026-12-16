@@ -174,8 +174,8 @@
     const a = frame.alpha;
     a.timeBig = k(vis.timeBig, A.time.big);
     a.timeSmall = k(vis.timeSmall, A.time.small);
-    a.avatr = k(vis.avatr, 0.76);
-    a.greeting = k(vis.greeting, 0.96);
+    a.avatr = k(vis.avatr, 1.0);
+    a.greeting = k(vis.greeting, 1.0);
     a.modeTag = k(vis.modeTag, modeK) * dim;
     a.navCard = k(vis.navCard, cardK) * dim;
     a.map = k(vis.map, 1.0) * dim;
@@ -185,9 +185,9 @@
     a.nextLyric = k(vis.nextLyric, nextK) * dim;
     a.musicWing = k(vis.musicWing, wingK);
     a.cabinWing = k(vis.cabinWing, wingK);
-    a.voice = k(vis.voice, state === 'T0' ? 1.0 : 0.76);
+    a.voice = k(vis.voice, 1.0);
     a.R = k(vis.R, 1.0);
-    a.hint = k(vis.hint, 0.92);
+    a.hint = k(vis.hint, 1.0);
     a.max = k(vis.max, 1.0);
 
     frame.alphaMul = { lane: laneK, card: cardK, ring: ringK, wing: wingK, lyric: lyricK, next: nextK, mode: modeK };

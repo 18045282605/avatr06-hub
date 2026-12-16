@@ -55,8 +55,8 @@
         c.arc(0, 0, r, a0, a0 + sweep * frac);
         c.lineWidth = RG.arcW || 4.5;
         c.strokeStyle = color;
-        c.shadowColor = o.glowColor || RG.glow.color;
-        c.shadowBlur = (RG.glow.blur || 42) * (o.glowMul != null ? o.glowMul : 1);
+        /* 信息层彻底不发光：灯环亮弧保持 4.5px 实线，去掉 shadowBlur 柔光 */
+        c.shadowBlur = 0;
         c.stroke();
         c.restore();
       }
@@ -79,9 +79,9 @@
     const labelKey = 'goLabel:' + (o.colorKey || 'green');
     if (o.profile === 'film') {
       const sp = INFO.sprites.get(labelKey);
-      if (sp) INFO.sprites.drawHL(ctx, labelKey, cx + r + 20 + sp.visW / 2, cy - 12, 0.96 * alpha, o.boostLabel || 0);
+      if (sp) INFO.sprites.drawHL(ctx, labelKey, cx + r + 20 + sp.visW / 2, cy - 12, alpha, o.boostLabel || 0);
     } else {
-      INFO.sprites.drawHL(ctx, labelKey, cx, o.goBase != null ? o.goBase : 130, 0.96 * alpha, o.boostLabel || 0);
+      INFO.sprites.drawHL(ctx, labelKey, cx, o.goBase != null ? o.goBase : 130, alpha, o.boostLabel || 0);
     }
   }
 

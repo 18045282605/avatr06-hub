@@ -18,7 +18,7 @@
 
     /* 落位框 */
     CARD: { w: 640, h: 152, y: 72, center: 1696, driver: 404 },
-    NAV_TEXT: { distT1: 88, distT2: 60, unitT1: 30, unitT2: 20 },
+    NAV_TEXT: { distT1: 60, distT2: 60, unitT1: 20, unitT2: 20 },
     HAIRLINE: { x0: 336, x1: 3944, y: 172, lw: 1, rgba: 'rgba(255,255,255,0.12)', shadowBlur: 0 },
     COVER: { lyricAlphaMul: 0.72 },
     MAP: { x: 1249, y: 74, w: 406, h: 135, dx: -447 },
@@ -45,9 +45,9 @@
     /* 灯环（3× 离屏；shadowBlur 写 42 = 14 × SS） */
     RING_GFX: {
       r: 36, w: 3.6, arcW: 4.5, gapDeg: 24, startDeg: -78, sweepDeg: 336,
-      trackAlpha: 0.30, arcAlpha: 1.0, cap: 'butt', ss: 3, span: 128, labelDx: -132,
-      glow: { color: 'rgba(96,226,190,0.80)', blur: 42 },
-      number: { size: 42, wght: 500 }
+      trackAlpha: 0.30, arcAlpha: 1.0, cap: 'butt', ss: 3, span: 112, labelDx: -132,
+      glow: { color: 'rgba(96,226,190,0)', blur: 0 },
+      number: { size: 36, wght: 500 }
     },
 
     /* 车道发光层（v6.1 恢复，404×100 @ (x0,122)）
@@ -56,11 +56,11 @@
      *      edge.dx 是自车车道半宽（不变量，恒在 cx 两侧），outer.inset 是外缘线自道路边界的内收量 */
     LANE_GLOW: {
       w: 404, h: 100, dy: 26, gain: 1.09,
-      fill: { w: 64, stops: [[0, 0], [0.5, 0.11], [1, 0.03]], color: '255,244,226' },
-      edge: { dx: 32, lw: 2, alpha: 0.90, color: 'rgba(255,244,226,0.90)', glow: 'rgba(255,214,170,0.75)', blur: 9 },
+      fill: { w: 68, stops: [[0, 0], [0.5, 0.11], [1, 0.03]], color: '255,244,226' },
+      edge: { dx: 34, lw: 2, alpha: 1.0, color: 'rgba(255,244,226,1)', glow: 'rgba(255,214,170,0)', blur: 0 },
       dash: { lw: 1.5, alpha: 0.56, color: 'rgba(200,220,255,0.56)', pattern: [10, 10] },
       outer: { inset: 12, lw: 1.3, alpha: 0.34, color: 'rgba(200,220,255,0.34)' },
-      car: { dx: -11.5, y: 64.5, tri: [[0, -13], [9.5, 9], [0, 4], [-9.5, 9]], glow: 'rgba(255,244,226,0.90)', blur: 12 },
+      car: { dx: -11.5, y: 64.5, tri: [[0, -13], [9.5, 9], [0, 4], [-9.5, 9]], glow: 'rgba(255,244,226,0)', blur: 0 },
       fadeX: [0, 0.012, 0.988, 1], fadeY: [0, 0.14, 0.78, 0.99]
     },
 
@@ -107,7 +107,7 @@
       fan: {
         n: 5, x0: 3720, pitch: 32, w: 20, bottom: 208, h: [8, 16, 24, 32, 40], r: [4, 8, 10, 10, 10],
         gradTop: [255, 236, 210], gradBot: [255, 244, 226], gradTopA: 1.0, gradBotA: 0.68,
-        lit: 0.92, dim: 0.18, glowColor: '255,214,170', glowAlpha: 0.45, glowBlur: 4,
+        lit: 1.0, dim: 0.18, glowColor: '255,214,170', glowAlpha: 0, glowBlur: 0,
         T: { 1: 3.6, 2: 3.0, 3: 2.4, 4: 1.8, 5: 1.2 },
         Aa: { 1: 0.05, 2: 0.08, 3: 0.11, 4: 0.15, 5: 0.19 },
         As: { 1: 0.00, 2: 0.02, 3: 0.04, 4: 0.07, 5: 0.10 }, phaseStep: 0.35
@@ -118,19 +118,19 @@
     LEVEL: {
       n: 11, x0: 3497, pitch: 17.5, w: 8, bottom: 232, hMin: 8, hMax: 22, r: 4,
       period: 1.8, phaseStep: 0.56, gradTop: [255, 246, 232], gradBot: [255, 224, 190],
-      gradTopA: 0.92, gradBotA: 0.44, glowColor: '255,224,180', glowAlpha: 0.45, glowBlur: 4
+      gradTopA: 1.0, gradBotA: 0.50, glowColor: '255,224,180', glowAlpha: 0, glowBlur: 0
     },
 
     /* 可见性 / 倍率 */
     ALPHA: {
-      lane: { 'T1-cruise': 1.0, T2: 0.72, R: 0.28 },
-      card: { 'T1-nav': 1.0, 'T1-cruise': 0, T2: 0.72, R: 0.28 },
-      ring: { 'T1-nav': 1.0, 'T1-cruise': 1.0, T2: 0.72, R: 0.28 },
+      lane: { 'T1-cruise': 1.0, T2: 1.0, R: 0.28 },
+      card: { 'T1-nav': 1.0, 'T1-cruise': 0, T2: 1.0, R: 0.28 },
+      ring: { 'T1-nav': 1.0, 'T1-cruise': 1.0, T2: 1.0, R: 0.28 },
       lyric: { T2: 1.0, IMM: 1.0 },
-      next: { T2: 0.92 },
+      next: { T2: 1.0 },
       wing: { T1: 1.0, T2: 1.0, R: 0.28, T3: 0.28 },
-      mode: { T1: 1.0, T2: 0.76, R: 0.28 },
-      time: { big: 1.0, small: 0.76 }
+      mode: { T1: 1.0, T2: 1.0, R: 0.28 },
+      time: { big: 1.0, small: 1.0 }
     },
 
     /* 时间（v14 修订：原地交叉淡变，位移 0） */

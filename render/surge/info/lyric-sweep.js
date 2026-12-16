@@ -68,6 +68,7 @@
     const p = clamp01(progress);
     const a = clamp01(sentenceAlpha);
     if (a <= 0.004) return null;
+    const inkA = (INFO.sprites && INFO.sprites.INK_ALPHA) || 1;
     /* p 极值走原有直绘，保证 p=1 与旧精灵逐像素一致、p=0 整层 0.62 均匀 */
     if (p >= 0.9999) { INFO.sprites.draw(c, key, cx, baseY, a); return p; }
     const { cv, ctx } = canvasFor(key, sp.w, sp.h);
@@ -86,7 +87,7 @@
     ctx.fillRect(0, 0, sp.w, sp.h);
     ctx.globalCompositeOperation = 'source-over';
     c.save();
-    c.globalAlpha = a;
+    c.globalAlpha = a * inkA;   // 与其余文字同一投射透明度（背景透出 18%）
     c.drawImage(cv, dx, dy);
     c.restore();
     return p;

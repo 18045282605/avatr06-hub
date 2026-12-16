@@ -51,30 +51,41 @@
     return { n, rec, src };
   }
 
-  /* 车道槽几何（页面坐标）：cx = 自车车道中心；maxOff = 视窗内可完整放下的最大车道偏移 */
+  /* v9 车道距离压缩：近处步进大（自车两侧 ±68）、远处步进小（+46/档 → ±114），不用等比。
+   * 自车车道中心恒对齐 cx；自车半宽 = NEAR/2 = 34（与边缘实线 34 对齐）。 */
+  const NEAR_STEP = 68, FAR_STEP = 46;
+  function laneOffset(k) {
+    const a = Math.abs(k);
+    if (!a) return 0;
+    const s = k < 0 ? -1 : 1;
+    return s * (a === 1 ? NEAR_STEP : NEAR_STEP + (a - 1) * FAR_STEP);
+  }
+
+  /* 车道槽几何（页面坐标）：cx = 自车车道中心；maxOff = 视窗内可完整放下的最大车道偏移（5 车道视窗仍取 2） */
   function laneGeom(g) {
     const x0 = g && g.x0 != null ? g.x0 : CFG_LANE.x;
     const w = CFG_LANE.w || 404;
-    const step = BASE.step || 72;
+    const step = NEAR_STEP;
     const half = w / 2;
-    return { x0, w, step, half, cx: x0 + half, maxOff: Math.floor((half - step / 2) / step + 1e-9) };
+    return { x0, w, step, half, cx: x0 + half, maxOff: 2 };
   }
 
   /* 车道集合 → 边界线相对 cx 的偏移；forGlow 时去掉与自车边线重合的内部边界 */
   function laneLines(set, G, forGlow) {
-    const step = G.step, half = G.half;
-    const ownHalf = (LG.edge && LG.edge.dx != null) ? LG.edge.dx : step / 2;
+    const half = G.half;
+    const ownHalf = (LG.edge && LG.edge.dx != null) ? LG.edge.dx : NEAR_STEP / 2;
     const inset = (LG.outer && LG.outer.inset != null) ? LG.outer.inset : 12;
     const within = dx => Math.abs(dx) + 0.5 <= half;
     const dash = [], outer = [];
     for (let i = 0; i < set.n - 1; i++) {
-      const dx = (i - set.rec + 0.5) * step;
+      const a = laneOffset(i - set.rec), b = laneOffset(i + 1 - set.rec);
+      const dx = (a + b) / 2;
       if (!within(dx)) continue;
       if (forGlow && Math.abs(Math.abs(dx) - ownHalf) < 1e-6) continue;
       dash.push(dx);
     }
-    const ol = -(set.rec + 0.5) * step + inset;
-    const or = (set.n - 1 - set.rec + 0.5) * step - inset;
+    const ol = laneOffset(-set.rec) - FAR_STEP / 2 + inset;
+    const or = laneOffset(set.n - 1 - set.rec) + FAR_STEP / 2 - inset;
     if (Math.abs(ol) >= ownHalf && within(ol)) outer.push(ol);
     if (Math.abs(or) >= ownHalf && within(or)) outer.push(or);
     return { dash, outer };
@@ -169,12 +180,12 @@
         if (Math.abs(k) > G.maxOff) continue;
         const l = set.src[i] || {};
         const own = !!l.recommended;
-        const ax = G.cx + k * G.step - aw / 2;
-        /* v16 ④：非推荐箭头 0.30→0.24；最外侧 |k|=2 再乘 outerDim 做空气透视 */
+        const ax = G.cx + laneOffset(k) - aw / 2;
+        /* v16 ④：非推荐箭头 0.24；最外侧 |k|=2 再乘 outerDim 做空气透视 */
         const air = Math.abs(k) >= 2 ? (BASE.outerDim != null ? BASE.outerDim : 0.80) : 1;
         ctx.globalAlpha = Math.min(1, a * s.alpha * (own ? (BASE.own || 1) : (BASE.other || 0.24) * air));
-        ctx.strokeStyle = own ? 'rgba(255,246,232,0.96)' : 'rgba(220,232,255,0.92)';
-        if (own) { ctx.shadowColor = 'rgba(255,214,170,0.55)'; ctx.shadowBlur = 8; } else ctx.shadowBlur = 0;
+        ctx.strokeStyle = own ? 'rgba(255,246,232,1)' : 'rgba(220,232,255,0.92)';
+        ctx.shadowBlur = 0;   // 信息层不发光
         arrowPath(ctx, ax, ay, aw, ah, l.dir || 'straight');
       }
     }
@@ -203,8 +214,7 @@
     const edge = LG.edge || { dx: 36, lw: 2, color: 'rgba(255,244,226,0.90)', glow: 'rgba(255,214,170,0.75)', blur: 9 };
     c.strokeStyle = scl(edge.color);
     c.lineWidth = edge.lw;
-    c.shadowColor = scl(edge.glow);
-    c.shadowBlur = edge.blur;
+    c.shadowBlur = 0;   // 信息层不发光
     c.beginPath();
     c.moveTo(cx - edge.dx, 0); c.lineTo(cx - edge.dx, h);
     c.moveTo(cx + edge.dx, 0); c.lineTo(cx + edge.dx, h);
@@ -213,7 +223,7 @@
     /* 相邻分隔 1.5px/α0.56 实 10 空 10、道路外缘 1.3px/α0.34：位置按车道集合推导，可两组交叉淡化 */
     const dash = LG.dash || { lw: 1.5, color: 'rgba(200,220,255,0.56)', pattern: [10, 10] };
     const outer = LG.outer || { inset: 12, lw: 1.3, color: 'rgba(200,220,255,0.34)' };
-    const G = { step: BASE.step || 72, half: w / 2, cx };
+    const G = { step: NEAR_STEP, half: w / 2, cx };
     for (const s of mixSets(g)) {
       if (!(s.alpha > 0.003)) continue;
       const L = laneLines(laneSetOf(s.lanes), G, true);
@@ -237,8 +247,7 @@
     c.save();
     c.translate(cx + car.dx, car.y);
     c.fillStyle = '#ffffff';
-    c.shadowColor = scl(car.glow);
-    c.shadowBlur = car.blur;
+    c.shadowBlur = 0;   // 信息层不发光
     c.beginPath();
     c.moveTo(car.tri[0][0], car.tri[0][1]);
     for (let i = 1; i < car.tri.length; i++) c.lineTo(car.tri[i][0], car.tri[i][1]);
@@ -276,5 +285,5 @@
     laneArrows(ctx, g);
   }
 
-  INFO.lane = { drawLane, drawLaneBase, drawLaneGlow, laneDashes, laneArrows, laneSetOf, laneLines, laneGeom, mixSets };
+  INFO.lane = { drawLane, drawLaneBase, drawLaneGlow, laneDashes, laneArrows, laneSetOf, laneLines, laneGeom, laneOffset, mixSets };
 })(typeof window !== 'undefined' ? window : globalThis);
