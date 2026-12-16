@@ -1,6 +1,6 @@
 {
   "schema": "avatr06.index/2",
-  "generated_at": "2026-12-16T10:30:02.957Z",
+  "generated_at": "2026-12-16T15:46:21.164Z",
   "count": 78,
   "modules": [
     {
@@ -301,6 +301,7 @@
     "走查",
     "超时",
     "超时降级",
+    "超速",
     "车控",
     "车窗",
     "车速关联",
@@ -316,6 +317,7 @@
     "闪电",
     "队列",
     "阿维塔",
+    "限速",
     "雨夜",
     "静海",
     "面内高频能量",
@@ -1342,7 +1344,7 @@
     },
     {
       "id": "hmi-nav-signal-contract",
-      "title": "远端屏导航信号接口契约 v0.1｜地图 App → 信息层 P3 v10.1",
+      "title": "远端屏导航信号接口契约 v0.2｜地图 App → 信息层 P3 v10.1",
       "module": "hmi",
       "module_label": "HMI 车机软件",
       "type": "spec",
@@ -1354,16 +1356,18 @@
         "转向指引",
         "车道",
         "红绿灯",
+        "限速",
+        "超速",
         "导航状态",
         "超时降级",
         "调试通道",
         "远端屏"
       ],
-      "summary": "本地地图 App 向阿维塔 06 远端屏信息层 P3 v10.1 推送导航信号的 v0.1 契约：四组数据（转向指引、车道与推荐车道、红绿灯、guideState 状态）的字段表、GCJ-02 与米/秒/毫秒单位、1500ms 超时退场路径（复用既有 T1→T0 迁移与 T2 淡出）、≥10Hz 频率、四帧示例、调试广播 action 与 TCP 127.0.0.1:47600 约定，附地图 App 自查清单、我们侧验收入口与取舍说明。v0.1 依据 2026-12-16 探针包核验，只修 5 处口径矛盾：`turn` 在 `navigating` 下允许整组 `null`、`turn.distanceM` 明确单位/取整/指向对象、`Y` 灯 `remainSec` 允许 `null` 并给判定与兜底、`colorCode=0/*` 降为保留值不参与判定、`seq` 明确为会话级并给重置条件；同时新增「已知缺口」，把 lanes 非空 0 帧、cruise 0 帧、navigating→idle 未出现、G 灯读数不动、endAt 全 null 归为数据侧未覆盖，与契约问题分开。",
-      "source": "`fs-info-layer`（远端屏信息层 v10.1 四态/坐标/迁移/缺数）+ `hmi-baidu-guide-signals`（回调与码表实证）+ `hmi-traffic-light-render`（红绿灯归一化/字段/缺数 reason/独立车道）+ `hmi-nav-light-source`（统一契约硬规则/GCJ-02）",
+      "summary": "本地地图 App 向阿维塔 06 远端屏信息层 P3 v10.1 推送导航信号的 v0.2 契约：v0.1 的四组必选数据（转向指引、车道与推荐车道、红绿灯、guideState 状态）、GCJ-02 与米/秒/毫秒单位、1500ms 超时退场路径（复用既有 T1→T0 迁移与 T2 淡出）、≥10Hz 频率、示例、调试广播 action 与 TCP 127.0.0.1:47600 约定不变；v0.2 新增可选顶层限速组 `speedLimit`（`value` km/h 1–200、`source` link/point、`overSpeed` 布尔），来源百度 `onGuideSpeedLimitInfoUpdated` / `onCruiseSpeedLimitInfoUpdated` 的 `linkSpeedLimit` / `pointSpeedLimit` / `overSpeed`，写清缺数时整项不出/不占位/不回退 0 或 `--`、与 v0 现有字段的关系及本版明确不做；百度原始单位、值域、link/point 优先级与 overSpeed 语义均待实测。v0.1 依据 2026-12-16 探针包核验修 5 处口径矛盾（`turn` 可空、`distanceM` 语义、`Y` 灯 `remainSec` 可空、`colorCode=0/*` 保留、`seq` 会话级），并单列「已知缺口」，把数据侧未覆盖与契约问题分开。",
+      "source": "`fs-info-layer`（远端屏信息层 v10.1 四态/坐标/迁移/缺数）+ `hmi-baidu-guide-signals`（回调/限速结构与码表实证）+ `hmi-traffic-light-render`（红绿灯归一化/字段/缺数 reason/独立车道）+ `hmi-nav-light-source`（统一契约硬规则/GCJ-02）",
       "status": "draft",
       "updated": "2026-12-16",
-      "chars": 27017,
+      "chars": 38055,
       "path": "content/entries/hmi/hmi-nav-signal-contract.md",
       "url": "/content/entries/hmi/hmi-nav-signal-contract.md"
     },
