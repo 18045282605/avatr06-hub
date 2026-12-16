@@ -1,0 +1,212 @@
+/* 信息层 v14 · 信号归一化：InfoSignalV1 → InfoFrame
+ * 契约：沿用 guideState / nav / lanes / light / clock / switches，新增 schema / visible / glow.visible / glow.alphaMul。
+ * 归一化只做三件事：判定形态（四态 + R / CHG / 沉浸 / 语音）、算每层是否可见、算每层基础倍率。
+ * 缺数铁律：只归 0 或整组不出，不留占位、不重排、不位移（§4.5 / §5.2.1 / §7 第 37–38 条）。 */
+(function (root) {
+  const INFO = (root.INFO = root.INFO || {});
+  const CFG = INFO.CFG || {};
+  const A = CFG.ALPHA || {};
+  const STALE = (CFG.MOTION && CFG.MOTION.STALE) || 1500;
+
+  const LIGHT_COLORS = {
+    green: { key: 'green', css: 'rgb(96,226,190)', label: '绿灯' },
+    red: { key: 'red', css: 'rgb(224,106,94)', label: '红灯' },
+    amber: { key: 'amber', css: 'rgb(232,180,90)', label: '黄灯' }
+  };
+  const SWITCH_KEYS = ['nav', 'cruise', 'lyrics', 'immersive', 'music-wing', 'voice', 'mode-tag'];
+  const SWITCH_DEFAULTS = { nav: true, cruise: true, lyrics: true, immersive: false, 'music-wing': true, voice: true, 'mode-tag': true };
+
+  const logs = [];
+  const log = msg => { logs.push(msg); if (typeof console !== 'undefined' && console.info) console.info('[info] ' + msg); };
+
+  const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+  const str = v => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
+
+  function switchesOf(raw) {
+    const s = Object.assign({}, SWITCH_DEFAULTS);
+    const src = raw && raw.switches;
+    if (src) for (const k of SWITCH_KEYS) if (typeof src[k] === 'boolean') s[k] = src[k];
+    if (!s.lyrics) s.immersive = false;              // 依赖自洽：无歌词不沉浸
+    return s;
+  }
+
+  function lightOf(raw) {
+    const l = raw && raw.light;
+    if (!l || typeof l !== 'object') return { known: false, color: null, remainSec: null, totalSec: null };
+    const color = LIGHT_COLORS[l.color] || null;
+    if (!color) return { known: false, color: null, remainSec: null, totalSec: null };
+    const remain = (typeof l.remainSec === 'number' && Number.isFinite(l.remainSec)) ? Math.max(0, l.remainSec) : null;
+    const total = num(l.totalSec, 20);
+    return { known: true, color, remainSec: remain, totalSec: total > 0 ? total : 20 };
+  }
+
+  function lanesOf(raw) {
+    if (!Array.isArray(raw && raw.lanes) || !raw.lanes.length) return null;
+    const ok = raw.lanes.every(l => l && typeof l === 'object' && str(l.dir));
+    if (!ok) return null;
+    return raw.lanes.map((l, i) => ({ dir: l.dir, recommended: !!l.recommended || (l.recommended === undefined && i === Math.floor(raw.lanes.length / 2)) }));
+  }
+
+  function normalize(raw, nowMono) {
+    logs.length = 0;
+    const now = num(nowMono, 0);
+    const frame = {
+      schema: raw && raw.schema ? raw.schema : null,
+      valid: false, error: null, ageMs: 0, stale: false,
+      state: 'T0', variant: null, form: 'T0', source: 'signal',
+      visibility: {}, alpha: {}, glow: { visible: true, alphaMul: 1 }, timeFade: { big: 1, small: 0 },
+      transition: null, data: {}, logs: logs
+    };
+
+    if (!raw || typeof raw !== 'object') {
+      frame.error = 'no-signal'; frame.source = 'error';
+      zeroAll(frame); return frame;
+    }
+    if (raw.schema !== 'InfoSignalV1') {
+      frame.error = 'schema'; frame.source = 'error';
+      log('InfoSignalV1 schema mismatch → drop frame');
+      zeroAll(frame); return frame;
+    }
+    frame.valid = true;
+    frame.ageMs = typeof raw.ageMs === 'number' && Number.isFinite(raw.ageMs)
+      ? Math.max(0, raw.ageMs)
+      : (typeof raw.rxMono === 'number' ? Math.max(0, now - raw.rxMono) : 0);
+    frame.stale = frame.ageMs > STALE;                 // =1500 仍有效
+    const masterVisible = raw.visible !== false;
+
+    const sw = switchesOf(raw);
+    const glowRaw = (raw.glow && typeof raw.glow === 'object') ? raw.glow : {};
+    frame.glow = {
+      visible: glowRaw.visible !== false && masterVisible,
+      alphaMul: clamp01(num(glowRaw.alphaMul, 1))
+    };
+
+    /* guideState：唯一版式开关；未知字段不猜巡航 */
+    let guide = str(raw.guideState);
+    if (guide !== 'navigating' && guide !== 'cruise' && guide !== 'idle') {
+      guide = 'navigating';
+      frame.source = 'fallback';
+      log('guideState=unknown → fallback nav');
+    } else frame.source = 'guideState';
+
+    if (frame.stale) { frame.source = 'stale'; log(`NAV_SIGNAL_V0 stale age=${Math.round(frame.ageMs)}ms`); }
+    const navAlive = !frame.stale && guide !== 'idle' && masterVisible;
+    if (guide === 'idle') frame.source = 'idle';
+
+    const clock = raw.clock && typeof raw.clock === 'object' ? raw.clock : null;
+    const clockText = clock && clock.valid !== false && /^\d{1,2}:\d{2}$/.test(String(clock.text || '')) ? String(clock.text) : null;
+    const nav = raw.nav && typeof raw.nav === 'object' ? raw.nav : null;
+    const navFieldsReady = !!(nav && str(nav.turn) && typeof nav.distanceM === 'number' && Number.isFinite(nav.distanceM) && str(nav.road));
+    const lanes = lanesOf(raw);
+    const light = lightOf(raw);
+    const music = raw.music && typeof raw.music === 'object' ? raw.music : null;
+    const musicPlaying = !!(music && music.playing !== false && (str(music.title) || music.cover));
+    const lyricText = music ? str(music.lyric) : str(raw.lyrics);
+    const nextText = music ? str(music.nextLyric) : null;
+    const hasLyrics = !!lyricText;
+    const gear = str(raw.gear);
+    const charging = raw.charging === true;
+    const event = str(raw.event);
+    const voice = raw.voice && typeof raw.voice === 'object' ? raw.voice : null;
+    const cabin = raw.cabin && typeof raw.cabin === 'object' ? raw.cabin : null;
+    const cabinReady = !!(cabin && (str(cabin.weather) || typeof cabin.outdoorC === 'number' || typeof cabin.aqi === 'number'));
+
+    /* ---- 形态判定：CHG > R > T3 > IMM > T2 > T1 > T0 ---- */
+    let state = 'T0', variant = null;
+    if (charging) state = 'CHG';
+    else if (gear === 'R') state = 'R';
+    else if (event) state = 'T3';
+    else if (sw.immersive && hasLyrics) { state = 'T2'; variant = 'cruise'; }
+    else if (musicPlaying && hasLyrics) { state = 'T2'; variant = guide === 'cruise' && sw.cruise ? 'cruise' : 'nav'; }
+    else if (navAlive && sw.nav) { state = 'T1'; variant = guide === 'cruise' && sw.cruise ? 'cruise' : 'nav'; }
+    else if (musicPlaying) { state = navAlive && sw.nav ? 'T1' : 'T0'; variant = state === 'T1' ? (guide === 'cruise' && sw.cruise ? 'cruise' : 'nav') : null; }
+    const imm = state === 'T2' && sw.immersive;
+    if (imm) variant = null;
+    frame.state = state;
+    frame.variant = variant;
+    frame.immersive = imm;
+    frame.form = state === 'T1' ? 'T1-' + variant : (imm ? 'IMM' : state);
+    frame.source = frame.source === 'guideState' && !masterVisible ? 'hidden' : frame.source;
+    frame.data = {
+      clock: clockText, guideState: guide, nav, navFieldsReady, lanes, light: light.known ? light : null,
+      music: musicPlaying ? music : null, lyricText, nextText, gear, charging, event, voice, cabin, switches: sw,
+      mode: str(raw.mode) || '舒适'
+    };
+
+    /* ---- 每层可见性（缺数整组不出；不降级形态） ---- */
+    const vis = frame.visibility;
+    vis.master = masterVisible;
+    vis.time = masterVisible && !!clockText;
+    vis.timeBig = vis.time && (state === 'T0' || (state === 'T3' && raw.origin === 'T0'));
+    vis.timeSmall = vis.time && (state === 'T1' || (state === 'R' && raw.origin === 'T0'));
+    vis.avatr = masterVisible && state === 'T0';
+    vis.greeting = masterVisible && state === 'T0';
+    vis.modeTag = masterVisible && !!sw['mode-tag'] && state !== 'CHG' && !imm;
+    vis.navCard = masterVisible && !!sw.nav && navAlive && navFieldsReady && !imm &&
+      ((state === 'T1' && variant === 'nav') || state === 'T2' || state === 'R' || state === 'T3');
+    vis.map = vis.navCard && variant === 'nav';
+    vis.lane = masterVisible && navAlive && !!lanes && !imm &&
+      ((variant === 'cruise' && state !== 'T1') || (state === 'T1' && variant === 'cruise') || state === 'R' || state === 'T3');
+    vis.ring = masterVisible && !!sw.nav && navAlive && light.known && state !== 'CHG' && !imm;
+    vis.lightNumber = vis.ring && light.remainSec != null;
+    vis.lyrics = masterVisible && !!sw.lyrics && hasLyrics && (state === 'T2' || state === 'R' || state === 'T3' || imm);
+    vis.nextLyric = vis.lyrics && !!nextText && (state === 'T2' || state === 'R' || state === 'T3') && !imm;
+    vis.musicWing = masterVisible && !!sw['music-wing'] && musicPlaying && !!str(music.title) && !imm && state !== 'CHG';
+    vis.cabinWing = masterVisible && !musicPlaying && cabinReady && !imm && state !== 'CHG';
+    vis.voice = masterVisible && !!sw.voice && !imm && !!(voice && (voice.mode === 'listening' || voice.mode === 'reply') && (str(voice.text) || voice.mode === 'listening'));
+    vis.R = masterVisible && state === 'R';
+    vis.hint = vis.R;
+    vis.max = masterVisible && state === 'T3';
+    if (!masterVisible) for (const k of Object.keys(vis)) if (k !== 'master') vis[k] = false;
+
+    /* ---- 基础倍率（R 一律绝对值 0.28，不叠乘 T2 的 0.72） ---- */
+    const k = (ok, v) => (ok ? v : 0);
+    const laneK = state === 'R' ? A.lane.R : state === 'T2' ? A.lane.T2 : A.lane['T1-cruise'];
+    const cardK = state === 'R' ? A.card.R : state === 'T2' ? A.card.T2 : A.card['T1-nav'];
+    const ringK = state === 'R' ? A.ring.R : state === 'T2' ? A.ring.T2 : 1.0;
+    const wingK = (state === 'R' || state === 'T3') ? A.wing.R : 1.0;
+    const lyricK = state === 'R' ? A.lyric.R : 1.0;
+    const nextK = state === 'R' ? A.next.R : A.next.T2;
+    const modeK = state === 'R' ? A.mode.R : state === 'T2' ? A.mode.T2 : 1.0;
+    const dim = state === 'T3' ? 0.28 : 1.0;
+    const a = frame.alpha;
+    a.timeBig = k(vis.timeBig, A.time.big);
+    a.timeSmall = k(vis.timeSmall, A.time.small);
+    a.avatr = k(vis.avatr, 0.76);
+    a.greeting = k(vis.greeting, 0.76);
+    a.modeTag = k(vis.modeTag, modeK) * dim;
+    a.navCard = k(vis.navCard, cardK) * dim;
+    a.map = k(vis.map, 1.0) * dim;
+    a.lane = k(vis.lane, laneK) * dim;
+    a.ring = k(vis.ring, ringK) * dim;
+    a.lyrics = k(vis.lyrics, lyricK) * dim;
+    a.nextLyric = k(vis.nextLyric, nextK) * dim;
+    a.musicWing = k(vis.musicWing, wingK);
+    a.cabinWing = k(vis.cabinWing, wingK);
+    a.voice = k(vis.voice, state === 'T0' ? 1.0 : 0.76);
+    a.R = k(vis.R, 1.0);
+    a.hint = k(vis.hint, 0.92);
+    a.max = k(vis.max, 1.0);
+
+    frame.alphaMul = { lane: laneK, card: cardK, ring: ringK, wing: wingK, lyric: lyricK, next: nextK, mode: modeK };
+    frame.timeFade = { big: a.timeBig, small: a.timeSmall };
+
+    /* 失效 / 超时 / idle：显式给出应走的 T1→T0（§5.2.1），不硬切 */
+    if (frame.stale || guide === 'idle') {
+      frame.transition = { from: 'T1', to: 'T0', reason: frame.stale ? 'stale' : 'idle', duration: (CFG.MOTION && CFG.MOTION.T10) || 660 };
+    }
+    return frame;
+  }
+
+  function zeroAll(frame) {
+    const v = frame.visibility;
+    for (const key of ['master', 'time', 'timeBig', 'timeSmall', 'avatr', 'greeting', 'modeTag', 'navCard', 'map', 'lane', 'ring', 'lightNumber', 'lyrics', 'nextLyric', 'musicWing', 'cabinWing', 'voice', 'R', 'hint', 'max']) v[key] = false;
+    const a = frame.alpha;
+    for (const key of ['timeBig', 'timeSmall', 'avatr', 'greeting', 'modeTag', 'navCard', 'map', 'lane', 'ring', 'lyrics', 'nextLyric', 'musicWing', 'cabinWing', 'voice', 'R', 'hint', 'max']) a[key] = 0;
+    frame.alphaMul = { lane: 0, card: 0, ring: 0, wing: 0, lyric: 0, next: 0, mode: 0 };
+    frame.timeFade = { big: 0, small: 0 };
+  }
+
+  INFO.signal = { normalize, LIGHT_COLORS, SWITCH_KEYS, SWITCH_DEFAULTS, logs, STALE };
+})(typeof window !== 'undefined' ? window : globalThis);
