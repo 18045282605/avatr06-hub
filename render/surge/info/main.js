@@ -553,7 +553,12 @@
     const lyricA = A('lyrics');
     if (lyricA > 0.004) {
       const key = (targetForm === 'IMM') ? 'imm' : 'lyric';
-      INFO.sprites.draw(c, key, 2016, 152, lyricA);
+      if (INFO.lyricSweep && (targetForm === 'T2' || targetForm === 'IMM')) {
+        const prog = INFO.lyricSweep.progressFor({ t, targetForm, frame, opts }, key);
+        INFO.lyricSweep.draw(c, key, 2016, 152, lyricA, prog);
+      } else {
+        INFO.sprites.draw(c, key, 2016, 152, lyricA);
+      }
     }
     const nextA = A('nextLyric');
     if (nextA > 0.004) {
@@ -718,7 +723,8 @@
       });
     }
 
-    drawInfoContent(ctx, { frame, pos, A, targetForm, microMode, pair, t, opts });
+    const dOpts = opts.lyricProgress != null || state.lyricProgress == null ? opts : Object.assign({}, opts, { lyricProgress: state.lyricProgress });
+    drawInfoContent(ctx, { frame, pos, A, targetForm, microMode, pair, t, opts: dOpts });
     return frame;
   }
 
@@ -1141,6 +1147,7 @@
     const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
     state.skin = q.get('skin') === 'day' ? 'day' : 'night';
     state.ambient = q.get('ambient') === '0' ? 'off' : 'on';
+    state.lyricProgress = q.get('lp') != null && q.get('lp') !== '' ? parseFloat(q.get('lp')) : null;
     state.form = q.get('form') || 'T1-nav';
     state.caseName = q.get('case') || 'default';
     if (q.get('from') && q.get('to')) state.transition = { from: q.get('from'), to: q.get('to'), ms: parseFloat(q.get('ms') || '0') };
