@@ -101,7 +101,7 @@
     const lanes = lanesOf(raw);
     const light = lightOf(raw);
     const music = raw.music && typeof raw.music === 'object' ? raw.music : null;
-    const musicPlaying = !!(music && music.playing !== false && (str(music.title) || music.cover));
+    const musicPlaying = !!(music && music.playing !== false && (str(music.title) || music.coverMode === 'image' || music.coverMode === 'abstract' || music.cover === true));
     const lyricText = music ? str(music.lyric) : str(raw.lyrics);
     const nextText = music ? str(music.nextLyric) : null;
     const hasLyrics = !!lyricText;
@@ -150,8 +150,9 @@
       ((variant === 'cruise' && state !== 'T1') || (state === 'T1' && variant === 'cruise') || state === 'R' || state === 'T3');
     vis.ring = masterVisible && !!sw.nav && navAlive && light.known && state !== 'CHG' && !imm;
     vis.lightNumber = vis.ring && light.remainSec != null;
-    vis.lyrics = masterVisible && !!sw.lyrics && hasLyrics && (state === 'T2' || state === 'R' || state === 'T3' || imm);
-    vis.nextLyric = vis.lyrics && !!nextText && (state === 'T2' || state === 'R' || state === 'T3') && !imm;
+    /* R 档：歌词/下一句一律不出，R 字与提示语独占中心，杜绝幽灵叠字 */
+    vis.lyrics = masterVisible && !!sw.lyrics && hasLyrics && (state === 'T2' || state === 'T3' || imm);
+    vis.nextLyric = vis.lyrics && !!nextText && (state === 'T2' || state === 'T3') && !imm;
     vis.musicWing = masterVisible && !!sw['music-wing'] && musicPlaying && !!str(music.title) && !imm && state !== 'CHG';
     vis.cabinWing = masterVisible && !musicPlaying && cabinReady && !imm && state !== 'CHG';
     vis.voice = masterVisible && !!sw.voice && !imm && !!(voice && (voice.mode === 'listening' || voice.mode === 'reply') && (str(voice.text) || voice.mode === 'listening'));
@@ -166,8 +167,8 @@
     const cardK = state === 'R' ? A.card.R : state === 'T2' ? A.card.T2 : A.card['T1-nav'];
     const ringK = state === 'R' ? A.ring.R : state === 'T2' ? A.ring.T2 : 1.0;
     const wingK = (state === 'R' || state === 'T3') ? A.wing.R : 1.0;
-    const lyricK = state === 'R' ? A.lyric.R : 1.0;
-    const nextK = state === 'R' ? A.next.R : A.next.T2;
+    const lyricK = 1.0;
+    const nextK = A.next.T2;
     const modeK = state === 'R' ? A.mode.R : state === 'T2' ? A.mode.T2 : 1.0;
     const dim = state === 'T3' ? 0.28 : 1.0;
     const a = frame.alpha;

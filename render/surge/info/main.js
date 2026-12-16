@@ -30,7 +30,7 @@
   };
   const SWITCHES = { nav: true, cruise: true, lyrics: true, immersive: false, 'music-wing': true, voice: true, 'mode-tag': true };
   const CABIN = { weather: '小雨', outdoorC: 18, range: '今日 11°–24°', feels: 17, humidity: 72, wind: '东北风 2 级', aqi: 42, acTemp: 22, fanLevel: 3 };
-  const MUSIC = { playing: true, title: T.title, artist: T.artist, cover: true, progress: 0.42, elapsed: 102, duration: 208, lyric: T.lyric, nextLyric: T.nextLyric };
+  const MUSIC = { playing: true, title: T.title, artist: T.artist, coverMode: 'abstract', progress: 0.42, elapsed: 102, duration: 208, lyric: T.lyric, nextLyric: T.nextLyric };
 
   function baseSignal() {
     return {
@@ -97,7 +97,7 @@
     if (c === 'age-1500') s.ageMs = 1500;
     if (c === 'age-1501') s.ageMs = 1501;
     if (c === 'singer-missing') { s.music = Object.assign({}, MUSIC, { artist: null }); }
-    if (c === 'cover-missing') { s.music = Object.assign({}, MUSIC, { cover: null }); }
+    if (c === 'cover-missing') { s.music = Object.assign({}, MUSIC, { coverMode: 'none' }); }
     if (c === 'empty') {
       s.guideState = 'idle'; s.nav = null; s.lanes = null; s.light = null; s.clock = null;
       s.music = { playing: false }; s.cabin = null; s.voice = { mode: 'idle', text: null };
@@ -160,26 +160,49 @@
   }
 
   /* ---------- 右翼：音乐翼 / 座舱翼 ---------- */
+  /* 封面抽象纹：只留暗底 + 细同心弧 + 噪点；不含三角/矩形轮廓等可读作播放键或具体物体的形状 */
   function buildCover() {
     if (coverCv) return coverCv;
     const N = 148, c = document.createElement('canvas');
     c.width = c.height = N;
     const k = c.getContext('2d');
     const gr = k.createLinearGradient(0, 0, 0, N);
-    gr.addColorStop(0, '#0e0d0e'); gr.addColorStop(0.62, '#231f1d'); gr.addColorStop(1, '#100e0e');
+    gr.addColorStop(0, '#0c0b0c'); gr.addColorStop(0.58, '#1f1b19'); gr.addColorStop(1, '#0b0a0b');
     k.fillStyle = gr; k.fillRect(0, 0, N, N);
-    const rg = k.createRadialGradient(N * 0.4, N * 0.42, 0, N * 0.4, N * 0.42, N * 0.3);
-    rg.addColorStop(0, 'rgba(255,248,238,0.95)'); rg.addColorStop(0.7, 'rgba(240,216,190,0.9)'); rg.addColorStop(1, 'rgba(226,198,170,0)');
-    k.fillStyle = rg; k.beginPath(); k.arc(N * 0.4, N * 0.42, N * 0.3, 0, Math.PI * 2); k.fill();
-    k.fillStyle = 'rgba(14,12,12,0.86)'; k.fillRect(0, N * 0.62, N, N * 0.38);
-    const rf = k.createLinearGradient(0, N * 0.62, 0, N);
-    rf.addColorStop(0, 'rgba(255,228,200,0.5)'); rf.addColorStop(1, 'rgba(255,228,200,0)');
-    k.fillStyle = rf; k.fillRect(N * 0.33, N * 0.62, N * 0.14, N * 0.38);
-    k.fillStyle = 'rgba(255,240,226,0.55)'; k.fillRect(0, N * 0.62, N, 2);
-    k.fillStyle = '#fff8ee';
-    k.beginPath(); k.moveTo(N * 0.7, N * 0.62); k.lineTo(N * 0.7, N * 0.42); k.lineTo(N * 0.82, N * 0.62); k.closePath(); k.fill();
+    /* 柔和径向底色（低亮，无实体轮廓） */
+    const rg = k.createRadialGradient(N * 0.42, N * 0.44, 0, N * 0.42, N * 0.44, N * 0.62);
+    rg.addColorStop(0, 'rgba(255,236,208,0.16)'); rg.addColorStop(0.55, 'rgba(255,220,188,0.06)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    k.fillStyle = rg; k.fillRect(0, 0, N, N);
+    /* 细同心弧（分段弧，非闭合实体） */
+    k.save();
+    k.lineCap = 'round';
+    const cx = N * 0.42, cy = N * 0.44;
+    for (let i = 0; i < 6; i++) {
+      const r = 16 + i * 11.5;
+      k.strokeStyle = `rgba(255,240,222,${(0.20 - i * 0.024).toFixed(3)})`;
+      k.lineWidth = 1 + (i % 2) * 0.4;
+      k.beginPath();
+      const a0 = -2.45 + i * 0.34, a1 = a0 + 2.6 + (i % 3) * 0.38;
+      k.arc(cx, cy, r, a0, a1);
+      k.stroke();
+    }
+    k.restore();
+    /* 固定种子噪点（抽象颗粒） */
+    let seed = 0x9e3779b9;
+    const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+    for (let i = 0; i < 140; i++) {
+      const x = rnd() * N, y = rnd() * N, rr = 0.45 + rnd() * 0.75;
+      k.fillStyle = `rgba(255,242,224,${(0.035 + rnd() * 0.085).toFixed(3)})`;
+      k.beginPath(); k.arc(x, y, rr, 0, Math.PI * 2); k.fill();
+    }
     coverCv = c;
     return c;
+  }
+  function coverModeOf(mu) {
+    const m = mu && mu.coverMode;
+    if (m === 'none' || m === 'image' || m === 'abstract') return m;
+    if (mu && (mu.cover === false || mu.cover === null)) return 'none';
+    return 'abstract';
   }
 
   const REDUCED_MOTION = () => !!(root.__INFO_REDUCED_MOTION__ ||
@@ -274,11 +297,14 @@
     const mu = music || {};
     const M = C.MUSIC || { l: 3120, r: 3868, cover: 148 };
     const rows = (M.rows) || { a: 116, b: 148, track: 182, c: 210 };
+    const cmode = coverModeOf(mu);
+    const showCover = cmode !== 'none';
     c.save();
-    /* 封面 148×148 @ 3720,60；无封面走半档（封面与电平柱不出，其余锚点不动）
-     * 出歌词时整卡 α×0.72、不加外发光、不缩放；纯音乐态（无歌词）回 1.0 */
-    if (mu.cover !== null && mu.cover !== false) {
-      const cover = buildCover();
+    /* 封面 148×148 @ 3720,60；coverMode: image | abstract | none
+     * none：不出封面也不出电平柱，其余锚点不动；出歌词时整卡 α×0.72、不加外发光、不缩放 */
+    if (showCover) {
+      const img = cmode === 'image' && mu.coverImage && mu.coverImage.width && mu.coverImage.height ? mu.coverImage : null;
+      const cover = img || buildCover();
       c.save();
       c.globalAlpha = clamp01(a * (coverFactor != null ? coverFactor : 1));
       c.shadowBlur = 0;
@@ -295,8 +321,8 @@
     c.fillStyle = `rgba(255,255,255,${0.12 * a})`;
     c.fillRect(M.l + played, rows.track, 560 - played, 1);
     INFO.sprites.draw(c, 'timecode', M.l + INFO.sprites.get('timecode').visW / 2, rows.c, 0.92 * a);
-    /* 电平柱 11 根 × 8×22，间距 9.5（只在满档出） */
-    if (mu.cover !== null && mu.cover !== false) drawLevelBars(c, a, t, mu);
+    /* 电平柱 11 根 × 8×22，间距 9.5（只在非 none 档出） */
+    if (showCover) drawLevelBars(c, a, t, mu);
     c.restore();
   }
 
@@ -490,12 +516,15 @@
     const M = C.MUSIC || { l: 3120, r: 3868, cover: 148 };
     const rows = M.rows || { a: 116, b: 148, track: 182, c: 210 };
     if (A('musicWing') > 0.01) {
-      add(3720, 60, 3720 + (M.cover || 148), 60 + (M.cover || 148));
+      const showCover = coverModeOf(frame.data.music || {}) !== 'none';
+      if (showCover) {
+        add(3720, 60, 3720 + (M.cover || 148), 60 + (M.cover || 148));
+        add(3497, 190, 3600, 232);
+      }
       txt('title', M.l + cxOf('title'), rows.a);
       txt('artist', M.l + cxOf('artist'), rows.b);
       add(M.l, rows.track - 1, M.l + 560, rows.track + 2);
       txt('timecode', M.l + cxOf('timecode'), rows.c);
-      add(3497, 190, 3600, 232);
     }
     if (A('cabinWing') > 0.01) {
       const K = C.CABIN || {};
@@ -550,8 +579,10 @@
       else { laneSwap.prev = laneSwap.cur; laneSwap.cur = cur; laneSwap.key = key; laneSwap.t0 = clockMs; laneSwap.active = true; laneSwap.mix = 0; }
     } else laneSwap.pending = null;
     if (laneSwap.active) {
-      laneSwap.mix = clamp01((clockMs - laneSwap.t0) / dur);
-      if (laneSwap.mix >= 1) {
+      const u = clamp01((clockMs - laneSwap.t0) / dur);
+      /* sine ease-in-out：mix = 0.5 − 0.5·cos(πu)，320ms 单帧 Δα 峰值 0.082（线性/贝塞尔会破 0.12） */
+      laneSwap.mix = 0.5 - 0.5 * Math.cos(Math.PI * u);
+      if (u >= 1) {
         laneSwap.prev = null; laneSwap.active = false;
         if (laneSwap.pending) {
           const nx = laneSwap.pending; laneSwap.pending = null;
@@ -571,8 +602,9 @@
     const cabinA = A('cabinWing'), musicA = A('musicWing');
     if (cabinA > 0.004) drawCabinWing(c, cabinA, t, frame.data.cabin || {});
     if (musicA > 0.004) {
-      const lyricVisible = !!(frame.visibility && frame.visibility.lyrics);
-      const coverMul = lyricVisible ? ((C.COVER && C.COVER.lyricAlphaMul) || 0.72) : 1.0;
+      /* 仅 T2 出现歌词时封面整体 ×0.72；T2 纯音乐（lyrics off）回 1.0；T3/R 由 musicWing 自身 0.28 副体倍率控制 */
+      const t2Lyric = frame.state === 'T2' && !!(frame.visibility && frame.visibility.lyrics);
+      const coverMul = t2Lyric ? ((C.COVER && C.COVER.lyricAlphaMul) || 0.72) : 1.0;
       drawMusicWing(c, musicA, t, frame.data.music || {}, coverMul);
     }
 
