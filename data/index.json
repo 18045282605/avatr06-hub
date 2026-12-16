@@ -1,7 +1,7 @@
 {
   "schema": "avatr06.index/2",
-  "generated_at": "2026-12-16T10:29:50.269Z",
-  "count": 77,
+  "generated_at": "2026-12-16T10:30:02.957Z",
+  "count": 78,
   "modules": [
     {
       "token": "remote-screen",
@@ -11,7 +11,7 @@
     {
       "token": "hmi",
       "label": "HMI 车机软件",
-      "entry_count": 22
+      "entry_count": 23
     },
     {
       "token": "music",
@@ -165,6 +165,7 @@
     "宽距微字",
     "对比度",
     "导航",
+    "导航状态",
     "封面",
     "封面卡",
     "层级",
@@ -196,6 +197,7 @@
     "探针",
     "接入方案",
     "接口",
+    "接口契约",
     "播放器",
     "数据库",
     "数据模型",
@@ -291,15 +293,19 @@
     "设计规范",
     "评估",
     "调试",
+    "调试通道",
     "负一屏",
     "账本",
     "质感",
     "贯穿组件",
     "走查",
     "超时",
+    "超时降级",
     "车控",
     "车窗",
     "车速关联",
+    "车道",
+    "转向指引",
     "转场",
     "迎宾",
     "远端屏",
@@ -1333,6 +1339,33 @@
       "chars": 4841,
       "path": "content/entries/hmi/hmi-nav-light-source.md",
       "url": "/content/entries/hmi/hmi-nav-light-source.md"
+    },
+    {
+      "id": "hmi-nav-signal-contract",
+      "title": "远端屏导航信号接口契约 v0.1｜地图 App → 信息层 P3 v10.1",
+      "module": "hmi",
+      "module_label": "HMI 车机软件",
+      "type": "spec",
+      "type_label": "规范",
+      "tags": [
+        "HMI",
+        "导航",
+        "接口契约",
+        "转向指引",
+        "车道",
+        "红绿灯",
+        "导航状态",
+        "超时降级",
+        "调试通道",
+        "远端屏"
+      ],
+      "summary": "本地地图 App 向阿维塔 06 远端屏信息层 P3 v10.1 推送导航信号的 v0.1 契约：四组数据（转向指引、车道与推荐车道、红绿灯、guideState 状态）的字段表、GCJ-02 与米/秒/毫秒单位、1500ms 超时退场路径（复用既有 T1→T0 迁移与 T2 淡出）、≥10Hz 频率、四帧示例、调试广播 action 与 TCP 127.0.0.1:47600 约定，附地图 App 自查清单、我们侧验收入口与取舍说明。v0.1 依据 2026-12-16 探针包核验，只修 5 处口径矛盾：`turn` 在 `navigating` 下允许整组 `null`、`turn.distanceM` 明确单位/取整/指向对象、`Y` 灯 `remainSec` 允许 `null` 并给判定与兜底、`colorCode=0/*` 降为保留值不参与判定、`seq` 明确为会话级并给重置条件；同时新增「已知缺口」，把 lanes 非空 0 帧、cruise 0 帧、navigating→idle 未出现、G 灯读数不动、endAt 全 null 归为数据侧未覆盖，与契约问题分开。",
+      "source": "`fs-info-layer`（远端屏信息层 v10.1 四态/坐标/迁移/缺数）+ `hmi-baidu-guide-signals`（回调与码表实证）+ `hmi-traffic-light-render`（红绿灯归一化/字段/缺数 reason/独立车道）+ `hmi-nav-light-source`（统一契约硬规则/GCJ-02）",
+      "status": "draft",
+      "updated": "2026-12-16",
+      "chars": 27017,
+      "path": "content/entries/hmi/hmi-nav-signal-contract.md",
+      "url": "/content/entries/hmi/hmi-nav-signal-contract.md"
     },
     {
       "id": "hmi-oem-transition",
