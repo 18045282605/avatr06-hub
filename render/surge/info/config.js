@@ -65,7 +65,7 @@
      * turn：转向箭头几何（44×64 参考单元，横向偏移按 arrowW/44 缩放；armY=折点、apex=箭头尖、wing=翼尖回退、wingDy=翼半高） */
     LANE_BASE: {
       arrowW: 34, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1,
-      step: 64, own: 1.0, other: 0.30,
+      step: 64, own: 1.0, other: 0.24, outerDim: 0.80,
       turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 }
     },
 

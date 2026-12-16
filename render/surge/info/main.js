@@ -323,10 +323,11 @@
     const icon = K.icon || { x: 3120, y: 86, s: 36 };
     drawWeatherIcon(c, icon.x, icon.y, icon.s, 0.92 * a);
     INFO.sprites.draw(c, 'weather', 3168 + INFO.sprites.get('weather').visW / 2, rows.a, a);
-    /* v15：室外温度到行1右；今日区间到行2左；AQI 到行2右；删除体感长串与第4行 */
-    INFO.sprites.drawRight(c, 'outdoor', 3680, rows.a, 0.76 * a);
+    /* v15：室外温度到行1右；今日区间到行2左；AQI 到行2右；删除体感长串与第4行
+     * v16 ③：室外 α0.76→0.50、AQI α0.60→0.48，让 22° 成为该卡唯一第一落点；其余不动 */
+    INFO.sprites.drawRight(c, 'outdoor', 3680, rows.a, 0.50 * a);
     INFO.sprites.draw(c, 'range', 3120 + INFO.sprites.get('range').visW / 2, rows.b, 0.60 * a);
-    INFO.sprites.drawRight(c, 'aqi', 3680, rows.b, 0.60 * a);
+    INFO.sprites.drawRight(c, 'aqi', 3680, rows.b, 0.48 * a);
     /* AQI：比例段与轨底不叠画，y182 不动 */
     const ratio = Math.round(560 * Math.min(1, 42 / 300));
     c.fillStyle = `rgba(255,255,255,${0.76 * a})`; c.fillRect(3120, rows.track, ratio, 1);

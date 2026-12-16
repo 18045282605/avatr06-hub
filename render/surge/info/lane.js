@@ -16,7 +16,7 @@
   const C = INFO.CFG || {};
   const LG = C.LANE_GLOW || {};
   const CFG_LANE = C.LANE || { x: 1250, y: 96, w: 404, h: 100, unit: 52, gap: 12, step: 64 };
-  const BASE = C.LANE_BASE || { arrowW: 34, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1, step: 64, own: 1.0, other: 0.30, turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 } };
+  const BASE = C.LANE_BASE || { arrowW: 34, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1, step: 64, own: 1.0, other: 0.24, outerDim: 0.80, turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 } };
   const GAIN = LG.gain || 1;
   const DEFAULT5 = [
     { dir: 'straight' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'straight' }, { dir: 'straight' }
@@ -170,7 +170,9 @@
         const l = set.src[i] || {};
         const own = !!l.recommended;
         const ax = G.cx + k * G.step - aw / 2;
-        ctx.globalAlpha = Math.min(1, a * s.alpha * (own ? (BASE.own || 1) : (BASE.other || 0.3)));
+        /* v16 ④：非推荐箭头 0.30→0.24；最外侧 |k|=2 再乘 outerDim 做空气透视 */
+        const air = Math.abs(k) >= 2 ? (BASE.outerDim != null ? BASE.outerDim : 0.80) : 1;
+        ctx.globalAlpha = Math.min(1, a * s.alpha * (own ? (BASE.own || 1) : (BASE.other || 0.24) * air));
         ctx.strokeStyle = own ? 'rgba(255,246,232,0.96)' : 'rgba(220,232,255,0.92)';
         if (own) { ctx.shadowColor = 'rgba(255,214,170,0.55)'; ctx.shadowBlur = 8; } else ctx.shadowBlur = 0;
         arrowPath(ctx, ax, ay, aw, ah, l.dir || 'straight');
