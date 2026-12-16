@@ -69,6 +69,27 @@
       turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 }
     },
 
+    /* v15 沉浸式氛围层（仅 immersive=on；z1 子层，不新增 z 层；候选 C 转正） */
+    IMM_ATMO: {
+      zone: [1216, 2816],
+      glow: {
+        cx: 2016, cy: 202, rx: 680, ry: 34,
+        outer: [196, 218, 255], inner: [255, 243, 228],
+        stopsOuter: [[0, 0.78], [0.42, 0.42], [0.78, 0.12], [1, 0]],
+        stopsInner: [[0, 0.66], [0.60, 0.22], [1, 0]], innerK: 0.52
+      },
+      scrim: { cx: 2016, cy: 128, rx: 580, ry: 46, maxAlpha: 0.10, k: [0.87, 0.93], stops: [[0, 1.0], [0.55, 0.58], [1, 0]] },
+      particles: {
+        n: 32, seed: 20261216, x: [1264, 2768], y: [172, 220], r: [1.5, 3.7],
+        trail: [8, 21], b: [0.66, 1.0], ax: [8, 16], tx: [26, 44], ay: 2.0, ty: [9, 16]
+      },
+      lowBandHz: [20, 120], tau: 0.30, gate: 0.05,
+      M: [0.58, 1.0], peakAlpha: 0.18, troughAlpha: 0.1044,
+      scrimMod: [0.80, 0.20],
+      fadeIn: { start: 120, dur: 360 }, fadeOut: { start: 0, dur: 240 },
+      fallbackE: 0.85, reduceMotionE: 0.85
+    },
+
     /* 转向箭头（88×88 @ 1720,77；T2 428,77） */
     ARROW: {
       w: 88, h: 88, xT1: 1720, yT1: 77, xT2: 428, yT2: 77, lw: 2, ss: 3,

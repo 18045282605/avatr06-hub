@@ -13,7 +13,7 @@
 
   const state = {
     form: 'T0', caseName: 'default', skin: 'night',
-    transition: null, t: 0, ready: false, lastFrame: null, logs: []
+    transition: null, t: 0, ready: false, lastFrame: null, logs: [], ambient: 'on'
   };
 
   let cv = null, ctx = null, coverCv = null;
@@ -667,6 +667,16 @@
     if (modeA > 0.01) gaps.push([446, 562]);
     if (!plate) drawHairline(ctx, gaps);
 
+    /* v15 沉浸式氛围层：z1 内子层，底板之后、96 号歌词之前；仅 immersive=on 且未被 R/CHG/L3 顶掉时存在 */
+    if (frame.immersive && !opts.noAmbient && state.ambient !== 'off' && INFO.ambient) {
+      INFO.ambient.draw(ctx, t, {
+        fade: opts.ambientFade != null ? opts.ambientFade : 1,
+        eLow: opts.eLow,
+        reducedMotion: opts.reducedMotion,
+        frozen: opts.frozen
+      });
+    }
+
     drawInfoContent(ctx, { frame, pos, A, targetForm, microMode, pair, t, opts });
     return frame;
   }
@@ -1089,6 +1099,7 @@
     state.ready = true;
     const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
     state.skin = q.get('skin') === 'day' ? 'day' : 'night';
+    state.ambient = q.get('ambient') === '0' ? 'off' : 'on';
     state.form = q.get('form') || 'T1-nav';
     state.caseName = q.get('case') || 'default';
     if (q.get('from') && q.get('to')) state.transition = { from: q.get('from'), to: q.get('to'), ms: parseFloat(q.get('ms') || '0') };
