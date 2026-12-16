@@ -141,7 +141,7 @@
   }
 
   /* 转向箭头：o = {x, y, w, h, nudge}，x/y 为盒左上角 */
-  function drawTurnArrow(ctx, o, alpha, nudge) {
+  function drawTurnArrow(ctx, o, alpha, nudge, boost) {
     if (!(alpha > 0.003)) return;
     const w = (o && o.w) || AR.w, h = (o && o.h) || AR.h;
     const x0 = (o && o.x != null) ? o.x : AR.xT1;
@@ -176,6 +176,12 @@
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(cv, x0 + (nudge || 0), y0, w, h);
+    if (boost > 0.002) {
+      /* 路口/转向值变化按需提亮：同矢量的 add 光叠加（α 增量 0.144×boost） */
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = Math.min(1, alpha * 0.144 * Math.max(0, Math.min(1, boost)));
+      ctx.drawImage(cv, x0 + (nudge || 0), y0, w, h);
+    }
     ctx.restore();
   }
 
@@ -191,17 +197,18 @@
     const distRight = cardX + 616;
     const d = g.data || {};
     const dist = Math.max(0, Math.round(Number(d.distanceM || 0)));
+    const hlD = g.hlDist || 0;
     const drawScale = (key, unitKey, w) => {
       if (!(w > 0.003)) return;
       const sp = INFO.sprites.get(key), unit = INFO.sprites.get(unitKey);
       const total = (sp ? sp.visW : 0) + 8 + (unit ? unit.visW : 0);
       const left = distRight - total;
-      if (sp) INFO.sprites.draw(ctx, key, left + sp.visW / 2, 152, a * w);
-      if (unit) INFO.sprites.draw(ctx, unitKey, left + (sp ? sp.visW : 0) + 8 + unit.visW / 2, 152, a * w);
+      if (sp) INFO.sprites.drawHL(ctx, key, left + sp.visW / 2, 152, a * w, hlD);
+      if (unit) INFO.sprites.drawHL(ctx, unitKey, left + (sp ? sp.visW : 0) + 8 + unit.visW / 2, 152, a * w, hlD);
     };
     drawScale('dist:' + dist, 'unit', 1 - mix);
     drawScale('distT2:' + dist, 'unitT2', mix);
-    drawTurnArrow(ctx, { x: cardX + 24, y: AR.yT1, w: AR.w, h: AR.h }, a);
+    drawTurnArrow(ctx, { x: cardX + 24, y: AR.yT1, w: AR.w, h: AR.h }, a, 0, g.hlTurn || 0);
   }
 
   INFO.nav = { drawMiniMap, drawTurnArrow, drawNavCard, ROADS, SS };

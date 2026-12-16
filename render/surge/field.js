@@ -38,15 +38,15 @@ function drawAurora(g, t, S, hy) {
   const M = S.M, I = clamp(S.I, 0, 1.5), ampK = (0.75 + 0.75 * I) * (1 + 0.05 * S.beat), ray = 0.06 + 0.24 * I + 0.22 * S.B;
   const flow = 26 * t + 250 * S.phi, fr = Math.floor(t * 60);
   for (let px = 0; px < AU_W; px++) {
-    const X = (px + 0.5) * AU_S, rayM = modeVal(M, X, 'ray');
+    const X = (px + 0.5) * AU_S, rayM = modeVal(M, X, 'ray'), tint = modeColorAt(M);
     for (let k = 0; k < 3; k++) {
       const R = AUR[k], o = px * 3 + k;
       const wave = 0.6 * Math.sin((X + flow) * R.f1 + R.p1) + 0.4 * Math.sin((X - flow * 0.6) * R.f2 + R.p2);
       auC[o] = hy - R.h * (0.92 + 0.1 * I + 0.22 * S.B) + R.amp * ampK * wave;
       auM[o] = (0.62 + 0.38 * Math.sin((X - flow * 0.35) * 0.0043 + k * 2.1)) * R.a;
       auR[o] = 1 + ray * rayM * (0.6 * Math.sin((X + flow * 1.4) * 0.019 + k * 1.7) + 0.4 * Math.sin((X + flow * 2.1) * 0.043 + k * 4.1));
-      /* 颜色随模式色温在 冷 → 暖 → 炽 之间过渡；歌词段染上封面主色，爆表转炽白金 */
-      const c = mix(mix(modeCol(M, X, R.cool, R.warm, R.hot, R.ice), R.teal, S.music * 0.62), GOLD, S.B * 0.8);
+      /* 颜色取当前模式弥漫色（低饱和、色相=模式色）；歌词段染上封面主色，爆表转炽白金 */
+      const c = mix(mix(mix(tint, [255, 255, 255], [0.06, 0.0, 0.12][k]), R.teal, S.music * 0.12), GOLD, S.B * 0.8);
       auK[o * 3] = c[0]; auK[o * 3 + 1] = c[1]; auK[o * 3 + 2] = c[2];
     }
   }
@@ -188,7 +188,7 @@ function drawSky(g, t, S, hy) {
   if (S.amb < 0.999) { g.fillStyle = rgba([0, 0, 0], 1 - S.amb); g.fillRect(0, 0, W, hy); }   // 环境光 ×0.80（夜间皮，全片恒定）
 }
 
-const glowCol = (M, px, B) => mix(modeCol(M, px, [210, 222, 240], [250, 236, 200], [252, 229, 184], [202, 221, 243]), GOLD, B * 0.8);
+const glowCol = (M, px, B) => mix(modeColorAt(M), GOLD, B * 0.8);
 /* 拉丝亮带沿 x 的亮度分布（峰值在舞台中心） */
 const STREAK_K = [[0, 0.1], [0.085, 0.16], [0.3, 0.6], [0.5, 1], [0.72, 0.62], [0.88, 0.36], [1, 0.14]];
 function streakK(u) {
@@ -327,7 +327,7 @@ function drawFlow(g, t, S, hy, dir, textEnv) {
       if (vis <= 0.01) continue;
       const a = L.a * bright * bk * vis * z * smooth(0, 16, d) * (1 - smooth(zH - 30, zH, d)) * (1 - 0.15 * side);
       if (a <= 0.004) continue;
-      const base = modeCol(M, x, COOL, WARM, HOT, ICE), headCol = mix(base, GOLD, S.B), tailCol = mix(mix(COOL, base, 0.2), GOLD, S.B * 0.5);
+      const base = modeColorAt(M), headCol = mix(base, GOLD, S.B), tailCol = mix(mix(base, GOLD, S.B * 0.5), [255, 255, 255], 0.10);
       const y0 = hy + dir * Math.max(0, d - len), y1 = hy + dir * d;
       const lg = g.createLinearGradient(0, y0, 0, y1);
       lg.addColorStop(0, rgba(tailCol, 0));

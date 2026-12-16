@@ -113,5 +113,34 @@
     drawSprite(ctx, sp, rightX - sp.visW / 2, baseY, alpha);
   }
 
-  INFO.sprites = { init, get, draw, drawRight, inkBox, define, cache, dist: distSprite };
+  /* 次级文字「按需提亮」：值变化时叠加一层同字形 add 光，α 增量 0.144×hl（200ms 线性升降 → 单帧 Δα≈0.012） */
+  const HL_BOOST = 0.144;
+  function highlightEnv(age) {
+    if (!(age > 0)) return age === 0 ? 1 : 0;
+    const rise = 0.2, hold = 0.8, fall = 0.2;
+    if (age < rise) return age / rise;                 // 200ms 线性升
+    if (age < rise + hold) return 1;                   // 800ms 保持
+    if (age < rise + hold + fall) return 1 - (age - rise - hold) / fall;   // 200ms 线性落
+    return 0;
+  }
+  function drawHL(ctx, key, cx, baseY, alpha, hl) {
+    draw(ctx, key, cx, baseY, alpha);
+    const sp = get(key);
+    if (!sp || !(hl > 0.002)) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    drawSprite(ctx, sp, cx, baseY, alpha * HL_BOOST * Math.max(0, Math.min(1, hl)));
+    ctx.restore();
+  }
+  function drawRightHL(ctx, key, rightX, baseY, alpha, hl) {
+    drawRight(ctx, key, rightX, baseY, alpha);
+    const sp = get(key);
+    if (!sp || !(hl > 0.002)) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    drawSprite(ctx, sp, rightX - sp.visW / 2, baseY, alpha * HL_BOOST * Math.max(0, Math.min(1, hl)));
+    ctx.restore();
+  }
+
+  INFO.sprites = { init, get, draw, drawRight, drawHL, drawRightHL, highlightEnv, HL_BOOST, inkBox, define, cache, dist: distSprite };
 })(typeof window !== 'undefined' ? window : globalThis);

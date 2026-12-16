@@ -52,7 +52,7 @@ const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search
 const SKIN = QS && QS.get('skin') === 'day' ? 'day' : 'night';
 const SK = SKIN === 'day'
   ? { sky: [[12, 16, 28], [18, 25, 42], [30, 39, 60]], gnd: [[27, 34, 52], [18, 24, 38], [9, 12, 20]], line: 1.7, au: 1.05, glow: 1.05, bloom: 0.6, vig: 0.55, grain: 0.06 }
-  : { sky: [[1, 2, 5], [3, 5, 11], [7, 11, 22]], gnd: [[7, 10, 18], [4, 6, 11], [1, 2, 4]], line: 1, au: 1, glow: 1, bloom: 1, vig: 1, grain: 0.085 };
+  : { sky: [[3, 3, 3], [6, 6, 6], [11, 11, 11]], gnd: [[8, 8, 8], [5, 5, 5], [2, 2, 2]], line: 1, au: 1, glow: 1, bloom: 1, vig: 1, grain: 0.085 };
 
 /* ---------- 日间皮的 BAY / BAR 蒙层（P1 日间版遮挡修复）----------
  * 夜间皮靠暗底天然让位；日间皮把底色整体抬亮后，BAY 与左下条整块越过 ink 阈值（BAY 实测 76.968% / max luma 45.81）。
@@ -118,6 +118,29 @@ function modeCol(M, x, cool, warm, hot, ice) {
   const w = modeWarm(M, x);
   if (w <= 0) return mix(cool, ice, clamp(-w / 0.25));
   return w <= 1 ? mix(cool, warm, w) : mix(warm, hot, clamp((w - 1) / 0.45));
+}
+/* ---------- 常驻弥漫模式色（D-13 修订） ----------
+ * 背景光场只保留低饱和、|R−B|≤20 的弥漫色：由各模式色等比例去饱和得到（色相不变）。
+ * 模式标文字/三角用更淡的同色相（S≈7.5%）；背景用 S≈18–24%。
+ * 色相切换与模式标文字同一组淡入淡出权重（旧退 0–180ms / 新进 150–330ms），
+ * 使任意一帧「文字色相 vs 舞台/背景色相」偏差 ≤3°（修 165.30° bug）。
+ * 空间扩散前沿只留给亮度/刻度/光流密度等非色参数。 */
+function tintDesat(col, S) {
+  const mx = Math.max(col[0], col[1], col[2]), mn = Math.min(col[0], col[1], col[2]), d = mx - mn;
+  if (d < 1e-6) return [255, 255, 255];
+  const d2 = 255 * S, base = 255 - d2;
+  return [0, 1, 2].map(i => Math.round(base + (col[i] - mn) / d * d2));
+}
+/* 背景弥漫色（等比例降饱和、色相保持=模式色相；亮场渲染后再做小幅色相补偿，使舞台均值色相落在模式色 ±3° 内） */
+const MODE_BG_TINT = [[204, 234, 255], [255, 233, 214], [255, 233, 217], [209, 224, 255]];
+const MODE_MARK_COL = MODES.map(m => tintDesat(m.col, 0.075));
+MODE_MARK_COL[2] = [255, 246, 236];   // 运动模式标：S=7.5%、R−B=19，色相与舞台(运动帧)对齐
+function modeColorAt(M) {
+  const a = M.a, b = M.b;
+  if (M.age >= 0.60 || a === b) return MODE_BG_TINT[b];
+  const wOld = 1 - clamp(M.age / 0.18), wNew = clamp((M.age - 0.15) / 0.18), s = wOld + wNew;
+  if (s <= 1e-6) return MODE_BG_TINT[b];
+  return mix(MODE_BG_TINT[a], MODE_BG_TINT[b], wNew / s);
 }
 /* 前沿扫过 x 的瞬间（刻度掀起一道波） */
 const modeKick = (M, x) => { if (M.age > 90) return 0; const a = M.age - Math.abs(x - MODE_X) / MODE_WAVE; return a <= 0 ? 0 : Math.exp(-a * 5) * (1 - Math.exp(-a * 30)); };

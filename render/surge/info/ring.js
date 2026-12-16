@@ -71,7 +71,7 @@
     /* 数字：Saira 42 / 500，墨框几何居中（基线由墨框反算，画在 cy+14） */
     if (remain != null && o.showNumber !== false) {
       const n = Math.max(1, Math.min(9, Math.ceil(remain)));
-      INFO.sprites.draw(ctx, 'light:' + n, cx, cy + 14, alpha);
+      INFO.sprites.drawHL(ctx, 'light:' + n, cx, cy + 14, alpha, o.boostNum || 0);
     }
 
     /* v7 灯环组只留「绿灯 + 秒数」：「前方路口」标签已删除（环与数字几何不动） */
@@ -79,9 +79,9 @@
     const labelKey = 'goLabel:' + (o.colorKey || 'green');
     if (o.profile === 'film') {
       const sp = INFO.sprites.get(labelKey);
-      if (sp) INFO.sprites.draw(ctx, labelKey, cx + r + 20 + sp.visW / 2, cy - 12, 0.96 * alpha);
+      if (sp) INFO.sprites.drawHL(ctx, labelKey, cx + r + 20 + sp.visW / 2, cy - 12, 0.96 * alpha, o.boostLabel || 0);
     } else {
-      INFO.sprites.draw(ctx, labelKey, cx, o.goBase != null ? o.goBase : 130, 0.96 * alpha);
+      INFO.sprites.drawHL(ctx, labelKey, cx, o.goBase != null ? o.goBase : 130, 0.96 * alpha, o.boostLabel || 0);
     }
   }
 

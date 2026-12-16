@@ -292,8 +292,9 @@
     }
   }
 
-  function drawMusicWing(c, a, t, music, coverFactor) {
+  function drawMusicWing(c, a, t, music, coverFactor, hlMusic) {
     if (!(a > 0.003)) return;
+    const hlM = hlMusic || 0;
     const mu = music || {};
     const M = C.MUSIC || { l: 3120, r: 3868, cover: 148 };
     const rows = (M.rows) || { a: 116, b: 148, track: 182, c: 210 };
@@ -313,14 +314,14 @@
       c.drawImage(cover, 3720, 60, M.cover || 148, M.cover || 148);
       c.restore();
     }
-    if (mu.title) INFO.sprites.draw(c, 'title', M.l + INFO.sprites.get('title').visW / 2, rows.a, 0.96 * a);
-    if (mu.artist) INFO.sprites.draw(c, 'artist', M.l + INFO.sprites.get('artist').visW / 2, rows.b, 0.95 * a);
+    if (mu.title) INFO.sprites.drawHL(c, 'title', M.l + INFO.sprites.get('title').visW / 2, rows.a, 0.96 * a, hlM);
+    if (mu.artist) INFO.sprites.drawHL(c, 'artist', M.l + INFO.sprites.get('artist').visW / 2, rows.b, 0.95 * a, hlM);
     const played = Math.round(560 * 0.42);
     c.fillStyle = `rgba(255,255,255,${0.76 * a})`;
     c.fillRect(M.l, rows.track, played, 1);
     c.fillStyle = `rgba(255,255,255,${0.12 * a})`;
     c.fillRect(M.l + played, rows.track, 560 - played, 1);
-    INFO.sprites.draw(c, 'timecode', M.l + INFO.sprites.get('timecode').visW / 2, rows.c, 0.92 * a);
+    INFO.sprites.drawHL(c, 'timecode', M.l + INFO.sprites.get('timecode').visW / 2, rows.c, 0.92 * a, hlM);
     /* 电平柱 11 根 × 8×22，间距 9.5（只在非 none 档出） */
     if (showCover) drawLevelBars(c, a, t, mu);
     c.restore();
@@ -344,25 +345,26 @@
     c.restore();
   }
 
-  function drawCabinWing(c, a, t, cabin) {
+  function drawCabinWing(c, a, t, cabin, hlWeather) {
     if (!(a > 0.003)) return;
+    const hlW = hlWeather || 0;
     const K = C.CABIN || { rows: { a: 116, b: 148, track: 182, c: 210 } };
     const rows = K.rows;
     c.save();
     const icon = K.icon || { x: 3120, y: 86, s: 36 };
     drawWeatherIcon(c, icon.x, icon.y, icon.s, 0.92 * a);
-    INFO.sprites.draw(c, 'weather', 3168 + INFO.sprites.get('weather').visW / 2, rows.a, a);
-    /* 天气副行可读对比度 ≥10:1（影片深底板口径），次要层级靠字号/位置而非压 alpha */
-    INFO.sprites.drawRight(c, 'outdoor', 3680, rows.a, 0.92 * a);
-    INFO.sprites.draw(c, 'range', 3120 + INFO.sprites.get('range').visW / 2, rows.b, 0.92 * a);
-    INFO.sprites.drawRight(c, 'aqi', 3680, rows.b, 0.92 * a);
+    INFO.sprites.drawHL(c, 'weather', 3168 + INFO.sprites.get('weather').visW / 2, rows.a, a, hlW);
+    /* 天气副行静置维持现状；值刷新（hlW>0）时按需提亮到 ≥10:1，保持 800ms 再 200ms 线性落回 */
+    INFO.sprites.drawRightHL(c, 'outdoor', 3680, rows.a, 0.92 * a, hlW);
+    INFO.sprites.drawHL(c, 'range', 3120 + INFO.sprites.get('range').visW / 2, rows.b, 0.92 * a, hlW);
+    INFO.sprites.drawRightHL(c, 'aqi', 3680, rows.b, 0.92 * a, hlW);
     /* AQI：比例段与轨底不叠画，y182 不动 */
     const ratio = Math.round(560 * Math.min(1, 42 / 300));
     c.fillStyle = `rgba(255,255,255,${0.76 * a})`; c.fillRect(3120, rows.track, ratio, 1);
     c.fillStyle = `rgba(255,255,255,${0.12 * a})`; c.fillRect(3120 + ratio, rows.track, 560 - ratio, 1);
     /* 空调卡 3720–3868 */
-    INFO.sprites.draw(c, 'acTemp', 3720 + INFO.sprites.get('acTemp').visW / 2, rows.a, a);
-    INFO.sprites.draw(c, 'acFan', 3720 + INFO.sprites.get('acFan').visW / 2, rows.b, 0.76 * a);
+    INFO.sprites.drawHL(c, 'acTemp', 3720 + INFO.sprites.get('acTemp').visW / 2, rows.a, a, hlW);
+    INFO.sprites.drawHL(c, 'acFan', 3720 + INFO.sprites.get('acFan').visW / 2, rows.b, 0.76 * a, hlW);
     drawFanBars(c, a, t, cabin);
     c.restore();
   }
@@ -629,34 +631,35 @@
   function drawFilmPips(c, cx, baseY, fm, bodyK) {
     if (bodyK <= 0.0005) return;
     const P = 4, gap = 19, hw = 6.5, hgt = 12;
-    const row = (pips, alphas) => {
+    const row = (pips, alphas, mark) => {
       for (let i = 0; i < P; i++) {
         const a = alphas[i] * bodyK;
         if (a <= 0.0008) continue;
         const x = cx + (i - (P - 1) / 2) * gap, lit = i < pips;
-        c.fillStyle = lit ? `rgba(255,246,234,${(0.96 * a).toFixed(4)})` : `rgba(255,255,255,${(0.22 * a).toFixed(4)})`;
+        c.fillStyle = lit ? `rgba(${mark[0]},${mark[1]},${mark[2]},${(0.96 * a).toFixed(4)})` : `rgba(255,255,255,${(0.22 * a).toFixed(4)})`;
         c.beginPath();
         c.moveTo(x - hw, baseY); c.lineTo(x + hw, baseY); c.lineTo(x, baseY - hgt);
         c.closePath();
         c.fill();
       }
     };
-    if (fm.sw) { row(fm.pipsA, fm.pipOld); row(fm.pipsB, fm.pipNew); }
-    else row(fm.pipsB, fm.pipNew);
+    if (fm.sw) { row(fm.pipsA, fm.pipOld, fm.markA); row(fm.pipsB, fm.pipNew, fm.markB); }
+    else row(fm.pipsB, fm.pipNew, fm.markB);
   }
 
   /* ---------- 信息层主体绘制（预览与影片共用同一套 INFO 绘制路径） ---------- */
   function drawInfoContent(c, o) {
     const frame = o.frame, pos = o.pos, A = o.A, targetForm = o.targetForm, microMode = o.microMode, t = o.t, opts = o.opts || {};
     const laneA = A('lane'), mapA = A('map'), ringA = A('ring'), modeA = A('modeTag');
+    const HL = opts.highlights || {};
     /* z3 右翼（座舱 / 音乐互斥） */
     const cabinA = A('cabinWing'), musicA = A('musicWing');
-    if (cabinA > 0.004) drawCabinWing(c, cabinA, t, frame.data.cabin || {});
+    if (cabinA > 0.004) drawCabinWing(c, cabinA, t, frame.data.cabin || {}, HL.weather || 0);
     if (musicA > 0.004) {
       /* 仅 T2 出现歌词时封面整体 ×0.72；T2 纯音乐（lyrics off）回 1.0；T3/R 由 musicWing 自身 0.28 副体倍率控制 */
       const t2Lyric = frame.state === 'T2' && !!(frame.visibility && frame.visibility.lyrics);
       const coverMul = t2Lyric ? ((C.COVER && C.COVER.lyricAlphaMul) || 0.72) : 1.0;
-      drawMusicWing(c, musicA, t, frame.data.music || {}, coverMul);
+      drawMusicWing(c, musicA, t, frame.data.music || {}, coverMul, HL.music || 0);
     }
 
     /* z4 主信息 */
@@ -700,7 +703,7 @@
     const drawNavGroup = () => {
       if (cardA > 0.004) {
         const cm = navCompactMix(o.pair, o.ms || 0, targetForm);
-        INFO.nav.drawNavCard(c, { alpha: cardA, cardX: pos.cardX, compactMix: cm, data: frame.data.nav || {} });
+        INFO.nav.drawNavCard(c, { alpha: cardA, cardX: pos.cardX, compactMix: cm, data: frame.data.nav || {}, hlDist: HL.dist || 0, hlTurn: HL.light || 0 });
       }
       if (mapA > 0.004) INFO.nav.drawMiniMap(c, { x: pos.cardX - 447, y: 74 }, mapA);
     };
@@ -727,7 +730,8 @@
         cx: pos.ringCx, cy: 172, r: 36,
         remainSec: light ? light.remainSec : null, totalSec: light ? light.totalSec : 20,
         colorCss: light ? light.color.css : 'rgb(96,226,190)', colorKey: light ? light.color.key : 'green',
-        showNumber: true, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0
+        showNumber: true, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0,
+        boostNum: HL.light || 0, boostLabel: HL.light || 0
       }, ringA);
     }
     if (modeA > 0.004) {
