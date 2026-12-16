@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 项目红线门禁：5 条硬规则，逐项输出 PASS / FAIL。
+ * 项目红线门禁：5 条静态硬规则 + 4 条 v16 视觉机检（scripts/check-visual-gates.mjs），逐项输出 PASS / FAIL。
  * 用法：node scripts/check-redlines.mjs
  * 任一规则失败时退出码为 1。
  */
@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { runVisualGates } from "./check-visual-gates.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const INFO = "content/entries/remote-screen/fs-info-layer.md";
@@ -657,8 +658,9 @@ function ruleExclusionClauses() {
 }
 
 /* ---------------- 执行 ---------------- */
-const rules = [ruleFrozenValues, ruleMigrationPeak, ruleFontWhitelist, ruleGeneratedArtifacts, ruleExclusionClauses];
-const results = rules.map((fn) => fn());
+const staticRules = [ruleFrozenValues, ruleMigrationPeak, ruleFontWhitelist, ruleGeneratedArtifacts, ruleExclusionClauses];
+const results = staticRules.map((fn) => fn());
+results.push(...(await runVisualGates()));
 
 console.log("红线门禁检查");
 console.log("=".repeat(60));
