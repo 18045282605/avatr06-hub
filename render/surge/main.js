@@ -311,6 +311,37 @@ function drawNav(ctx, t, S, hy) {
   drawLight(ctx, t, S, hy);
 }
 
+/* ---------- 车道示意：调用 info/lane.js，时钟与 __frame(t) 同源（t = 帧号 / 60） ----------
+ * 车道集合时间表与 __frame(t) 共用 t，不另起时钟；集合切换按 INFO.CFG.MOTION.LANE_SWAP = 320ms 线性交叉淡化。
+ * 影片时间轴未安排集合变更事件，全片沿用预览默认的 5 车道集合；解析器保留 { t, lanes } 时间表，后续加切换点即可。 */
+const LANES5 = [
+  { dir: 'left' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'straight' }, { dir: 'right' }
+];
+const LANE_SWAP_MS = (INFO.CFG && INFO.CFG.MOTION && INFO.CFG.MOTION.LANE_SWAP) || 320;
+const LANE_SCHEDULE = [{ t: 0, lanes: LANES5 }];
+
+function filmLaneState(t) {
+  const ms = t * 1000;
+  let idx = 0;
+  for (let i = 0; i < LANE_SCHEDULE.length; i++) if (LANE_SCHEDULE[i].t <= ms) idx = i;
+  const cur = LANE_SCHEDULE[idx], prev = idx > 0 ? LANE_SCHEDULE[idx - 1] : null;
+  const mix = prev ? clamp((ms - cur.t) / LANE_SWAP_MS) : 1;
+  return { lanes: cur.lanes, lanesPrev: prev && mix < 1 ? prev.lanes : null, mix };
+}
+
+/* 影片车道可见性：随驾驶模式标 envelope 进出场；导航窗口（微地图占同一车位）前后无重叠淡出/淡入；
+ * 歌词段按 T2 口径左移 60px 并压到 0.72，其余时段按 T1-cruise 口径 1250 / 1.0。 */
+function filmLaneAt(t, S) {
+  const base = clamp(S.modeEnv);
+  if (base <= 0.004) return null;
+  const navGate = t < ST.navOut
+    ? 1 - smooth(ST.navIn - 0.45, ST.navIn - 0.05, t)
+    : smooth(ST.navOut + 0.45, ST.navOut + 0.85, t);
+  const alpha = clamp(base * navGate * lerp(1, 0.72, S.music));
+  if (alpha <= 0.004) return null;
+  return { x0: lerp(1250, 1190, S.music), alpha, gapK: clamp(base * navGate) };
+}
+
 /* ---------- 驾驶模式标：骑在发丝线上，行驶中常驻 ----------
  * 线上三枚三角是档位（节能 1 / 舒适 2 / 运动 3），线上是中文名、线下是英文名；
  * 切换时旧名向左擦出、新名自右擦入，三角逐枚弹出，同时涟漪与脉冲沿发丝线带出新模式。 */
@@ -433,6 +464,8 @@ function renderFrame(t, overlay) {
   drawPools(m, t, S, hy);
   const subGap = drawSubText(plan, hy);
   if (subGap > 1) gaps.push([SCX - subGap, SCX + subGap, 40, 1]);
+  const lane = filmLaneAt(t, S);
+  if (lane) gaps.push([lane.x0, lane.x0 + 404, 24, lane.gapK]);
   const G = { gaps, env: ienv };
   drawReadyRing(m, t, S, hy);
   drawHairline(m, t, S, hy, G);
@@ -440,6 +473,10 @@ function renderFrame(t, overlay) {
   drawMusic(t, S, 1);                    // 主歌词：光条上方
   drawMusic(t, S, 2);                    // 候场的下一句：地面一侧
   drawModeRipple(m, t, S, hy);
+  if (lane) {
+    const sw = filmLaneState(t);
+    INFO.lane.drawLane(m, { x0: lane.x0, alpha: lane.alpha, alphaMul: lane.alpha, glowMul: 1, lanes: sw.lanes, lanesPrev: sw.lanesPrev, mix: sw.mix });
+  }
   drawNav(m, t, S, hy);
   drawMode(m, t, S, hy);
   drawMax(m, t, S, hy);
