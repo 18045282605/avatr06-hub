@@ -467,17 +467,12 @@ function drawGround(m, bg, tx, t, S, hy) {
   const wave = i => (1.2 + 9 * (i / GH)) * (Math.sin(i * 0.62 + t * 2.3) * 0.6 + Math.sin(i * 0.21 - t * 1.4 + 1.7) * 0.4) * (0.3 + 0.7 * wet);
   m.save();
   m.imageSmoothingEnabled = true;
+  /* 湿地面只反射背景光场（bg）：信息层文字/卡片（tx）不进入倒影，杜绝歌词/下一句重影叠字 */
   for (let i = 0; i < GH; i++) {
     const f = i / GH, ys = hy - 1 - i * 1.1;
     if (ys < 0) break;
     m.globalAlpha = wet * 0.62 * Math.pow(1 - f, 1.35);
     m.drawImage(bg, 0, ys, W, 1, wave(i), hy + i, W, 1);
-  }
-  for (let i = 0; i < GH; i++) {
-    const f = i / GH, ys = hy - 1 - i * 1.45;
-    if (ys < 0) break;
-    m.globalAlpha = wet * 0.24 * Math.pow(1 - f, 1.2);
-    m.drawImage(tx, 0, ys, W, 2, wave(i) * 0.3, hy + i, W, 1);
   }
   m.restore();
 }

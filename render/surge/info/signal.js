@@ -174,7 +174,7 @@
     a.timeBig = k(vis.timeBig, A.time.big);
     a.timeSmall = k(vis.timeSmall, A.time.small);
     a.avatr = k(vis.avatr, 0.76);
-    a.greeting = k(vis.greeting, 0.76);
+    a.greeting = k(vis.greeting, 0.96);
     a.modeTag = k(vis.modeTag, modeK) * dim;
     a.navCard = k(vis.navCard, cardK) * dim;
     a.map = k(vis.map, 1.0) * dim;

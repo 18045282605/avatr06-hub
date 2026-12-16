@@ -179,25 +179,32 @@
     ctx.restore();
   }
 
-  /* 导航卡内四件：g = {alpha, cardX, data:{turn,distanceM,road}} */
+  /* 导航卡内四件：g = {alpha, cardX, compactMix, data:{turn,distanceM,road}}
+   * compactMix：0 = T1-nav（距离 88 / 单位 30），1 = T2 驾驶位（距离 42 / 单位 16）；
+   * 中间值用于 T1↔T2 既有 1500ms 迁移内两档右对齐交叉淡变（右缘固定，无位移/缩放）。 */
   function drawNavCard(ctx, g) {
     const a = g.alpha;
     if (!(a > 0.003)) return;
     const cardX = g.cardX != null ? g.cardX : 1696;
+    const mix = Math.max(0, Math.min(1, g.compactMix != null ? g.compactMix : 0));
     const distRight = cardX + 616;
     const labelX = cardX + 140;
     const d = g.data || {};
     const dist = Math.max(0, Math.round(Number(d.distanceM || 0)));
-    const sp = INFO.sprites.get('dist:' + dist);
-    const unit = INFO.sprites.get('unit');
-    const total = (sp ? sp.visW : 0) + 8 + (unit ? unit.visW : 0);
-    const left = distRight - total;
-    if (sp) INFO.sprites.draw(ctx, 'dist:' + dist, left + sp.visW / 2, 152, a);
-    if (unit) INFO.sprites.draw(ctx, 'unit', left + (sp ? sp.visW : 0) + 8 + unit.visW / 2, 146, 0.9 * a);
+    const drawScale = (key, unitKey, w) => {
+      if (!(w > 0.003)) return;
+      const sp = INFO.sprites.get(key), unit = INFO.sprites.get(unitKey);
+      const total = (sp ? sp.visW : 0) + 8 + (unit ? unit.visW : 0);
+      const left = distRight - total;
+      if (sp) INFO.sprites.draw(ctx, key, left + sp.visW / 2, 152, a * w);
+      if (unit) INFO.sprites.draw(ctx, unitKey, left + (sp ? sp.visW : 0) + 8 + unit.visW / 2, 152, a * w);
+    };
+    drawScale('dist:' + dist, 'unit', 1 - mix);
+    drawScale('distT2:' + dist, 'unitT2', mix);
     drawTurnArrow(ctx, { x: cardX + 24, y: AR.yT1, w: AR.w, h: AR.h }, a);
     const nl = INFO.sprites.get('navLabel'), rd = INFO.sprites.get('road');
-    if (nl) INFO.sprites.draw(ctx, 'navLabel', labelX + nl.visW / 2, 100, 0.76 * a);
-    if (rd) INFO.sprites.draw(ctx, 'road', labelX + rd.visW / 2, 216, 0.92 * a);
+    if (nl) INFO.sprites.draw(ctx, 'navLabel', labelX + nl.visW / 2, 100, 0.94 * a);
+    if (rd) INFO.sprites.draw(ctx, 'road', labelX + rd.visW / 2, 216, 0.98 * a);
   }
 
   INFO.nav = { drawMiniMap, drawTurnArrow, drawNavCard, ROADS, SS };

@@ -146,16 +146,16 @@
     c.restore();
   }
 
-  function drawHairline(c, gaps) {
+  /* 信息层发丝线：锁死 y=172 / lineWidth=1px / rgba(255,255,255,.12) / shadowBlur=0；
+   * 全宽固定、不分段、不随形态/背景光带/断口移位或变亮（背景光带归氛围层）。 */
+  function drawHairline(c) {
+    const HL = C.HAIRLINE || { x0: 336, x1: 3944, y: 172, lw: 1, rgba: 'rgba(255,255,255,0.12)' };
     c.save();
-    c.fillStyle = 'rgba(255,255,255,0.12)';
-    const gs = (gaps || []).slice().sort((a, b) => a[0] - b[0]);
-    let cur = 336;
-    for (const g of gs) {
-      if (g[0] > cur) c.fillRect(cur, 172, g[0] - cur, 1);
-      cur = Math.max(cur, g[1]);
-    }
-    if (cur < 3944) c.fillRect(cur, 172, 3944 - cur, 1);
+    c.shadowBlur = 0;
+    c.shadowColor = 'transparent';
+    c.globalAlpha = 1;
+    c.fillStyle = HL.rgba;
+    c.fillRect(HL.x0, HL.y, HL.x1 - HL.x0, HL.lw || 1);
     c.restore();
   }
 
@@ -269,29 +269,32 @@
     }
   }
 
-  function drawMusicWing(c, a, t, music) {
+  function drawMusicWing(c, a, t, music, coverFactor) {
     if (!(a > 0.003)) return;
     const mu = music || {};
     const M = C.MUSIC || { l: 3120, r: 3868, cover: 148 };
     const rows = (M.rows) || { a: 116, b: 148, track: 182, c: 210 };
     c.save();
-    /* 封面 148×148 @ 3720,60；无封面走半档（封面与电平柱不出，其余锚点不动） */
+    /* 封面 148×148 @ 3720,60；无封面走半档（封面与电平柱不出，其余锚点不动）
+     * 出歌词时整卡 α×0.72、不加外发光、不缩放；纯音乐态（无歌词）回 1.0 */
     if (mu.cover !== null && mu.cover !== false) {
       const cover = buildCover();
       c.save();
-      c.globalAlpha = clamp01(a);
+      c.globalAlpha = clamp01(a * (coverFactor != null ? coverFactor : 1));
+      c.shadowBlur = 0;
+      c.shadowColor = 'transparent';
       c.beginPath(); c.roundRect(3720, 60, M.cover || 148, M.cover || 148, 8); c.clip();
       c.drawImage(cover, 3720, 60, M.cover || 148, M.cover || 148);
       c.restore();
     }
     if (mu.title) INFO.sprites.draw(c, 'title', M.l + INFO.sprites.get('title').visW / 2, rows.a, 0.96 * a);
-    if (mu.artist) INFO.sprites.draw(c, 'artist', M.l + INFO.sprites.get('artist').visW / 2, rows.b, 0.76 * a);
+    if (mu.artist) INFO.sprites.draw(c, 'artist', M.l + INFO.sprites.get('artist').visW / 2, rows.b, 0.95 * a);
     const played = Math.round(560 * 0.42);
     c.fillStyle = `rgba(255,255,255,${0.76 * a})`;
     c.fillRect(M.l, rows.track, played, 1);
     c.fillStyle = `rgba(255,255,255,${0.12 * a})`;
     c.fillRect(M.l + played, rows.track, 560 - played, 1);
-    INFO.sprites.draw(c, 'timecode', M.l + INFO.sprites.get('timecode').visW / 2, rows.c, 0.60 * a);
+    INFO.sprites.draw(c, 'timecode', M.l + INFO.sprites.get('timecode').visW / 2, rows.c, 0.92 * a);
     /* 电平柱 11 根 × 8×22，间距 9.5（只在满档出） */
     if (mu.cover !== null && mu.cover !== false) drawLevelBars(c, a, t, mu);
     c.restore();
@@ -323,11 +326,10 @@
     const icon = K.icon || { x: 3120, y: 86, s: 36 };
     drawWeatherIcon(c, icon.x, icon.y, icon.s, 0.92 * a);
     INFO.sprites.draw(c, 'weather', 3168 + INFO.sprites.get('weather').visW / 2, rows.a, a);
-    /* v15：室外温度到行1右；今日区间到行2左；AQI 到行2右；删除体感长串与第4行
-     * v16 ③：室外 α0.76→0.50、AQI α0.60→0.48，让 22° 成为该卡唯一第一落点；其余不动 */
-    INFO.sprites.drawRight(c, 'outdoor', 3680, rows.a, 0.50 * a);
-    INFO.sprites.draw(c, 'range', 3120 + INFO.sprites.get('range').visW / 2, rows.b, 0.60 * a);
-    INFO.sprites.drawRight(c, 'aqi', 3680, rows.b, 0.48 * a);
+    /* 天气副行可读对比度 ≥10:1（影片深底板口径），次要层级靠字号/位置而非压 alpha */
+    INFO.sprites.drawRight(c, 'outdoor', 3680, rows.a, 0.92 * a);
+    INFO.sprites.draw(c, 'range', 3120 + INFO.sprites.get('range').visW / 2, rows.b, 0.92 * a);
+    INFO.sprites.drawRight(c, 'aqi', 3680, rows.b, 0.92 * a);
     /* AQI：比例段与轨底不叠画，y182 不动 */
     const ratio = Math.round(560 * Math.min(1, 42 / 300));
     c.fillStyle = `rgba(255,255,255,${0.76 * a})`; c.fillRect(3120, rows.track, ratio, 1);
@@ -415,9 +417,17 @@
   /* 形态名 → 迁移表键（T1 两个变体共用一套 T1 迁移） */
   function mkey(f) { return (f === 'T1-nav' || f === 'T1-cruise') ? 'T1' : f; }
 
+  /* T1↔T2 导航距离两档（88 ↔ 42）在既有 1500ms 迁移内右对齐交叉淡变 */
+  function navCompactMix(pair, ms, targetForm) {
+    if (pair === 'T1>T2') return clamp01(ms / 1500);
+    if (pair === 'T2>T1') return 1 - clamp01(ms / 1500);
+    if (pair && pair.indexOf('T2') >= 0) return 1;
+    return (targetForm === 'T2' || targetForm === 'T3' || targetForm === 'R') ? 1 : 0;
+  }
+
   /* ---------- 物后轻压（v14 修订：底板压到 0.90±0.03，不做暗角） ---------- */
   let maskCv = null;
-  function occlusionBoxes(pos, A, microMode, targetForm, frame) {
+  function occlusionBoxes(pos, A, microMode, targetForm, frame, pair, ms) {
     const S = INFO.sprites;
     const b = [];
     const add = (x0, y0, x1, y1) => { if (x1 > x0 && y1 > y0) b.push([x0, y0, x1, y1]); };
@@ -436,11 +446,15 @@
       /* 卡内四件按实测墨迹收框，不再用 640×152 版式大框 */
       const nd = frame.data.nav || {};
       const distM = Math.max(0, Math.round(Number(nd.distanceM || 0)));
-      const dsp = S.get('dist:' + distM), unit = S.get('unit');
-      const total = (dsp ? dsp.visW : 0) + 8 + (unit ? unit.visW : 0);
-      const left = pos.cardX + 616 - total;
-      if (dsp) txt('dist:' + distM, left + dsp.visW / 2, 152);
-      if (unit) txt('unit', left + (dsp ? dsp.visW : 0) + 8 + unit.visW / 2, 146);
+      const mix = navCompactMix(pair, ms || 0, targetForm);
+      for (const [key, unitKey, w] of [['dist:' + distM, 'unit', 1 - mix], ['distT2:' + distM, 'unitT2', mix]]) {
+        if (!(w > 0.001)) continue;
+        const dsp = S.get(key), unit = S.get(unitKey);
+        const total = (dsp ? dsp.visW : 0) + 8 + (unit ? unit.visW : 0);
+        const left = pos.cardX + 616 - total;
+        if (dsp) txt(key, left + dsp.visW / 2, 152);
+        if (unit) txt(unitKey, left + (dsp ? dsp.visW : 0) + 8 + unit.visW / 2, 152);
+      }
       add(pos.cardX + 16, 85, pos.cardX + 105, 159);
       txt('navLabel', pos.cardX + 140 + cxOf('navLabel'), 100);
       txt('road', pos.cardX + 140 + cxOf('road'), 216);
@@ -540,7 +554,11 @@
     /* z3 右翼（座舱 / 音乐互斥） */
     const cabinA = A('cabinWing'), musicA = A('musicWing');
     if (cabinA > 0.004) drawCabinWing(c, cabinA, t, frame.data.cabin || {});
-    if (musicA > 0.004) drawMusicWing(c, musicA, t, frame.data.music || {});
+    if (musicA > 0.004) {
+      const lyricVisible = !!(frame.visibility && frame.visibility.lyrics);
+      const coverMul = lyricVisible ? ((C.COVER && C.COVER.lyricAlphaMul) || 0.72) : 1.0;
+      drawMusicWing(c, musicA, t, frame.data.music || {}, coverMul);
+    }
 
     /* z4 主信息 */
     const timeBigA = A('timeBig');
@@ -575,10 +593,26 @@
       }
     }
 
-    /* z5 骑线物：卡内四件 / 微地图 / 车道 / 灯环 / 模式标 */
+    /* z5 骑线物：卡内四件 / 微地图 / 车道 / 灯环 / 模式标
+     * 舞台让位窗硬约束（x1616–2416）：歌词 α>0 时导航路径/数字不得进入舞台，
+     * 以硬裁剪兜底（正常迁移里歌词/导航已在舞台外错开）。 */
     const cardA = A('navCard');
-    if (cardA > 0.004) INFO.nav.drawNavCard(c, { alpha: cardA, cardX: pos.cardX, data: frame.data.nav || {} });
-    if (mapA > 0.004) INFO.nav.drawMiniMap(c, { x: pos.cardX - 447, y: 74 }, mapA);
+    const stageGuard = lyricA > 0.004;
+    const drawNavGroup = () => {
+      if (cardA > 0.004) {
+        const cm = navCompactMix(o.pair, o.ms || 0, targetForm);
+        INFO.nav.drawNavCard(c, { alpha: cardA, cardX: pos.cardX, compactMix: cm, data: frame.data.nav || {} });
+      }
+      if (mapA > 0.004) INFO.nav.drawMiniMap(c, { x: pos.cardX - 447, y: 74 }, mapA);
+    };
+    if (stageGuard) {
+      c.save();
+      c.beginPath();
+      c.rect(0, 0, (C.ZONE && C.ZONE.stage && C.ZONE.stage[0]) || 1616, H);
+      c.clip();
+      drawNavGroup();
+      c.restore();
+    } else drawNavGroup();
     if (laneA > 0.004) {
       const curLanes = (frame.data.lanes && frame.data.lanes.length) ? frame.data.lanes : LANES5;
       const sw = opts.laneState ? opts.laneState : resolveLanes(curLanes, opts.clockMs);
@@ -648,7 +682,7 @@
   function renderInfoFrame(c, ops) {
     const s = evalInfoFrame(ops);
     if (s.frame.form === 'CHG') return s;
-    drawInfoContent(c, { frame: s.frame, pos: s.pos, A: s.A, targetForm: s.targetForm, microMode: s.microMode, pair: s.pair, t: ops.t || 0, opts: ops });
+    drawInfoContent(c, { frame: s.frame, pos: s.pos, A: s.A, targetForm: s.targetForm, microMode: s.microMode, pair: s.pair, ms: s.ms, t: ops.t || 0, opts: ops });
     return s;
   }
 
@@ -691,10 +725,11 @@
     const mapA = A('map');
     const ringA = A('ring');
     const modeA = A('modeTag');
-    const boxes = occlusionBoxes(pos, A, microMode, targetForm, frame);
+    const boxes = occlusionBoxes(pos, A, microMode, targetForm, frame, pair, ms);
+    /* 信息层发丝线：锁死常量；任何形态都绘制，与信息层开关无关（有/无信息层差集里自消） */
+    drawHairline(ctx);
     if (!infoOn) {
       if (opts.occlusion) drawOcclusion(ctx, boxes);
-      if (!plate) drawHairline(ctx, null);
       return frame;
     }
     if (frame.form === 'CHG') {
@@ -704,14 +739,6 @@
       return frame;
     }
     drawOcclusion(ctx, boxes);
-
-    /* 发丝线：在骑线物处断开 */
-    const gaps = [];
-    if (laneA > 0.01) gaps.push([pos.laneX, pos.laneX + 404]);
-    if (mapA > 0.01) gaps.push([pos.cardX - 447 + 20, pos.cardX - 447 + 386]);
-    if (ringA > 0.01) gaps.push([pos.ringCx - 44, pos.ringCx + 44]);
-    if (modeA > 0.01) gaps.push([446, 562]);
-    if (!plate) drawHairline(ctx, gaps);
 
     /* v15 沉浸式氛围层：z1 内子层，底板之后、96 号歌词之前；仅 immersive=on 且未被 R/CHG/L3 顶掉时存在 */
     if (frame.immersive && !opts.noAmbient && state.ambient !== 'off' && INFO.ambient) {
@@ -724,7 +751,7 @@
     }
 
     const dOpts = opts.lyricProgress != null || state.lyricProgress == null ? opts : Object.assign({}, opts, { lyricProgress: state.lyricProgress });
-    drawInfoContent(ctx, { frame, pos, A, targetForm, microMode, pair, t, opts: dOpts });
+    drawInfoContent(ctx, { frame, pos, A, targetForm, microMode, pair, ms, t, opts: dOpts });
     return frame;
   }
 
@@ -1221,6 +1248,8 @@
   INFO.renderInfoFrame = renderInfoFrame;
   INFO.evalInfoFrame = evalInfoFrame;
   INFO.drawInfoContent = drawInfoContent;
+  INFO.drawHairline = drawHairline;
+  INFO.navCompactMix = navCompactMix;
   INFO.layoutFor = layoutFor;
   INFO.modeAnchor = modeAnchor;
   INFO.signalFor = signalFor;

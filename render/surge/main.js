@@ -280,12 +280,12 @@ function renderFrame(t, overlay, infoOn = true) {
   drawBolts(g, t, hy);
   drawStreaks(g, t, S);
 
-  /* 信息层画进透明 tx：既有 INFO 全套，也给湿地面留倒影 */
+  /* 信息层画进透明 tx：既有 INFO 全套；湿地面只反射背景底 bg，不反射 tx */
   x.clearRect(0, 0, W, H);
   if (info) {
     INFO.drawInfoContent(x, {
       frame: info.frame, pos: info.pos, A: info.A, targetForm: info.targetForm,
-      microMode: info.microMode, pair: info.pair, t, opts: info.ops
+      microMode: info.microMode, pair: info.pair, ms: info.ms, t, opts: info.ops
     });
     drawFilmHero(x, t, S);
   }
@@ -300,9 +300,11 @@ function renderFrame(t, overlay, infoOn = true) {
   const G = { gaps, env: ienv };
   drawReadyRing(m, t, S, hy);
   drawHairline(m, t, S, hy, G);
-  drawGauge(m, t, S, hy, G);
   drawModeRipple(m, t, S, hy);
   finish(m, t, S, Math.round(t * FPS));
+  /* 信息层发丝线锁死：恒定 y172 / 1px / rgba(255,255,255,.12) / shadowBlur0，压在氛围光带之上；
+   * 歌词下方的量程短线（x1746–2285 y168–172 带两端圆点）已删除，不再调用 drawGauge */
+  if (INFO.drawHairline) INFO.drawHairline(m);
   if (info) m.drawImage(tx, 0, 0);
   drawBayScrim(m);                       // 日间 BAY / BAR 蒙层：仅 ?skin=day&bay=scrim 时生效
   if (overlay) drawClusterMock(m, t, S);

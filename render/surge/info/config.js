@@ -18,6 +18,9 @@
 
     /* 落位框 */
     CARD: { w: 640, h: 152, y: 72, center: 1696, driver: 404 },
+    NAV_TEXT: { distT1: 88, distT2: 42, unitT1: 30, unitT2: 16 },
+    HAIRLINE: { x0: 336, x1: 3944, y: 172, lw: 1, rgba: 'rgba(255,255,255,0.12)', shadowBlur: 0 },
+    COVER: { lyricAlphaMul: 0.72 },
     MAP: { x: 1249, y: 74, w: 406, h: 135, dx: -447 },
     LANE: { x: 1250, y: 96, w: 404, h: 100, unit: 52, gap: 12, step: 64, arrow: 34, ay: 108, ah: 64 },
     LANE_T2: { x: 1190, y: 96, w: 404, h: 100 },
@@ -124,7 +127,7 @@
       card: { 'T1-nav': 1.0, 'T1-cruise': 0, T2: 0.72, R: 0.28 },
       ring: { 'T1-nav': 1.0, 'T1-cruise': 1.0, T2: 0.72, R: 0.28 },
       lyric: { T2: 1.0, R: 0.07, IMM: 1.0 },
-      next: { T2: 0.50, R: 0.14 },
+      next: { T2: 0.92, R: 0.14 },
       wing: { T1: 1.0, T2: 1.0, R: 0.28, T3: 0.28 },
       mode: { T1: 1.0, T2: 0.76, R: 0.28 },
       time: { big: 1.0, small: 0.76 }

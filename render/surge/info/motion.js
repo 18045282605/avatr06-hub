@@ -39,7 +39,7 @@
     'T2>T0': {
       duration: M.T20,
       tracks: {
-        lyrics: track(1, 0, 0, 360), nextLyric: track(0.5, 0, 0, 200),
+        lyrics: track(1, 0, 0, 360), nextLyric: track(0.92, 0, 0, 200),
         musicWing: track(1, 0, 0, 240), navCard: track(0.72, 0, 80, 280),
         lane: track(0.72, 0, 80, 280), ring: track(0.72, 0, 80, 280),
         modeTag: track(0.76, 1, 120, 180), timeBig: track(0, 1, 120, 360),
@@ -52,7 +52,7 @@
       duration: M.T02,
       tracks: {
         timeBig: track(1, 0, 0, 360), avatr: track(1, 0, 0, 180), greeting: track(1, 0, 0, 280),
-        lyrics: track(0, 1, 120, 360), nextLyric: track(0, 0.5, 160, 300),
+        lyrics: track(0, 1, 120, 360), nextLyric: track(0, 0.92, 160, 300),
         musicWing: track(0, 1, 180, 340), navCard: track(0, 0.72, 280, 380),
         lane: track(0, 0.72, 280, 380), ring: track(0, 0.72, 280, 380),
         modeTag: track(1, 0.76, 300, 180), cabinWing: track(1, 0, 0, 240)
@@ -72,7 +72,7 @@
       duration: M.RT2,
       tracks: {
         R: track(0, 1, 0, 160), hint: track(0, 1, 80, 360),
-        lyrics: track(1, 0.07, 0, 200), nextLyric: track(0.5, 0.14, 0, 200),
+        lyrics: track(1, 0.07, 0, 200), nextLyric: track(0.92, 0.14, 0, 200),
         musicWing: track(1, 0.28, 0, 200), navCard: track(0.72, 0.28, 0, 200),
         lane: track(0.72, 0.28, 0, 200), ring: track(0.72, 0.28, 0, 200),
         modeTag: track(0.76, 0.28, 0, 200)
@@ -94,7 +94,7 @@
       duration: M.RT0,
       tracks: {
         R: track(1, 0, 0, 280), hint: track(1, 0, 0, 240),
-        lyrics: track(0.07, 1, 200, 400), nextLyric: track(0.14, 0.5, 200, 400),
+        lyrics: track(0.07, 1, 200, 400), nextLyric: track(0.14, 0.92, 200, 400),
         musicWing: track(0.28, 1, 200, 400), navCard: track(0.28, 0.72, 200, 400),
         lane: track(0.28, 0.72, 200, 400), ring: track(0.28, 0.72, 200, 400),
         modeTag: track(0.28, 0.76, 120, 180)
@@ -115,14 +115,15 @@
       tracks: {
         navCard: track(1, 0.72, 0, 1500), ring: track(1, 0.72, 0, 380), map: track(1, 0, 0, 160),
         lane: track(1, 0.72, 0, 380), modeTag: track(1, 0.76, 0, 180),
-        lyrics: track(0, 1, 600, 360), nextLyric: track(0, 0.5, 640, 300),
+        lyrics: track(0, 1, 600, 360), nextLyric: track(0, 0.92, 640, 300),
         musicWing: track(0, 1, 700, 340), cabinWing: track(1, 0, 220, 240)
       }
     },
     'T2>T1': {
       duration: M.T12,
       tracks: {
-        lyrics: track(1, 0, 0, 240), nextLyric: track(0.5, 0, 0, 200), musicWing: track(1, 0, 0, 240),
+        /* 舞台让位：歌词先 200ms 退到 0；导航卡框随后继续 1500ms 迁移进入舞台 */
+        lyrics: track(1, 0, 0, 200), nextLyric: track(0.92, 0, 0, 200), musicWing: track(1, 0, 0, 240),
         cabinWing: track(0, 1, 180, 240), navCard: track(0.72, 1, 0, 1500), ring: track(0.72, 1, 0, 380),
         lane: track(0.72, 1, 0, 380), modeTag: track(0.76, 1, 120, 180),
         map: track(0, 1, 1180, 240)

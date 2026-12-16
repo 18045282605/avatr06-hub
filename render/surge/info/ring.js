@@ -79,13 +79,13 @@
     const labelKey = 'goLabel:' + (o.colorKey || 'green');
     if (o.profile === 'film') {
       const sp = INFO.sprites.get(labelKey);
-      if (sp) INFO.sprites.draw(ctx, labelKey, cx + r + 20 + sp.visW / 2, cy - 12, 0.94 * alpha);
+      if (sp) INFO.sprites.draw(ctx, labelKey, cx + r + 20 + sp.visW / 2, cy - 12, 0.96 * alpha);
       const ls = INFO.sprites.get('lightLabel');
-      if (ls) INFO.sprites.draw(ctx, 'lightLabel', cx + r + 20 + ls.visW / 2, cy + 28, 0.62 * alpha);
+      if (ls) INFO.sprites.draw(ctx, 'lightLabel', cx + r + 20 + ls.visW / 2, cy + 28, 0.94 * alpha);
     } else {
-      INFO.sprites.draw(ctx, labelKey, cx, o.goBase != null ? o.goBase : 130, 0.92 * alpha);
+      INFO.sprites.draw(ctx, labelKey, cx, o.goBase != null ? o.goBase : 130, 0.96 * alpha);
       const labelDx = RG.labelDx != null ? RG.labelDx : -132;
-      INFO.sprites.draw(ctx, 'lightLabel', cx + labelDx, o.subBase != null ? o.subBase : 232, 0.76 * alpha);
+      INFO.sprites.draw(ctx, 'lightLabel', cx + labelDx, o.subBase != null ? o.subBase : 232, 0.94 * alpha);
     }
   }
 
