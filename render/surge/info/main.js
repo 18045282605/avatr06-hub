@@ -864,7 +864,7 @@
   function carMetrics() {
     const c = scratch(), g = c.getContext('2d');
     INFO.lane.drawLaneGlow(g, { x0: 1250 }, 1, 1);
-    const m = alphaRegion(pixels(c), 1415, 160, 1470, 205, 102);
+    const m = alphaRegion(pixels(c), 1421, 160, 1470, 205, 102);
     return { bbox: m.bbox, corePx: m.n };
   }
 

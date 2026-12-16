@@ -19,7 +19,7 @@
     /* 落位框 */
     CARD: { w: 640, h: 152, y: 72, center: 1696, driver: 404 },
     MAP: { x: 1249, y: 74, w: 406, h: 135, dx: -447 },
-    LANE: { x: 1250, y: 96, w: 404, h: 100, unit: 58, gap: 14, step: 72, arrow: 38, ay: 108, ah: 64 },
+    LANE: { x: 1250, y: 96, w: 404, h: 100, unit: 52, gap: 12, step: 64, arrow: 34, ay: 108, ah: 64 },
     LANE_T2: { x: 1190, y: 96, w: 404, h: 100 },
     RING: { r: 36, gap: 24, cy: 172, cxT1: 1153, cxT2: 1104 },
     BADGE: { x: 404, w: 200, cx: 504 },
@@ -48,12 +48,13 @@
     },
 
     /* 车道发光层（v6.1 恢复，404×100 @ (x0,122)）
-     * v15：分隔虚线 / 道路外缘的位置不再写死 dx，按车道集合推导（5 车道 rec=2 时仍落在 ±108 / ±168）；
+     * v16：步进 72→64（×8/9）、自车车道半宽 36→32（fill 72→64，随步进等比收窄）；
+     *      5 车道 rec=2 时分隔虚线落在 ±96、外缘实线落在 ±148（±2.5×64 道路边界内收 12）；
      *      edge.dx 是自车车道半宽（不变量，恒在 cx 两侧），outer.inset 是外缘线自道路边界的内收量 */
     LANE_GLOW: {
       w: 404, h: 100, dy: 26, gain: 1.09,
-      fill: { w: 72, stops: [[0, 0], [0.5, 0.11], [1, 0.03]], color: '255,244,226' },
-      edge: { dx: 36, lw: 2, alpha: 0.90, color: 'rgba(255,244,226,0.90)', glow: 'rgba(255,214,170,0.75)', blur: 9 },
+      fill: { w: 64, stops: [[0, 0], [0.5, 0.11], [1, 0.03]], color: '255,244,226' },
+      edge: { dx: 32, lw: 2, alpha: 0.90, color: 'rgba(255,244,226,0.90)', glow: 'rgba(255,214,170,0.75)', blur: 9 },
       dash: { lw: 1.5, alpha: 0.56, color: 'rgba(200,220,255,0.56)', pattern: [10, 10] },
       outer: { inset: 12, lw: 1.3, alpha: 0.34, color: 'rgba(200,220,255,0.34)' },
       car: { dx: -11.5, y: 64.5, tri: [[0, -13], [9.5, 9], [0, 4], [-9.5, 9]], glow: 'rgba(255,244,226,0.90)', blur: 12 },
@@ -63,8 +64,8 @@
     /* 车道基线（v13 既有：箭头 + 内部边界虚线；v15 起条数跟信号走，自车车道恒对齐 cx）
      * turn：转向箭头几何（44×64 参考单元，横向偏移按 arrowW/44 缩放；armY=折点、apex=箭头尖、wing=翼尖回退、wingDy=翼半高） */
     LANE_BASE: {
-      arrowW: 38, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1,
-      step: 72, own: 1.0, other: 0.30,
+      arrowW: 34, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1,
+      step: 64, own: 1.0, other: 0.30,
       turn: { armY: 14, apex: 16, wing: 7, wingDy: 6 }
     },
 

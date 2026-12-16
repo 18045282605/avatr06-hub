@@ -9,13 +9,14 @@
  * 自车车道两侧 2px/α0.90 + shadowBlur9（不变量，恒在 cx±36）、相邻分隔 1.5px/α0.56 实10空10、
  * 道路外缘 1.3px/α0.34（自道路边界内收 12px）、三角自车标中心 (cx−11.5,184) + shadowBlur12、
  * 四边渐隐（纵向 0/0.14/0.78/0.99、横向 0/0.012/0.988/1）。
- * 5 车道（rec=2）时几何与 v15 收窄后一致：边线 ±36、分隔 ±108、外缘 ±168、箭头中心 cx+{−144,−72,0,72,144}。 */
+ * v16 再收窄：步进 64（×8/9）、自车半宽 32；5 车道（rec=2）时边线 ±32、分隔 ±96、外缘 ±148、
+ * 箭头中心 cx+{−128,−64,0,64,128}、箭头宽 34 / 高 64，相邻箭头净空 64−34=30px（无重叠）。 */
 (function (root) {
   const INFO = (root.INFO = root.INFO || {});
   const C = INFO.CFG || {};
   const LG = C.LANE_GLOW || {};
-  const CFG_LANE = C.LANE || { x: 1250, y: 96, w: 404, h: 100, unit: 58, step: 72 };
-  const BASE = C.LANE_BASE || { arrowW: 38, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1, step: 72, own: 1.0, other: 0.30, turn: { armY: 14, apex: 16, wing: 7, wingDy: 6 } };
+  const CFG_LANE = C.LANE || { x: 1250, y: 96, w: 404, h: 100, unit: 52, gap: 12, step: 64 };
+  const BASE = C.LANE_BASE || { arrowW: 34, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1, step: 64, own: 1.0, other: 0.30, turn: { armY: 14, apex: 16, wing: 7, wingDy: 6 } };
   const GAIN = LG.gain || 1;
   const DEFAULT5 = [
     { dir: 'straight' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'straight' }, { dir: 'straight' }
