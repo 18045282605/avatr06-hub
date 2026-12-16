@@ -16,7 +16,7 @@
   const C = INFO.CFG || {};
   const LG = C.LANE_GLOW || {};
   const CFG_LANE = C.LANE || { x: 1250, y: 96, w: 404, h: 100, unit: 52, gap: 12, step: 64 };
-  const BASE = C.LANE_BASE || { arrowW: 34, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1, step: 64, own: 1.0, other: 0.30, turn: { armY: 14, apex: 16, wing: 7, wingDy: 6 } };
+  const BASE = C.LANE_BASE || { arrowW: 34, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1, step: 64, own: 1.0, other: 0.30, turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 } };
   const GAIN = LG.gain || 1;
   const DEFAULT5 = [
     { dir: 'straight' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'straight' }, { dir: 'straight' }
@@ -95,23 +95,29 @@
     const cx = x + w / 2, top = y + 8, bottom = y + h - 8;
     ctx.beginPath();
     if (dir === 'left' || dir === 'right') {
-      /* 转向：竖段到 armY 折向转向侧，箭头尖在 apex、两翼回到 wing（上翼尖与直行箭头尖同高） */
+      /* 转向：竖段到 armY 折向转向侧，折角用圆弧过渡（半径约 10，与微地图路线 r10 同语言）；
+       * 箭头尖仍在 apex、两翼回到 wing，整体包围盒不变 */
       const s = dir === 'left' ? -1 : 1;
-      const T = BASE.turn || { armY: 14, apex: 16, wing: 7, wingDy: 6 };
+      const T = BASE.turn || { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 };
       const yT = y + T.armY, ax = cx + s * T.apex * k, wx = cx + s * T.wing * k;
+      const rMax = Math.min(T.round != null ? T.round : 10, Math.abs(ax - cx) - 0.5, bottom - yT - 1);
       ctx.moveTo(cx, bottom);
-      ctx.lineTo(cx, yT);
+      if (rMax > 0.5) {
+        ctx.lineTo(cx, yT + rMax);
+        ctx.arcTo(cx, yT, ax, yT, rMax);
+        ctx.lineTo(ax, yT);
+      } else {
+        ctx.lineTo(cx, yT);
+        ctx.lineTo(ax, yT);
+      }
+      ctx.moveTo(wx, yT - T.wingDy);
       ctx.lineTo(ax, yT);
-      ctx.moveTo(ax, yT);
-      ctx.lineTo(wx, yT - T.wingDy);
-      ctx.moveTo(ax, yT);
       ctx.lineTo(wx, yT + T.wingDy);
     } else {
       ctx.moveTo(cx, bottom);
       ctx.lineTo(cx, top + 8);
-      ctx.moveTo(cx, top);
-      ctx.lineTo(cx - 7 * k, top + 10);
-      ctx.moveTo(cx, top);
+      ctx.moveTo(cx - 7 * k, top + 10);
+      ctx.lineTo(cx, top);
       ctx.lineTo(cx + 7 * k, top + 10);
     }
     ctx.stroke();
@@ -127,11 +133,14 @@
     ctx.strokeStyle = `rgba(255,255,255,${BASE.dashAlpha != null ? BASE.dashAlpha : 0.12})`;
     ctx.lineWidth = BASE.dashLw || 1;
     ctx.setLineDash([10, 10]);
+    const ownHalf = (LG.edge && LG.edge.dx != null) ? LG.edge.dx : G.step / 2;
     for (const s of mixSets(g)) {
       if (!(s.alpha > 0.003)) continue;
       ctx.globalAlpha = Math.min(1, a * s.alpha);
       ctx.beginPath();
       for (const dx of laneLines(laneSetOf(s.lanes), G, false).dash) {
+        /* 自车边线由发光层 2px 实线负责；基线虚线不重复画在 cx±ownHalf，避免把实线啃成节段 */
+        if (Math.abs(Math.abs(dx) - ownHalf) < 1e-6) continue;
         const bx = G.cx + dx;
         ctx.moveTo(bx, y + 12);
         ctx.lineTo(bx, y + h - 24);
