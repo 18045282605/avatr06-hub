@@ -1,0 +1,84 @@
+/* 信息层 v14 · 文字精灵 + 柔光缓存
+ * v6.1 发光质感：距离 18 / 微标签 8 / 绿灯 10 / 曲名 8 / 歌词 24 / 沉浸 34（§4.2.4 文字柔光）。
+ * 字号 / 字重 / 字距 / 基线 / 锚点保持不动；光晕由文字精灵自带的 shadow 生成并随 globalAlpha 同倍率缩放。
+ * 精灵只在 init 时构建一次，逐帧只做 drawImage。 */
+(function (root) {
+  const INFO = (root.INFO = root.INFO || {});
+  const C = INFO.CFG || {};
+  const T = C.TEXT || {};
+  const GO = 'rgba(96,226,190,';
+  const cache = Object.create(null);
+  let ready = false;
+
+  function mk(key, text, o) {
+    if (!text) return null;
+    cache[key] = makeTextSprite(String(text), o);
+    return cache[key];
+  }
+  function distSprite(n) {
+    const key = 'dist:' + n;
+    if (!cache[key]) cache[key] = makeTextSprite(String(n), { size: 88, wght: 500, track: 0.02, color: '#f6f8ff', glow: 'rgba(190,216,255,0.45)', glowBlur: 18 });
+    return cache[key];
+  }
+
+  function init() {
+    if (ready) return cache;
+    mk('timeBig', T.timeBig || '21:47', { size: 100, wght: 500, track: 0.02, color: '#fff3e2', glow: 'rgba(255,196,130,0.55)', glowBlur: 28 });
+    mk('timeSmall', T.timeSmall || '21:47', { size: 20, wght: 400, track: 0.06, color: 'rgba(255,255,255,0.80)' });
+    mk('avatr', T.avatr, { size: 20, wght: 400, track: 0.42, color: 'rgba(255,255,255,0.68)', glow: 'rgba(255,214,170,0.40)', glowBlur: 9 });
+    mk('greeting', T.greeting, { size: 25, wght: 400, cjkWght: 300, track: 0.20, color: 'rgba(255,255,255,0.90)', shade: true });
+    mk('modeZh', T.modeZh, { size: 36, wght: 500, cjkWght: 500, track: 0.16, color: 'rgba(255,246,234,0.96)', shade: true });
+    mk('modeEn', T.modeEn, { size: 16, wght: 500, track: 0.42, color: 'rgba(255,235,206,0.88)', shade: true });
+    mk('modeMicro', T.modeMicro, { size: 20, wght: 500, cjkWght: 500, track: 0.10, color: 'rgba(255,255,255,0.90)' });
+    mk('navLabel', T.navLabel, { size: 20, wght: 400, track: 0.42, color: 'rgba(255,255,255,0.76)', glow: 'rgba(190,216,255,0.35)', glowBlur: 8 });
+    mk('road', T.road, { size: 34, wght: 400, cjkWght: 400, track: 0.16, color: 'rgba(255,255,255,0.92)', shade: true });
+    mk('unit', 'm', { size: 30, wght: 400, track: 0, color: 'rgba(255,255,255,0.64)' });
+    mk('goLabel', T.goLabel, { size: 30, wght: 400, cjkWght: 400, track: 0.20, color: GO + '0.96)', glow: GO + '0.50)', glowBlur: 10 });
+    mk('goLabel:green', T.goLabel, { size: 30, wght: 400, cjkWght: 400, track: 0.20, color: GO + '0.96)', glow: GO + '0.50)', glowBlur: 10 });
+    mk('goLabel:red', '红灯', { size: 30, wght: 400, cjkWght: 400, track: 0.20, color: 'rgba(224,106,94,0.96)', glow: 'rgba(224,106,94,0.50)', glowBlur: 10 });
+    mk('goLabel:amber', '黄灯', { size: 30, wght: 400, cjkWght: 400, track: 0.20, color: 'rgba(232,180,90,0.96)', glow: 'rgba(232,180,90,0.50)', glowBlur: 10 });
+    mk('lightLabel', T.lightLabel, { size: 30, wght: 400, cjkWght: 400, track: 0.20, color: 'rgba(255,255,255,0.76)' });
+    mk('title', T.title, { size: 34, wght: 500, track: 0.20, color: 'rgba(255,255,255,0.96)', glow: 'rgba(190,216,255,0.40)', glowBlur: 8 });
+    mk('artist', T.artist, { size: 20, wght: 400, cjkWght: 400, track: 0.10, color: 'rgba(255,255,255,0.76)' });
+    mk('timecode', T.timecode, { size: 20, wght: 400, track: 0.02, color: 'rgba(255,255,255,0.60)' });
+    mk('lyric', T.lyric, { size: 66, wght: 400, cjkWght: 300, track: 0.10, color: '#fff3e2', glow: 'rgba(255,196,130,0.55)', glowBlur: 24 });
+    mk('nextLyric', T.nextLyric, { size: 42, wght: 400, cjkWght: 300, track: 0.10, color: 'rgba(244,247,255,0.90)', shade: true });
+    mk('imm', T.lyric, { size: 96, wght: 400, cjkWght: 300, track: 0.06, color: '#fff3e2', glow: 'rgba(255,196,130,0.55)', glowBlur: 34 });
+    mk('weather', T.weather, { size: 34, wght: 500, cjkWght: 500, track: 0.20, color: 'rgba(255,255,255,0.96)' });
+    mk('range', T.range, { size: 20, wght: 400, cjkWght: 400, track: 0.10, color: 'rgba(255,255,255,0.60)' });
+    mk('outdoor', T.outdoor, { size: 20, wght: 400, cjkWght: 400, track: 0.10, color: 'rgba(255,255,255,0.76)' });
+    mk('metrics', T.metrics, { size: 20, wght: 400, cjkWght: 400, track: 0.10, color: 'rgba(255,255,255,0.60)' });
+    mk('aqi', T.aqi, { size: 20, wght: 400, cjkWght: 400, track: 0.02, color: 'rgba(255,255,255,0.60)' });
+    mk('acTemp', T.acTemp, { size: 34, wght: 500, track: 0.10, color: 'rgba(255,255,255,0.96)' });
+    mk('acFan', T.acFan, { size: 20, wght: 400, cjkWght: 400, track: 0.10, color: 'rgba(255,255,255,0.76)' });
+    mk('R', 'R', { size: 60, wght: 500, track: 0.02, color: '#fff6ea', glow: 'rgba(255,200,150,0.60)', glowBlur: 24 });
+    mk('hint', T.rHint, { size: 25, wght: 400, cjkWght: 300, track: 0.10, color: 'rgba(255,255,255,0.92)', shade: true });
+    mk('max', T.max, { size: 16, wght: 500, track: 0.50, color: '#fff6e0', glow: 'rgba(255,214,150,0.80)', glowBlur: 12 });
+    mk('voice', T.voice, { size: 20, wght: 400, cjkWght: 400, track: 0.10, color: 'rgba(255,255,255,0.76)' });
+    for (let n = 1; n <= 9; n++) mk('light:' + n, String(n), { size: 42, wght: 500, track: 0.02, color: 'rgba(255,255,255,0.96)' });
+    ready = true;
+    return cache;
+  }
+
+  function get(key) {
+    if (!ready) init();
+    if (key === 'dist') return distSprite(266);
+    if (typeof key === 'string' && key.startsWith('dist:')) return distSprite(key.slice(5));
+    return cache[key];
+  }
+
+  function draw(ctx, key, cx, baseY, alpha) {
+    const sp = get(key);
+    if (!sp) return;
+    drawSprite(ctx, sp, cx, baseY, alpha);
+  }
+
+  /* 右对齐绘制：cx 是右缘 */
+  function drawRight(ctx, key, rightX, baseY, alpha) {
+    const sp = get(key);
+    if (!sp) return;
+    drawSprite(ctx, sp, rightX - sp.visW / 2, baseY, alpha);
+  }
+
+  INFO.sprites = { init, get, draw, drawRight, cache, dist: distSprite };
+})(typeof window !== 'undefined' ? window : globalThis);
