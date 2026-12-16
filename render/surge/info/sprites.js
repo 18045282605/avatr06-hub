@@ -18,7 +18,7 @@
   function distSprite(n, compact) {
     const key = (compact ? 'distT2:' : 'dist:') + n;
     if (!cache[key]) cache[key] = compact
-      ? makeTextSprite(String(n), { size: 42, wght: 500, track: 0.02, color: '#f6f8ff', tabular: true })
+      ? makeTextSprite(String(n), { size: 60, wght: 500, track: 0.02, color: '#f6f8ff', tabular: true })
       : makeTextSprite(String(n), { size: 88, wght: 500, track: 0.02, color: '#f6f8ff', glow: 'rgba(190,216,255,0.45)', glowBlur: 18, tabular: true });
     return cache[key];
   }
@@ -35,7 +35,7 @@
     mk('navLabel', T.navLabel, { size: 20, wght: 400, track: 0.42, color: 'rgba(255,255,255,0.94)', glow: 'rgba(190,216,255,0.35)', glowBlur: 8 });
     mk('road', T.road, { size: 34, wght: 400, cjkWght: 400, track: 0.16, color: 'rgba(255,255,255,0.98)', shade: true });
     mk('unit', 'm', { size: 30, wght: 400, track: 0, color: 'rgba(255,255,255,0.92)', tabular: true });
-    mk('unitT2', 'm', { size: 16, wght: 400, track: 0, color: 'rgba(255,255,255,0.92)', tabular: true });
+    mk('unitT2', 'm', { size: 20, wght: 400, track: 0, color: 'rgba(255,255,255,0.92)', tabular: true });
     mk('goLabel', T.goLabel, { size: 30, wght: 400, cjkWght: 400, track: 0.20, color: GO + '0.96)', glow: GO + '0.50)', glowBlur: 10 });
     mk('goLabel:green', T.goLabel, { size: 30, wght: 400, cjkWght: 400, track: 0.20, color: GO + '0.96)', glow: GO + '0.50)', glowBlur: 10 });
     mk('goLabel:red', '红灯', { size: 30, wght: 400, cjkWght: 400, track: 0.20, color: 'rgba(224,106,94,0.96)', glow: 'rgba(224,106,94,0.50)', glowBlur: 10 });

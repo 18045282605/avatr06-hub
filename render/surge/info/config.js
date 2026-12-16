@@ -18,7 +18,7 @@
 
     /* 落位框 */
     CARD: { w: 640, h: 152, y: 72, center: 1696, driver: 404 },
-    NAV_TEXT: { distT1: 88, distT2: 42, unitT1: 30, unitT2: 16 },
+    NAV_TEXT: { distT1: 88, distT2: 60, unitT1: 30, unitT2: 20 },
     HAIRLINE: { x0: 336, x1: 3944, y: 172, lw: 1, rgba: 'rgba(255,255,255,0.12)', shadowBlur: 0 },
     COVER: { lyricAlphaMul: 0.72 },
     MAP: { x: 1249, y: 74, w: 406, h: 135, dx: -447 },

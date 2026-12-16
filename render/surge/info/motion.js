@@ -115,8 +115,9 @@
       tracks: {
         navCard: track(1, 0.72, 0, 1500), ring: track(1, 0.72, 0, 380), map: track(1, 0, 0, 160),
         lane: track(1, 0.72, 0, 380), modeTag: track(1, 0.76, 0, 180),
+        /* 右翼交叠：musicWing 360–700ms 淡入，cabinWing 220–460ms 淡出 → 交叠 100ms（≥60ms） */
         lyrics: track(0, 1, 600, 360), nextLyric: track(0, 0.92, 640, 300),
-        musicWing: track(0, 1, 700, 340), cabinWing: track(1, 0, 220, 240)
+        musicWing: track(0, 1, 360, 340), cabinWing: track(1, 0, 220, 240)
       }
     },
     'T2>T1': {

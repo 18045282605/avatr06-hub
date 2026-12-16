@@ -360,6 +360,21 @@
     }
     return { x: 504, y: 172 };
   }
+  /* 模式标字形过渡：non-micro（modeZh+modeEn 36/16）⇄ micro（modeMicro 20）双字形同锚交叉淡变。
+   * 时长取「单层 Δα≤0.12」可行值（alpha 变化 + 交叉斜率叠加后仍≤0.12）；位置仍走既有迁移。 */
+  function modeGlyphMix(srcForm, dstForm, pair, ms) {
+    const sm = modeMicroForm(srcForm), dm = modeMicroForm(dstForm);
+    if (sm === dm) return dm ? 1 : 0;
+    let start = 0, dur = 240;
+    if (pair === 'T1>T2') { start = 0; dur = 240; }
+    else if (pair === 'T2>T1') { start = 120; dur = 240; }
+    else if (pair === 'T0>T2') { start = 300; dur = 240; }
+    else if (pair === 'T2>T0') { start = 120; dur = 240; }
+    else if (pair === 'T0>R') { start = 0; dur = 300; }
+    else if (pair === 'R>T0') { start = 120; dur = 240; }
+    const u = clamp01((ms - start) / dur);
+    return sm ? 1 - u : u;
+  }
 
   function layoutFor(pair, ms, form) {
     let cardX = (form === 'T2' || form === 'T3' || form === 'R') ? 404 : 1696;
@@ -411,13 +426,14 @@
       mu = clamp01((ms - start) / dur);
     }
     const modeX = lerp(A0.x, A1.x, mu), modeY = lerp(A0.y, A1.y, mu);
-    return { cardX, laneX, ringCx, modeX, modeY };
+    const modeMix = modeGlyphMix(srcForm, dstForm, pair, ms);
+    return { cardX, laneX, ringCx, modeX, modeY, modeMix };
   }
 
   /* 形态名 → 迁移表键（T1 两个变体共用一套 T1 迁移） */
   function mkey(f) { return (f === 'T1-nav' || f === 'T1-cruise') ? 'T1' : f; }
 
-  /* T1↔T2 导航距离两档（88 ↔ 42）在既有 1500ms 迁移内右对齐交叉淡变 */
+  /* T1↔T2 导航距离两档（88 ↔ 60）在既有 1500ms 迁移内右对齐交叉淡变 */
   function navCompactMix(pair, ms, targetForm) {
     if (pair === 'T1>T2') return clamp01(ms / 1500);
     if (pair === 'T2>T1') return 1 - clamp01(ms / 1500);
@@ -636,11 +652,14 @@
       const mAnchor = modeAnchor(targetForm);
       const mx = pos.modeX != null ? pos.modeX : mAnchor.x;
       const my = pos.modeY != null ? pos.modeY : mAnchor.y;
-      if (micro) {
-        INFO.sprites.draw(c, 'modeMicro', mx, my, 0.76 * modeA);
-      } else {
-        INFO.sprites.draw(c, 'modeZh', mx, my, modeA);
-        INFO.sprites.draw(c, 'modeEn', mx, my + 32, 0.88 * modeA);
+      const mix = pos.modeMix != null ? clamp01(pos.modeMix) : (micro ? 1 : 0);
+      /* 双字形同锚交叉淡变：pure non-micro = modeZh(1)/modeEn(.88)，pure micro = modeMicro(.76) */
+      if (mix < 0.999) {
+        INFO.sprites.draw(c, 'modeZh', mx, my, modeA * (1 - mix));
+        INFO.sprites.draw(c, 'modeEn', mx, my + 32, 0.88 * modeA * (1 - mix));
+      }
+      if (mix > 0.001) {
+        INFO.sprites.draw(c, 'modeMicro', mx, my, 0.76 * modeA * mix);
       }
     }
     /* R 档 / 执行窗口 */
