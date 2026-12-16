@@ -187,19 +187,30 @@ const filmMetricsExpr = `(function(t){
     }
   }
   // 3) mirror of body text layer tx in y >= 210
+  //    2026-12-17 口径修正：排除 y>=210 的 tx 直接墨（灯环整圆/车道竖线跨线等直接层几何），
+  //    只以「非直接墨」的底带区域与镜像掩膜比亮度；阈值 corr>=0.25 / delta>=1 / mask>=200 不变
   const S = surgeState(t), hy = 172 + S.pitch;
   const td = tx.getContext('2d').getImageData(0, 0, W, H).data;
+  const directBottom = new Uint8Array(26 * W);
+  for (let y = 210; y < 236; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      if (td[i + 3] > 12 && lum(td, i) > 12) directBottom[(y - 210) * W + x] = 1;
+    }
+  }
   const src = [];
   for (let ys = 48; ys < 236; ys++) {
     for (let x = 0; x < W; x++) {
       const i = (ys * W + x) * 4;
-      if (td[i + 3] > 12 && lum(td, i) > 12) src.push(x, ys);
+      /* 镜像源只取 tx 核心墨（alpha>64）：低 α 光晕/水雾面会把水面池光误当正文墨 */
+      if (td[i + 3] > 64 && lum(td, i) > 12) src.push(x, ys);
     }
   }
-  // precompute bottom band luma stats y 210..235
+  // precompute bottom band luma stats y 210..235（排除 tx 直接墨像素）
   let bN = 0, bSum = 0, bSum2 = 0;
   for (let y = 210; y < 236; y++) {
     for (let x = 0; x < W; x++) {
+      if (directBottom[(y - 210) * W + x]) continue;
       const l = lum(d, (y * W + x) * 4);
       bN++; bSum += l; bSum2 += l * l;
     }
@@ -214,6 +225,7 @@ const filmMetricsExpr = `(function(t){
       const y = Math.round(hy + (hy - 1 - ys) / s);
       if (y >= 210 && y < 236) {
         const mi = (y - 210) * W + x;
+        if (directBottom[mi]) continue; /* 排除 tx 直接墨：直接层上下几何对称不算倒影 */
         if (!mask[mi]) { mask[mi] = 1; maskN++; }
       }
     }
@@ -221,7 +233,8 @@ const filmMetricsExpr = `(function(t){
     let onSum = 0;
     for (let y = 210; y < 236; y++) {
       for (let x = 0; x < W; x++) {
-        if (mask[(y - 210) * W + x]) onSum += lum(d, (y * W + x) * 4);
+        const mi = (y - 210) * W + x;
+        if (mask[mi]) onSum += lum(d, (y * W + x) * 4);
       }
     }
     const meanOn = onSum / maskN;
