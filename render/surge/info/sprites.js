@@ -60,6 +60,10 @@
     return cache;
   }
 
+  function define(key, text, o) {
+    return mk(key, text, o);
+  }
+
   function get(key) {
     if (!ready) init();
     if (key === 'dist') return distSprite(266);
@@ -107,5 +111,5 @@
     drawSprite(ctx, sp, rightX - sp.visW / 2, baseY, alpha);
   }
 
-  INFO.sprites = { init, get, draw, drawRight, inkBox, cache, dist: distSprite };
+  INFO.sprites = { init, get, draw, drawRight, inkBox, define, cache, dist: distSprite };
 })(typeof window !== 'undefined' ? window : globalThis);

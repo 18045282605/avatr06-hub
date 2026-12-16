@@ -503,6 +503,118 @@
     return { lanes: laneSwap.cur, lanesPrev: laneSwap.active ? laneSwap.prev : null, mix: laneSwap.active ? laneSwap.mix : 1 };
   }
 
+  /* ---------- 信息层主体绘制（预览与影片共用同一套 INFO 绘制路径） ---------- */
+  function drawInfoContent(c, o) {
+    const frame = o.frame, pos = o.pos, A = o.A, targetForm = o.targetForm, microMode = o.microMode, t = o.t, opts = o.opts || {};
+    const laneA = A('lane'), mapA = A('map'), ringA = A('ring'), modeA = A('modeTag');
+    /* z3 右翼（座舱 / 音乐互斥） */
+    const cabinA = A('cabinWing'), musicA = A('musicWing');
+    if (cabinA > 0.004) drawCabinWing(c, cabinA, t, frame.data.cabin || {});
+    if (musicA > 0.004) drawMusicWing(c, musicA, t, frame.data.music || {});
+
+    /* z4 主信息 */
+    const timeBigA = A('timeBig');
+    if (timeBigA > 0.004) INFO.sprites.draw(c, 'timeBig', 2016, 152, timeBigA);
+    /* v15：不再绘制 timeSmall（不是 α=0 占位，而是 draw call 已删除） */
+    const avatrA = A('avatr');
+    if (avatrA > 0.004) INFO.sprites.draw(c, 'avatr', 404 + INFO.sprites.get('avatr').visW / 2, 74, avatrA);
+    const greetA = A('greeting');
+    if (greetA > 0.004) INFO.sprites.draw(c, 'greeting', 2016, 220, greetA);
+    const lyricA = A('lyrics');
+    if (lyricA > 0.004) {
+      const key = (targetForm === 'IMM') ? 'imm' : 'lyric';
+      INFO.sprites.draw(c, key, 2016, 152, lyricA);
+    }
+    const nextA = A('nextLyric');
+    if (nextA > 0.004) {
+      INFO.sprites.draw(c, 'nextLyric', 2016, 220, nextA);
+    }
+    const voiceA = A('voice');
+    if (voiceA > 0.004) {
+      const sp = INFO.sprites.get('voice');
+      INFO.sprites.draw(c, 'voice', 2016, 74, voiceA);
+      for (let i = 0; i < 4; i++) {
+        const hgt = 6 + 14 * (0.5 + 0.5 * Math.sin(t * 6 + i));
+        c.fillStyle = `rgba(255,255,255,${0.76 * voiceA})`;
+        c.fillRect(2016 - sp.visW / 2 - 36 + i * 8, 74 - 4 - hgt, 3, hgt);
+      }
+    }
+
+    /* z5 骑线物：卡内四件 / 微地图 / 车道 / 灯环 / 模式标 */
+    const cardA = A('navCard');
+    if (cardA > 0.004) INFO.nav.drawNavCard(c, { alpha: cardA, cardX: pos.cardX, data: frame.data.nav || {} });
+    if (mapA > 0.004) INFO.nav.drawMiniMap(c, { x: pos.cardX - 447, y: 74 }, mapA);
+    if (laneA > 0.004) {
+      const curLanes = (frame.data.lanes && frame.data.lanes.length) ? frame.data.lanes : LANES5;
+      const sw = opts.laneState ? opts.laneState : resolveLanes(curLanes, opts.clockMs);
+      INFO.lane.drawLane(c, { x0: pos.laneX, alpha: laneA, alphaMul: laneA, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0, lanes: sw.lanes, lanesPrev: sw.lanesPrev, mix: sw.mix });
+    } else if (!opts.laneState && laneSwap.key != null) {
+      /* 车道层不可见：复位，重新出现时不从旧集合淡入 */
+      laneSwap.key = null; laneSwap.cur = null; laneSwap.prev = null; laneSwap.pending = null;
+      laneSwap.active = false; laneSwap.mix = 1; laneSwap.t0 = 0;
+    }
+    if (ringA > 0.004) {
+      const light = frame.data.light;
+      INFO.ring.draw(c, {
+        cx: pos.ringCx, cy: 172, r: 36,
+        remainSec: light ? light.remainSec : null, totalSec: light ? light.totalSec : 20,
+        colorCss: light ? light.color.css : 'rgb(96,226,190)', colorKey: light ? light.color.key : 'green',
+        showNumber: true, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0
+      }, ringA);
+    }
+    if (modeA > 0.004) {
+      const micro = microMode != null ? microMode : (targetForm === 'T2' || targetForm === 'IMM' || targetForm === 'T3' || (targetForm === 'R' && o.pair !== 'T0>R'));
+      if (micro) {
+        const sp = INFO.sprites.get('modeMicro');
+        INFO.sprites.draw(c, 'modeMicro', 404 + sp.visW / 2, 71, 0.76 * modeA);
+      } else {
+        INFO.sprites.draw(c, 'modeZh', 504, 172, modeA);
+        INFO.sprites.draw(c, 'modeEn', 504, 204, 0.88 * modeA);
+      }
+    }
+    /* R 档 / 执行窗口 */
+    const rA = A('R');
+    if (rA > 0.004) INFO.sprites.draw(c, 'R', 2016, 152, rA);
+    const hintA = A('hint');
+    if (hintA > 0.004) INFO.sprites.draw(c, 'hint', 2016, 96, hintA);
+    const maxA = A('max');
+    if (maxA > 0.004) {
+      /* 单枚 MAX @ 左 2548 / 基线 128；端帽 12×12 @ 2524,166 */
+      INFO.sprites.draw(c, 'max', 2548 + INFO.sprites.get('max').visW / 2, 128, maxA);
+      c.fillStyle = `rgba(255,246,224,${maxA})`;
+      c.fillRect(2524, 166, 12, 12);
+    }
+  }
+
+  /* 供影片页调用：按外部喂入的 INFO 形态 / 信号 / 转场 / envelope 画整套信息层（无底板、无发丝线） */
+  function evalInfoFrame(ops) {
+    ops = ops || {};
+    const targetForm = ops.form || 'T0';
+    const sig = ops.signal || signalFor(targetForm, ops.caseName || 'default');
+    const frame = INFO.signal.normalize(sig, ops.now != null ? ops.now : (typeof performance !== 'undefined' ? performance.now() : 0));
+    const pair = ops.from ? mkey(ops.from) + '>' + mkey(ops.to || targetForm) : null;
+    const ms = ops.ms != null ? ops.ms : 0;
+    const plan = ops.from ? INFO.motion.evaluate(ops.from, ops.to || targetForm, ms) : null;
+    const gate = ops.gate != null ? clamp01(ops.gate) : 1;
+    const A = name => {
+      let v;
+      if (ops.alpha && Object.prototype.hasOwnProperty.call(ops.alpha, name)) v = clamp01(ops.alpha[name]);
+      else if (plan && Object.prototype.hasOwnProperty.call(plan.alpha, name)) v = clamp01(plan.alpha[name]);
+      else v = clamp01(frame.alpha[name] || 0);
+      return clamp01(v * gate);
+    };
+    const pos = ops.pos || layoutFor(pair, ms, targetForm);
+    const microMode = ops.microMode != null ? ops.microMode : (targetForm === 'T2' || targetForm === 'IMM' || targetForm === 'T3' || (targetForm === 'R' && pair !== 'T0>R'));
+    return { frame, pos, A, targetForm, microMode, pair, ms, plan, gate };
+  }
+
+  function renderInfoFrame(c, ops) {
+    const s = evalInfoFrame(ops);
+    if (s.frame.form === 'CHG') return s;
+    drawInfoContent(c, { frame: s.frame, pos: s.pos, A: s.A, targetForm: s.targetForm, microMode: s.microMode, pair: s.pair, t: ops.t || 0, opts: ops });
+    return s;
+  }
+
   /* ---------- 场景渲染 ---------- */
   function renderScene(t, opts) {
     opts = opts || {};
@@ -554,83 +666,7 @@
     if (modeA > 0.01) gaps.push([446, 562]);
     if (!plate) drawHairline(ctx, gaps);
 
-    /* z3 右翼（座舱 / 音乐互斥） */
-    const cabinA = A('cabinWing'), musicA = A('musicWing');
-    if (cabinA > 0.004) drawCabinWing(ctx, cabinA, t, frame.data.cabin || {});
-    if (musicA > 0.004) drawMusicWing(ctx, musicA, t, frame.data.music || {});
-
-    /* z4 主信息 */
-    const timeBigA = A('timeBig');
-    if (timeBigA > 0.004) INFO.sprites.draw(ctx, 'timeBig', 2016, 152, timeBigA);
-    /* v15：不再绘制 timeSmall（不是 α=0 占位，而是 draw call 已删除） */
-    const avatrA = A('avatr');
-    if (avatrA > 0.004) INFO.sprites.draw(ctx, 'avatr', 404 + INFO.sprites.get('avatr').visW / 2, 74, avatrA);
-    const greetA = A('greeting');
-    if (greetA > 0.004) INFO.sprites.draw(ctx, 'greeting', 2016, 220, greetA);
-    const lyricA = A('lyrics');
-    if (lyricA > 0.004) {
-      const key = (targetForm === 'IMM') ? 'imm' : 'lyric';
-      INFO.sprites.draw(ctx, key, 2016, 152, lyricA);
-    }
-    const nextA = A('nextLyric');
-    if (nextA > 0.004) {
-      INFO.sprites.draw(ctx, 'nextLyric', 2016, 220, nextA);
-    }
-    const voiceA = A('voice');
-    if (voiceA > 0.004) {
-      const sp = INFO.sprites.get('voice');
-      INFO.sprites.draw(ctx, 'voice', 2016, 74, voiceA);
-      for (let i = 0; i < 4; i++) {
-        const hgt = 6 + 14 * (0.5 + 0.5 * Math.sin(t * 6 + i));
-        ctx.fillStyle = `rgba(255,255,255,${0.76 * voiceA})`;
-        ctx.fillRect(2016 - sp.visW / 2 - 36 + i * 8, 74 - 4 - hgt, 3, hgt);
-      }
-    }
-
-    /* z5 骑线物：卡内四件 / 微地图 / 车道 / 灯环 / 模式标 */
-    const cardA = A('navCard');
-    if (cardA > 0.004) INFO.nav.drawNavCard(ctx, { alpha: cardA, cardX: pos.cardX, data: frame.data.nav || {} });
-    if (mapA > 0.004) INFO.nav.drawMiniMap(ctx, { x: pos.cardX - 447, y: 74 }, mapA);
-    if (laneA > 0.004) {
-      const curLanes = (frame.data.lanes && frame.data.lanes.length) ? frame.data.lanes : LANES5;
-      const sw = resolveLanes(curLanes, opts.clockMs);
-      INFO.lane.drawLane(ctx, { x0: pos.laneX, alpha: laneA, alphaMul: laneA, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0, lanes: sw.lanes, lanesPrev: sw.lanesPrev, mix: sw.mix });
-    } else if (laneSwap.key != null) {
-      /* 车道层不可见：复位，重新出现时不从旧集合淡入 */
-      laneSwap.key = null; laneSwap.cur = null; laneSwap.prev = null; laneSwap.pending = null;
-      laneSwap.active = false; laneSwap.mix = 1; laneSwap.t0 = 0;
-    }
-    if (ringA > 0.004) {
-      const light = frame.data.light;
-      INFO.ring.draw(ctx, {
-        cx: pos.ringCx, cy: 172, r: 36,
-        remainSec: light ? light.remainSec : null, totalSec: light ? light.totalSec : 20,
-        colorCss: light ? light.color.css : 'rgb(96,226,190)', colorKey: light ? light.color.key : 'green',
-        showNumber: true, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0
-      }, ringA);
-    }
-    if (modeA > 0.004) {
-      const micro = (targetForm === 'T2' || targetForm === 'IMM' || targetForm === 'T3' || (targetForm === 'R' && pair !== 'T0>R'));
-      if (micro) {
-        const sp = INFO.sprites.get('modeMicro');
-        INFO.sprites.draw(ctx, 'modeMicro', 404 + sp.visW / 2, 71, 0.76 * modeA);
-      } else {
-        INFO.sprites.draw(ctx, 'modeZh', 504, 172, modeA);
-        INFO.sprites.draw(ctx, 'modeEn', 504, 204, 0.88 * modeA);
-      }
-    }
-    /* R 档 / 执行窗口 */
-    const rA = A('R');
-    if (rA > 0.004) INFO.sprites.draw(ctx, 'R', 2016, 152, rA);
-    const hintA = A('hint');
-    if (hintA > 0.004) INFO.sprites.draw(ctx, 'hint', 2016, 96, hintA);
-    const maxA = A('max');
-    if (maxA > 0.004) {
-      /* 单枚 MAX @ 左 2548 / 基线 128；端帽 12×12 @ 2524,166 */
-      INFO.sprites.draw(ctx, 'max', 2548 + INFO.sprites.get('max').visW / 2, 128, maxA);
-      ctx.fillStyle = `rgba(255,246,224,${maxA})`;
-      ctx.fillRect(2524, 166, 12, 12);
-    }
+    drawInfoContent(ctx, { frame, pos, A, targetForm, microMode, pair, t, opts });
     return frame;
   }
 
@@ -1122,6 +1158,13 @@
     return cv.toDataURL('image/png');
   };
   root.__frameComp = root.__frame;
+  INFO.renderInfoFrame = renderInfoFrame;
+  INFO.evalInfoFrame = evalInfoFrame;
+  INFO.drawInfoContent = drawInfoContent;
+  INFO.layoutFor = layoutFor;
+  INFO.signalFor = signalFor;
+  INFO.baseSignal = baseSignal;
+  INFO.LANES5 = LANES5;
   root.__setForm = f => { state.form = f; state.transition = null; draw(); };
   root.__setCase = c => { state.caseName = c; draw(); };
   root.__setSkin = s => { state.skin = s; draw(); };
