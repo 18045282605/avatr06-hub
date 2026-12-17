@@ -13,7 +13,7 @@
 
   const state = {
     form: 'T0', caseName: 'default', skin: 'night',
-    transition: null, t: 0, ready: false, lastFrame: null, logs: []
+    transition: null, t: 0, ready: false, lastFrame: null, logs: [], ambient: 'on'
   };
 
   let cv = null, ctx = null, coverCv = null;
@@ -30,14 +30,15 @@
   };
   const SWITCHES = { nav: true, cruise: true, lyrics: true, immersive: false, 'music-wing': true, voice: true, 'mode-tag': true };
   const CABIN = { weather: '小雨', outdoorC: 18, range: '今日 11°–24°', feels: 17, humidity: 72, wind: '东北风 2 级', aqi: 42, acTemp: 22, fanLevel: 3 };
-  const MUSIC = { playing: true, title: T.title, artist: T.artist, cover: true, progress: 0.42, elapsed: 102, duration: 208, lyric: T.lyric, nextLyric: T.nextLyric };
+  /* 封面改走「无封面」半档：默认不出封面、不出电平柱，其余锚点不动（避免合成假专辑读作不可点的播放键） */
+  const MUSIC = { playing: true, title: T.title, artist: T.artist, coverMode: 'none', progress: 0.42, elapsed: 102, duration: 208, lyric: T.lyric, nextLyric: T.nextLyric };
 
   function baseSignal() {
     return {
       schema: 'InfoSignalV1', visible: true,
       glow: { visible: true, alphaMul: 1 },
       guideState: 'navigating',
-      nav: { turn: 'right', distanceM: 266, road: T.road, label: T.navLabel },
+      nav: { turn: 'right', distanceM: 266 },
       lanes: LANES5,
       light: { color: 'green', remainSec: 6, totalSec: 9 },
       clock: { text: '21:47', valid: true },
@@ -88,7 +89,7 @@
     const c = caseName || 'default';
     if (LANE_SETS[c] && s.lanes) s.lanes = LANE_SETS[c];
     if (c === 'lanes-missing') { s.lanes = null; s.guideState = 'cruise'; }
-    if (c === 'nav-card-missing') s.nav = { turn: 'right', distanceM: 266, road: null };
+    if (c === 'nav-card-missing') s.nav = { turn: 'right', distanceM: null };
     if (c === 'light-unknown') s.light = { color: '*', remainSec: 6, totalSec: 9 };
     if (c === 'light-no-countdown') s.light = { color: 'green', remainSec: null, totalSec: 9 };
     if (c === 'time-invalid') s.clock = { text: '--:--', valid: false };
@@ -97,7 +98,7 @@
     if (c === 'age-1500') s.ageMs = 1500;
     if (c === 'age-1501') s.ageMs = 1501;
     if (c === 'singer-missing') { s.music = Object.assign({}, MUSIC, { artist: null }); }
-    if (c === 'cover-missing') { s.music = Object.assign({}, MUSIC, { cover: null }); }
+    if (c === 'cover-missing') { s.music = Object.assign({}, MUSIC, { coverMode: 'none' }); }
     if (c === 'empty') {
       s.guideState = 'idle'; s.nav = null; s.lanes = null; s.light = null; s.clock = null;
       s.music = { playing: false }; s.cabin = null; s.voice = { mode: 'idle', text: null };
@@ -146,40 +147,63 @@
     c.restore();
   }
 
-  function drawHairline(c, gaps) {
+  /* 信息层发丝线：锁死 y=172 / lineWidth=1px / rgba(255,255,255,.12) / shadowBlur=0；
+   * 全宽固定、不分段、不随形态/背景光带/断口移位或变亮（背景光带归氛围层）。 */
+  function drawHairline(c) {
+    const HL = C.HAIRLINE || { x0: 336, x1: 3944, y: 172, lw: 1, rgba: 'rgba(255,255,255,0.12)' };
     c.save();
-    c.fillStyle = 'rgba(255,255,255,0.12)';
-    const gs = (gaps || []).slice().sort((a, b) => a[0] - b[0]);
-    let cur = 336;
-    for (const g of gs) {
-      if (g[0] > cur) c.fillRect(cur, 172, g[0] - cur, 1);
-      cur = Math.max(cur, g[1]);
-    }
-    if (cur < 3944) c.fillRect(cur, 172, 3944 - cur, 1);
+    c.shadowBlur = 0;
+    c.shadowColor = 'transparent';
+    c.globalAlpha = 1;
+    c.fillStyle = HL.rgba;
+    c.fillRect(HL.x0, HL.y, HL.x1 - HL.x0, HL.lw || 1);
     c.restore();
   }
 
   /* ---------- 右翼：音乐翼 / 座舱翼 ---------- */
+  /* 封面抽象纹：只留暗底 + 细同心弧 + 噪点；不含三角/矩形轮廓等可读作播放键或具体物体的形状 */
   function buildCover() {
     if (coverCv) return coverCv;
     const N = 148, c = document.createElement('canvas');
     c.width = c.height = N;
     const k = c.getContext('2d');
     const gr = k.createLinearGradient(0, 0, 0, N);
-    gr.addColorStop(0, '#0e0d0e'); gr.addColorStop(0.62, '#231f1d'); gr.addColorStop(1, '#100e0e');
+    gr.addColorStop(0, '#0c0b0c'); gr.addColorStop(0.58, '#1f1b19'); gr.addColorStop(1, '#0b0a0b');
     k.fillStyle = gr; k.fillRect(0, 0, N, N);
-    const rg = k.createRadialGradient(N * 0.4, N * 0.42, 0, N * 0.4, N * 0.42, N * 0.3);
-    rg.addColorStop(0, 'rgba(255,248,238,0.95)'); rg.addColorStop(0.7, 'rgba(240,216,190,0.9)'); rg.addColorStop(1, 'rgba(226,198,170,0)');
-    k.fillStyle = rg; k.beginPath(); k.arc(N * 0.4, N * 0.42, N * 0.3, 0, Math.PI * 2); k.fill();
-    k.fillStyle = 'rgba(14,12,12,0.86)'; k.fillRect(0, N * 0.62, N, N * 0.38);
-    const rf = k.createLinearGradient(0, N * 0.62, 0, N);
-    rf.addColorStop(0, 'rgba(255,228,200,0.5)'); rf.addColorStop(1, 'rgba(255,228,200,0)');
-    k.fillStyle = rf; k.fillRect(N * 0.33, N * 0.62, N * 0.14, N * 0.38);
-    k.fillStyle = 'rgba(255,240,226,0.55)'; k.fillRect(0, N * 0.62, N, 2);
-    k.fillStyle = '#fff8ee';
-    k.beginPath(); k.moveTo(N * 0.7, N * 0.62); k.lineTo(N * 0.7, N * 0.42); k.lineTo(N * 0.82, N * 0.62); k.closePath(); k.fill();
+    /* 柔和径向底色（低亮，无实体轮廓） */
+    const rg = k.createRadialGradient(N * 0.42, N * 0.44, 0, N * 0.42, N * 0.44, N * 0.62);
+    rg.addColorStop(0, 'rgba(255,236,208,0.16)'); rg.addColorStop(0.55, 'rgba(255,220,188,0.06)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    k.fillStyle = rg; k.fillRect(0, 0, N, N);
+    /* 细同心弧（分段弧，非闭合实体） */
+    k.save();
+    k.lineCap = 'round';
+    const cx = N * 0.42, cy = N * 0.44;
+    for (let i = 0; i < 6; i++) {
+      const r = 16 + i * 11.5;
+      k.strokeStyle = `rgba(255,240,222,${(0.20 - i * 0.024).toFixed(3)})`;
+      k.lineWidth = 1 + (i % 2) * 0.4;
+      k.beginPath();
+      const a0 = -2.45 + i * 0.34, a1 = a0 + 2.6 + (i % 3) * 0.38;
+      k.arc(cx, cy, r, a0, a1);
+      k.stroke();
+    }
+    k.restore();
+    /* 固定种子噪点（抽象颗粒） */
+    let seed = 0x9e3779b9;
+    const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+    for (let i = 0; i < 140; i++) {
+      const x = rnd() * N, y = rnd() * N, rr = 0.45 + rnd() * 0.75;
+      k.fillStyle = `rgba(255,242,224,${(0.035 + rnd() * 0.085).toFixed(3)})`;
+      k.beginPath(); k.arc(x, y, rr, 0, Math.PI * 2); k.fill();
+    }
     coverCv = c;
     return c;
+  }
+  function coverModeOf(mu) {
+    const m = mu && mu.coverMode;
+    if (m === 'none' || m === 'image' || m === 'abstract') return m;
+    if (mu && (mu.cover === false || mu.cover === null)) return 'none';
+    return 'none';                 // 默认「无封面」半档
   }
 
   const REDUCED_MOTION = () => !!(root.__INFO_REDUCED_MOTION__ ||
@@ -229,8 +253,7 @@
       g.addColorStop(0, `rgba(${K.gradTop.join(',')},${K.gradTopA * ai * a})`);
       g.addColorStop(1, `rgba(${K.gradBot.join(',')},${K.gradBotA * ai * a})`);
       c.save();
-      c.shadowColor = `rgba(${K.glowColor},${K.glowAlpha * a})`;
-      c.shadowBlur = K.glowBlur;
+      c.shadowBlur = 0;
       c.fillStyle = g;
       capsule(c, x, y, K.w, h, K.r);
       c.fill();
@@ -243,22 +266,17 @@
     const K = (C.CABIN || {}).fan;
     if (!K) return;
     const level = Math.max(1, Math.min(5, Math.round(Number((cabin || {}).fanLevel) || 3)));
-    const active = !REDUCED_MOTION();
+    /* 一屏一个呼吸：量柱固定静态（原风量柱各自的呼吸撤掉），不再发光 */
     for (let i = 0; i < K.n; i++) {
       const lit = i < level;
-      const k = active && lit ? Math.sin(2 * Math.PI * t / K.T[level] + i * K.phaseStep) : 1;
-      const h = lit && active
-        ? K.h[i] * (1 - K.As[level] * (1 - k) / 2)
-        : K.h[i];
-      const ai = lit ? (active ? clamp01(K.lit * (1 + K.Aa[level] * k)) : K.lit) : 1;
+      const h = K.h[i];
+      const ai = 1;
       const x = K.x0 + i * K.pitch, y = K.bottom - h;
       c.save();
       if (lit) {
         const g = c.createLinearGradient(0, y, 0, K.bottom);
         g.addColorStop(0, `rgba(${K.gradTop.join(',')},${K.gradTopA * ai * a})`);
         g.addColorStop(1, `rgba(${K.gradBot.join(',')},${K.gradBotA * ai * a})`);
-        c.shadowColor = `rgba(${K.glowColor},${K.glowAlpha * a})`;
-        c.shadowBlur = K.glowBlur;
         c.fillStyle = g;
       } else {
         c.fillStyle = `rgba(255,244,226,${K.dim * a})`;
@@ -269,31 +287,47 @@
     }
   }
 
-  function drawMusicWing(c, a, t, music) {
+  function drawMusicWing(c, a, t, music, coverFactor, hlMusic) {
     if (!(a > 0.003)) return;
+    const hlM = hlMusic || 0;
     const mu = music || {};
     const M = C.MUSIC || { l: 3120, r: 3868, cover: 148 };
     const rows = (M.rows) || { a: 116, b: 148, track: 182, c: 210 };
+    const cmode = coverModeOf(mu);
+    const showCover = cmode !== 'none';
     c.save();
-    /* 封面 148×148 @ 3720,60；无封面走半档（封面与电平柱不出，其余锚点不动） */
-    if (mu.cover !== null && mu.cover !== false) {
-      const cover = buildCover();
+    /* 封面 148×148 @ 3720,60；coverMode: image | abstract | none
+     * none：不出封面也不出电平柱，其余锚点不动；出歌词时整卡 α×0.72、不加外发光、不缩放 */
+    if (showCover) {
+      const img = cmode === 'image' && mu.coverImage && mu.coverImage.width && mu.coverImage.height ? mu.coverImage : null;
+      const cover = img || buildCover();
       c.save();
-      c.globalAlpha = clamp01(a);
+      c.globalAlpha = clamp01(a * (coverFactor != null ? coverFactor : 1));
+      c.shadowBlur = 0;
+      c.shadowColor = 'transparent';
       c.beginPath(); c.roundRect(3720, 60, M.cover || 148, M.cover || 148, 8); c.clip();
       c.drawImage(cover, 3720, 60, M.cover || 148, M.cover || 148);
       c.restore();
     }
-    if (mu.title) INFO.sprites.draw(c, 'title', M.l + INFO.sprites.get('title').visW / 2, rows.a, 0.96 * a);
-    if (mu.artist) INFO.sprites.draw(c, 'artist', M.l + INFO.sprites.get('artist').visW / 2, rows.b, 0.76 * a);
-    const played = Math.round(560 * 0.42);
+    if (mu.title) INFO.sprites.drawHL(c, 'title', M.l + INFO.sprites.get('title').visW / 2, rows.a, a, hlM);
+    if (mu.artist) INFO.sprites.drawHL(c, 'artist', M.l + INFO.sprites.get('artist').visW / 2, rows.b, a, hlM);
+    /* 进度按当前曲目 progress 取（缺省才回退 0.42）；已播段末端加 3px 圆头播放头，轨道坐标一律不动 */
+    const progRaw = (typeof mu.progress === 'number' && Number.isFinite(mu.progress))
+      ? mu.progress
+      : ((typeof mu.elapsed === 'number' && typeof mu.duration === 'number' && mu.duration > 0) ? mu.elapsed / mu.duration : 0.42);
+    const prog = clamp01(progRaw);
+    const played = Math.round(560 * prog);
     c.fillStyle = `rgba(255,255,255,${0.76 * a})`;
     c.fillRect(M.l, rows.track, played, 1);
-    c.fillStyle = `rgba(255,255,255,${0.12 * a})`;
+    c.fillStyle = `rgba(255,255,255,${0.14 * a})`;
     c.fillRect(M.l + played, rows.track, 560 - played, 1);
-    INFO.sprites.draw(c, 'timecode', M.l + INFO.sprites.get('timecode').visW / 2, rows.c, 0.60 * a);
-    /* 电平柱 11 根 × 8×22，间距 9.5（只在满档出） */
-    if (mu.cover !== null && mu.cover !== false) drawLevelBars(c, a, t, mu);
+    c.fillStyle = `rgba(255,255,255,${a})`;
+    c.beginPath();
+    c.arc(M.l + played + 0.5, rows.track + 0.5, 1.5, 0, Math.PI * 2);
+    c.fill();
+    INFO.sprites.drawHL(c, 'timecode', M.l + INFO.sprites.get('timecode').visW / 2, rows.c, a, hlM);
+    /* 电平柱 11 根 × 8×22，间距 9.5（只在非 none 档出） */
+    if (showCover) drawLevelBars(c, a, t, mu);
     c.restore();
   }
 
@@ -315,25 +349,26 @@
     c.restore();
   }
 
-  function drawCabinWing(c, a, t, cabin) {
+  function drawCabinWing(c, a, t, cabin, hlWeather) {
     if (!(a > 0.003)) return;
+    const hlW = hlWeather || 0;
     const K = C.CABIN || { rows: { a: 116, b: 148, track: 182, c: 210 } };
     const rows = K.rows;
     c.save();
     const icon = K.icon || { x: 3120, y: 86, s: 36 };
-    drawWeatherIcon(c, icon.x, icon.y, icon.s, 0.92 * a);
-    INFO.sprites.draw(c, 'weather', 3168 + INFO.sprites.get('weather').visW / 2, rows.a, a);
-    /* v15：室外温度到行1右；今日区间到行2左；AQI 到行2右；删除体感长串与第4行 */
-    INFO.sprites.drawRight(c, 'outdoor', 3680, rows.a, 0.76 * a);
-    INFO.sprites.draw(c, 'range', 3120 + INFO.sprites.get('range').visW / 2, rows.b, 0.60 * a);
-    INFO.sprites.drawRight(c, 'aqi', 3680, rows.b, 0.60 * a);
+    drawWeatherIcon(c, icon.x, icon.y, icon.s, a);
+    INFO.sprites.drawHL(c, 'weather', 3168 + INFO.sprites.get('weather').visW / 2, rows.a, a, hlW);
+    /* 天气副行与主行同字号层级（20 三级），不再各自压 α */
+    INFO.sprites.drawRightHL(c, 'outdoor', 3680, rows.a, a, hlW);
+    INFO.sprites.drawHL(c, 'range', 3120 + INFO.sprites.get('range').visW / 2, rows.b, a, hlW);
+    INFO.sprites.drawRightHL(c, 'aqi', 3680, rows.b, a, hlW);
     /* AQI：比例段与轨底不叠画，y182 不动 */
     const ratio = Math.round(560 * Math.min(1, 42 / 300));
     c.fillStyle = `rgba(255,255,255,${0.76 * a})`; c.fillRect(3120, rows.track, ratio, 1);
     c.fillStyle = `rgba(255,255,255,${0.12 * a})`; c.fillRect(3120 + ratio, rows.track, 560 - ratio, 1);
     /* 空调卡 3720–3868 */
-    INFO.sprites.draw(c, 'acTemp', 3720 + INFO.sprites.get('acTemp').visW / 2, rows.a, a);
-    INFO.sprites.draw(c, 'acFan', 3720 + INFO.sprites.get('acFan').visW / 2, rows.b, 0.76 * a);
+    INFO.sprites.drawHL(c, 'acTemp', 3720 + INFO.sprites.get('acTemp').visW / 2, rows.a, a, hlW);
+    INFO.sprites.drawHL(c, 'acFan', 3720 + INFO.sprites.get('acFan').visW / 2, rows.b, a, hlW);
     drawFanBars(c, a, t, cabin);
     c.restore();
   }
@@ -349,10 +384,34 @@
     return y(tt);
   }
 
+  function modeMicroForm(f) { return f === 'T2' || f === 'IMM' || f === 'T3' || f === 'R'; }
+  function modeAnchor(form) {
+    if (modeMicroForm(form)) {
+      const sp = INFO.sprites && INFO.sprites.get ? INFO.sprites.get('modeMicro') : null;
+      return { x: 404 + (sp ? sp.visW / 2 : 0), y: 71 };
+    }
+    return { x: 504, y: 172 };
+  }
+  /* 模式标字形过渡：non-micro（modeZh+modeEn 36/16）⇄ micro（modeMicro 20）双字形同锚交叉淡变。
+   * 时长取「单层 Δα≤0.12」可行值（alpha 变化 + 交叉斜率叠加后仍≤0.12）；位置仍走既有迁移。 */
+  function modeGlyphMix(srcForm, dstForm, pair, ms) {
+    const sm = modeMicroForm(srcForm), dm = modeMicroForm(dstForm);
+    if (sm === dm) return dm ? 1 : 0;
+    let start = 0, dur = 240;
+    if (pair === 'T1>T2') { start = 0; dur = 240; }
+    else if (pair === 'T2>T1') { start = 120; dur = 240; }
+    else if (pair === 'T0>T2') { start = 300; dur = 240; }
+    else if (pair === 'T2>T0') { start = 120; dur = 240; }
+    else if (pair === 'T0>R') { start = 0; dur = 300; }
+    else if (pair === 'R>T0') { start = 120; dur = 240; }
+    const u = clamp01((ms - start) / dur);
+    return sm ? 1 - u : u;
+  }
+
   function layoutFor(pair, ms, form) {
-    let cardX = (form === 'T2' || form === 'T3' || form === 'R') ? 404 : 1696;
-    let laneX = (form === 'T2' || form === 'T3' || form === 'R') ? 1190 : 1250;
-    let ringCx = (form === 'T2' || form === 'T3' || form === 'R') ? 1104 : 1153;
+    let cardX = (form === 'T2' || form === 'IMM' || form === 'T3' || form === 'R') ? 404 : 1696;
+    let laneX = (form === 'T2' || form === 'IMM' || form === 'T3' || form === 'R') ? 1190 : 1250;
+    let ringCx = (form === 'T2' || form === 'IMM' || form === 'T3' || form === 'R') ? 1104 : 1153;
     const E = bezierEase;
     if (pair === 'T0>T1') {
       cardX = lerp(1936, 1696, E((ms - 120) / 380));
@@ -361,7 +420,8 @@
     } else if (pair === 'T1>T0') {
       cardX = lerp(1696, 1936, E(ms / 300));
       laneX = lerp(1250, 1490, E(ms / 300));
-      ringCx = lerp(1153, 1393, E((ms - 80) / 260));
+      /* 规格表：导航组含灯环 240px / 300ms，峰值 36.46px/帧（原 260ms 实测 41.42 超线） */
+      ringCx = lerp(1153, 1393, E(ms / 300));
     } else if (pair === 'T0>T2') {
       cardX = lerp(644, 404, E((ms - 280) / 380));
       laneX = lerp(1250, 1190, E((ms - 280) / 380));
@@ -378,16 +438,47 @@
       cardX = lerp(404, 1696, E(ms / 1500));
       laneX = lerp(1190, 1250, E(ms / 380));
       ringCx = lerp(1104, 1153, E(ms / 380));
+    } else if (pair === 'R>T0') {
+      /* R 出到 T0：导航组 0.28→0 退场，待在 R 原位不瞬移（目标 T0 无导航组，不可见） */
+      cardX = 404; laneX = 1190; ringCx = 1104;
+    } else if (pair === 'T2>IMM' || pair === 'IMM>T2') {
+      /* 沉浸式与 T2 同槽位：只切显示内容/氛围层，左簇与卡框零位移 */
+      cardX = 404; laneX = 1190; ringCx = 1104;
     }
-    return { cardX, laneX, ringCx };
+    /* 模式标锚点：骑线 (504,172) ⇄ 微标签 (404+visW/2,71)，按 180ms 线性位移，源/目标 seam 与静态帧一致 */
+    const srcForm = pair ? pair.split('>')[0] : form;
+    const dstForm = pair ? pair.split('>')[1] : form;
+    const A0 = modeAnchor(srcForm), A1 = modeAnchor(dstForm);
+    let mu = 1;
+    if (pair && (A0.x !== A1.x || A0.y !== A1.y)) {
+      let start = 0, dur = 180;
+      if (pair === 'T2>T1') start = 120;
+      else if (pair === 'T0>T2') start = 300;
+      else if (pair === 'T2>T0') start = 120;
+      else if (pair === 'R>T0') start = 120;
+      else if (pair === 'T1>T2') start = 0;
+      else if (pair === 'T0>R') start = 0;
+      mu = clamp01((ms - start) / dur);
+    }
+    const modeX = lerp(A0.x, A1.x, mu), modeY = lerp(A0.y, A1.y, mu);
+    const modeMix = modeGlyphMix(srcForm, dstForm, pair, ms);
+    return { cardX, laneX, ringCx, modeX, modeY, modeMix };
   }
 
   /* 形态名 → 迁移表键（T1 两个变体共用一套 T1 迁移） */
   function mkey(f) { return (f === 'T1-nav' || f === 'T1-cruise') ? 'T1' : f; }
 
+  /* T1↔T2 导航距离两档（88 ↔ 60）在既有 1500ms 迁移内右对齐交叉淡变 */
+  function navCompactMix(pair, ms, targetForm) {
+    if (pair === 'T1>T2') return clamp01(ms / 1500);
+    if (pair === 'T2>T1') return 1 - clamp01(ms / 1500);
+    if (pair && pair.indexOf('T2') >= 0) return 1;
+    return (targetForm === 'T2' || targetForm === 'T3' || targetForm === 'R') ? 1 : 0;
+  }
+
   /* ---------- 物后轻压（v14 修订：底板压到 0.90±0.03，不做暗角） ---------- */
   let maskCv = null;
-  function occlusionBoxes(pos, A, microMode, targetForm, frame) {
+  function occlusionBoxes(pos, A, microMode, targetForm, frame, pair, ms) {
     const S = INFO.sprites;
     const b = [];
     const add = (x0, y0, x1, y1) => { if (x1 > x0 && y1 > y0) b.push([x0, y0, x1, y1]); };
@@ -403,17 +494,19 @@
       else { txt('modeZh', 504, 172); txt('modeEn', 504, 204); }
     }
     if (A('navCard') > 0.01) {
-      /* 卡内四件按实测墨迹收框，不再用 640×152 版式大框 */
+      /* 卡内字段按实测墨迹收框；巡航无转弯箭头，箭头框也不参与物后轻压 */
       const nd = frame.data.nav || {};
       const distM = Math.max(0, Math.round(Number(nd.distanceM || 0)));
-      const dsp = S.get('dist:' + distM), unit = S.get('unit');
-      const total = (dsp ? dsp.visW : 0) + 8 + (unit ? unit.visW : 0);
-      const left = pos.cardX + 616 - total;
-      if (dsp) txt('dist:' + distM, left + dsp.visW / 2, 152);
-      if (unit) txt('unit', left + (dsp ? dsp.visW : 0) + 8 + unit.visW / 2, 146);
-      add(pos.cardX + 16, 85, pos.cardX + 105, 159);
-      txt('navLabel', pos.cardX + 140 + cxOf('navLabel'), 100);
-      txt('road', pos.cardX + 140 + cxOf('road'), 216);
+      const mix = navCompactMix(pair, ms || 0, targetForm);
+      for (const [key, unitKey, w] of [['dist:' + distM, 'unit', 1 - mix], ['distT2:' + distM, 'unitT2', mix]]) {
+        if (!(w > 0.001)) continue;
+        const dsp = S.get(key), unit = S.get(unitKey);
+        const total = (dsp ? dsp.visW : 0) + 8 + (unit ? unit.visW : 0);
+        const left = pos.cardX + 616 - total;
+        if (dsp) txt(key, left + dsp.visW / 2, 152);
+        if (unit) txt(unitKey, left + (dsp ? dsp.visW : 0) + 8 + unit.visW / 2, 152);
+      }
+      if (frame.data.showTurn !== false) add(pos.cardX + 16, 85, pos.cardX + 105, 159);
     }
     if (A('map') > 0.01) add(pos.cardX - 441, 80, pos.cardX - 47, 202);
     if (A('lane') > 0.01) add(pos.laneX, 122, pos.laneX + 404, 220);
@@ -430,12 +523,15 @@
     const M = C.MUSIC || { l: 3120, r: 3868, cover: 148 };
     const rows = M.rows || { a: 116, b: 148, track: 182, c: 210 };
     if (A('musicWing') > 0.01) {
-      add(3720, 60, 3720 + (M.cover || 148), 60 + (M.cover || 148));
+      const showCover = coverModeOf(frame.data.music || {}) !== 'none';
+      if (showCover) {
+        add(3720, 60, 3720 + (M.cover || 148), 60 + (M.cover || 148));
+        add(3497, 190, 3600, 232);
+      }
       txt('title', M.l + cxOf('title'), rows.a);
       txt('artist', M.l + cxOf('artist'), rows.b);
       add(M.l, rows.track - 1, M.l + 560, rows.track + 2);
       txt('timecode', M.l + cxOf('timecode'), rows.c);
-      add(3497, 190, 3600, 232);
     }
     if (A('cabinWing') > 0.01) {
       const K = C.CABIN || {};
@@ -471,36 +567,285 @@
   /* ---------- 车道集合切换（线性交叉淡化，位移 0） ----------
    * 只在调用方给 opts.clockMs 时推进；自测 / 量测路径不带 clockMs → 恒取终态（mix=1），保证 36 项自测与量测可复现。
    * 淡化途中又来新集合：排队（深度 1，后者覆盖前者），等当前淡化走完再切，不产生硬切。 */
-  const laneSwap = { key: null, cur: null, prev: null, pending: null, t0: 0, active: false, mix: 1 };
+  const laneSwap = { key: null, cur: null, prev: null, pending: null, t0: 0, active: false, mix: 1, progress: 1 };
   function lanesKeyOf(lanes) {
     if (!lanes || !lanes.length) return 'none';
     return lanes.map(l => ((l && l.dir) || 'straight') + (l && l.recommended ? '*' : '')).join('|');
   }
   function resetLaneSwap(cur) {
     laneSwap.key = lanesKeyOf(cur); laneSwap.cur = cur; laneSwap.prev = null; laneSwap.pending = null;
-    laneSwap.active = false; laneSwap.mix = 1; laneSwap.t0 = 0;
+    laneSwap.active = false; laneSwap.mix = 1; laneSwap.progress = 1; laneSwap.t0 = 0;
   }
   function resolveLanes(cur, clockMs) {
-    const dur = (C.MOTION && C.MOTION.LANE_SWAP) || 320;
-    if (clockMs == null) { resetLaneSwap(cur); return { lanes: laneSwap.cur, lanesPrev: null, mix: 1 }; }
+    const ls = C.MOTION && C.MOTION.LANE_SWAP;
+    const dur = (typeof ls === 'object' && ls && ls.duration) ? ls.duration : (typeof ls === 'number' ? ls : 420);
+    const ease = (typeof ls === 'object' && ls && ls.easing) ? ls.easing : 'sine';
+    if (clockMs == null) { resetLaneSwap(cur); return { lanes: laneSwap.cur, lanesPrev: null, mix: 1, progress: 1 }; }
     if (laneSwap.key == null || !laneSwap.cur) resetLaneSwap(cur);
     const key = lanesKeyOf(cur);
     if (key !== laneSwap.key) {
       if (laneSwap.active) laneSwap.pending = cur;
-      else { laneSwap.prev = laneSwap.cur; laneSwap.cur = cur; laneSwap.key = key; laneSwap.t0 = clockMs; laneSwap.active = true; laneSwap.mix = 0; }
+      else { laneSwap.prev = laneSwap.cur; laneSwap.cur = cur; laneSwap.key = key; laneSwap.t0 = clockMs; laneSwap.active = true; laneSwap.mix = 0; laneSwap.progress = 0; }
     } else laneSwap.pending = null;
     if (laneSwap.active) {
-      laneSwap.mix = clamp01((clockMs - laneSwap.t0) / dur);
-      if (laneSwap.mix >= 1) {
-        laneSwap.prev = null; laneSwap.active = false;
+      const p = clamp01((clockMs - laneSwap.t0) / dur);
+      laneSwap.progress = p;                   // 原始线性进度：透明度交叠用（保证单层 Δα≤0.12）
+      laneSwap.mix = ease === 'linear' ? p : 0.5 - 0.5 * Math.cos(Math.PI * p);  // 几何位移缓动：sine ease-in-out
+      if (p >= 1) {
+        laneSwap.prev = null; laneSwap.active = false; laneSwap.mix = 1; laneSwap.progress = 1;
         if (laneSwap.pending) {
           const nx = laneSwap.pending; laneSwap.pending = null;
           laneSwap.prev = laneSwap.cur; laneSwap.cur = nx; laneSwap.key = lanesKeyOf(nx);
-          laneSwap.t0 = clockMs; laneSwap.active = true; laneSwap.mix = 0;
+          laneSwap.t0 = clockMs; laneSwap.active = true; laneSwap.mix = 0; laneSwap.progress = 0;
         }
       }
     }
-    return { lanes: laneSwap.cur, lanesPrev: laneSwap.active ? laneSwap.prev : null, mix: laneSwap.active ? laneSwap.mix : 1 };
+    return { lanes: laneSwap.cur, lanesPrev: laneSwap.active ? laneSwap.prev : null, mix: laneSwap.active ? laneSwap.mix : 1, progress: laneSwap.active ? laneSwap.progress : 1 };
+  }
+
+  /* ---------- 影片模式标专用：4 枚档位三角 + 切换瞬时椭圆色晕（预览无 opts.filmMode，不走这里） ---------- */
+  function filmModeInkBox(fm, mx, my, mix) {
+    const S = INFO.sprites;
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    const add = r => { if (r) { x0 = Math.min(x0, r[0]); y0 = Math.min(y0, r[1]); x1 = Math.max(x1, r[2]); y1 = Math.max(y1, r[3]); } };
+    if (mix < 0.999) {
+      add(S.inkBox('fmodeZh:' + fm.b, mx, my));
+      add(S.inkBox('fmodeEn:' + fm.b, mx, my + 32));
+      add([mx - 35, my - 45, mx + 35, my - 33]);           // 4 枚三角行（间距 19、半宽 6.5、高 12）
+    }
+    if (mix > 0.001) add(S.inkBox('fmodeMicro:' + fm.b, mx, my));
+    return x1 > x0 && y1 > y0 ? [x0, y0, x1, y1] : null;
+  }
+  function drawFilmModeHalo(c, fm, mx, my, mix, modeA) {
+    const a = fm.halo * clamp01(modeA);
+    if (a <= 0.002) return;
+    const b = filmModeInkBox(fm, mx, my, mix);
+    if (!b) return;
+    const pad = 24;                                         // 墨框外扩 ≤24px
+    const x0 = Math.max(0, b[0] - pad), y0 = Math.max(48, b[1] - pad), x1 = Math.min(W, b[2] + pad), y1 = Math.min(236, b[3] + pad);
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = Math.max(1, (x1 - x0) / 2), ry = Math.max(1, (y1 - y0) / 2), col = fm.col;
+    c.save();
+    c.translate(cx, cy);
+    c.scale(rx, ry);
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${a.toFixed(4)})`);
+    g.addColorStop(0.55, `rgba(${col[0]},${col[1]},${col[2]},${(a * 0.45).toFixed(4)})`);
+    g.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},0)`);
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(0, 0, 1, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+  function drawFilmPips(c, cx, baseY, fm, bodyK) {
+    if (bodyK <= 0.0005) return;
+    const P = 4, gap = 19, hw = 6.5, hgt = 12;
+    /* 内容带硬约束：pips 最高点不得越过 y=48（过渡期也不画顶带内的 pips） */
+    if (baseY - hgt < 48) return;
+    const row = (pips, alphas, mark) => {
+      for (let i = 0; i < P; i++) {
+        const a = alphas[i] * bodyK;
+        if (a <= 0.0008) continue;
+        const x = cx + (i - (P - 1) / 2) * gap, lit = i < pips;
+        c.save();
+        if (lit) {
+          c.fillStyle = `rgba(${mark[0]},${mark[1]},${mark[2]},${a.toFixed(4)})`;
+          /* 模式标恢复语义柔光：点亮三角 shadowBlur 8（v6.1 / v16 §2.6② 原值） */
+          c.shadowColor = `rgba(${mark[0]},${mark[1]},${mark[2]},${(0.9 * a).toFixed(4)})`;
+          c.shadowBlur = 8;
+        } else {
+          c.fillStyle = `rgba(255,255,255,${(0.22 * a).toFixed(4)})`;
+          c.shadowBlur = 0;
+        }
+        c.beginPath();
+        c.moveTo(x - hw, baseY); c.lineTo(x + hw, baseY); c.lineTo(x, baseY - hgt);
+        c.closePath();
+        c.fill();
+        c.restore();
+      }
+    };
+    if (fm.sw) { row(fm.pipsA, fm.pipOld, fm.markA); row(fm.pipsB, fm.pipNew, fm.markB); }
+    else row(fm.pipsB, fm.pipNew, fm.markB);
+  }
+
+  /* ---------- 信息层主体绘制（预览与影片共用同一套 INFO 绘制路径） ---------- */
+  function drawInfoContent(c, o) {
+    const frame = o.frame, pos = o.pos, A = o.A, targetForm = o.targetForm, microMode = o.microMode, t = o.t, opts = o.opts || {};
+    const laneA = A('lane'), mapA = A('map'), ringA = A('ring'), modeA = A('modeTag');
+    const HL = opts.highlights || {};
+    /* 三处错峰呼吸：歌词 / 灯环 / 时间各自 ±3%，相位分别错开 0 / 1.7 / 3.3s（周期 5s），其余元素静止 */
+    const brLyric = 1 + 0.03 * Math.sin(2 * Math.PI * t / 5.0);
+    const brRing = 1 + 0.03 * Math.sin(2 * Math.PI * (t - 1.7) / 5.0);
+    const brTime = 1 + 0.03 * Math.sin(2 * Math.PI * (t - 3.3) / 5.0);
+    /* z3 右翼（座舱 / 音乐互斥） */
+    const cabinA = A('cabinWing'), musicA = A('musicWing');
+    if (cabinA > 0.004) drawCabinWing(c, cabinA, t, frame.data.cabin || {}, HL.weather || 0);
+    if (musicA > 0.004) {
+      /* 仅 T2 出现歌词时封面整体 ×0.72；T2 纯音乐（lyrics off）回 1.0；T3/R 由 musicWing 自身 0.28 副体倍率控制 */
+      const t2Lyric = frame.state === 'T2' && !!(frame.visibility && frame.visibility.lyrics);
+      const coverMul = t2Lyric ? ((C.COVER && C.COVER.lyricAlphaMul) || 0.72) : 1.0;
+      drawMusicWing(c, musicA, t, frame.data.music || {}, coverMul, HL.music || 0);
+    }
+
+    /* z4 主信息 */
+    const timeBigA = A('timeBig') * brTime;
+    if (timeBigA > 0.004) INFO.sprites.draw(c, 'timeBig', 2016, 152, timeBigA);
+    /* v15：不再绘制 timeSmall（不是 α=0 占位，而是 draw call 已删除） */
+    const avatrA = A('avatr');
+    if (avatrA > 0.004) INFO.sprites.draw(c, 'avatr', 404 + INFO.sprites.get('avatr').visW / 2, 74, avatrA);
+    const greetA = A('greeting');
+    if (greetA > 0.004) INFO.sprites.draw(c, 'greeting', 2016, 220, greetA);
+    const lyricA = A('lyrics') * brLyric;
+    if (lyricA > 0.004) {
+      const key = (targetForm === 'IMM') ? 'imm' : 'lyric';
+      if (INFO.lyricSweep && (targetForm === 'T2' || targetForm === 'IMM')) {
+        const prog = INFO.lyricSweep.progressFor({ t, targetForm, frame, opts }, key);
+        INFO.lyricSweep.draw(c, key, 2016, 152, lyricA, prog);
+      } else {
+        INFO.sprites.draw(c, key, 2016, 152, lyricA);
+      }
+    }
+    const nextA = A('nextLyric');
+    if (nextA > 0.004) {
+      INFO.sprites.draw(c, 'nextLyric', 2016, 220, nextA);
+    }
+    const voiceA = A('voice');
+    if (voiceA > 0.004) {
+      const sp = INFO.sprites.get('voice');
+      INFO.sprites.draw(c, 'voice', 2016, 74, voiceA);
+      for (let i = 0; i < 4; i++) {
+        const hgt = 6 + 14 * (0.5 + 0.5 * Math.sin(t * 6 + i));
+        c.fillStyle = `rgba(255,255,255,${0.76 * voiceA})`;
+        c.fillRect(2016 - sp.visW / 2 - 36 + i * 8, 74 - 4 - hgt, 3, hgt);
+      }
+    }
+
+    /* z5 骑线物：卡内四件 / 微地图 / 车道 / 灯环 / 模式标
+     * 舞台让位窗硬约束（x1616–2416）：歌词 α>0 时导航路径/数字不得进入舞台，
+     * 以硬裁剪兜底（正常迁移里歌词/导航已在舞台外错开）。 */
+    const cardA = A('navCard');
+    const stageGuard = lyricA > 0.004;
+    const drawNavGroup = () => {
+      if (cardA > 0.004) {
+        const cm = navCompactMix(o.pair, o.ms || 0, targetForm);
+        INFO.nav.drawNavCard(c, { alpha: cardA, cardX: pos.cardX, compactMix: cm, data: frame.data.nav || {}, hlDist: HL.dist || 0, hlTurn: HL.light || 0, arrowX: pos.arrowX, showTurn: frame.data.showTurn !== false });
+      }
+      if (mapA > 0.004) INFO.nav.drawMiniMap(c, { x: pos.mapX != null ? pos.mapX : pos.cardX - 447, y: 74 }, mapA);
+    };
+    if (stageGuard) {
+      c.save();
+      c.beginPath();
+      c.rect(0, 0, (C.ZONE && C.ZONE.stage && C.ZONE.stage[0]) || 1616, H);
+      c.clip();
+      drawNavGroup();
+      c.restore();
+    } else drawNavGroup();
+    if (laneA > 0.004) {
+      const curLanes = (frame.data.lanes && frame.data.lanes.length) ? frame.data.lanes : LANES5;
+      const sw = opts.laneState ? opts.laneState : resolveLanes(curLanes, opts.clockMs);
+      INFO.lane.drawLane(c, { x0: pos.laneX, alpha: laneA, alphaMul: laneA, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0, lanes: sw.lanes, lanesPrev: sw.lanesPrev, mix: sw.mix, progress: sw.progress, t, reducedMotion: (typeof REDUCED_MOTION === 'function' && REDUCED_MOTION()) || !!(opts && opts.reducedMotion) });
+    } else if (!opts.laneState && laneSwap.key != null) {
+      /* 车道层不可见：复位，重新出现时不从旧集合淡入 */
+      laneSwap.key = null; laneSwap.cur = null; laneSwap.prev = null; laneSwap.pending = null;
+      laneSwap.active = false; laneSwap.mix = 1; laneSwap.t0 = 0;
+    }
+    if (ringA > 0.004) {
+      const light = frame.data.light;
+      INFO.ring.draw(c, {
+        cx: pos.ringCx, cy: 172, r: 36,
+        remainSec: light ? light.remainSec : null, totalSec: light ? light.totalSec : 20,
+        colorCss: light ? light.color.css : 'rgb(96,226,190)', colorKey: light ? light.color.key : 'green',
+        showNumber: true, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0,
+        boostNum: HL.light || 0, boostLabel: HL.light || 0
+      }, ringA * brRing);
+    }
+    if (modeA > 0.004) {
+      const micro = microMode != null ? microMode : (targetForm === 'T2' || targetForm === 'IMM' || targetForm === 'T3' || targetForm === 'R');
+      const mAnchor = modeAnchor(targetForm);
+      const mx = pos.modeX != null ? pos.modeX : mAnchor.x;
+      const my = pos.modeY != null ? pos.modeY : mAnchor.y;
+      const mix = pos.modeMix != null ? clamp01(pos.modeMix) : (micro ? 1 : 0);
+      const fm = opts.filmMode;
+      if (fm) {
+        /* 影片驾驶模式标：恢复 36/16 大形态 + 四档三角 + D-13 切换色晕（色晕仍在模式下单独发；文字 blur=0） */
+        const body = modeA * (1 - mix), miK = modeA * mix;
+        drawFilmModeHalo(c, fm, mx, my, mix, modeA);
+        const enTopOk = (key, x, y) => {
+          const sp = INFO.sprites.get(key);
+          if (!sp || !sp.core) return y - 16 >= 48;
+          return (y - (sp.baseY - sp.core.y0)) >= 48;
+        };
+        if (body > 0.0005) {
+          const dxO = fm.sw ? -10 * clamp01(fm.age / 0.18) : 0, dxN = fm.sw ? 10 * (1 - clamp01((fm.age - 0.15) / 0.18)) : 0;
+          if (fm.sw && fm.zhOut > 0.0005) INFO.sprites.draw(c, 'fmodeZh:' + fm.a, mx + dxO, my, body * fm.zhOut);
+          if (fm.sw && fm.enOut > 0.0005 && enTopOk('fmodeEn:' + fm.a, mx + dxO, my + 32)) INFO.sprites.draw(c, 'fmodeEn:' + fm.a, mx + dxO, my + 32, body * fm.enOut);
+          if (fm.zhIn > 0.0005) INFO.sprites.draw(c, 'fmodeZh:' + fm.b, mx + dxN, my, body * fm.zhIn);
+          if (fm.enIn > 0.0005 && enTopOk('fmodeEn:' + fm.b, mx + dxN, my + 32)) INFO.sprites.draw(c, 'fmodeEn:' + fm.b, mx + dxN, my + 32, body * fm.enIn);
+          drawFilmPips(c, mx, my - 33, fm, body);
+        }
+        if (miK > 0.0005) {
+          if (fm.sw) {
+            if (fm.miOut > 0.0005) INFO.sprites.draw(c, 'fmodeMicro:' + fm.a, mx, my, miK * fm.miOut);
+            if (fm.miIn > 0.0005) INFO.sprites.draw(c, 'fmodeMicro:' + fm.b, mx, my, miK * fm.miIn);
+          } else INFO.sprites.draw(c, 'fmodeMicro:' + fm.b, mx, my, miK);
+        }
+      } else {
+        /* 预览页保持既有静态模式标路径（signal.js 的 mode 读取不改） */
+        if (mix < 0.999) {
+          /* 大标→微标混合期间：大标上缘不得越过内容带上边界 y=48（抗锯齿 +2px 安全边） */
+          const bz = INFO.sprites.inkBox('modeZh', 0, 0), be = INFO.sprites.inkBox('modeEn', 0, 0);
+          const offZ = bz ? -bz[1] : 36, offE = be ? -be[1] : 12;
+          const minBigY = Math.max(48 + offZ, 48 - 32 + offE) + 2;
+          const myBig = Math.max(my, minBigY);
+          INFO.sprites.draw(c, 'modeZh', mx, myBig, modeA * (1 - mix));
+          INFO.sprites.draw(c, 'modeEn', mx, myBig + 32, modeA * (1 - mix));
+        }
+        if (mix > 0.001) {
+          INFO.sprites.draw(c, 'modeMicro', mx, my, modeA * mix);
+        }
+      }
+    }
+    /* R 档 / 执行窗口 */
+    const rA = A('R');
+    if (rA > 0.004) INFO.sprites.draw(c, 'R', 2016, 152, rA);
+    const hintA = A('hint');
+    if (hintA > 0.004) INFO.sprites.draw(c, 'hint', 2016, 96, hintA);
+    const maxA = A('max');
+    if (maxA > 0.004) {
+      /* 单枚 MAX @ 左 2548 / 基线 128；端帽 12×12 @ 2524,166 */
+      INFO.sprites.draw(c, 'max', 2548 + INFO.sprites.get('max').visW / 2, 128, maxA);
+      c.fillStyle = `rgba(255,246,224,${maxA})`;
+      c.fillRect(2524, 166, 12, 12);
+    }
+  }
+
+  /* 供影片页调用：按外部喂入的 INFO 形态 / 信号 / 转场 / envelope 画整套信息层（无底板、无发丝线） */
+  function evalInfoFrame(ops) {
+    ops = ops || {};
+    const targetForm = ops.form || 'T0';
+    const sig = ops.signal || signalFor(targetForm, ops.caseName || 'default');
+    const frame = INFO.signal.normalize(sig, ops.now != null ? ops.now : (typeof performance !== 'undefined' ? performance.now() : 0));
+    const pair = ops.from ? mkey(ops.from) + '>' + mkey(ops.to || targetForm) : null;
+    const ms = ops.ms != null ? ops.ms : 0;
+    const plan = ops.from ? INFO.motion.evaluate(ops.from, ops.to || targetForm, ms) : null;
+    const gate = ops.gate != null ? clamp01(ops.gate) : 1;
+    const A = name => {
+      let v;
+      if (ops.alpha && Object.prototype.hasOwnProperty.call(ops.alpha, name)) v = clamp01(ops.alpha[name]);
+      else if (plan && Object.prototype.hasOwnProperty.call(plan.alpha, name)) v = clamp01(plan.alpha[name]);
+      else v = clamp01(frame.alpha[name] || 0);
+      return clamp01(v * gate);
+    };
+    const pos = ops.pos || layoutFor(pair, ms, targetForm);
+    const microMode = ops.microMode != null ? ops.microMode : (targetForm === 'T2' || targetForm === 'IMM' || targetForm === 'T3' || targetForm === 'R');
+    return { frame, pos, A, targetForm, microMode, pair, ms, plan, gate };
+  }
+
+  function renderInfoFrame(c, ops) {
+    const s = evalInfoFrame(ops);
+    if (s.frame.form === 'CHG') return s;
+    drawInfoContent(c, { frame: s.frame, pos: s.pos, A: s.A, targetForm: s.targetForm, microMode: s.microMode, pair: s.pair, ms: s.ms, t: ops.t || 0, opts: ops });
+    return s;
   }
 
   /* ---------- 场景渲染 ---------- */
@@ -515,122 +860,89 @@
     state.logs = INFO.signal.logs.slice();
     const pair = tr ? mkey(tr.from) + '>' + mkey(tr.to) : null;
     const ms = tr ? tr.ms : 0;
-    const plan = tr ? INFO.motion.evaluate(mkey(tr.from), mkey(tr.to), ms) : null;
+    const planFrom = tr ? tr.from : null, planTo = tr ? tr.to : null;
+    const plan = tr ? INFO.motion.evaluate(planFrom, planTo, ms) : null;
+    /* seam 统一：源静态帧 α → 迁移帧 → 目标静态帧 α，同一元素首尾连续，不在 seam 跳变 */
+    const srcFrame = tr ? INFO.signal.normalize(signalFor(tr.from, state.caseName), 0) : null;
+    /* CHG 进出：真正消费 plan 的 baseLight / infoDim 主轨道。
+     * 进 CHG：源态画面 0–300ms 淡出，z0 底板（含发丝线）1→0.35 600ms；
+     * 出 CHG：z0 0.35→1 480ms，目标态信息层延后 200ms 再线性淡入（200–720ms，总 780ms）。 */
+    const trFrom = tr ? mkey(tr.from) : null, trTo = tr ? mkey(tr.to) : null;
+    const chgIn = !!(tr && trTo === 'CHG' && trFrom !== 'CHG');
+    const chgOut = !!(tr && trFrom === 'CHG' && trTo !== 'CHG');
+    const hasTr = name => !!(plan && plan.tracks && Object.prototype.hasOwnProperty.call(plan.tracks, name));
+    const baseLight = hasTr('baseLight')
+      ? clamp01(INFO.motion.sample(plan.tracks.baseLight, ms))
+      : ((!tr && frame.form === 'CHG') ? 0.35 : 1);
+    const infoDim = (chgIn || chgOut)
+      ? (hasTr('infoDim') ? clamp01(INFO.motion.sample(plan.tracks.infoDim, ms)) : 1)
+      : ((!tr && frame.form === 'CHG') ? 0 : 1);
+    const drawFrame = chgIn ? srcFrame : frame;
+    const drawForm = chgIn ? tr.from : targetForm;
+    const drawPair = (chgIn || chgOut) ? null : pair;
+    const drawMs = (chgIn || chgOut) ? 0 : ms;
     const A = (name) => {
-      if (plan && Object.prototype.hasOwnProperty.call(plan.alpha, name)) return clamp01(plan.alpha[name]);
-      return clamp01(frame.alpha[name] || 0);
+      if (chgIn || chgOut) {
+        const base = clamp01((chgIn ? srcFrame.alpha[name] : frame.alpha[name]) || 0);
+        return clamp01(base * infoDim);
+      }
+      const va = srcFrame ? clamp01(srcFrame.alpha[name] || 0) : clamp01(frame.alpha[name] || 0);
+      const vb = clamp01(frame.alpha[name] || 0);
+      if (!tr) return vb;
+      const trk = plan && plan.tracks[name];
+      const dur = plan && plan.duration ? plan.duration : 660;
+      let u;
+      if (trk && Math.abs(trk.to - trk.from) > 1e-6) u = clamp01((INFO.motion.sample(trk, ms) - trk.from) / (trk.to - trk.from));
+      else u = clamp01(ms / dur);
+      return clamp01(va + (vb - va) * u);
     };
-    const pos = layoutFor(pair, ms, targetForm);
+    const pos = (chgIn || chgOut) ? layoutFor(null, 0, drawForm) : layoutFor(pair, ms, targetForm);
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
     /* v15 静帧合成：opts.plate 给定外部底板（影片 t=13.000s 关闭信息层的干净底板，自带发丝线）时不画替身光场 */
     const plate = opts.plate || null;
     if (plate) ctx.drawImage(plate, 0, 0, W, H); else drawBackdrop(ctx, t, state.skin);
-    const microMode = (targetForm === 'T2' || targetForm === 'IMM' || targetForm === 'T3' || (targetForm === 'R' && pair !== 'T0>R'));
-    const laneA = A('lane');
-    const mapA = A('map');
-    const ringA = A('ring');
-    const modeA = A('modeTag');
-    const boxes = occlusionBoxes(pos, A, microMode, targetForm, frame);
-    if (!infoOn) {
-      if (opts.occlusion) drawOcclusion(ctx, boxes);
-      if (!plate) drawHairline(ctx, null);
-      return frame;
-    }
-    if (frame.form === 'CHG') {
-      /* z0 光场底 ×0.35：等价于整幅压黑 0.65，信息层 ink 0 */
-      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+    /* 信息层发丝线：锁死常量；任何形态都绘制，与信息层开关无关（有/无信息层差集里自消） */
+    drawHairline(ctx);
+    /* z0 光场底（连同发丝线）亮度倍率：CHG 稳态 0.35；过渡按 baseLight 轨道线性，不再一帧跳变 */
+    if (baseLight < 0.9999) {
+      ctx.save();
+      ctx.fillStyle = `rgba(0,0,0,${clamp01(1 - baseLight).toFixed(4)})`;
       ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+    const microMode = (drawForm === 'T2' || drawForm === 'IMM' || drawForm === 'T3' || drawForm === 'R');
+    if (!infoOn) {
+      if (opts.occlusion) drawOcclusion(ctx, occlusionBoxes(pos, A, microMode, drawForm, drawFrame, drawPair, drawMs));
       return frame;
     }
+    if (!tr && frame.form === 'CHG') {
+      /* CHG 稳态净屏：z0 0.35 + 发丝线，z1–z6 ink 0 */
+      return frame;
+    }
+    const boxes = occlusionBoxes(pos, A, microMode, drawForm, drawFrame, drawPair, drawMs);
     drawOcclusion(ctx, boxes);
 
-    /* 发丝线：在骑线物处断开 */
-    const gaps = [];
-    if (laneA > 0.01) gaps.push([pos.laneX, pos.laneX + 404]);
-    if (mapA > 0.01) gaps.push([pos.cardX - 447 + 20, pos.cardX - 447 + 386]);
-    if (ringA > 0.01) gaps.push([pos.ringCx - 44, pos.ringCx + 44]);
-    if (modeA > 0.01) gaps.push([446, 562]);
-    if (!plate) drawHairline(ctx, gaps);
-
-    /* z3 右翼（座舱 / 音乐互斥） */
-    const cabinA = A('cabinWing'), musicA = A('musicWing');
-    if (cabinA > 0.004) drawCabinWing(ctx, cabinA, t, frame.data.cabin || {});
-    if (musicA > 0.004) drawMusicWing(ctx, musicA, t, frame.data.music || {});
-
-    /* z4 主信息 */
-    const timeBigA = A('timeBig');
-    if (timeBigA > 0.004) INFO.sprites.draw(ctx, 'timeBig', 2016, 152, timeBigA);
-    /* v15：不再绘制 timeSmall（不是 α=0 占位，而是 draw call 已删除） */
-    const avatrA = A('avatr');
-    if (avatrA > 0.004) INFO.sprites.draw(ctx, 'avatr', 404 + INFO.sprites.get('avatr').visW / 2, 74, avatrA);
-    const greetA = A('greeting');
-    if (greetA > 0.004) INFO.sprites.draw(ctx, 'greeting', 2016, 220, greetA);
-    const lyricA = A('lyrics');
-    if (lyricA > 0.004) {
-      const key = (targetForm === 'IMM') ? 'imm' : 'lyric';
-      INFO.sprites.draw(ctx, key, 2016, 152, lyricA);
-    }
-    const nextA = A('nextLyric');
-    if (nextA > 0.004) {
-      INFO.sprites.draw(ctx, 'nextLyric', 2016, 220, nextA);
-    }
-    const voiceA = A('voice');
-    if (voiceA > 0.004) {
-      const sp = INFO.sprites.get('voice');
-      INFO.sprites.draw(ctx, 'voice', 2016, 74, voiceA);
-      for (let i = 0; i < 4; i++) {
-        const hgt = 6 + 14 * (0.5 + 0.5 * Math.sin(t * 6 + i));
-        ctx.fillStyle = `rgba(255,255,255,${0.76 * voiceA})`;
-        ctx.fillRect(2016 - sp.visW / 2 - 36 + i * 8, 74 - 4 - hgt, 3, hgt);
-      }
+    /* v15 沉浸式氛围层：z1 内子层，底板之后、96 号歌词之前；仅 immersive=on 且未被 R/CHG/L3 顶掉时存在。
+     * 进出按 §4.9：进入 120ms 起线性升到 1（360ms，至 480ms）；退出 0–240ms 线性降到 0。 */
+    const srcImm = !!(srcFrame && srcFrame.immersive), dstImm = !!frame.immersive;
+    let ambFade = 0;
+    if (!tr) ambFade = dstImm ? (opts.ambientFade != null ? opts.ambientFade : 1) : 0;
+    else if (srcImm && dstImm) ambFade = 1;
+    else if (!srcImm && dstImm) ambFade = INFO.ambient ? INFO.ambient.fadeInAt(ms) : 1;
+    else if (srcImm && !dstImm) ambFade = INFO.ambient ? INFO.ambient.fadeOutAt(ms) : Math.max(0, 1 - ms / 240);
+    if (ambFade > 0.0001 && !opts.noAmbient && state.ambient !== 'off' && INFO.ambient) {
+      INFO.ambient.draw(ctx, t, {
+        fade: ambFade,
+        eLow: opts.eLow,
+        reducedMotion: opts.reducedMotion,
+        frozen: opts.frozen
+      });
     }
 
-    /* z5 骑线物：卡内四件 / 微地图 / 车道 / 灯环 / 模式标 */
-    const cardA = A('navCard');
-    if (cardA > 0.004) INFO.nav.drawNavCard(ctx, { alpha: cardA, cardX: pos.cardX, data: frame.data.nav || {} });
-    if (mapA > 0.004) INFO.nav.drawMiniMap(ctx, { x: pos.cardX - 447, y: 74 }, mapA);
-    if (laneA > 0.004) {
-      const curLanes = (frame.data.lanes && frame.data.lanes.length) ? frame.data.lanes : LANES5;
-      const sw = resolveLanes(curLanes, opts.clockMs);
-      INFO.lane.drawLane(ctx, { x0: pos.laneX, alpha: laneA, alphaMul: laneA, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0, lanes: sw.lanes, lanesPrev: sw.lanesPrev, mix: sw.mix });
-    } else if (laneSwap.key != null) {
-      /* 车道层不可见：复位，重新出现时不从旧集合淡入 */
-      laneSwap.key = null; laneSwap.cur = null; laneSwap.prev = null; laneSwap.pending = null;
-      laneSwap.active = false; laneSwap.mix = 1; laneSwap.t0 = 0;
-    }
-    if (ringA > 0.004) {
-      const light = frame.data.light;
-      INFO.ring.draw(ctx, {
-        cx: pos.ringCx, cy: 172, r: 36,
-        remainSec: light ? light.remainSec : null, totalSec: light ? light.totalSec : 20,
-        colorCss: light ? light.color.css : 'rgb(96,226,190)', colorKey: light ? light.color.key : 'green',
-        showNumber: true, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0
-      }, ringA);
-    }
-    if (modeA > 0.004) {
-      const micro = (targetForm === 'T2' || targetForm === 'IMM' || targetForm === 'T3' || (targetForm === 'R' && pair !== 'T0>R'));
-      if (micro) {
-        const sp = INFO.sprites.get('modeMicro');
-        INFO.sprites.draw(ctx, 'modeMicro', 404 + sp.visW / 2, 71, 0.76 * modeA);
-      } else {
-        INFO.sprites.draw(ctx, 'modeZh', 504, 172, modeA);
-        INFO.sprites.draw(ctx, 'modeEn', 504, 204, 0.88 * modeA);
-      }
-    }
-    /* R 档 / 执行窗口 */
-    const rA = A('R');
-    if (rA > 0.004) INFO.sprites.draw(ctx, 'R', 2016, 152, rA);
-    const hintA = A('hint');
-    if (hintA > 0.004) INFO.sprites.draw(ctx, 'hint', 2016, 96, hintA);
-    const maxA = A('max');
-    if (maxA > 0.004) {
-      /* 单枚 MAX @ 左 2548 / 基线 128；端帽 12×12 @ 2524,166 */
-      INFO.sprites.draw(ctx, 'max', 2548 + INFO.sprites.get('max').visW / 2, 128, maxA);
-      ctx.fillStyle = `rgba(255,246,224,${maxA})`;
-      ctx.fillRect(2524, 166, 12, 12);
-    }
+    const dOpts = opts.lyricProgress != null || state.lyricProgress == null ? opts : Object.assign({}, opts, { lyricProgress: state.lyricProgress });
+    drawInfoContent(ctx, { frame: drawFrame, pos, A, targetForm: drawForm, microMode, pair: drawPair, ms: drawMs, t, opts: dOpts });
     return frame;
   }
 
@@ -746,6 +1058,41 @@
     else INFO.lane.drawLane(g, { x0, alpha: alphaMul, alphaMul, glowMul: 1, lanes: LANES5 });
     const m = alphaRegion(pixels(c), x0 - 60, 60, x0 + 460, 240, 5);
     return { bbox: m.bbox, inkPx: m.n, sumAlpha: m.sum };
+  }
+
+  /* v16（v9 定稿）：车道结构判据——自车宽 68、边线/自车标柔光未恢复（blur 0）、仅推荐箭头 shadowBlur 8 */
+  function laneGlowTest() {
+    const cx = 1250 + 202;
+    const c = scratch(), g = c.getContext('2d');
+    INFO.lane.drawLaneGlow(g, { x0: 1250 }, 1, 1);
+    const d = pixels(c);
+    let edgeSpill = 0;
+    for (let y = 136; y <= 198; y++) {
+      for (let x = cx + 37; x <= cx + 42; x++) edgeSpill = Math.max(edgeSpill, d[(y * W + x) * 4 + 3]);
+      for (let x = cx - 42; x <= cx - 37; x++) edgeSpill = Math.max(edgeSpill, d[(y * W + x) * 4 + 3]);
+    }
+    /* 自车两侧边线（cx±34，2px）的 alpha 质心间距 = 自车宽 68（fadeY 中段 y=160） */
+    let lw = 0, lx = 0, rw = 0, rx = 0;
+    const edgeW = av => av > 80 ? av : 0;   // 边线 α≈1；填充渐变 α≈0.09 不计入质心
+    for (let x = cx - 40; x <= cx - 28; x++) { const av = edgeW(d[(160 * W + x) * 4 + 3]); lw += av; lx += av * x; }
+    for (let x = cx + 28; x <= cx + 40; x++) { const av = edgeW(d[(160 * W + x) * 4 + 3]); rw += av; rx += av * x; }
+    const fillW = lw > 0 && rw > 0 ? rx / rw - lx / lw : 0;
+    const c2 = scratch(), g2 = c2.getContext('2d');
+    INFO.lane.laneArrows(g2, { x0: 1250, alpha: 1, lanes: LANES5, t: 0 });
+    const d2 = pixels(c2);
+    const at2 = (x, y) => d2[(y * W + x) * 4 + 3];
+    let ownHalo = 0, otherHalo = 0;
+    for (let y = 132; y <= 152; y++) {
+      ownHalo = Math.max(ownHalo, at2(cx + 4, y), at2(cx - 4, y));
+      otherHalo = Math.max(otherHalo, at2(cx - 68 + 4, y), at2(cx - 68 - 4, y));
+    }
+    /* v17 推荐车道实心箭头：straight/turn 最宽处 ≤28px（半宽 14）→ 外侧 x±20..22 必须为 0（blur 0，无柔光） */
+    let flowEdge = 0;
+    for (let y = 92; y <= 172; y++) for (const dx of [-22, -21, -20, 20, 21, 22]) flowEdge = Math.max(flowEdge, at2(cx + dx, y));
+    const flow = INFO.lane.FLOW || {};
+    return { edgeSpill, fillW, ownHalo, otherHalo, flowEdge, flowSpeed: flow.speed, flowCount: flow.count,
+      cfgW: INFO.CFG.LANE_GLOW.fill.w, cfgDx: INFO.CFG.LANE_GLOW.edge.dx,
+      edgeBlur: INFO.CFG.LANE_GLOW.edge.blur, carBlur: INFO.CFG.LANE_GLOW.car.blur };
   }
 
   function occlusionMetrics(form, region) {
@@ -864,7 +1211,7 @@
   function carMetrics() {
     const c = scratch(), g = c.getContext('2d');
     INFO.lane.drawLaneGlow(g, { x0: 1250 }, 1, 1);
-    const m = alphaRegion(pixels(c), 1415, 160, 1470, 205, 102);
+    const m = alphaRegion(pixels(c), 1421, 160, 1470, 205, 102);
     return { bbox: m.bbox, corePx: m.n };
   }
 
@@ -910,9 +1257,10 @@
     /* 车道发光层（T1-cruise / T2 / R） */
     out.lane['T1-cruise'] = laneMetrics(1250, 1, 'full');
     out.lane['T1-cruise-glow'] = laneMetrics(1250, 1, 'glow');
-    out.lane.T2 = laneMetrics(1190, 0.72, 'full');
+    out.lane.T2 = laneMetrics(1190, 1.0, 'full');
     out.lane.R = laneMetrics(1190, 0.28, 'full');
     out.lane['T1-nav'] = { inkPx: 0, sumAlpha: 0, bbox: null };
+    out.laneGlowTest = laneGlowTest();
     /* 灯环 */
     out.ring.T1 = ringMetrics(1153, 172, 36, 6, 9);
     out.ring.T2 = ringMetrics(1104, 172, 36, 6, 9);
@@ -986,9 +1334,12 @@
       outsideInkZero: Object.values(out.forms).every(f => f.outsideInk === 0),
       barInkZero: Object.values(out.forms).every(f => f.barInk === 0),
       speedZoneInkZero: Object.values(out.forms).every(f => f.speedZoneInk === 0),
-      laneGlowInk8000: out.lane['T1-cruise-glow'].inkPx >= 8000 || out.lane['T1-cruise'].inkPx >= 8000,
-      laneGlowSum1500: out.lane['T1-cruise'].sumAlpha >= 1500 || out.lane['T1-cruise-glow'].sumAlpha >= 1500,
-      laneAlphaT2: Math.abs(frameLane('T2') - 0.72) < 1e-6,
+      /* v16（v9 定稿）取代 v14 发光层墨量阈值：自车宽 68 / 边线·自车标柔光未恢复 / 仅推荐箭头发光 8 */
+      laneWidth68: Math.abs(out.laneGlowTest.fillW - 68) <= 0.5 && out.laneGlowTest.cfgW === 68 && out.laneGlowTest.cfgDx === 34,
+      laneEdgeCarGlowOff: out.laneGlowTest.edgeSpill === 0 && out.laneGlowTest.edgeBlur === 0 && out.laneGlowTest.carBlur === 0,
+      /* v17：推荐车道改为前向流动 ∧ 串（无发光 blur0；速度 48px/s = 0.8px/帧 ≤ 1px/帧） */
+      laneFlowContract: out.laneGlowTest.flowEdge === 0 && out.laneGlowTest.flowCount >= 2 && out.laneGlowTest.flowSpeed > 0 && out.laneGlowTest.flowSpeed / 60 <= 1,
+      laneAlphaT2: Math.abs(frameLane('T2') - 1.0) < 1e-6,
       laneAlphaR: Math.abs(frameLane('R') - 0.28) < 1e-6,
       laneNavHidden: frameLane('T1-nav') === 0,
       ringGap24: Math.abs(out.ring.T1.gapDeg - 24) <= 3,
@@ -998,9 +1349,9 @@
       ringGlowR55Zero: out.ring.T1.r55 < 0.02,
       arrowNoOverlap: out.arrow.overlapY170_173 === 0,
       occlusion090: Object.values(out.occlusion).every(o => Math.abs(o.kMed - 0.90) <= 0.03 && o.p10 >= 0.82 && o.p90 <= 0.98),
-      textGlowP90: out.glow.lyric.p90 >= 3 && out.glow.imm.p90 >= 3,
-      laneSigma1500: out.laneSigma.chg090 >= 1500,
-      coverDimmed: out.cover.T3.rel <= 0.35 && out.cover.T3.rel >= 0.20 && out.cover.R.rel <= 0.35 && out.cover.R.rel >= 0.20,
+      textGlowZero: ['lyric', 'imm', 'title', 'dist'].every(k => out.glow[k].p90 <= 1 && out.glow[k].max <= 1),
+      /* v7d 起封面改走「无封面」半档：T2/T3/R 封面区与底板一致（不出封面、不出电平柱） */
+      coverNone: ['T2', 'T3', 'R'].every(f => Math.abs(out.cover[f].withMean - out.cover[f].baseMean) < 0.05),
       maxSingle: out.t3.capInk > 0 && out.t3.bbox && out.t3.bbox[0] >= 2520 && out.t3.bbox[2] <= 2660,
       carCoreBBox: out.car.bbox && out.car.bbox[1] >= 173 && out.car.bbox[3] <= 195 && out.car.bbox[0] >= 1431 && out.car.bbox[2] <= 1450,
       dayBandStep: Math.abs(out.dayRows.T0.top - out.dayRows.T0.bottom) <= 3 && Math.abs(out.dayRows.T1.top - out.dayRows.T1.bottom) <= 3,
@@ -1052,6 +1403,8 @@
     state.ready = true;
     const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
     state.skin = q.get('skin') === 'day' ? 'day' : 'night';
+    state.ambient = q.get('ambient') === '0' ? 'off' : 'on';
+    state.lyricProgress = q.get('lp') != null && q.get('lp') !== '' ? parseFloat(q.get('lp')) : null;
     state.form = q.get('form') || 'T1-nav';
     state.caseName = q.get('case') || 'default';
     if (q.get('from') && q.get('to')) state.transition = { from: q.get('from'), to: q.get('to'), ms: parseFloat(q.get('ms') || '0') };
@@ -1122,6 +1475,16 @@
     return cv.toDataURL('image/png');
   };
   root.__frameComp = root.__frame;
+  INFO.renderInfoFrame = renderInfoFrame;
+  INFO.evalInfoFrame = evalInfoFrame;
+  INFO.drawInfoContent = drawInfoContent;
+  INFO.drawHairline = drawHairline;
+  INFO.navCompactMix = navCompactMix;
+  INFO.layoutFor = layoutFor;
+  INFO.modeAnchor = modeAnchor;
+  INFO.signalFor = signalFor;
+  INFO.baseSignal = baseSignal;
+  INFO.LANES5 = LANES5;
   root.__setForm = f => { state.form = f; state.transition = null; draw(); };
   root.__setCase = c => { state.caseName = c; draw(); };
   root.__setSkin = s => { state.skin = s; draw(); };

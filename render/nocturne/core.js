@@ -122,6 +122,23 @@ function makeTextSprite(text, o) {
     m.letterSpacing = r.ls + 'px';
     r.w = m.measureText(r.s).width;
     r.adv = r.w - r.ls;
+    if (o.tabular) {
+      /* 等宽数字：0–9 统一按最宽数字字格居中，其余字符保持自然宽；字距与 visW 口径不变 */
+      m.letterSpacing = '0px';
+      let maxD = 0;
+      for (const d of '0123456789') maxD = Math.max(maxD, m.measureText(d).width);
+      const glyphs = [];
+      let advSum = 0;
+      for (const ch of r.s) {
+        const isD = ch >= '0' && ch <= '9';
+        const w = m.measureText(ch).width;
+        const cell = isD ? maxD : w;
+        glyphs.push({ ch, w, cell, isD });
+        advSum += cell + r.ls;
+      }
+      r.glyphs = glyphs;
+      r.adv = advSum - r.ls;
+    }
     visW += r.adv;
   }
   const pad = Math.ceil((o.glowBlur || 0) * 2.6 + 18);
@@ -136,9 +153,18 @@ function makeTextSprite(text, o) {
     x.textAlign = 'left';
     for (const r of runs) {
       x.font = r.font;
-      x.letterSpacing = r.ls + 'px';
-      x.fillText(r.s, cx, baseY);
-      cx += r.adv;
+      if (r.glyphs) {
+        x.letterSpacing = '0px';
+        for (const g of r.glyphs) {
+          x.fillText(g.ch, cx + (g.cell - g.w) / 2, baseY);
+          cx += g.cell + r.ls;
+        }
+        cx -= r.ls;
+      } else {
+        x.letterSpacing = r.ls + 'px';
+        x.fillText(r.s, cx, baseY);
+        cx += r.adv;
+      }
     }
   };
   if (o.shade) { x.shadowColor = 'rgba(0,0,0,0.72)'; x.shadowBlur = 14; x.fillStyle = 'rgba(0,0,0,0.55)'; paint(); }

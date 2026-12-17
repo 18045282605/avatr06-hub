@@ -87,10 +87,8 @@
     path(); c.stroke();
     c.strokeStyle = `rgba(255,244,226,${R.core[1]})`;
     c.lineWidth = R.core[0];
-    c.shadowColor = 'rgba(255,214,170,0.35)';
-    c.shadowBlur = 4;
+    c.shadowBlur = 0;   // 信息层不发光
     path(); c.stroke();
-    c.shadowBlur = 0;
     /* 起点 / 终点 */
     const sd = MG.startDot || [3.0, 0.82];
     c.fillStyle = `rgba(255,255,255,${sd[1]})`;
@@ -141,7 +139,7 @@
   }
 
   /* 转向箭头：o = {x, y, w, h, nudge}，x/y 为盒左上角 */
-  function drawTurnArrow(ctx, o, alpha, nudge) {
+  function drawTurnArrow(ctx, o, alpha, nudge, boost) {
     if (!(alpha > 0.003)) return;
     const w = (o && o.w) || AR.w, h = (o && o.h) || AR.h;
     const x0 = (o && o.x != null) ? o.x : AR.xT1;
@@ -157,8 +155,7 @@
     c.lineWidth = AR.lw || 2;
     c.lineCap = 'round';
     c.lineJoin = 'round';
-    c.shadowColor = 'rgba(190,216,255,0.45)';
-    c.shadowBlur = 6;
+    c.shadowBlur = 0;   // 信息层不发光
     c.beginPath();
     c.moveTo(P.vx, P.y0);
     c.lineTo(P.vx, P.y1);
@@ -176,28 +173,43 @@
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(cv, x0 + (nudge || 0), y0, w, h);
+    if (boost > 0.002) {
+      /* 路口/转向值变化按需提亮：同矢量的 add 光叠加（α 增量 0.144×boost） */
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = Math.min(1, alpha * 0.144 * Math.max(0, Math.min(1, boost)));
+      ctx.drawImage(cv, x0 + (nudge || 0), y0, w, h);
+    }
     ctx.restore();
   }
 
-  /* 导航卡内四件：g = {alpha, cardX, data:{turn,distanceM,road}} */
+  /* v7 导航卡只留箭头 + 距离（路名与「前方·右转」文字精灵已删除，左侧空位留白）：
+   * g = {alpha, cardX, compactMix, data:{turn,distanceM}}
+   * compactMix：0 = T1-nav（距离 88 / 单位 30），1 = T2 驾驶位（距离 60 / 单位 20）；
+   * 中间值用于 T1↔T2 既有 1500ms 迁移内两档右对齐交叉淡变（右缘固定，无位移/缩放）。 */
   function drawNavCard(ctx, g) {
     const a = g.alpha;
     if (!(a > 0.003)) return;
     const cardX = g.cardX != null ? g.cardX : 1696;
+    const mix = Math.max(0, Math.min(1, g.compactMix != null ? g.compactMix : 0));
     const distRight = cardX + 616;
-    const labelX = cardX + 140;
     const d = g.data || {};
     const dist = Math.max(0, Math.round(Number(d.distanceM || 0)));
-    const sp = INFO.sprites.get('dist:' + dist);
-    const unit = INFO.sprites.get('unit');
-    const total = (sp ? sp.visW : 0) + 8 + (unit ? unit.visW : 0);
-    const left = distRight - total;
-    if (sp) INFO.sprites.draw(ctx, 'dist:' + dist, left + sp.visW / 2, 152, a);
-    if (unit) INFO.sprites.draw(ctx, 'unit', left + (sp ? sp.visW : 0) + 8 + unit.visW / 2, 146, 0.9 * a);
-    drawTurnArrow(ctx, { x: cardX + 24, y: AR.yT1, w: AR.w, h: AR.h }, a);
-    const nl = INFO.sprites.get('navLabel'), rd = INFO.sprites.get('road');
-    if (nl) INFO.sprites.draw(ctx, 'navLabel', labelX + nl.visW / 2, 100, 0.76 * a);
-    if (rd) INFO.sprites.draw(ctx, 'road', labelX + rd.visW / 2, 216, 0.92 * a);
+    const hlD = g.hlDist || 0;
+    const drawScale = (key, unitKey, w) => {
+      if (!(w > 0.003)) return;
+      const sp = INFO.sprites.get(key), unit = INFO.sprites.get(unitKey);
+      const total = (sp ? sp.visW : 0) + 8 + (unit ? unit.visW : 0);
+      const left = distRight - total;
+      if (sp) INFO.sprites.drawHL(ctx, key, left + sp.visW / 2, 152, a * w, hlD);
+      if (unit) INFO.sprites.drawHL(ctx, unitKey, left + (sp ? sp.visW : 0) + 8 + unit.visW / 2, 152, a * w, hlD);
+    };
+    drawScale('dist:' + dist, 'unit', 1 - mix);
+    drawScale('distT2:' + dist, 'unitT2', mix);
+    /* 巡航没有转向指令：showTurn=false 时不画转弯箭头；若距离也缺则上层 navCard α=0 整卡不出 */
+    if (g.showTurn !== false) {
+      const ax = g.arrowX != null ? g.arrowX : cardX + 24;
+      drawTurnArrow(ctx, { x: ax, y: AR.yT1, w: AR.w, h: AR.h }, a, 0, g.hlTurn || 0);
+    }
   }
 
   INFO.nav = { drawMiniMap, drawTurnArrow, drawNavCard, ROADS, SS };

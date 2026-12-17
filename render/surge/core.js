@@ -21,15 +21,16 @@ const ST = {
   modeSport: 19.62,           // 舒适 → 运动（再加速之前）
   surge: 19.80, burstEnd: 26.90,       // 再加速 56→100（急）：油门到底触发爆表，车速只作上限
   modeEco: 29.50,             // 运动 → 节能（减速途中）
+  modeSmart: 31.50,           // 节能 → 智能（末段，驻车前）
   decelEnd: 31.90,            // 减速 100→0
   park: 31.95, eIn: 32.20, eOut: 33.25, // 驻车 P
   fadeOut: 33.45
 };
 
-const COOL = [200, 222, 255], WARM = [255, 206, 152], AMBER = [255, 180, 90], INK = [236, 242, 255];
+const COOL = [210, 222, 240], WARM = [250, 236, 200], AMBER = [255, 180, 90], INK = [236, 242, 255];
 const GOLD = [255, 240, 214];          // 爆表态的炽白金
-const HOT = [255, 158, 84];            // 运动模式的炽橙
-const ICE = [150, 212, 255];           // 节能模式的冰蓝
+const HOT = [252, 229, 184];           // 运动模式的常驻暖橙（只许弥漫：S≤30%、R−B 收敛）
+const ICE = [202, 221, 243];           // 节能模式的常驻冰蓝（只许弥漫：S≤30%、R−B 收敛）
 const TEAL = [70, 190, 215];           // 专辑封面主色
 const GO = [96, 226, 190];             // 绿灯语义色（柔和青绿）
 const LIGHT_X = 2620, LIGHT_N = 9;     // 红绿灯倒计时位置与起始秒数
@@ -51,7 +52,7 @@ const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search
 const SKIN = QS && QS.get('skin') === 'day' ? 'day' : 'night';
 const SK = SKIN === 'day'
   ? { sky: [[12, 16, 28], [18, 25, 42], [30, 39, 60]], gnd: [[27, 34, 52], [18, 24, 38], [9, 12, 20]], line: 1.7, au: 1.05, glow: 1.05, bloom: 0.6, vig: 0.55, grain: 0.06 }
-  : { sky: [[1, 2, 5], [3, 5, 11], [7, 11, 22]], gnd: [[7, 10, 18], [4, 6, 11], [1, 2, 4]], line: 1, au: 1, glow: 1, bloom: 1, vig: 1, grain: 0.085 };
+  : { sky: [[3, 3, 3], [6, 6, 6], [11, 11, 11]], gnd: [[8, 8, 8], [5, 5, 5], [2, 2, 2]], line: 1, au: 1, glow: 1, bloom: 1, vig: 1, grain: 0.085 };
 
 /* ---------- 日间皮的 BAY / BAR 蒙层（P1 日间版遮挡修复）----------
  * 夜间皮靠暗底天然让位；日间皮把底色整体抬亮后，BAY 与左下条整块越过 ink 阈值（BAY 实测 76.968% / max luma 45.81）。
@@ -98,13 +99,15 @@ function throttleRaw(t) {
 /* ---------- 驾驶模式：舒适（默认）→ 运动 → 节能 ----------
  * 切换时新模式沿发丝线自右侧模式标向两侧扩散：前沿扫过之处，色温、刻度高度、光流密度依次换档。
  * 名称用通用词，不臆造实车专属命名。 */
-const MODE_X = 3360, MODE_WAVE = 3400;
+/* 模式标/涟漪/扩散前沿统一锚在左簇固定坑位 (504,172)；扩散速度 3400px/s 不变 */
+const MODE_X = 504, MODE_WAVE = 3400;
 const MODES = [
-  { zh: '节能', en: 'ECO', pips: 1, col: [132, 210, 255], text: [198, 232, 255], wf: w => 0.22 * w - 0.12, gain: 0.8, dens: 0.72, ruler: 0.88, ray: 0.55, flow: 0.8 },
-  { zh: '舒适', en: 'COMFORT', pips: 2, col: [255, 226, 196], text: [255, 244, 232], wf: w => w, gain: 1, dens: 1, ruler: 1, ray: 1, flow: 1 },
-  { zh: '运动', en: 'SPORT', pips: 3, col: [255, 164, 84], text: [255, 196, 138], wf: w => w + 0.45, gain: 1.16, dens: 1.34, ruler: 1.3, ray: 1.4, flow: 1.18 }
+  { zh: '节能', en: 'ECO', pips: 1, col: [186, 198, 168], text: [224, 234, 216], wf: w => 0.22 * w - 0.12, gain: 0.8, dens: 0.72, ruler: 0.88, ray: 0.55, flow: 0.8 },
+  { zh: '舒适', en: 'COMFORT', pips: 2, col: [170, 198, 202], text: [216, 238, 242], wf: w => w, gain: 1, dens: 1, ruler: 1, ray: 1, flow: 1 },
+  { zh: '运动', en: 'SPORT', pips: 3, col: [226, 164, 124], peakCol: [244, 136, 88], text: [244, 214, 196], wf: w => w + 0.45, gain: 1.16, dens: 1.34, ruler: 1.3, ray: 1.4, flow: 1.18 },
+  { zh: '智能', en: 'SMART', pips: 4, col: [160, 176, 204], text: [214, 224, 240], wf: w => w, gain: 1, dens: 1, ruler: 1, ray: 1, flow: 1 }
 ];
-const MODE_SW = [{ t: ST.modeSport, from: 1, to: 2 }, { t: ST.modeEco, from: 2, to: 0 }];
+const MODE_SW = [{ t: ST.modeSport, from: 1, to: 2 }, { t: ST.modeEco, from: 2, to: 0 }, { t: ST.modeSmart, from: 0, to: 3 }];
 /* 当前模式对：a = 切换前，b = 切换后，age = 距上次切换的秒数（未切换为 99） */
 function modePair(t) { let a = 1, b = 1, age = 99; for (const s of MODE_SW) if (t >= s.t) { a = s.from; b = s.to; age = t - s.t; } return { a, b, age }; }
 /* 扩散前沿：x 处在 t 时刻从旧模式过渡到新模式的比例 */
@@ -116,6 +119,29 @@ function modeCol(M, x, cool, warm, hot, ice) {
   const w = modeWarm(M, x);
   if (w <= 0) return mix(cool, ice, clamp(-w / 0.25));
   return w <= 1 ? mix(cool, warm, w) : mix(warm, hot, clamp((w - 1) / 0.45));
+}
+/* ---------- 常驻弥漫模式色（D-13 修订） ----------
+ * 背景光场只保留低饱和、|R−B|≤20 的弥漫色：由各模式色等比例去饱和得到（色相不变）。
+ * 模式标文字/三角用更淡的同色相（S≈7.5%）；背景用 S≈18–24%。
+ * 色相切换与模式标文字同一组淡入淡出权重（旧退 0–180ms / 新进 150–330ms），
+ * 使任意一帧「文字色相 vs 舞台/背景色相」偏差 ≤3°（修 165.30° bug）。
+ * 空间扩散前沿只留给亮度/刻度/光流密度等非色参数。 */
+function tintDesat(col, S) {
+  const mx = Math.max(col[0], col[1], col[2]), mn = Math.min(col[0], col[1], col[2]), d = mx - mn;
+  if (d < 1e-6) return [255, 255, 255];
+  const d2 = 255 * S, base = 255 - d2;
+  return [0, 1, 2].map(i => Math.round(base + (col[i] - mn) / d * d2));
+}
+/* 背景弥漫色（等比例降饱和、色相保持=模式色相；亮场渲染后再做小幅色相补偿，使舞台均值色相落在模式色 ±3° 内）
+ * 2026-12-17 模式色新基准：舒适冷青 187.5° / 运动琥珀橙红 ~22° / 节能苔绿 ~84°（背景 G−max(R,B) 必须 ≤7）/ 智能不变 */
+const MODE_BG_TINT = [[236, 250, 218], [215, 250, 255], [255, 230, 215], [209, 224, 255]];
+const MODE_MARK_COL = MODES.map(m => tintDesat(m.col, 0.075));
+function modeColorAt(M) {
+  const a = M.a, b = M.b;
+  if (M.age >= 0.60 || a === b) return MODE_BG_TINT[b];
+  const wOld = 1 - clamp(M.age / 0.18), wNew = clamp((M.age - 0.15) / 0.18), s = wOld + wNew;
+  if (s <= 1e-6) return MODE_BG_TINT[b];
+  return mix(MODE_BG_TINT[a], MODE_BG_TINT[b], wNew / s);
 }
 /* 前沿扫过 x 的瞬间（刻度掀起一道波） */
 const modeKick = (M, x) => { if (M.age > 90) return 0; const a = M.age - Math.abs(x - MODE_X) / MODE_WAVE; return a <= 0 ? 0 : Math.exp(-a * 5) * (1 - Math.exp(-a * 30)); };
