@@ -16,6 +16,27 @@ let MOCK_FS = 96;
 /* ---------- 影片事件 → INFO 形态 / envelope ---------- */
 const FILM_NAV = { d0: 320, dMin: 215, speed: 50 / 3.6 };
 const FILM_T2_X = 1.5, FILM_NAV_X = 1.5, FILM_NAV_CRUISE = 0.2, FILM_T3_IN = 0.28, FILM_T3_OUT = 0.36;
+/* D-18 巡航空位 A 版（唯一源在 INFO.CFG.CRUISE_A）：
+ * T1-cruise 灯环 754 / 车道 840；T1-nav 灯环 1153；T2/R/T3 灯环 1104 / 车道 1190；
+ * 巡航 ↔ T2 位移 350px / 400ms 主缓动（峰值 39.87px/帧 ≤40）；T1-nav ↔ T1-cruise 灯环 399px / 460ms（峰值 39.51px/帧）。 */
+const FILM_CA = (INFO.CFG && INFO.CFG.CRUISE_A) || {
+  ringCx: 754, laneX: 840, ringNav: 1153, ringT2: 1104, laneT2: 1190,
+  moveMs: 400, navMoveMs: 460
+};
+const FILM_MAP_X = (INFO.CFG && INFO.CFG.MAP && INFO.CFG.MAP.x) || 1249;
+const FILM_POS_BASE = { cardX: 404, laneX: FILM_CA.laneT2, mapX: FILM_MAP_X, ringCx: FILM_CA.ringT2, modeX: 504, modeY: 172, modeMix: 0, arrowX: 594 };
+const FILM_POS_CRUISE = Object.assign({}, FILM_POS_BASE, { laneX: FILM_CA.laneX, ringCx: FILM_CA.ringCx });
+const FILM_POS_NAV = Object.assign({}, FILM_POS_BASE, { ringCx: FILM_CA.ringNav });
+const filmBezierEase = (() => {
+  const y = t => 3 * (1 - t) * t * t + t * t * t;
+  const x = t => 3 * 0.4 * Math.pow(1 - t, 2) * t + 3 * 0.2 * (1 - t) * t * t + t * t * t;
+  return u => {
+    u = clamp(u);
+    let lo = 0, hi = 1, tt = u;
+    for (let i = 0; i < 18; i++) { const xx = x(tt); if (xx < u) lo = tt; else hi = tt; tt = (lo + hi) / 2; }
+    return y(tt);
+  };
+})();
 const FILM_HERO = [
   /* READY / D / P 是影片独有主角文字（INFO 九形态无对应项）：精灵仍由 INFO.sprites.define/draw，位置走 INFO 三轨基线 */
   { micro: 'avatr', main: 'filmReady', sub: 'filmReadySub', tIn: ST.bIn, tOut: ST.bOut, din: 0.5, dout: 0.42 },
@@ -134,11 +155,15 @@ function filmInfoState(t, S) {
       /* 歌词逐字扫光进度：按该句在影片时间轴内的起止线性推进，与 __frame(t) 同源，不改句子起止 */
       lyricProgress: info => clamp((info.t - ST.musicIn) / (ST.musicOut - ST.musicIn))
     }, extra || {});
-    /* 左簇三坑位恒定（卡框 404 / 灯环 1104 / 车道·微地图 1190），切形态只换内容不挪位；
-     * 模式标恢复 36/16 大形态 + 四档三角 + D-13 色晕，锚点固定 (504,172)（压掉各分支旧迁移 pos）；
-     * 卡框内箭头右移 190px 给模式标让位，避免 36/16 墨迹与箭头重叠 */
+    /* 左簇槽位（D-18 巡航空位 A 版）：卡框 404 / 模式标固定 (504,172)；
+     * T1-cruise 灯环 754 / 车道 840；T1-nav 灯环 1153 / 微地图 1249；T2·R·T3 灯环 1104 / 车道 1190。
+     * 模式标恢复 36/16 大形态 + 四档三角 + D-13 色晕；卡框内箭头右移 190px 给模式标让位。 */
     o.microMode = false;
-    o.pos = { cardX: 404, laneX: 1190, mapX: 1190, ringCx: 1104, modeX: 504, modeY: 172, modeMix: 0, arrowX: 594 };
+    if (!o.pos) {
+      o.pos = form === 'T1-cruise' ? Object.assign({}, FILM_POS_CRUISE)
+        : form === 'T1-nav' ? Object.assign({}, FILM_POS_NAV)
+        : Object.assign({}, FILM_POS_BASE);
+    }
     return o;
   };
   let o;
@@ -148,47 +173,58 @@ function filmInfoState(t, S) {
     const t0Out = 1 - smooth(ST.aOut, ST.aOut + 0.42, t);
     o = ops('T0', { gate: t0In * t0Out * fadeK });
   } else if (t < ST.musicIn) {
-    /* 起步/巡航段：T1-cruise（车道 + 灯环 + 模式标 + 座舱翼） */
+    /* 起步/巡航段：T1-cruise（车道 840 + 灯环 754 + 模式标 504 + 座舱翼，D-18） */
     o = ops('T1-cruise', { gate: smooth(ST.modeIn, ST.modeIn + 0.6, t) * fadeK });
   } else if (t < ST.musicIn + FILM_T2_X) {
-    /* T1-cruise → T2：车道/灯环左移 60/49px、歌词入、音乐翼入（不含 T1> T2 的 navCard/map 旧轨道） */
+    /* T1-cruise → T2：车道 840→1190、灯环 754→1104（350px / 400ms 主缓动，峰值 39.87px/帧 ≤40）；
+     * 歌词入、音乐翼入（不含 T1> T2 的 navCard/map 旧轨道） */
     const ms = (t - ST.musicIn) * 1000;
     const plan = INFO.motion.evaluate('T1', 'T2', ms);
     const alpha = Object.assign({}, plan.alpha);
     alpha.map = 0;
-    alpha.navCard = 1.0 * clamp(ms / 380);
-    o = ops('T2', { from: 'T1', to: 'T2', ms, alpha, gate: fadeK });
+    /* T2 驾驶位距离卡在灯环（754→1104）扫过 1020 之后才淡入：240–400ms / 160ms 线性（Δα=0.104），
+     * 与 400ms 位移同终点，避免灯环穿过 266m 文字叠影 */
+    alpha.navCard = clamp((ms - 240) / 160);
+    const e = filmBezierEase(clamp(ms / FILM_CA.moveMs));
+    const pos = Object.assign({}, FILM_POS_BASE, {
+      laneX: lerp(FILM_CA.laneX, FILM_CA.laneT2, e),
+      ringCx: lerp(FILM_CA.ringCx, FILM_CA.ringT2, e)
+    });
+    o = ops('T2', { from: 'T1', to: 'T2', ms, alpha, pos, gate: fadeK });
   } else if (t < ST.navIn) {
     o = ops('T2', { gate: fadeK });
   } else if (t < ST.navIn + FILM_NAV_X) {
-    /* T2 → T1-nav：卡框 404→1696（1500ms，峰值 ≤39.26px/帧）、微地图 1180ms 起淡入、车道先淡出 */
+    /* T2 → T1-nav：灯环 1104→1153（49px / 380ms 主缓动）、微地图 1249 于 1180ms 起淡入、车道先淡出 */
     const ms = (t - ST.navIn) * 1000;
     const plan = INFO.motion.evaluate('T2', 'T1', ms);
     const alpha = Object.assign({}, plan.alpha);
     alpha.lane = 1.0 * (1 - smooth(0, 380, ms));
-    o = ops('T1-nav', { from: 'T2', to: 'T1', ms, alpha, gate: fadeK });
+    const e = filmBezierEase(clamp(ms / 380));
+    const pos = Object.assign({}, FILM_POS_NAV, { ringCx: lerp(FILM_CA.ringT2, FILM_CA.ringNav, e) });
+    o = ops('T1-nav', { from: 'T2', to: 'T1', ms, alpha, pos, gate: fadeK });
   } else if (t < ST.navOut) {
     o = ops('T1-nav', { gate: fadeK });
   } else if (t < ST.navOut + 0.65) {
-    /* T1-nav → T1-cruise：
-     * - 微地图 19.60–19.80 淡出到 0（与车道同槽，先退净，杜绝同槽叠影）；
-     * - 车道 19.85–20.25 淡入；
-     * - navCard 单独留到 19.80–20.00 淡出，与车道形成 ≥60ms 交叠（19.85–20.00），
-     *   且 19.80–19.85 期间 navCard>0，不再出现 4 帧两边全零空档。 */
+    /* T1-nav → T1-cruise（D-17/D-18）：
+     * - 微地图（1249）与导航卡 0–200ms 淡出到 0；
+     * - 车道（840）60–200ms 淡入，与卡框退场交叠 140ms（60–200）；
+     * - 灯环 + 标签 cx 1153→754（399px / 460ms 主缓动，峰值 39.51px/帧 ≤40）；
+     * - 模式标固定 (504,172) 不位移。 */
     const ms = (t - ST.navOut) * 1000;
-    const fadeMap = clamp(ms / 200);
-    const fadeNav = clamp((t - (ST.navOut + 0.20)) / 0.20);
-    const laneIn = clamp((t - (ST.navOut + 0.25)) / 0.40);
+    const fadeOut = clamp(ms / 200);
+    const laneIn = clamp((ms - 60) / 140);
+    const e = filmBezierEase(clamp(ms / FILM_CA.navMoveMs));
     const alpha = {
-      navCard: 1 - fadeNav, map: 1 - fadeMap, lane: laneIn,
+      navCard: 1 - fadeOut, map: 1 - fadeOut, lane: laneIn,
       ring: 1, modeTag: 1, cabinWing: 1,
       lyrics: 0, nextLyric: 0, musicWing: 0, timeBig: 0, avatr: 0, greeting: 0, voice: 0, R: 0, hint: 0, max: 0
     };
-    o = ops('T1-cruise', { from: 'T1-nav', to: 'T1-cruise', ms: Math.min(ms, 200), alpha, gate: fadeK });
+    const pos = Object.assign({}, FILM_POS_CRUISE, { ringCx: lerp(FILM_CA.ringNav, FILM_CA.ringCx, e) });
+    o = ops('T1-cruise', { from: 'T1-nav', to: 'T1-cruise', ms: Math.min(ms, FILM_CA.navMoveMs), alpha, pos, gate: fadeK });
   } else if (t < ST.burst) {
     o = ops('T1-cruise', { gate: smooth(ST.modeIn, ST.modeIn + 0.6, t) * (1 - smooth(ST.park, ST.park + 0.5, t)) * fadeK });
   } else if (t < ST.burst + FILM_T3_IN) {
-    /* T1-cruise → T3：信息压到 0.28、座舱翼收、MAX 弹出，车道/灯环位置平滑收向 T3 槽位 */
+    /* T1-cruise → T3：信息压到 0.28、座舱翼收、MAX 弹出，车道 840→1190 / 灯环 754→1104 平滑收向 T3 槽位 */
     const ms = (t - ST.burst) * 1000;
     const u = clamp(ms / 140);
     const p = clamp(ms / 280);
@@ -200,7 +236,12 @@ function filmInfoState(t, S) {
     const m0 = INFO.modeAnchor('T1-cruise'), m1 = INFO.modeAnchor('T3');
     /* 模式标字形交叉淡变放在后半段（140–280ms）：前半段 modeTag α 从 1→0.28 已占 Δα 0.0857/帧，
      * 后半段 α 稳定在 0.28 再换字形，单层 Δα ≤0.034/帧，位置沿用 280ms 线性迁移 ≤6px/帧 */
-    const pos = { cardX: lerp(1696, 404, p), laneX: lerp(1250, 1190, p), ringCx: lerp(1153, 1104, p), modeX: lerp(m0.x, m1.x, p), modeY: lerp(m0.y, m1.y, p), modeMix: clamp((ms - 140) / 140) };
+    const pos = Object.assign({}, FILM_POS_BASE, {
+      cardX: 404,
+      laneX: lerp(FILM_CA.laneX, FILM_CA.laneT2, p),
+      ringCx: lerp(FILM_CA.ringCx, FILM_CA.ringT2, p),
+      modeX: lerp(m0.x, m1.x, p), modeY: lerp(m0.y, m1.y, p), modeMix: clamp((ms - 140) / 140)
+    });
     o = ops('T3', { alpha, pos, gate: fadeK, microMode: true });
   } else if (t < ST.burstOver) {
     o = ops('T3', { gate: fadeK, microMode: true });
@@ -215,7 +256,11 @@ function filmInfoState(t, S) {
     };
     const m0 = INFO.modeAnchor('T3'), m1 = INFO.modeAnchor('T1-cruise');
     /* 模式标字形在 360ms 内 micro→non-micro 交叉淡变（1→0），与位置迁移同窗 */
-    const pos = { cardX: lerp(404, 1696, p), laneX: lerp(1190, 1250, p), ringCx: lerp(1104, 1153, p), modeX: lerp(m0.x, m1.x, p), modeY: lerp(m0.y, m1.y, p), modeMix: 1 - clamp(ms / 360) };
+    const pos = Object.assign({}, FILM_POS_CRUISE, {
+      laneX: lerp(FILM_CA.laneT2, FILM_CA.laneX, p),
+      ringCx: lerp(FILM_CA.ringT2, FILM_CA.ringCx, p),
+      modeX: lerp(m0.x, m1.x, p), modeY: lerp(m0.y, m1.y, p), modeMix: 1 - clamp(ms / 360)
+    });
     o = ops('T1-cruise', { from: 'T3', to: 'T1-cruise', ms, alpha, pos, gate: fadeK });
   } else {
     /* 驻车：巡航层与 park 主角同窗镜像交叉（32.20–32.90s），任一帧 max(信息, filmParkTime) ≥0.5，
@@ -392,7 +437,7 @@ function renderFrame(t, overlay, infoOn = true) {
   const S = surgeState(t), hy = SHZ;   // 地平线/发丝线锁死 y=172（不再随车身俯仰上下漂移）
   const info = infoOn ? filmInfoState(t, S) : null;
   const A = info ? info.A : (() => 0);
-  const pos = info ? info.pos : { cardX: 1696, laneX: 1250, ringCx: 1153 };
+  const pos = info ? info.pos : { cardX: 404, laneX: FILM_CA.laneX, ringCx: FILM_CA.ringCx };
   const microMode = info ? info.microMode : false;
   const ienv = info ? makeInfoEnv(A, pos, microMode) : (() => 1);
   const env = ienv;

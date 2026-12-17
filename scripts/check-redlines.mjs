@@ -300,8 +300,8 @@ function ruleMigrationPeak() {
 function ruleFontWhitelist() {
   const lines = linesOf(INFO);
   const details = [];
-  const expectedWhitelist = [16, 20, 25, 28, 30, 34, 36, 42, 60, 66, 88, 96, 100];
-  const exceptions = []; // 60 升为通用次级档，已列入白名单
+  const expectedWhitelist = [16, 20, 25, 28, 30, 34, 36, 42, 66, 88, 96, 100];
+  const exceptions = [60]; // R 档位字例外
 
   const whitelistHit = matchLine(lines, /5\.\s*\*\*字号\*\*：只出现\s*([0-9\s/]+?)（/);
   if (!whitelistHit) {

@@ -408,42 +408,70 @@
     return sm ? 1 - u : u;
   }
 
-  function layoutFor(pair, ms, form) {
-    let cardX = (form === 'T2' || form === 'IMM' || form === 'T3' || form === 'R') ? 404 : 1696;
-    let laneX = (form === 'T2' || form === 'IMM' || form === 'T3' || form === 'R') ? 1190 : 1250;
-    let ringCx = (form === 'T2' || form === 'IMM' || form === 'T3' || form === 'R') ? 1104 : 1153;
+  function layoutFor(pair, ms, form, fromForm, toForm) {
+    const CA = C.CRUISE_A || { ringCx: 754, laneX: 840, ringNav: 1153, ringT2: 1104, laneT2: 1190, moveMs: 400, navMoveMs: 460 };
+    const isT2Slot = form === 'T2' || form === 'IMM' || form === 'T3' || form === 'R';
+    const isCruise = form === 'T1-cruise';
+    let cardX = isT2Slot ? 404 : 1696;
+    let laneX = isCruise ? CA.laneX : (isT2Slot ? CA.laneT2 : 1250);
+    let ringCx = isCruise ? CA.ringCx : (isT2Slot ? CA.ringT2 : CA.ringNav);
     const E = bezierEase;
     if (pair === 'T0>T1') {
+      const toCruise = toForm === 'T1-cruise';
+      const tLane = toCruise ? CA.laneX : 1250, tRing = toCruise ? CA.ringCx : CA.ringNav;
       cardX = lerp(1936, 1696, E((ms - 120) / 380));
-      laneX = lerp(1490, 1250, E((ms - 160) / 380));
-      ringCx = lerp(1393, 1153, E((ms - 200) / 380));
+      laneX = lerp(tLane + 240, tLane, E((ms - 160) / 380));
+      ringCx = lerp(tRing + 240, tRing, E((ms - 200) / 380));
     } else if (pair === 'T1>T0') {
+      const fromCruise = fromForm === 'T1-cruise';
+      const sLane = fromCruise ? CA.laneX : 1250, sRing = fromCruise ? CA.ringCx : CA.ringNav;
       cardX = lerp(1696, 1936, E(ms / 300));
-      laneX = lerp(1250, 1490, E(ms / 300));
+      laneX = lerp(sLane, sLane + 240, E(ms / 300));
       /* 规格表：导航组含灯环 240px / 300ms，峰值 36.46px/帧（原 260ms 实测 41.42 超线） */
-      ringCx = lerp(1153, 1393, E(ms / 300));
+      ringCx = lerp(sRing, sRing + 240, E(ms / 300));
     } else if (pair === 'T0>T2') {
       cardX = lerp(644, 404, E((ms - 280) / 380));
-      laneX = lerp(1250, 1190, E((ms - 280) / 380));
-      ringCx = lerp(1153, 1104, E((ms - 280) / 380));
+      laneX = lerp(1250, CA.laneT2, E((ms - 280) / 380));
+      ringCx = lerp(CA.ringNav, CA.ringT2, E((ms - 280) / 380));
     } else if (pair === 'T2>T0') {
       cardX = lerp(404, 644, E((ms - 80) / 280));
-      laneX = lerp(1190, 1250, E((ms - 80) / 280));
-      ringCx = lerp(1104, 1153, E((ms - 80) / 280));
+      laneX = lerp(CA.laneT2, 1250, E((ms - 80) / 280));
+      ringCx = lerp(CA.ringT2, CA.ringNav, E((ms - 80) / 280));
     } else if (pair === 'T1>T2') {
+      const fromCruise = fromForm === 'T1-cruise';
       cardX = lerp(1696, 404, E(ms / 1500));
-      laneX = lerp(1250, 1190, E(ms / 380));
-      ringCx = lerp(1153, 1104, E(ms / 380));
+      if (fromCruise) {
+        const e = E(ms / CA.moveMs);
+        laneX = lerp(CA.laneX, CA.laneT2, e);
+        ringCx = lerp(CA.ringCx, CA.ringT2, e);
+      } else {
+        laneX = lerp(1250, CA.laneT2, E(ms / 380));
+        ringCx = lerp(CA.ringNav, CA.ringT2, E(ms / 380));
+      }
     } else if (pair === 'T2>T1') {
+      const toCruise = toForm === 'T1-cruise';
       cardX = lerp(404, 1696, E(ms / 1500));
-      laneX = lerp(1190, 1250, E(ms / 380));
-      ringCx = lerp(1104, 1153, E(ms / 380));
+      if (toCruise) {
+        const e = E(ms / CA.moveMs);
+        laneX = lerp(CA.laneT2, CA.laneX, e);
+        ringCx = lerp(CA.ringT2, CA.ringCx, e);
+      } else {
+        laneX = lerp(CA.laneT2, 1250, E(ms / 380));
+        ringCx = lerp(CA.ringT2, CA.ringNav, E(ms / 380));
+      }
+    } else if (pair === 'T1>T1') {
+      /* T1-nav ↔ T1-cruise：灯环 cx 1153⇄754（399px / 460ms 主缓动，D-18）；卡框/微地图/车道只淡变 */
+      const toCruise = toForm === 'T1-cruise';
+      const e = E(ms / CA.navMoveMs);
+      laneX = CA.laneX; cardX = 1696;
+      if (toCruise) ringCx = lerp(CA.ringNav, CA.ringCx, e);
+      else if (fromForm === 'T1-cruise') ringCx = lerp(CA.ringCx, CA.ringNav, e);
     } else if (pair === 'R>T0') {
       /* R 出到 T0：导航组 0.28→0 退场，待在 R 原位不瞬移（目标 T0 无导航组，不可见） */
-      cardX = 404; laneX = 1190; ringCx = 1104;
+      cardX = 404; laneX = CA.laneT2; ringCx = CA.ringT2;
     } else if (pair === 'T2>IMM' || pair === 'IMM>T2') {
       /* 沉浸式与 T2 同槽位：只切显示内容/氛围层，左簇与卡框零位移 */
-      cardX = 404; laneX = 1190; ringCx = 1104;
+      cardX = 404; laneX = CA.laneT2; ringCx = CA.ringT2;
     }
     /* 模式标锚点：骑线 (504,172) ⇄ 微标签 (404+visW/2,71)，按 180ms 线性位移，源/目标 seam 与静态帧一致 */
     const srcForm = pair ? pair.split('>')[0] : form;
@@ -755,7 +783,8 @@
         cx: pos.ringCx, cy: 172, r: 36,
         remainSec: light ? light.remainSec : null, totalSec: light ? light.totalSec : 20,
         colorCss: light ? light.color.css : 'rgb(96,226,190)', colorKey: light ? light.color.key : 'green',
-        showNumber: true, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0,
+        glowColor: light && light.color.glowCss ? light.color.glowCss : undefined,
+        showNumber: !!(light && light.color && light.color.key !== 'amber'), glowMul: frame.glow.visible ? frame.glow.alphaMul : 0,
         boostNum: HL.light || 0, boostLabel: HL.light || 0
       }, ringA * brRing);
     }
@@ -825,7 +854,8 @@
     const targetForm = ops.form || 'T0';
     const sig = ops.signal || signalFor(targetForm, ops.caseName || 'default');
     const frame = INFO.signal.normalize(sig, ops.now != null ? ops.now : (typeof performance !== 'undefined' ? performance.now() : 0));
-    const pair = ops.from ? mkey(ops.from) + '>' + mkey(ops.to || targetForm) : null;
+    const rawFrom = ops.from || null, rawTo = ops.to || targetForm;
+    const pair = ops.from ? mkey(ops.from) + '>' + mkey(rawTo) : null;
     const ms = ops.ms != null ? ops.ms : 0;
     const plan = ops.from ? INFO.motion.evaluate(ops.from, ops.to || targetForm, ms) : null;
     const gate = ops.gate != null ? clamp01(ops.gate) : 1;
@@ -836,7 +866,7 @@
       else v = clamp01(frame.alpha[name] || 0);
       return clamp01(v * gate);
     };
-    const pos = ops.pos || layoutFor(pair, ms, targetForm);
+    const pos = ops.pos || layoutFor(pair, ms, targetForm, rawFrom, rawTo);
     const microMode = ops.microMode != null ? ops.microMode : (targetForm === 'T2' || targetForm === 'IMM' || targetForm === 'T3' || targetForm === 'R');
     return { frame, pos, A, targetForm, microMode, pair, ms, plan, gate };
   }
@@ -896,7 +926,7 @@
       else u = clamp01(ms / dur);
       return clamp01(va + (vb - va) * u);
     };
-    const pos = (chgIn || chgOut) ? layoutFor(null, 0, drawForm) : layoutFor(pair, ms, targetForm);
+    const pos = (chgIn || chgOut) ? layoutFor(null, 0, drawForm) : layoutFor(pair, ms, targetForm, tr && tr.from, tr && tr.to);
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);

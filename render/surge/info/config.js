@@ -22,9 +22,15 @@
     HAIRLINE: { x0: 336, x1: 3944, y: 172, lw: 1, rgba: 'rgba(255,255,255,0.12)', shadowBlur: 0 },
     COVER: { lyricAlphaMul: 0.72 },
     MAP: { x: 1249, y: 74, w: 406, h: 135, dx: -447 },
-    LANE: { x: 1250, y: 96, w: 404, h: 100, unit: 52, gap: 12, step: 64, arrow: 34, ay: 108, ah: 64 },
-    LANE_T2: { x: 1190, y: 96, w: 404, h: 100 },
-    RING: { r: 36, gap: 24, cy: 172, cxT1: 1153, cxT2: 1104 },
+    LANE: { x: 840, y: 96, w: 404, h: 100, unit: 52, gap: 12, step: 64, arrow: 34, ay: 108, ah: 64 }, // D-18 A 版 T1-cruise 车位：840–1244（旧 1250 作废）
+    LANE_T2: { x: 1190, y: 96, w: 404, h: 100 }, // T2 / R / T3 位
+    RING: { r: 36, gap: 24, cy: 172, cxT1: 1153, cxCruise: 754, cxT2: 1104 }, // D-18：T1-nav 1153 / T1-cruise 754 / T2·R 1104
+    CRUISE_A: {
+      ringCx: 754, laneX: 840, modeTag: [504, 172],
+      ringNav: 1153, ringT2: 1104, laneT2: 1190,
+      moveDx: -350, moveMs: 400, navRingDx: 399, navMoveMs: 460,
+      easing: 'cubic-bezier(.40,0,.20,1)'
+    },
     BADGE: { x: 404, w: 200, cx: 504 },
     MUSIC: { l: 3120, r: 3868, y0: 56, y1: 232, cover: 148, rows: { a: 116, b: 148, track: 182, c: 210 } },
     ZONE: { drive: [404, 1654], stage: [1616, 2416], play: [3120, 3868] },

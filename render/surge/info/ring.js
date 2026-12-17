@@ -36,6 +36,8 @@
     c.lineCap = RG.cap || 'butt';
 
     const color = o.colorCss || 'rgb(96,226,190)';
+    const glowByKey = { green: (RG.glow && RG.glow.color) || 'rgba(96,226,190,0.80)', red: 'rgba(224,106,94,0.80)', amber: 'rgba(232,180,90,0.80)' };
+    const glowColor = o.glowColor || glowByKey[o.colorKey] || glowByKey.green;
     const a0 = (RG.startDeg) * RAD, sweep = (RG.sweepDeg) * RAD;
     /* 暗轨：336° 以内，白 / 灯色 α0.30 */
     c.beginPath();
@@ -56,7 +58,7 @@
         c.lineWidth = RG.arcW || 4.5;
         c.strokeStyle = color;
         /* 语义元素发光配额：灯环亮弧 4.5px + GO 柔光；SS=3 离屏上下文写 42（=14×SS，v16 §2.6② 原值） */
-        c.shadowColor = o.glowColor || RG.glow.color;
+        c.shadowColor = glowColor;
         c.shadowBlur = (RG.glow.blur || 42) * (o.glowMul != null ? o.glowMul : 1);
         c.stroke();
         c.restore();
@@ -69,8 +71,9 @@
     ctx.drawImage(cv, cx - half, cy - half, dst, dst);
     ctx.restore();
 
-    /* 数字：Saira 42 / 500，墨框几何居中（基线由墨框反算，画在 cy+14） */
-    if (remain != null && o.showNumber !== false) {
+    /* 数字：Saira 42 / 500，墨框几何居中（基线由墨框反算，画在 cy+14）
+     * D-21：黄灯无论 remainSec 是否有值都不绘制 light:{n}、不占位、不预留数字槽 */
+    if (remain != null && o.showNumber !== false && o.colorKey !== 'amber') {
       const n = Math.max(1, Math.min(9, Math.ceil(remain)));
       INFO.sprites.drawHL(ctx, 'light:' + n, cx, cy + 14, alpha, o.boostNum || 0);
     }

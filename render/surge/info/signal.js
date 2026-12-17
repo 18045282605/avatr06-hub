@@ -9,9 +9,9 @@
   const STALE = (CFG.MOTION && CFG.MOTION.STALE) || 1500;
 
   const LIGHT_COLORS = {
-    green: { key: 'green', css: 'rgb(96,226,190)', label: '绿灯' },
-    red: { key: 'red', css: 'rgb(224,106,94)', label: '红灯' },
-    amber: { key: 'amber', css: 'rgb(232,180,90)', label: '黄灯' }
+    green: { key: 'green', css: 'rgb(96,226,190)', glowCss: 'rgba(96,226,190,0.80)', label: '绿灯' },
+    red: { key: 'red', css: 'rgb(224,106,94)', glowCss: 'rgba(224,106,94,0.80)', label: '红灯' },
+    amber: { key: 'amber', css: 'rgb(232,180,90)', glowCss: 'rgba(232,180,90,0.80)', label: '黄灯' }
   };
   const SWITCH_KEYS = ['nav', 'cruise', 'lyrics', 'immersive', 'music-wing', 'voice', 'mode-tag'];
   const SWITCH_DEFAULTS = { nav: true, cruise: true, lyrics: true, immersive: false, 'music-wing': true, voice: true, 'mode-tag': true };
@@ -152,7 +152,7 @@
     vis.lane = masterVisible && navAlive && !!lanes && !imm &&
       ((variant === 'cruise' && state !== 'T1') || (state === 'T1' && variant === 'cruise') || state === 'R' || state === 'T3');
     vis.ring = masterVisible && !!sw.nav && navAlive && light.known && state !== 'CHG' && !imm;
-    vis.lightNumber = vis.ring && light.remainSec != null;
+    vis.lightNumber = vis.ring && light.remainSec != null && light.color.key !== 'amber'; // D-21：黄灯不出数字、不占位
     /* R 档：歌词/下一句一律不出，R 字与提示语独占中心，杜绝幽灵叠字 */
     vis.lyrics = masterVisible && !!sw.lyrics && hasLyrics && (state === 'T2' || state === 'T3' || imm);
     vis.nextLyric = vis.lyrics && !!nextText && (state === 'T2' || state === 'T3') && !imm;

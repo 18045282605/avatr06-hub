@@ -346,25 +346,31 @@
       arrowPath(ctx, G.cx + dx - aw / 2, ay, aw, ah, dir || 'straight');
       ctx.restore();
     };
+    /* 与静态路径同源的箭头亮度档：other × outerDim（|k|≥2），过渡端点/过程中不跳变 */
+    const otherK = BASE.other != null ? BASE.other : 0.24;
+    const outerDim = BASE.outerDim != null ? BASE.outerDim : 0.80;
+    const airOf = k => (Math.abs(k) >= 2 ? outerDim : 1);
     const recCur = m.cur.src[m.cur.rec] || {};
     /* 自车推荐车道：恒在 cx，流动相位直接取全局 t（过渡中不重启/不闪烁） */
     drawOwnFlow(ctx, G.cx, Math.min(1, a * (BASE.own || 1)), g.t, !!g.reducedMotion, recCur.dir || 'straight');
-    /* 外侧左右箭头：旧外侧位置 → 新外侧位置，随车道连续移动 */
+    /* 外侧左右箭头：旧外侧位置 → 新外侧位置，随车道连续移动；亮度随所在车道档位连续过渡 */
     for (const side of [-1, 1]) {
       const iP = side < 0 ? 0 : m.prev.n - 1;
       const iC = side < 0 ? 0 : m.cur.n - 1;
-      const offP = laneOffset(iP - m.prev.rec), offC = laneOffset(iC - m.cur.rec);
+      const kP = iP - m.prev.rec, kC = iC - m.cur.rec;
+      const offP = laneOffset(kP), offC = laneOffset(kC);
       const lP = m.prev.src[iP] || {}, lC = m.cur.src[iC] || {};
-      drawStatic(offP + (offC - offP) * m.mix, lC.dir || lP.dir || (side < 0 ? 'left' : 'right'), 1);
+      const airF = airOf(kP) + (airOf(kC) - airOf(kP)) * m.mix;
+      drawStatic(offP + (offC - offP) * m.mix, lC.dir || lP.dir || (side < 0 ? 'left' : 'right'), otherK * airF);
     }
     const extras = set => set.src.map((l, i) => ({ l, i, k: i - set.rec }))
       .filter(o => o.k !== 0 && o.i !== 0 && o.i !== set.n - 1);
     if (m.prev.n > m.cur.n) {
       const al = 1 - clamp01v(p / 0.40);          // 168ms 线性淡出
-      if (al > 0.003) for (const o of extras(m.prev)) drawStatic(laneOffset(o.k), o.l.dir || 'straight', al);
+      if (al > 0.003) for (const o of extras(m.prev)) drawStatic(laneOffset(o.k), o.l.dir || 'straight', otherK * airOf(o.k) * al);
     } else {
       const al = clamp01v((p - 0.48) / 0.40);     // 168ms 线性淡入
-      if (al > 0.003) for (const o of extras(m.cur)) drawStatic(laneOffset(o.k), o.l.dir || 'straight', al);
+      if (al > 0.003) for (const o of extras(m.cur)) drawStatic(laneOffset(o.k), o.l.dir || 'straight', otherK * airOf(o.k) * al);
     }
   }
 
