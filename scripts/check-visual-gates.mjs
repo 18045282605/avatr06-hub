@@ -10,8 +10,9 @@
  *    （背景光场倒影的差值分布不与正文翻转形态相关，天然不命中）
  * 4) 次级对比度逐区（D-14 两段口径）：静置下限 ≥2.5:1（不再按静态 10:1）；
  *    歌手（T2）另测切歌触发窗口 ≥10:1（t=11.3s 触发，取 t=12.0s 即窗口内 0.7s；信息层预览静态 t=13.000s）
- * 5) D-13 模式色常驻（B5）：背景 S≤30%/|R−B|≤20；模式标单列 S≤12%/|R−B|≤20；
- *    其余 UI ΔH≤3°；四模式各一帧，缺模式 unresolved 计 FAIL
+ * 5) D-13 / D-16 模式色常驻（B5，2026-12-17 改色）：背景 S≤30%/|R−B|≤20（节能另加 G−max(R,B)≤7）；
+ *    模式标按固定色板目标色相（舒适188°/运动22.5°/节能84°/智能217.5°）±6° 且 S≥15%（峰值色晕 H18.5°）；
+ *    其余 UI ΔH≤3°；绿像素≤5% 不变；四模式各一帧，缺模式 unresolved 计 FAIL
  *
  * 可由 scripts/check-redlines.mjs 导入 runVisualGates()，也可单独运行：
  *   node scripts/check-visual-gates.mjs
@@ -52,9 +53,11 @@ const CONTRAST_MIN = 10;
 const D14_STATIC_MIN = 2.5;
 const D14_TRIGGER_MIN = 10;
 const D14_TRIGGER_T = 12.0; // 切歌触发 t0=11.3s，取 t0+0.7s（处于 0–800ms 保持窗内）
-/* D-13 / B5（2026-12-16 用户裁决）：背景 / 模式标 / 其余 UI 三项拆开 */
-const B5_BG_MAX_S = 30, B5_BG_MAX_RB = 20;
-const B5_TAG_MAX_S = 12, B5_TAG_MAX_RB = 20;
+/* D-13 / D-15 / D-16 / B5（2026-12-17 模式色改色）：背景 / 模式标 / 其余 UI 三项拆开 */
+const B5_BG_MAX_S = 30, B5_BG_MAX_RB = 20, B5_BG_ECO_GMAX = 7;
+const B5_TAG_HUE_TOL = 6, B5_TAG_MIN_S = 15;
+const B5_MODE_HUES = { "舒适": 188, "运动": 22.5, "节能": 84, "智能": 217.5 };
+const B5_PEAK_HALO_HUE = 18.5, B5_PEAK_HALO_RGB = [244, 136, 88];
 const B5_UI_MAX_HUE_DEG = 3;
 const B5_SAMPLES = [
   { name: "舒适", t: 10.0 },
@@ -332,7 +335,7 @@ const b5MetricsExpr = `(function(t){
       const i = (y * W + x) * 4; r += d[i]; g += d[i + 1]; b += d[i + 2]; n++;
     }
     const rr = r / n, gg = g / n, bb = b / n;
-    return { s: satHSL(rr, gg, bb), rb: rr - bb, hue: hueOf(rr, gg, bb), rgb: [rr, gg, bb] };
+    return { s: satHSL(rr, gg, bb), rb: rr - bb, gmax: gg - Math.max(rr, bb), hue: hueOf(rr, gg, bb), rgb: [rr, gg, bb] };
   };
   const inkArea = (x0, x1, y0, y1) => {
     /* 用 tx 层 alpha>96 隔离信息层 UI 像素，避免把亮背景当 UI */
@@ -545,8 +548,15 @@ export async function runVisualGates() {
       }
       const bg = s.bg;
       const mt = s.ui?.modeTag;
-      const bgOk = bg && bg.s <= B5_BG_MAX_S && Math.abs(bg.rb) <= B5_BG_MAX_RB;
-      const mtOk = mt && mt.s <= B5_TAG_MAX_S && Math.abs(mt.rb) <= B5_TAG_MAX_RB;
+      const isEco = s.name === "节能";
+      const bgOk = bg && bg.s <= B5_BG_MAX_S && Math.abs(bg.rb) <= B5_BG_MAX_RB && (!isEco || bg.gmax <= B5_BG_ECO_GMAX);
+      const targetHue = B5_MODE_HUES[s.name];
+      let mtHueDelta = null;
+      if (mt && mt.hue != null && targetHue != null) {
+        const raw = Math.abs(mt.hue - targetHue);
+        mtHueDelta = Math.min(raw, 360 - raw);
+      }
+      const mtOk = mt && mtHueDelta != null && mtHueDelta <= B5_TAG_HUE_TOL && mt.s >= B5_TAG_MIN_S;
       const otherParts = [];
       let uiOk = true;
       for (const key of ["stage", "right"]) {
@@ -563,27 +573,27 @@ export async function runVisualGates() {
         otherParts.push(`${label}:ΔH=${f2(dH)}°`);
       }
       const greenOk = s.greenPct <= GREEN_RATIO_MAX;
-      const bgTxt = bg ? `S=${f2(bg.s)}%、R−B=${f2(bg.rb)}` : "unresolved";
-      const mtTxt = mt ? `S=${f2(mt.s)}%、R−B=${f2(mt.rb)}` : "unresolved（无 UI 亮墨）";
+      const bgTxt = bg ? `S=${f2(bg.s)}%、R−B=${f2(bg.rb)}${isEco ? `、G−max(R,B)=${f2(bg.gmax)}` : ""}` : "unresolved";
+      const mtTxt = mt ? `S=${f2(mt.s)}%、H=${mt.hue == null ? "null" : f2(mt.hue)}°、ΔH目标=${mtHueDelta == null ? "unresolved" : f2(mtHueDelta)}°` : "unresolved（无 UI 亮墨）";
       const actual = `背景 ${bgTxt}；模式标 ${mtTxt}；其余 UI ${otherParts.join(" / ")}；绿=${f2(s.greenPct)}%`;
-      const expected = `背景 S≤${B5_BG_MAX_S}%/|R−B|≤${B5_BG_MAX_RB}；模式标单列 S≤${B5_TAG_MAX_S}%/|R−B|≤${B5_TAG_MAX_RB}；其余 UI ΔH≤${B5_UI_MAX_HUE_DEG}°；绿≤${GREEN_RATIO_MAX}%`;
+      const expected = `背景 S≤${B5_BG_MAX_S}%/|R−B|≤${B5_BG_MAX_RB}${isEco ? `/G−max(R,B)≤${B5_BG_ECO_GMAX}` : ""}；模式标目标色相 ${targetHue}°±${B5_TAG_HUE_TOL}° 且 S≥${B5_TAG_MIN_S}%；其余 UI ΔH≤${B5_UI_MAX_HUE_DEG}°；绿≤${GREEN_RATIO_MAX}%`;
       if (bgOk && mtOk && uiOk && greenOk) {
         r5Details.push(ok(`${loc}: ${actual}`));
       } else {
         const problems = [];
-        if (!bgOk) problems.push(`背景 ${bgTxt}（期望 S≤${B5_BG_MAX_S}% 且 |R−B|≤${B5_BG_MAX_RB}）`);
-        if (!mtOk) problems.push(`模式标 ${mtTxt}（期望单列 S≤${B5_TAG_MAX_S}% 且 |R−B|≤${B5_TAG_MAX_RB}）`);
+        if (!bgOk) problems.push(`背景 ${bgTxt}（期望 S≤${B5_BG_MAX_S}% 且 |R−B|≤${B5_BG_MAX_RB}${isEco ? ` 且 G−max(R,B)≤${B5_BG_ECO_GMAX}` : ""}）`);
+        if (!mtOk) problems.push(`模式标 ${mtTxt}（期望目标色相 ${targetHue}°±${B5_TAG_HUE_TOL}° 且 S≥${B5_TAG_MIN_S}%）`);
         if (!uiOk) problems.push(`其余 UI 色相偏差 ${otherParts.join(" / ")}（期望 ΔH≤${B5_UI_MAX_HUE_DEG}°，模式标不并入此项）`);
         if (!greenOk) problems.push(`绿像素 ${f2(s.greenPct)}% > ${GREEN_RATIO_MAX}%`);
         r5Details.push(fail(loc, actual, expected, problems.join("；")));
       }
     }
     const ruleModeColor = {
-      name: "v16 D-13 模式色常驻（B5：背景 / 模式标 / 其余 UI 分项）",
+      name: "v16 D-13 / D-16 模式色常驻（B5：背景 / 模式标固定色相 / 其余 UI 分项）",
       ok: r5Details.every(d => d.ok),
       details: r5Details,
-      passSummary: "四模式常驻：背景 S≤30%/|R−B|≤20；模式标单列 S≤12%/|R−B|≤20；其余 UI ΔH≤3°；绿≤5%",
-      expected: "四模式各一帧（舒适 10.0 / 运动 20.5 / 节能 30.5 / 智能 31.85s）：背景 S≤30%/|R−B|≤20；模式标单列 S≤12%/|R−B|≤20（不并入 UI 色相项）；其余 UI ΔH≤3°；绿≤5%；缺模式 unresolved 计 FAIL"
+      passSummary: "四模式常驻：背景 S≤30%/|R−B|≤20（节能 G−max(R,B)≤7）；模式标按 D-16 目标色相 ±6° 且 S≥15%；其余 UI ΔH≤3°；绿≤5%",
+      expected: "四模式各一帧（舒适 10.0 / 运动 20.5 / 节能 30.5 / 智能 31.85s）：背景 S≤30%/|R−B|≤20（节能另加 G−max(R,B)≤7）；模式标按 D-16 色相 188/22.5/84/217.5° ±6° 且 S≥15%；其余 UI ΔH≤3°；绿≤5%；缺模式 unresolved 计 FAIL"
     };
 
     return [ruleHairline, ruleGreen, ruleMirror, ruleContrast, ruleModeColor];
