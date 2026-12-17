@@ -1021,6 +1021,37 @@
     return { bbox: m.bbox, inkPx: m.n, sumAlpha: m.sum };
   }
 
+  /* v16（v9 定稿）：车道结构判据——自车宽 68、边线/自车标柔光未恢复（blur 0）、仅推荐箭头 shadowBlur 8 */
+  function laneGlowTest() {
+    const cx = 1250 + 202;
+    const c = scratch(), g = c.getContext('2d');
+    INFO.lane.drawLaneGlow(g, { x0: 1250 }, 1, 1);
+    const d = pixels(c);
+    let edgeSpill = 0;
+    for (let y = 136; y <= 198; y++) {
+      for (let x = cx + 37; x <= cx + 42; x++) edgeSpill = Math.max(edgeSpill, d[(y * W + x) * 4 + 3]);
+      for (let x = cx - 42; x <= cx - 37; x++) edgeSpill = Math.max(edgeSpill, d[(y * W + x) * 4 + 3]);
+    }
+    /* 自车两侧边线（cx±34，2px）的 alpha 质心间距 = 自车宽 68（fadeY 中段 y=160） */
+    let lw = 0, lx = 0, rw = 0, rx = 0;
+    const edgeW = av => av > 80 ? av : 0;   // 边线 α≈1；填充渐变 α≈0.09 不计入质心
+    for (let x = cx - 40; x <= cx - 28; x++) { const av = edgeW(d[(160 * W + x) * 4 + 3]); lw += av; lx += av * x; }
+    for (let x = cx + 28; x <= cx + 40; x++) { const av = edgeW(d[(160 * W + x) * 4 + 3]); rw += av; rx += av * x; }
+    const fillW = lw > 0 && rw > 0 ? rx / rw - lx / lw : 0;
+    const c2 = scratch(), g2 = c2.getContext('2d');
+    INFO.lane.laneArrows(g2, { x0: 1250, alpha: 1, lanes: LANES5 });
+    const d2 = pixels(c2);
+    const at2 = (x, y) => d2[(y * W + x) * 4 + 3];
+    let ownHalo = 0, otherHalo = 0;
+    for (let y = 132; y <= 152; y++) {
+      ownHalo = Math.max(ownHalo, at2(cx + 4, y), at2(cx - 4, y));
+      otherHalo = Math.max(otherHalo, at2(cx - 68 + 4, y), at2(cx - 68 - 4, y));
+    }
+    return { edgeSpill, fillW, ownHalo, otherHalo,
+      cfgW: INFO.CFG.LANE_GLOW.fill.w, cfgDx: INFO.CFG.LANE_GLOW.edge.dx,
+      edgeBlur: INFO.CFG.LANE_GLOW.edge.blur, carBlur: INFO.CFG.LANE_GLOW.car.blur };
+  }
+
   function occlusionMetrics(form, region) {
     const saved = { form: state.form, caseName: state.caseName, skin: state.skin, transition: state.transition };
     state.form = form; state.caseName = 'default'; state.skin = 'night'; state.transition = null;
@@ -1183,9 +1214,10 @@
     /* 车道发光层（T1-cruise / T2 / R） */
     out.lane['T1-cruise'] = laneMetrics(1250, 1, 'full');
     out.lane['T1-cruise-glow'] = laneMetrics(1250, 1, 'glow');
-    out.lane.T2 = laneMetrics(1190, 0.72, 'full');
+    out.lane.T2 = laneMetrics(1190, 1.0, 'full');
     out.lane.R = laneMetrics(1190, 0.28, 'full');
     out.lane['T1-nav'] = { inkPx: 0, sumAlpha: 0, bbox: null };
+    out.laneGlowTest = laneGlowTest();
     /* 灯环 */
     out.ring.T1 = ringMetrics(1153, 172, 36, 6, 9);
     out.ring.T2 = ringMetrics(1104, 172, 36, 6, 9);
@@ -1259,9 +1291,11 @@
       outsideInkZero: Object.values(out.forms).every(f => f.outsideInk === 0),
       barInkZero: Object.values(out.forms).every(f => f.barInk === 0),
       speedZoneInkZero: Object.values(out.forms).every(f => f.speedZoneInk === 0),
-      laneGlowInk8000: out.lane['T1-cruise-glow'].inkPx >= 8000 || out.lane['T1-cruise'].inkPx >= 8000,
-      laneGlowSum1500: out.lane['T1-cruise'].sumAlpha >= 1500 || out.lane['T1-cruise-glow'].sumAlpha >= 1500,
-      laneAlphaT2: Math.abs(frameLane('T2') - 0.72) < 1e-6,
+      /* v16（v9 定稿）取代 v14 发光层墨量阈值：自车宽 68 / 边线·自车标柔光未恢复 / 仅推荐箭头发光 8 */
+      laneWidth68: Math.abs(out.laneGlowTest.fillW - 68) <= 0.5 && out.laneGlowTest.cfgW === 68 && out.laneGlowTest.cfgDx === 34,
+      laneEdgeCarGlowOff: out.laneGlowTest.edgeSpill === 0 && out.laneGlowTest.edgeBlur === 0 && out.laneGlowTest.carBlur === 0,
+      laneArrowGlow8: out.laneGlowTest.ownHalo >= 8 && out.laneGlowTest.otherHalo <= 1,
+      laneAlphaT2: Math.abs(frameLane('T2') - 1.0) < 1e-6,
       laneAlphaR: Math.abs(frameLane('R') - 0.28) < 1e-6,
       laneNavHidden: frameLane('T1-nav') === 0,
       ringGap24: Math.abs(out.ring.T1.gapDeg - 24) <= 3,
@@ -1271,8 +1305,7 @@
       ringGlowR55Zero: out.ring.T1.r55 < 0.02,
       arrowNoOverlap: out.arrow.overlapY170_173 === 0,
       occlusion090: Object.values(out.occlusion).every(o => Math.abs(o.kMed - 0.90) <= 0.03 && o.p10 >= 0.82 && o.p90 <= 0.98),
-      textGlowP90: out.glow.lyric.p90 >= 3 && out.glow.imm.p90 >= 3,
-      laneSigma1500: out.laneSigma.chg090 >= 1500,
+      textGlowZero: ['lyric', 'imm', 'title', 'dist'].every(k => out.glow[k].p90 <= 1 && out.glow[k].max <= 1),
       /* v7d 起封面改走「无封面」半档：T2/T3/R 封面区与底板一致（不出封面、不出电平柱） */
       coverNone: ['T2', 'T3', 'R'].every(f => Math.abs(out.cover[f].withMean - out.cover[f].baseMean) < 0.05),
       maxSingle: out.t3.capInk > 0 && out.t3.bbox && out.t3.bbox[0] >= 2520 && out.t3.bbox[2] <= 2660,

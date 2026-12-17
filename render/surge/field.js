@@ -629,6 +629,7 @@ function drawReadyRing(m, t, S, hy) {
     }
   }
   m.restore();
+  m.restore();
 }
 
 /* 驾驶模式切换：以模式标为圆心，沿水面（地平线平面）扩散的两圈涟漪 */
