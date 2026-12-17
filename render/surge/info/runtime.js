@@ -16,9 +16,22 @@
     frameBudgetMs: 14, p95WindowMs: 2000, overBudgetHoldMs: 2000,
     dropStreakTrigger: 3, recoverP95Ms: 12, recoverHoldMs: 3000
   };
+  const LR = R.laneRaise || { liftPx: 4, upMs: 180, backMs: 180, baselineAlpha: 0.76, oldDim: 0.30, baseStatic: 0.40 };
+  const TA = R.turnArrow || { outMs: 150, inMs: 200 };
+  const LP = R.lamp || { fadeMs: 600, maxAlpha: 0.12, maxSpread: 20, modeConflictDeg: 90, modeConflictWeight: 0.35 };
+  const AL = R.alert || { holdMs: 4000, fadeMs: 140, dim: 0.28, tireLowKpa: 220, tireSpreadKpa: 40, socLowPct: 20 };
+  const SL = R.slowmo || { fpsLow: 45, fpsLowHoldMs: 500, overBudgetMs: 33, overStreak: 3, recoverFps: 50, recoverHoldMs: 2000, timeScale: 0.5 };
 
   const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
   const MAX_LOGS = 48;
+  function bezierMain(u) {
+    u = clamp01(u);
+    const y = t => 3 * (1 - t) * t * t + t * t * t;
+    const x = t => 3 * 0.4 * Math.pow(1 - t, 2) * t + 3 * 0.2 * (1 - t) * t * t + t * t * t;
+    let lo = 0, hi = 1, tt = u;
+    for (let i = 0; i < 18; i++) { const xx = x(tt); if (xx < u) lo = tt; else hi = tt; tt = (lo + hi) / 2; }
+    return y(tt);
+  }
 
   /* ---------- 1.2 余风散场状态 ---------- */
   const vehicle = {
@@ -34,6 +47,15 @@
     level: 0, bgFreezeT: null, loopFreezeT: null,
     overSince: null, okSince: null, dropStreak: 0, samples: [], p95: 0, lastT: null,
     logs: [], lastReason: null, lastChangeAt: null
+  };
+
+  /* ---------- 灵感 P1 五条运行态状态 ---------- */
+  const p1 = {
+    lane: { len: null, rec: null, dir: null, changedAt: null, fromRec: null, toRec: null, fromDir: null, toDir: null },
+    turn: { last: null, changedAt: null, from: null, to: null, navOn: false },
+    lamp: { has: false, lastKey: null, fromRGB: { r: 230, g: 230, b: 230 }, toRGB: { r: 230, g: 230, b: 230 }, fromAlpha: 0, toAlpha: 0, changedAt: null },
+    alert: { active: false, cond: null, key: null, lastKey: null, startMs: 0 },
+    slow: { active: false, since: null, lowSince: null, overStreak: 0, okSince: null, lastFps: null, lastFrameMs: null, reason: null }
   };
 
   function log(msg) {
@@ -53,8 +75,15 @@
     perf.overSince = null; perf.okSince = null; perf.dropStreak = 0; perf.samples = [];
     perf.p95 = 0; perf.lastT = null; perf.logs = []; perf.lastReason = null; perf.lastChangeAt = null;
   }
+  function resetP1() {
+    p1.lane = { len: null, rec: null, dir: null, changedAt: null, fromRec: null, toRec: null, fromDir: null, toDir: null };
+    p1.turn = { last: null, changedAt: null, from: null, to: null, navOn: false };
+    p1.lamp = { has: false, lastKey: null, fromRGB: { r: 230, g: 230, b: 230 }, toRGB: { r: 230, g: 230, b: 230 }, fromAlpha: 0, toAlpha: 0, changedAt: null };
+    p1.alert = { active: false, cond: null, key: null, lastKey: null, startMs: 0 };
+    p1.slow = { active: false, since: null, lowSince: null, overStreak: 0, okSince: null, lastFps: null, lastFrameMs: null, reason: null };
+  }
   function reset() {
-    resetVehicle(); resetCells(); resetPerf();
+    resetVehicle(); resetCells(); resetPerf(); resetP1();
   }
 
   function hvacOfFrame(frame) {
@@ -103,6 +132,128 @@
     return {};
   }
 
+  /* ---------- 灵感 P1 辅助：低饱和雾色 / 色相 / 灯色插值 ---------- */
+  function lowSatTint(c) {
+    const r = Number(c && c.r) || 0, g = Number(c && c.g) || 0, b = Number(c && c.b) || 0;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    if (d < 1e-6 || mx < 1) return { r: 230, g: 230, b: 230 };
+    let h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h *= 60;
+    const V = 240;
+    const spread = Math.min(LP.maxSpread != null ? LP.maxSpread : 20, 20);
+    const S = Math.min(d / mx, 0.30, spread / V);
+    const C = V * S, Hp = h / 60, X = C * (1 - Math.abs((Hp % 2) - 1)), m = V - C;
+    let rp = 0, gp = 0, bp = 0;
+    if (Hp < 1) { rp = C; gp = X; }
+    else if (Hp < 2) { rp = X; gp = C; }
+    else if (Hp < 3) { gp = C; bp = X; }
+    else if (Hp < 4) { gp = X; bp = C; }
+    else if (Hp < 5) { rp = X; bp = C; }
+    else { rp = C; bp = X; }
+    return { r: Math.round(rp + m), g: Math.round(gp + m), b: Math.round(bp + m) };
+  }
+  function hueOf(c) {
+    if (!c) return null;
+    const r = Number(Array.isArray(c) ? c[0] : c.r) || 0;
+    const g = Number(Array.isArray(c) ? c[1] : c.g) || 0;
+    const b = Number(Array.isArray(c) ? c[2] : c.b) || 0;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    if (d < 1e-6) return null;
+    let h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return (h * 60 + 360) % 360;
+  }
+  function lampAt(clockMs) {
+    const L = p1.lamp;
+    if (!L.has) return null;
+    const clock = Number.isFinite(clockMs) ? clockMs : 0;
+    const u = L.changedAt != null ? clamp01((clock - L.changedAt) / (LP.fadeMs || 600)) : 1;
+    return {
+      r: Math.round(L.fromRGB.r + (L.toRGB.r - L.fromRGB.r) * u),
+      g: Math.round(L.fromRGB.g + (L.toRGB.g - L.fromRGB.g) * u),
+      b: Math.round(L.fromRGB.b + (L.toRGB.b - L.fromRGB.b) * u),
+      alphaRaw: L.fromAlpha + (L.toAlpha - L.fromAlpha) * u,
+      u
+    };
+  }
+  /* opts.modeRgb：当前背景模式色（模式色优先；色相冲突 >90° 时氛围灯权重降到 35%） */
+  function lampFog(clockMs, opts) {
+    const cur = lampAt(clockMs);
+    if (!cur || cur.alphaRaw <= 0.0005) return null;
+    let alpha = (LP.maxAlpha != null ? LP.maxAlpha : 0.12) * cur.alphaRaw;
+    if (opts && opts.modeRgb) {
+      const mh = hueOf(opts.modeRgb), lh = hueOf(cur);
+      if (mh != null && lh != null) {
+        let dh = Math.abs(mh - lh); if (dh > 180) dh = 360 - dh;
+        if (dh > (LP.modeConflictDeg != null ? LP.modeConflictDeg : 90)) alpha *= (LP.modeConflictWeight != null ? LP.modeConflictWeight : 0.35);
+      }
+    }
+    if (alpha <= 0.0005) return null;
+    return {
+      r: cur.r, g: cur.g, b: cur.b, alpha, alphaRaw: cur.alphaRaw,
+      spread: Math.max(cur.r, cur.g, cur.b) - Math.min(cur.r, cur.g, cur.b)
+    };
+  }
+  function laneGesture(clockMs) {
+    if (p1.lane.changedAt == null) return null;
+    const clock = Number.isFinite(clockMs) ? clockMs : 0;
+    const age = Math.max(0, clock - p1.lane.changedAt);
+    const up = LR.upMs || 180, back = LR.backMs || 180;
+    if (age > up + back) return null;
+    let raise, dimMix, baseline;
+    if (age <= up) {
+      const lin = age / up;
+      raise = bezierMain(lin); dimMix = lin; baseline = lin;   // 位移走主缓动；单层 α 线性（Δα≤0.12）
+    } else {
+      const u = clamp01((age - up) / back);
+      raise = 1 - u; dimMix = 1 - u; baseline = 1 - u;
+    }
+    const baseStatic = LR.baseStatic != null ? LR.baseStatic : 0.40;
+    const oldDim = LR.oldDim != null ? LR.oldDim : 0.30;
+    return {
+      active: true, age, raise, baseline,
+      baselineAlpha: LR.baselineAlpha != null ? LR.baselineAlpha : 0.76,
+      oldDimFactor: 1 - (1 - oldDim / baseStatic) * dimMix,
+      fromRec: p1.lane.fromRec, toRec: p1.lane.toRec,
+      fromDir: p1.lane.fromDir, toDir: p1.lane.toDir,
+      liftPx: LR.liftPx != null ? LR.liftPx : 4
+    };
+  }
+  function turnAnim(clockMs) {
+    if (p1.turn.changedAt == null) return null;
+    const clock = Number.isFinite(clockMs) ? clockMs : 0;
+    const age = Math.max(0, clock - p1.turn.changedAt);
+    const outMs = TA.outMs || 150, inMs = TA.inMs || 200;
+    if (age > Math.max(outMs, inMs)) return null;
+    return { from: p1.turn.from, to: p1.turn.to, age, out: clamp01(age / outMs), inn: clamp01(age / inMs) };
+  }
+  function alertState(clockMs) {
+    if (!p1.alert.active || !p1.alert.cond) return null;
+    const clock = Number.isFinite(clockMs) ? clockMs : 0;
+    const age = clock - p1.alert.startMs;
+    const hold = AL.holdMs != null ? AL.holdMs : 4000;
+    const fade = AL.fadeMs != null ? AL.fadeMs : 140;
+    if (age < 0) return null;
+    if (age >= hold + fade) { p1.alert.active = false; return null; }
+    let env = 1;
+    if (age < fade) env = age / fade;
+    else if (age > hold) env = clamp01(1 - (age - hold) / fade);
+    const dim = AL.dim != null ? AL.dim : 0.28;
+    return { cond: p1.alert.cond, env, elapsed: age, holdMs: hold, fadeMs: fade, dimK: 1 - (1 - dim) * env };
+  }
+  function slowActivate(reason, tMs) {
+    if (p1.slow.active) return;
+    p1.slow.active = true; p1.slow.since = tMs; p1.slow.okSince = null; p1.slow.reason = reason;
+    log(`slowmo on (${reason})`);
+  }
+  function timeScale() { return p1.slow.active ? (SL.timeScale != null ? SL.timeScale : 0.5) : 1; }
+  function getSlowState() {
+    return {
+      active: p1.slow.active, scale: timeScale(), since: p1.slow.since, reason: p1.slow.reason,
+      lowSince: p1.slow.lowSince, overStreak: p1.slow.overStreak, okSince: p1.slow.okSince,
+      lastFps: p1.slow.lastFps, lastFrameMs: p1.slow.lastFrameMs
+    };
+  }
+
   /* 每帧观察：先更新 1.2 车辆触发，再更新 6.1 格值变化（首次观察只建立基线，不误触发） */
   function observe(frame, clockMs) {
     const clock = Number.isFinite(clockMs) ? clockMs : 0;
@@ -137,6 +288,74 @@
     }
     vehicle.lastDoorKnown = door.known;
     vehicle.lastAcOff = acOff;
+
+    /* ---- 3.1 推荐车道变化 ---- */
+    const lanes = Array.isArray(data.lanes) ? data.lanes : null;
+    if (lanes && lanes.length) {
+      const rec = lanes.findIndex(l => l && l.recommended === true);
+      const dir = rec >= 0 && lanes[rec] ? (lanes[rec].dir || 'straight') : null;
+      if (rec >= 0) {
+        if (p1.lane.len === lanes.length && p1.lane.rec != null && rec !== p1.lane.rec) {
+          p1.lane.changedAt = clock;
+          p1.lane.fromRec = p1.lane.rec; p1.lane.toRec = rec;
+          p1.lane.fromDir = p1.lane.dir; p1.lane.toDir = dir;
+          log(`lane recommended ${p1.lane.fromRec}→${rec}`);
+        }
+        p1.lane.len = lanes.length; p1.lane.rec = rec; p1.lane.dir = dir;
+      } else {
+        p1.lane.len = lanes.length; p1.lane.rec = null; p1.lane.dir = null;
+      }
+    } else {
+      p1.lane.len = null; p1.lane.rec = null; p1.lane.dir = null;
+    }
+
+    /* ---- 3.2 转向箭头类型变化 ---- */
+    const navD = data.nav && typeof data.nav === 'object' ? data.nav : null;
+    let turn = null;
+    if (navD && navD.turn != null && data.showTurn !== false) {
+      const v = navD.turn;
+      const s = (v && typeof v === 'object') ? (v.type || v.dir || v.turn || '') : v;
+      const ts = String(s || '').trim().toLowerCase();
+      if (ts === 'left' || ts === 'left_turn' || ts === 'turn_left') turn = 'left';
+      else if (ts === 'right' || ts === 'right_turn' || ts === 'turn_right') turn = 'right';
+      else if (ts === 'straight') turn = 'straight';
+    }
+    if (turn === 'left' || turn === 'right') {
+      if ((p1.turn.last === 'left' || p1.turn.last === 'right') && turn !== p1.turn.last) {
+        p1.turn.changedAt = clock; p1.turn.from = p1.turn.last; p1.turn.to = turn;
+        log(`turn arrow ${p1.turn.from}→${turn}`);
+      }
+      p1.turn.last = turn; p1.turn.navOn = true;
+    } else {
+      p1.turn.last = null; p1.turn.navOn = false;
+    }
+
+    /* ---- 4.1 氛围灯颜色变化 ---- */
+    const lc = data.lampColor && typeof data.lampColor === 'object' && Number.isFinite(data.lampColor.r) ? data.lampColor : null;
+    const lkey = lc ? lc.key : null;
+    const toRGB = lc ? lowSatTint(lc) : { r: 230, g: 230, b: 230 };
+    const toAlpha = lc ? 1 : 0;
+    if (!p1.lamp.has) {
+      p1.lamp.has = true; p1.lamp.lastKey = lkey;
+      p1.lamp.fromRGB = Object.assign({}, toRGB); p1.lamp.toRGB = Object.assign({}, toRGB);
+      p1.lamp.fromAlpha = toAlpha; p1.lamp.toAlpha = toAlpha; p1.lamp.changedAt = null;
+    } else if (lkey !== p1.lamp.lastKey) {
+      const cur = lampAt(clock);
+      p1.lamp.fromRGB = cur ? { r: cur.r, g: cur.g, b: cur.b } : { r: 230, g: 230, b: 230 };
+      p1.lamp.fromAlpha = cur ? cur.alphaRaw : 0;
+      p1.lamp.toRGB = Object.assign({}, toRGB); p1.lamp.toAlpha = toAlpha;
+      p1.lamp.changedAt = clock; p1.lamp.lastKey = lkey;
+      log(`lamp ${lkey || 'off'}`);
+    }
+
+    /* ---- 8.1 车况短句告示牌 ---- */
+    const cond = data.alert && typeof data.alert === 'object' ? data.alert : null;
+    const ck = cond ? `${cond.key || 'alert'}:${cond.sourceKey || ''}` : null;
+    if (ck && ck !== p1.alert.lastKey) {
+      p1.alert.active = true; p1.alert.cond = cond; p1.alert.key = ck; p1.alert.startMs = clock;
+      log(`alert on ${ck}`);
+    }
+    p1.alert.lastKey = ck;
 
     /* ---- 6.1 ---- */
     const nowCells = cellsOfFrame(frame);
@@ -282,6 +501,40 @@
       } else perf.okSince = null;
     } else perf.okSince = null;
 
+    /* ---- 10.2 掉到 30fps：时间缩放（与 10.1 独立；缺 fps/frameMs 不参与） ---- */
+    const fps = (typeof s.fps === 'number' && Number.isFinite(s.fps)) ? s.fps : null;
+    const frameMs = (typeof s.frameMs === 'number' && Number.isFinite(s.frameMs)) ? s.frameMs : null;
+    const hasOver = s.overBudget !== undefined || frameMs != null;
+    const over = s.overBudget === true || (frameMs != null && frameMs > (SL.overBudgetMs != null ? SL.overBudgetMs : 33));
+    if (fps != null) {
+      p1.slow.lastFps = fps;
+      if (fps < (SL.fpsLow != null ? SL.fpsLow : 45)) {
+        if (p1.slow.lowSince == null) p1.slow.lowSince = tMs;
+        if (tMs - p1.slow.lowSince >= (SL.fpsLowHoldMs != null ? SL.fpsLowHoldMs : 500)) slowActivate('fps', tMs);
+      } else {
+        p1.slow.lowSince = null;
+      }
+    }
+    if (hasOver) {
+      if (frameMs != null) p1.slow.lastFrameMs = frameMs;
+      p1.slow.overStreak = over ? p1.slow.overStreak + 1 : 0;
+      if (over && p1.slow.overStreak >= (SL.overStreak != null ? SL.overStreak : 3)) {
+        slowActivate('over', tMs);
+        p1.slow.overStreak = 0;
+      }
+    }
+    if (p1.slow.active) {
+      const okFps = fps != null ? fps >= (SL.recoverFps != null ? SL.recoverFps : 50) : null;
+      const okOver = hasOver ? !over : null;
+      if (okFps !== false && okOver !== false && (okFps !== null || okOver !== null)) {
+        if (p1.slow.okSince == null) p1.slow.okSince = tMs;
+        if (tMs - p1.slow.okSince >= (SL.recoverHoldMs != null ? SL.recoverHoldMs : 2000)) {
+          p1.slow.active = false; p1.slow.since = null; p1.slow.okSince = null; p1.slow.reason = null;
+          log('slowmo off');
+        }
+      } else p1.slow.okSince = null;
+    }
+
     return getPerfState();
   }
 
@@ -309,6 +562,7 @@
     cabinWing, cellHighlight, iconHighlight,
     recordFrame, backgroundTime, loopTime, frozenBackground, frozenLoops,
     getPerfState,
+    laneGesture, turnAnim, lampFog, alertState, timeScale, getSlowState,
     getState() {
       return {
         vehicle: {
@@ -316,9 +570,16 @@
           startLevel: vehicle.startLevel, lastFanLevel: vehicle.lastFanLevel
         },
         cells: { last: Object.assign({}, cells.last), changedAt: Object.assign({}, cells.changedAt), iconChangedAt: cells.iconChangedAt },
-        perf: getPerfState()
+        perf: getPerfState(),
+        p1: {
+          lane: Object.assign({}, p1.lane),
+          turn: Object.assign({}, p1.turn),
+          lamp: { key: p1.lamp.lastKey, changedAt: p1.lamp.changedAt, toAlpha: p1.lamp.toAlpha },
+          alert: { active: p1.alert.active, key: p1.alert.key, startMs: p1.alert.startMs, lastKey: p1.alert.lastKey },
+          slow: getSlowState()
+        }
       };
     },
-    CFG: { afterbreeze: AB, weatherPulse: WP, degrade: DG }
+    CFG: { afterbreeze: AB, weatherPulse: WP, degrade: DG, laneRaise: LR, turnArrow: TA, lamp: LP, alert: AL, slowmo: SL }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

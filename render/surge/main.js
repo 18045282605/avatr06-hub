@@ -10,6 +10,9 @@ const g = bg.getContext('2d');
 const tx = document.createElement('canvas');
 tx.width = W; tx.height = H;
 const x = tx.getContext('2d');
+/* 4.1 氛围灯遮罩合成用：snap 存染色前背景，按信息层 tx alpha 二值遮罩恢复（仅灯激活时使用） */
+const lampSnapCv = document.createElement('canvas'); lampSnapCv.width = W; lampSnapCv.height = H;
+const lampSnapCtx = lampSnapCv.getContext('2d');
 
 let MOCK_FS = 96;
 
@@ -414,6 +417,8 @@ function renderFrame(t, overlay, infoOn = true) {
   drawFlow(g, bgT, SB, hy, -1, env);
   drawBolts(g, bgT, hy);
   drawStreaks(g, bgT, SB);
+  /* 4.1 氛围灯：先 observe 更新时间线；画面染色在合成末按信息层遮挡遮罩只染背景，见下方 lamp block */
+  if (RT && info) RT.observe(info.frame, Math.round(t * 1000));
 
   /* 信息层画进透明 tx：既有 INFO 全套；湿地面只反射背景底 bg，不反射 tx */
   x.clearRect(0, 0, W, H);
@@ -436,11 +441,35 @@ function renderFrame(t, overlay, infoOn = true) {
   /* 模式涟漪恢复并修正：环心 (504,172)、r 上限 520、两圈间隔 160ms（v9 曾整条撤掉） */
   drawModeRipple(m, bgT, SB, hy);
   finish(m, bgT, SB, Math.round(bgT * FPS));
+  /* 发丝线行亮度归一在染灯之前完成：保证行归一系数与无灯基线一致，灯色不改变 y=172 行归一结果 */
+  if (info && x) lockHairlineRow(m, x);
+  /* 4.1 氛围灯：只染 z0–z1 背景光场；信息层墨迹所在像素恢复染色前背景，保证信息层颜色 ΔH=0。
+   * 默认无灯时整块跳过，离线成片逐像素不变。 */
+  if (RT && info && RT.lampFog) {
+    const lamp = RT.lampFog(Math.round(t * 1000), { modeRgb: modeColorAt(SB.M) });
+    if (lamp && lamp.alpha > 0.0005) {
+      lampSnapCtx.setTransform(1, 0, 0, 1, 0, 0);
+      lampSnapCtx.globalCompositeOperation = 'source-over';
+      lampSnapCtx.clearRect(0, 0, W, H);
+      lampSnapCtx.drawImage(cv, 0, 0);
+      m.save();
+      m.globalCompositeOperation = 'source-over';
+      m.fillStyle = `rgba(${lamp.r},${lamp.g},${lamp.b},${lamp.alpha.toFixed(4)})`;
+      m.fillRect(0, 0, W, H);
+      m.restore();
+      /* 以信息层 tx 的 alpha>0 做二值遮罩，恢复染色前背景：凡信息层落墨像素都不受氛围灯影响（ΔH=0） */
+      const txA = x.getImageData(0, 0, W, H).data;
+      const snapImg = lampSnapCtx.getImageData(0, 0, W, H);
+      const sd = snapImg.data;
+      for (let i = 0, p = 3; i < W * H; i++, p += 4) sd[p] = txA[p] > 0 ? 255 : 0;
+      lampSnapCtx.putImageData(snapImg, 0, 0);
+      m.drawImage(lampSnapCv, 0, 0);
+    }
+  }
   /* 发丝线：影片只保留 INFO 锁定线（y=172 / 1px / rgba(255,255,255,.12) / shadowBlur=0），
    * 不再叠 field 的高亮动态线（原会随俯仰上下漂移、带脉冲柔光，导致行均 luma 超 60、FWHM>1）。
    * 画线前把 y=172 这一行的底图按比例归一到目标亮度（保留横向明暗与色相），
    * 使叠加 12% 白后的行均 luma 稳定落在 55–60（约 57.5）。 */
-  if (info && x) lockHairlineRow(m, x);
   if (INFO.drawHairline) INFO.drawHairline(m);
   if (info) m.drawImage(tx, 0, 0);
   drawBayScrim(m);                       // 日间 BAY / BAR 蒙层：仅 ?skin=day&bay=scrim 时生效
@@ -492,6 +521,13 @@ window.__filmHL = { navTicks: NAV_TICK_TIMES, lightTicks: LIGHT_TICK_TIMES, musi
 window.__frame = t => { renderFrame(t, false, true); return cv.toDataURL('image/png'); };
 window.__frameComp = t => { renderFrame(t, true, true); return cv.toDataURL('image/png'); };
 window.__frameField = t => { renderFrame(t, false, false); return cv.toDataURL('image/png'); };
+/* 自测/门禁用：读取最近一帧信息层 tx 的 alpha 掩码（不参与成片渲染） */
+window.__infoAlpha = () => {
+  const d = x.getImageData(0, 0, W, H).data;
+  const out = new Uint8Array(W * H);
+  for (let i = 0, p = 3; i < out.length; i++, p += 4) out[i] = d[p];
+  return out;
+};
 
 /* 预览：直接打开本页可拖动时间轴；?t=3.2 定格；?overlay=1 叠加原车不可覆盖三处；?skin=day 日间提亮皮；?skin=day&bay=scrim 日间 BAY/BAR 蒙层（默认 2px 羽化，&edge=hard 为硬边）；#play 循环播放 */
 (async () => {

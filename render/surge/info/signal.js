@@ -106,6 +106,145 @@
     return out;
   }
 
+  /* ---------- 灵感 P1 归一化：氛围灯颜色（4.1）/ 车况短句告示牌（8.1） ---------- */
+  function parseRgb(v) {
+    if (!v) return null;
+    const clampByte = x => Math.max(0, Math.min(255, Math.round(x)));
+    if (Array.isArray(v) && v.length >= 3) {
+      const a = [v[0], v[1], v[2]];
+      if (a.every(x => typeof x === 'number' && Number.isFinite(x))) return { r: clampByte(a[0]), g: clampByte(a[1]), b: clampByte(a[2]) };
+      return null;
+    }
+    if (typeof v === 'object' && v) {
+      const a = [v.r, v.g, v.b];
+      if (a.every(x => typeof x === 'number' && Number.isFinite(x))) return { r: clampByte(a[0]), g: clampByte(a[1]), b: clampByte(a[2]) };
+      return null;
+    }
+    if (typeof v === 'string') {
+      const s = v.trim();
+      let m = s.match(/^#([0-9a-f]{6})$/i);
+      if (m) { const n = parseInt(m[1], 16); return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 }; }
+      m = s.match(/^#([0-9a-f]{3})$/i);
+      if (m) { const h = m[1]; return { r: parseInt(h[0] + h[0], 16), g: parseInt(h[1] + h[1], 16), b: parseInt(h[2] + h[2], 16) }; }
+      m = s.match(/^rgba?\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)/i);
+      if (m) return { r: clampByte(Number(m[1])), g: clampByte(Number(m[2])), b: clampByte(Number(m[3])) };
+      m = s.match(/^([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)$/);
+      if (m) return { r: clampByte(Number(m[1])), g: clampByte(Number(m[2])), b: clampByte(Number(m[3])) };
+    }
+    return null;
+  }
+  function lampColorOf(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const c = parseRgb(raw.atmosphereLampColor != null ? raw.atmosphereLampColor : raw.atmosphereLamp);
+    if (!c) return null;
+    return { r: c.r, g: c.g, b: c.b, key: `${c.r},${c.g},${c.b}` };
+  }
+
+  const TIRE_KEYS = ['fl', 'fr', 'rl', 'rr'];
+  const TIRE_LABEL = { fl: '左前', fr: '右前', rl: '左后', rr: '右后' };
+  const DOOR_LABEL = { row1Left: '主驾门', row1Right: '副驾门', row2Right: '后排右门', trunk: '尾门' };
+  function readTires(raw) {
+    const kpa = {}, warn = {};
+    const srcObj = raw && raw.tires && typeof raw.tires === 'object' ? raw.tires : null;
+    const pSrc = raw && raw.tirePressure != null ? raw.tirePressure : null;
+    const wSrc = raw && raw.tirePressureWarn != null ? raw.tirePressureWarn : null;
+    const take = (src, out, kind) => {
+      if (!src) return;
+      if (Array.isArray(src)) {
+        TIRE_KEYS.forEach((k, i) => {
+          const v = src[i];
+          if (v && typeof v === 'object') {
+            if (kind === 'kpa' && typeof v.kpa === 'number' && Number.isFinite(v.kpa)) out[k] = v.kpa;
+            if (kind === 'warn' && typeof v.warn === 'boolean') out[k] = v.warn;
+          } else if (kind === 'kpa' && typeof v === 'number' && Number.isFinite(v)) out[k] = v;
+          else if (kind === 'warn' && typeof v === 'boolean') out[k] = v;
+        });
+      } else if (typeof src === 'object') {
+        TIRE_KEYS.forEach(k => {
+          const v = src[k];
+          if (kind === 'kpa') {
+            const flat = src[k + 'Kpa'] != null ? src[k + 'Kpa'] : src[k + '_kpa'];
+            if (typeof flat === 'number' && Number.isFinite(flat)) out[k] = flat;
+            else if (v && typeof v === 'object' && typeof v.kpa === 'number' && Number.isFinite(v.kpa)) out[k] = v.kpa;
+            else if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
+          } else {
+            const wf = src[k + 'Warn'] != null ? src[k + 'Warn'] : src[k + '_warn'];
+            if (typeof wf === 'boolean') out[k] = wf;
+            else if (v && typeof v === 'object' && typeof v.warn === 'boolean') out[k] = v.warn;
+            else if (typeof v === 'boolean') out[k] = v;
+          }
+        });
+      }
+    };
+    take(srcObj, kpa, 'kpa'); take(pSrc, kpa, 'kpa');
+    take(srcObj, warn, 'warn'); take(wSrc, warn, 'warn');
+    if (srcObj && typeof srcObj.warn === 'boolean') for (const k of TIRE_KEYS) if (warn[k] == null) warn[k] = srcObj.warn;
+    if (raw && typeof raw.tireWarn === 'boolean') for (const k of TIRE_KEYS) if (warn[k] == null) warn[k] = raw.tireWarn;
+    return { kpa, warn };
+  }
+  function readDoors(raw) {
+    const out = {};
+    const src = raw && raw.doors && typeof raw.doors === 'object' ? raw.doors : null;
+    const main = doorOf(raw);
+    if (main.known) out.row1Left = main.open;
+    if (src) for (const k of Object.keys(DOOR_LABEL)) if (typeof src[k] === 'boolean') out[k] = src[k];
+    if (raw && typeof raw.trunk === 'boolean') out.trunk = raw.trunk;
+    if (raw && typeof raw.doorTrunk === 'boolean') out.trunk = raw.doorTrunk;
+    return out;
+  }
+  function alertConditionOf(raw, gear, charging) {
+    if (!raw || typeof raw !== 'object') return null;
+    const A = (CFG.RUNTIME && CFG.RUNTIME.alert) || {};
+    const lowKpa = A.tireLowKpa != null ? A.tireLowKpa : 220;
+    const spreadKpa = A.tireSpreadKpa != null ? A.tireSpreadKpa : 40;
+    const socLow = A.socLowPct != null ? A.socLowPct : 20;
+    /* 优先：胎压 → 可读车门/尾门（停车 P 档开门属于 1.2 下车流程，不报）→ 低电量 */
+    const { kpa, warn } = readTires(raw);
+    const vals = TIRE_KEYS.map(k => kpa[k]).filter(v => typeof v === 'number' && Number.isFinite(v));
+    const hasWarn = TIRE_KEYS.some(k => warn[k] === true);
+    const low = TIRE_KEYS.find(k => typeof kpa[k] === 'number' && kpa[k] < lowKpa);
+    const spread = vals.length >= 2 ? Math.max(...vals) - Math.min(...vals) : 0;
+    if (hasWarn || low || spread > spreadKpa) {
+      let key = TIRE_KEYS.find(k => warn[k] === true) || low || null;
+      if (!key) {
+        let minV = Infinity;
+        for (const k of TIRE_KEYS) if (typeof kpa[k] === 'number' && kpa[k] < minV) { minV = kpa[k]; key = k; }
+      }
+      const label = key ? TIRE_LABEL[key] : '轮胎';
+      const p = key && typeof kpa[key] === 'number' ? kpa[key] : null;
+      return {
+        key: 'tire', sourceKey: key || null,
+        title: '胎压',
+        detail: p != null ? `${label} ${(p / 100).toFixed(1)} bar · 请检查` : `${label}胎压异常 · 请检查`
+      };
+    }
+    if (gear !== 'P') {
+      const doors = readDoors(raw);
+      const open = Object.keys(DOOR_LABEL).filter(k => doors[k] === true);
+      if (open.length) {
+        const labels = open.map(k => DOOR_LABEL[k]);
+        const title = open.length === 1 && open[0] === 'trunk' ? '尾门' : '车门';
+        return { key: 'door', sourceKey: open.join(','), title, detail: `${labels.join('、')}未关 · 请检查` };
+      }
+    }
+    if (!charging) {
+      const b = raw.battery && typeof raw.battery === 'object' ? raw.battery : null;
+      const socRaw = b && typeof b.soc === 'number' ? b.soc
+        : (typeof raw.soc === 'number' ? raw.soc
+          : (typeof raw.batteryCapacity === 'number' ? raw.batteryCapacity : null));
+      const lowFlag = !!(b && b.lowSoc === true) || raw.lowSoc === true;
+      if (lowFlag || (typeof socRaw === 'number' && Number.isFinite(socRaw) && socRaw <= socLow)) {
+        const soc = typeof socRaw === 'number' && Number.isFinite(socRaw) ? Math.max(0, Math.min(100, socRaw)) : null;
+        return {
+          key: 'soc', sourceKey: soc != null ? String(Math.round(soc)) : 'low',
+          title: '电量',
+          detail: soc != null ? `电量 ${Math.round(soc)}% · 请充电` : '电量偏低 · 请充电'
+        };
+      }
+    }
+    return null;
+  }
+
   function switchesOf(raw) {
     const s = Object.assign({}, SWITCH_DEFAULTS);
     const src = raw && raw.switches;
@@ -237,7 +376,9 @@
     frame.data = {
       clock: clockText, guideState: guide, showTurn: guide === 'navigating', nav, navFieldsReady, lanes, light: light.known ? light : null, turnSignal: turnSignalOf(raw),
       music: musicPlaying ? music : null, lyricText, nextText, gear, charging, event, voice, cabin, cabinCells: cabinCellsNorm, door, hvac, switches: sw,
-      mode: str(raw.mode) || '舒适'
+      mode: str(raw.mode) || '舒适',
+      lampColor: lampColorOf(raw),
+      alert: alertConditionOf(raw, gear, charging)
     };
 
     /* ---- 每层可见性（缺数整组不出；不降级形态） ---- */
@@ -315,5 +456,5 @@
     frame.timeFade = { big: 0, small: 0 };
   }
 
-  INFO.signal = { normalize, LIGHT_COLORS, SWITCH_KEYS, SWITCH_DEFAULTS, logs, STALE, cabinCells };
+  INFO.signal = { normalize, LIGHT_COLORS, SWITCH_KEYS, SWITCH_DEFAULTS, logs, STALE, cabinCells, parseRgb, lampColorOf, alertConditionOf };
 })(typeof window !== 'undefined' ? window : globalThis);

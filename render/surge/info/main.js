@@ -625,7 +625,10 @@
   }
   function resolveLanes(cur, clockMs) {
     const ls = C.MOTION && C.MOTION.LANE_SWAP;
-    const dur = (typeof ls === 'object' && ls && ls.duration) ? ls.duration : (typeof ls === 'number' ? ls : 420);
+    const baseDur = (typeof ls === 'object' && ls && ls.duration) ? ls.duration : (typeof ls === 'number' ? ls : 420);
+    /* 10.2 时间缩放：slowmo 下同倍率拉长（scale=0.5 → 420ms 变 840ms） */
+    const tScale = (INFO.runtime && typeof INFO.runtime.timeScale === 'function') ? INFO.runtime.timeScale() : 1;
+    const dur = baseDur / Math.max(0.1, tScale);
     const ease = (typeof ls === 'object' && ls && ls.easing) ? ls.easing : 'sine';
     if (clockMs == null) { resetLaneSwap(cur); return { lanes: laneSwap.cur, lanesPrev: null, mix: 1, progress: 1 }; }
     if (laneSwap.key == null || !laneSwap.cur) resetLaneSwap(cur);
@@ -737,8 +740,7 @@
 
   /* ---------- 信息层主体绘制（预览与影片共用同一套 INFO 绘制路径） ---------- */
   function drawInfoContent(c, o) {
-    const frame = o.frame, pos = o.pos, A = o.A, targetForm = o.targetForm, microMode = o.microMode, t = o.t, opts = o.opts || {};
-    const laneA = A('lane'), mapA = A('map'), ringA = A('ring'), modeA = A('modeTag');
+    const frame = o.frame, pos = o.pos, A0 = o.A, targetForm = o.targetForm, microMode = o.microMode, t = o.t, opts = o.opts || {};
     const HL = opts.highlights || {};
     /* 三处错峰呼吸：歌词 / 灯环 / 时间各自 ±3%，相位分别错开 0 / 1.7 / 3.3s（周期 5s），其余元素静止 */
     const brLyric = 1 + 0.03 * Math.sin(2 * Math.PI * t / 5.0);
@@ -748,6 +750,12 @@
     const rt = INFO.runtime;
     const rclock = opts.runtimeClockMs != null ? opts.runtimeClockMs : Math.round(t * 1000);
     if (rt) rt.observe(frame, rclock);
+    /* 8.1 短句告示牌：其余层按 dimK 压到 0.28（不减坐标、不撤场）；告示牌自身在最后绘制 */
+    const alert = rt ? rt.alertState(rclock) : null;
+    const A = name => alert ? A0(name) * alert.dimK : A0(name);
+    const laneGesture = rt ? rt.laneGesture(rclock) : null;
+    const turnAnim = rt ? rt.turnAnim(rclock) : null;
+    const laneA = A('lane'), mapA = A('map'), ringA = A('ring'), modeA = A('modeTag');
     const wing = rt ? rt.cabinWing(frame, rclock) : null;
     const cellHl = rt ? {
       weather: rt.cellHighlight('weather', rclock),
@@ -808,7 +816,7 @@
     const drawNavGroup = () => {
       if (cardA > 0.004) {
         const cm = navCompactMix(o.pair, o.ms || 0, targetForm);
-        INFO.nav.drawNavCard(c, { alpha: cardA, cardX: pos.cardX, compactMix: cm, data: frame.data.nav || {}, hlDist: HL.dist || 0, hlTurn: HL.light || 0, arrowX: pos.arrowX, showTurn: frame.data.showTurn !== false });
+        INFO.nav.drawNavCard(c, { alpha: cardA, cardX: pos.cardX, compactMix: cm, data: frame.data.nav || {}, hlDist: HL.dist || 0, hlTurn: HL.light || 0, arrowX: pos.arrowX, showTurn: frame.data.showTurn !== false, turnAnim });
       }
       if (mapA > 0.004) INFO.nav.drawMiniMap(c, { x: pos.mapX != null ? pos.mapX : pos.cardX - 447, y: 74 }, mapA);
     };
@@ -823,7 +831,7 @@
     if (laneA > 0.004) {
       const curLanes = (frame.data.lanes && frame.data.lanes.length) ? frame.data.lanes : LANES5;
       const sw = opts.laneState ? opts.laneState : resolveLanes(curLanes, opts.clockMs);
-      INFO.lane.drawLane(c, { x0: pos.laneX, alpha: laneA, alphaMul: laneA, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0, lanes: sw.lanes, lanesPrev: sw.lanesPrev, mix: sw.mix, progress: sw.progress, t, turnSignal: turnSignalFor(frame), reducedMotion: (typeof REDUCED_MOTION === 'function' && REDUCED_MOTION()) || !!(opts && opts.reducedMotion) });
+      INFO.lane.drawLane(c, { x0: pos.laneX, alpha: laneA, alphaMul: laneA, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0, lanes: sw.lanes, lanesPrev: sw.lanesPrev, mix: sw.mix, progress: sw.progress, t, laneGesture, turnSignal: turnSignalFor(frame), reducedMotion: (typeof REDUCED_MOTION === 'function' && REDUCED_MOTION()) || !!(opts && opts.reducedMotion) });
     } else if (!opts.laneState && laneSwap.key != null) {
       /* 车道层不可见：复位，重新出现时不从旧集合淡入 */
       laneSwap.key = null; laneSwap.cur = null; laneSwap.prev = null; laneSwap.pending = null;
@@ -897,6 +905,20 @@
       c.fillStyle = `rgba(255,246,224,${maxA})`;
       c.fillRect(2524, 166, 12, 12);
     }
+    /* 8.1 车况短句告示牌：借用 R 档位置（短词 66 / 基线 152，人话 25 / 基线 96），4s 后淡回 */
+    if (alert && alert.env > 0.004) {
+      const cond = alert.cond || {};
+      if (cond.title) {
+        const tk = 'alertTitle:' + cond.title;
+        if (!INFO.sprites.cache[tk]) INFO.sprites.define(tk, cond.title, { size: 66, wght: 500, cjkWght: 500, track: 0.16, color: '#fff3e2' });
+        INFO.sprites.draw(c, tk, 2016, 152, alert.env);
+      }
+      if (cond.detail) {
+        const dk = 'alertDetail:' + cond.detail;
+        if (!INFO.sprites.cache[dk]) INFO.sprites.define(dk, cond.detail, { size: 25, wght: 400, cjkWght: 400, track: 0.10, color: 'rgb(255,255,255)' });
+        INFO.sprites.draw(c, dk, 2016, 96, alert.env);
+      }
+    }
   }
 
   /* 供影片页调用：按外部喂入的 INFO 形态 / 信号 / 转场 / envelope 画整套信息层（无底板、无发丝线） */
@@ -907,7 +929,9 @@
     const sig = ops.signal || signalFor(targetForm, ops.caseName || 'default');
     const frame = INFO.signal.normalize(sig, now);
     const pair = ops.from ? mkey(ops.from) + '>' + mkey(ops.to || targetForm) : null;
-    const ms = ops.ms != null ? ops.ms : 0;
+    const rawMs = ops.ms != null ? ops.ms : 0;
+    /* 10.2 慢镜头时钟：真实经过 ms × timeScale()（正常/成片 scale=1 不变；0.5 → 迁移时长 ×2） */
+    const ms = (INFO.motion && INFO.motion.clock) ? INFO.motion.clock(rawMs).ms : rawMs;
     const plan = ops.from ? INFO.motion.evaluate(ops.from, ops.to || targetForm, ms) : null;
     const srcFrame = ops.from ? INFO.signal.normalize(ops.srcSignal || signalFor(ops.from, ops.caseName || 'default'), now) : null;
     const gate = ops.gate != null ? clamp01(ops.gate) : 1;
@@ -953,12 +977,15 @@
     const infoOn = opts.info !== false;
     const tr = state.transition;
     const targetForm = tr ? tr.to : state.form;
-    const sig = signalFor(targetForm, state.caseName);
-    const frame = INFO.signal.normalize(sig, performance.now ? performance.now() : 0);
+    /* opts.signal 允许外部注入任意 InfoSignalV1（采样/门禁用）；缺省仍走内置 signalFor */
+    const sig = opts.signal || signalFor(targetForm, state.caseName);
+    const rtClock0 = opts.runtimeClockMs != null ? opts.runtimeClockMs : Math.round(t * 1000);
+    const frame = INFO.signal.normalize(sig, rtClock0);
     state.lastFrame = frame;
     state.logs = INFO.signal.logs.slice();
     const pair = tr ? mkey(tr.from) + '>' + mkey(tr.to) : null;
-    const ms = tr ? tr.ms : 0;
+    const rawTrMs = tr ? tr.ms : 0;
+    const ms = (INFO.motion && INFO.motion.clock) ? INFO.motion.clock(rawTrMs).ms : rawTrMs;
     const planFrom = tr ? tr.from : null, planTo = tr ? tr.to : null;
     const plan = tr ? INFO.motion.evaluate(planFrom, planTo, ms) : null;
     /* seam 统一：源静态帧 α → 迁移帧 → 目标静态帧 α，同一元素首尾连续，不在 seam 跳变 */
@@ -1005,9 +1032,21 @@
     ctx.clearRect(0, 0, W, H);
     const rt = INFO.runtime;
     const bgT = rt ? rt.backgroundTime(t) : t;
+    /* info:false 仅画干净底板（采样/样片底板用），不推进运行态、不染灯，避免污染 state 信号的时间线 */
+    if (infoOn && rt && rt.observe) rt.observe(frame, rtClock0);
     /* v15 静帧合成：opts.plate 给定外部底板（影片 t=13.000s 关闭信息层的干净底板，自带发丝线）时不画替身光场 */
     const plate = opts.plate || null;
     if (plate) ctx.drawImage(plate, 0, 0, W, H); else drawBackdrop(ctx, bgT, state.skin);
+    /* 4.1 氛围灯低饱和雾色：只染 z0–z1 背景（发丝线 / 信息层之前），模式色优先、仅叠加 */
+    if (infoOn && !plate && rt && rt.lampFog) {
+      const lamp = rt.lampFog(rtClock0);
+      if (lamp && lamp.alpha > 0.0005) {
+        ctx.save();
+        ctx.fillStyle = `rgba(${lamp.r},${lamp.g},${lamp.b},${lamp.alpha.toFixed(4)})`;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+    }
     /* 信息层发丝线：锁死常量；任何形态都绘制，与信息层开关无关（有/无信息层差集里自消） */
     drawHairline(ctx);
     /* z0 光场底（连同发丝线）亮度倍率：CHG 稳态 0.35；过渡按 baseLight 轨道线性，不再一帧跳变 */
@@ -1046,7 +1085,7 @@
       });
     }
 
-    const dOpts = opts.lyricProgress != null || state.lyricProgress == null ? opts : Object.assign({}, opts, { lyricProgress: state.lyricProgress });
+    const dOpts = Object.assign({}, opts, { runtimeClockMs: rtClock0, lyricProgress: opts.lyricProgress != null ? opts.lyricProgress : state.lyricProgress });
     drawInfoContent(ctx, { frame: drawFrame, pos, A, targetForm: drawForm, microMode, pair: drawPair, ms: drawMs, t, opts: dOpts });
     return frame;
   }

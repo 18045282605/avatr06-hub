@@ -166,5 +166,16 @@
     return Math.round(n);
   }
 
-  INFO.motion = { M, linear, track, sample, plan, evaluate, overlap, PLANS };
+  /* 10.2 时间缩放时钟：运行态降级（slowmo）时以同一倍率拉伸所有轨道；正常/离线成片 scale=1 不变。
+   * 输入为真实经过毫秒，返回送进轨道采样的等效毫秒；duration 仍是基础时长，真实时长 = duration / scale。 */
+  function timeScale() {
+    const rt = INFO.runtime;
+    return rt && typeof rt.timeScale === 'function' ? rt.timeScale() : 1;
+  }
+  function clock(realMs) {
+    const ms = Number.isFinite(realMs) ? realMs : 0;
+    return { realMs: ms, ms: ms * timeScale(), scale: timeScale() };
+  }
+
+  INFO.motion = { M, linear, track, sample, plan, evaluate, overlap, PLANS, timeScale, clock };
 })(typeof window !== 'undefined' ? window : globalThis);

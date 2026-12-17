@@ -963,6 +963,21 @@
     }
   }
 
+  /* 3.1 推荐车道「举手」：新推荐箭头 4px 抬起 + 下方 1px 基线亮到 76 档（瞬态，回基线后守 D-23 y=172） */
+  function drawLaneRaise(ctx, G, g) {
+    const lg = g && g.laneGesture;
+    if (!lg || !(lg.baseline > 0.002)) return;
+    const y = (FLOW.baselineY != null ? FLOW.baselineY : 172);
+    const a = Math.max(0, Math.min(1, (lg.baselineAlpha != null ? lg.baselineAlpha : 0.76) * lg.baseline));
+    if (!(a > 0.002)) return;
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = `rgba(255,246,234,${a.toFixed(4)})`;
+    ctx.fillRect(G.cx - 14, y, 28, 1);
+    ctx.restore();
+  }
+
   /* 车道数切换时的箭头 morph：中心推荐车道箭头恒落在高亮车道；外侧箭头随车道连续收拢/展开；
    * 所有车道箭头常驻（静态 0.64），仅推荐/信号激活车道动。 */
   function drawMorphLaneArrows(ctx, G, g, m, tArg, tsLevels) {
@@ -1014,15 +1029,25 @@
     ctx.lineJoin = 'round';
     ctx.lineWidth = 2;
     const m = countMorph(g);
-    if (m) { drawMorphLaneArrows(ctx, G, g, m, tSec, tsLevels); ctx.restore(); return; }
+    if (m) { drawMorphLaneArrows(ctx, G, g, m, tSec, tsLevels); drawLaneRaise(ctx, G, g); ctx.restore(); return; }
     /* 同条数集合切换（含推荐/高亮车道方向变化）：推荐道箭头只画 1 枚并随高亮道转移；
      * 其余车道保持常驻静态箭头（转向前仅信号激活时 loading）。 */
     const curSet = laneSetOf(g.lanes);
     const swapOn = !!(g.lanesPrev && g.lanesPrev.length && g.mix != null && g.mix < 1);
     const prevSet = swapOn ? laneSetOf(g.lanesPrev) : null;
+    const lg = g.laneGesture && g.laneGesture.active ? g.laneGesture : null;
     if (prevSet && prevSet.n === curSet.n) {
       const ownCur = curSet.src[curSet.rec] || {};
-      drawLaneArrowDispatch(ctx, G.cx, ownCur.dir || 'straight', tSec, reduced, Math.min(1, a * (BASE.own || 1)), turnSignal);
+      const ownAlpha = Math.min(1, a * (BASE.own || 1));
+      const lift = lg ? -((lg.liftPx || 4) * (lg.raise || 0)) : 0;
+      if (lg && Math.abs(lift) > 0.001) {
+        ctx.save();
+        ctx.translate(0, lift);
+        drawLaneArrowDispatch(ctx, G.cx, ownCur.dir || 'straight', tSec, reduced, ownAlpha, turnSignal);
+        ctx.restore();
+      } else {
+        drawLaneArrowDispatch(ctx, G.cx, ownCur.dir || 'straight', tSec, reduced, ownAlpha, turnSignal);
+      }
       const mixN = Math.min(1, Math.max(0, g.mix));
       const drawOther = (set, alpha) => {
         if (!(alpha > 0.003)) return;
@@ -1031,17 +1056,20 @@
           if (Math.abs(k) > G.maxOff) continue;
           const l = set.src[i] || {};
           if (l.recommended) continue;
+          let aa = alpha;
+          if (lg && lg.fromRec != null && i === lg.fromRec) aa *= (lg.oldDimFactor != null ? lg.oldDimFactor : 1);
           const laneCx = G.cx + laneOffset(k);
           const dir = l.dir || 'straight';
           if (dir === 'left' || dir === 'right') {
-            drawTurnLoading(ctx, laneCx, dir, tSec, reduced, Math.min(1, a * alpha), turnLevel(tsLevels, dir), FLOW);
+            drawTurnLoading(ctx, laneCx, dir, tSec, reduced, Math.min(1, a * aa), turnLevel(tsLevels, dir), FLOW);
           } else {
-            drawStaticStraight(ctx, laneCx, Math.min(1, a * alpha), FLOW);
+            drawStaticStraight(ctx, laneCx, Math.min(1, a * aa), FLOW);
           }
         }
       };
       drawOther(prevSet, 1 - mixN);
       drawOther(curSet, mixN);
+      drawLaneRaise(ctx, G, g);
       ctx.restore();
       return;
     }
@@ -1056,16 +1084,27 @@
         const laneCx = G.cx + laneOffset(k);
         const dir = l.dir || 'straight';
         if (own) {
-          drawLaneArrowDispatch(ctx, G.cx, dir, tSec, reduced, Math.min(1, a * s.alpha * (BASE.own || 1)), turnSignal);
+          const ownAlpha = Math.min(1, a * s.alpha * (BASE.own || 1));
+          const lift = lg ? -((lg.liftPx || 4) * (lg.raise || 0)) : 0;
+          if (lg && Math.abs(lift) > 0.001) {
+            ctx.save(); ctx.translate(0, lift);
+            drawLaneArrowDispatch(ctx, G.cx, dir, tSec, reduced, ownAlpha, turnSignal);
+            ctx.restore();
+          } else {
+            drawLaneArrowDispatch(ctx, G.cx, dir, tSec, reduced, ownAlpha, turnSignal);
+          }
           continue;
         }
+        let aa = s.alpha;
+        if (lg && lg.fromRec != null && i === lg.fromRec) aa *= (lg.oldDimFactor != null ? lg.oldDimFactor : 1);
         if (dir === 'left' || dir === 'right') {
-          drawTurnLoading(ctx, laneCx, dir, tSec, reduced, Math.min(1, a * s.alpha), turnLevel(tsLevels, dir), FLOW);
+          drawTurnLoading(ctx, laneCx, dir, tSec, reduced, Math.min(1, a * aa), turnLevel(tsLevels, dir), FLOW);
         } else {
-          drawStaticStraight(ctx, laneCx, Math.min(1, a * s.alpha), FLOW);
+          drawStaticStraight(ctx, laneCx, Math.min(1, a * aa), FLOW);
         }
       }
     }
+    drawLaneRaise(ctx, G, g);
     ctx.restore();
   }
 

@@ -1,0 +1,78 @@
+灵感 P1 五条门禁（3.1 / 3.2 / 4.1 / 8.1 / 10.2）  A 级硬门禁 / B 级只报不拦
+============================================================================
+A 级（拦截项）
+[PASS] 3.1-A1 推荐车道变化时新推荐箭头原地向上抬 4px（主缓动 180ms），横向 0 位移
+   实际: refBBox=[1440,136,1463,167] peakBBox=[1440,132,1463,162] dy=-4 dx=0 maxMove/帧=1px
+   期望: 峰值上抬 3–5px（目标 4px）、dx≤1px、相邻帧位移≤40px
+[PASS] 3.1-A2 新推荐箭头下方 1px 基线亮到 76 档，360ms 后回到基线（不残留）
+   实际: 基线行 y172 maxα：基准 31 → 峰值 201（叠加车道底光后 0.788，配置 0.76）→ 400ms 31；after vs ref diff=0px
+   期望: 峰值 180–210（0.76 档叠加底光）；基准/结束后≤40；结束后与稳态逐像素一致
+[PASS] 3.1-A3 旧推荐箭头压到 0.30 档（原常驻 0.40 档的 0.75×），随后回到 0.40 档
+   实际: 旧推荐道 maxα：峰值 77 / 回到稳态 102 = 0.755（目标 0.300/0.400=0.750）
+   期望: 比值 0.75±0.05；回到稳态保持 D-23 的 40 档
+[PASS] 3.1-A4 其他层不动；动画单层 α 逐帧 Δα≤0.12（位移 4px/180ms 主缓动）
+   实际: 峰值帧 vs 稳态在车道槽外 diff=0px；单层 α 逐帧最大 Δα=0.0627（基线亮起/旧箭头压暗）；逐帧最大位移=1px（几何边缘像素差 0.498 为平移栅格化，不计层 α）
+   期望: 车道槽外 0px；层 α Δα≤0.12/帧；位移≤40px/帧
+[PASS] 3.2-A1 转向 right→left：旧箭头原盒内 150ms 淡出、新箭头 200ms 从肘部画到尖；200ms 后与左箭稳态逐像素一致
+   实际: age0 vs right diff=0px；age200 vs left diff=0px；墨量 0/70/140/200ms=476/585/596/476；fade out@150ms=1，in@200ms=1
+   期望: 首帧=右稳态、200ms=左稳态；150ms 旧=0；200ms 新=1；过程有墨
+[PASS] 3.2-A2 转弯箭头在 88×88 盒内镜像，墨框 1736–1801×85–158 附近且不压 y=170–173 发丝线
+   实际: rightBox=[1736,85,1801,158] leftBox=[1726,85,1791,158]；y170–173 maxα right=0 left=0
+   期望: 左右镜像不同；均在 1720–1808×77–169 盒内；y170–173 无墨
+[PASS] 3.2-A3 动画守红线：旧层淡出逐像素 Δα≤0.12；逐帧盒缘位移≤40px；新增墨量单调
+   实际: 旧箭头淡出逐帧最大像素 Δα=0.1137；逐帧盒缘最大位移=9px；层 α 峰值/帧=1/150ms=0.111（旧）·1/200ms=0.083（新）
+   期望: ≤0.12 / ≤40px
+[PASS] 4.1-A1 灯色变化 600ms 线性染背景：u=0/0.25/0.5/0.75/1 的 α 与 RGB 线性，背景实测变亮
+   实际: 时序 αRaw/RGB=[{"u":0,"alphaRaw":0,"rgb":[230,230,230]},{"u":0.25,"alphaRaw":0.25,"rgb":[229,228,233]},{"u":0.5,"alphaRaw":0.5,"rgb":[228,225,235]},{"u":0.75,"alphaRaw":0.75,"rgb":[226,223,238]},{"u":1,"alphaRaw":1,"rgb":[225,220,240]}]；背景区亮度增量=23.231（dr/dg/db=22.752/22.581/24.359）；同帧全幅 diff=705516px
+   期望: α/RGB 与 u 线性（容差 ±1）；背景终态实测有染色
+[PASS] 4.1-A2 雾色低饱和：扩散 |R−B|≤20、S≤30%，色相呼应输入灯色（偏差 ≤5°）
+   实际: fog rgb=(225,220,240) spread=20 alpha=0.12；输入色相=255.17° 雾色相=255° 偏差=0.17°
+   期望: spread≤20；S≤0.30；α≤0.12；色相偏差≤5°
+[PASS] 4.1-A3 信息层文字/车道/灯环色相保持 ΔH≤3°（只染背景光场，同帧对比）
+   实际: 色相最大偏差（tx alpha>0 全部信息像素）：灯环区 0°（1491px）/ 车道区 0°（444px）；α≥128 核心 0°/0°
+   期望: 均 ≤3°（全信息像素）
+[PASS] 4.1-A4 模式色优先：色相冲突>90° 时氛围灯权重降到 0.35；同色相不降；无效色不染
+   实际: {"modePriority":{"normalAlpha":0.12,"conflictAlpha":0.042,"sameAlpha":0.12,"conflictRatio":0.35,"sameRatio":1},"invalidDiff":0,"invalidFog":null}
+   期望: 冲突 0.35、同色 1.0；非法颜色 0 染色
+[PASS] 4.1-A5 过绿像素门禁：绿色氛围灯映射后仍低饱和（扩散≤20、S≤30%、α≤0.12）
+   实际: {"r":220,"g":240,"b":220,"alpha":0.12,"alphaRaw":1,"spread":20}
+   期望: spread≤20、S≤0.30、α≤0.12
+[PASS] 8.1-A1 触发后主角位 2016 出两句告示：66 号短词「胎压」基线 152 + 25 号人话「左后 1.9 bar · 请检查」基线 96
+   实际: cond={"key":"tire","sourceKey":"rl","title":"胎压","detail":"左后 1.9 bar · 请检查"} sign={"bbox":[1885,75,2145,156],"n":4731,"maxA":209} bandOutsideα=0 sprites title/detail h=135/74
+   期望: 胎压/左后 1.9 bar · 请检查；带内居中；带外α=0
+[PASS] 8.1-A2 其余层原位压到 0.28 不撤场（不改坐标、不重新排布）
+   实际: 车道区均α比=0.275，座舱区均α比=0.282；车道半高墨框 base=[1326,129,1578,210] dim=[1326,129,1578,209]（±1px）
+   期望: 均α≈0.28±0.03；墨框坐标一致（±1px 量化）
+[PASS] 8.1-A3 4s 后自动回原态：3.99s 仍在、4.07s 淡出中、4.14s 退净，4.2s 与基准逐像素一致
+   实际: 告示墨像素：3.99s=4731 / 4.07s=4493 / 4.14s=0；4.2s vs 基准 diff=0px
+   期望: 4s 开始淡出，4.14s 退净，4.2s 逐像素复原
+[PASS] 8.1-A4 淡入/淡出单层逐帧 Δα≤0.12（140ms 线性），无硬切
+   实际: 淡入最大逐帧像素 Δα=0.098；淡出=0.098（层 α 理论 16.667/140=0.119）
+   期望: ≤0.12/帧
+[PASS] 8.1-A5 聚合优先级与缺失降级：胎压>车门/尾门>低电量；P 档开门不报（让位 1.2）；充电中不报低电量；缺字段不弹
+   实际: {"tireWarn":{"key":"tire","sourceKey":"fl","title":"胎压","detail":"左前 2.4 bar · 请检查"},"doorDrive":{"key":"door","sourceKey":"row1Right","title":"车门","detail":"副驾门未关 · 请检查"},"doorParked":null,"trunk":{"key":"door","sourceKey":"trunk","title":"尾门","detail":"尾门未关 · 请检查"},"socLow":{"key":"soc","sourceKey":"15","title":"电量","detail":"电量 15% · 请充电"},"socCharging":null,"none":null,"priority":{"key":"tire","sourceKey":"rl","title":"胎压","detail":"左后 1.8 bar · 请检查"}}
+   期望: tire>door>soc；P 档门不报；charging 抑制 soc；无项为空
+[PASS] 10.2-A1 持续 fps<45（30fps ≥500ms）或连续 3 帧超预算(>33ms) → 进入 0.5× 慢镜头
+   实际: {"initialScale":1,"fpsTrigger":{"active":true,"scale":0.5,"since":566.6666666666666,"frames":17},"over":{"after2":false,"after3":true,"scale":0.5}}
+   期望: 30fps 持续触发；2 帧超预算不触发、3 帧触发；scale=0.5
+[PASS] 10.2-A2 迁移按 2× 时长重定时：T0→T1 由 660ms→1320ms、T1→T2 由 1500ms→3000ms；停点与正常态一致
+   实际: 慢镜头 T0→T1：330ms cardX=1926.9 / 660ms=1735.8 / 1320ms=1696.0（正常 660ms=1696.0000000104774）；T1→T2 mid1500 cardX=694.0 end3000=404.000000056403；完成点 1000/3000ms
+   期望: T0→T1 330/660ms 按等效 165/330ms 位移、1320ms 到 1696（布局 500ms 生效→1000ms）；T1→T2 1500ms 中途、3000ms 到 404
+[PASS] 10.2-A3 30fps 下逐帧位移仍 ≤40px、单层 Δα≤0.12；车道集合切换 420→840ms
+   实际: T0→T1 30fps maxΔx=28.57px/帧 maxΔα=0.0439；T1→T2 maxΔx=39.21px/帧 maxΔα=0.0491；laneSwap mix@420ms=0.5 @840ms=1
+   期望: Δx≤40px、Δα≤0.12；laneSwap 时长翻倍
+[PASS] 10.2-A4 恢复带滞回：fps=48 保持慢镜头 3s 不抖动；fps=55 持续 2s 后退出；reset 回 1×
+   实际: {"after48":{"active":true,"scale":0.5,"since":566.6666666666666,"reason":"fps","lowSince":null,"overStreak":0,"okSince":null,"lastFps":48,"lastFrameMs":10},"after55_19":true,"after55_22":false,"scaleEnd":1} afterResetScale=1
+   期望: 48fps 不恢复；55fps 2s 后恢复；reset=1×
+[PASS] 10.2-A5 离线成片默认不参与慢镜头；冻结值 4032×284 / 60fps / 34.20s·2052 帧未动
+   实际: {"filmDefaultScale":1,"filmLampDefault":null,"infoFrozen":{"W":4032,"H":284,"FPS":60,"LINE":172,"HERO":2016},"filmFrozen":{"SDUR":34.2,"W":4032,"H":284,"FPS":60,"frames":2052}}
+   期望: film 默认 scale=1 / 无灯；冻结值一致
+----------------------------------------------------------------------------
+B 级（只报不拦）
+· 3.1-B 逐帧实测: {"frames":[{"age":0,"newTop":136,"newBottom":167,"newLeft":1440,"newRight":1463,"baseA":31,"oldA":102},{"age":16.7,"newTop":136,"newBottom":166,"newLeft":1440,"newRight":1463,"baseA":46,"oldA":100},{"age":33.3,"newTop":136,"newBottom":166,"newLeft":1440,"newRight":1463,"baseA":62,"oldA":97},{"age":50,"newTop":135,"newBottom":165,"newLeft":1440,"newRight":1463,"baseA":78,"oldA":95},{"age":66.7,"newTop":134,"newBottom":164,"newLeft":1440,"newRight":1463,"baseA":94,"oldA":93},{"age":83.3,"newTop":133,"newBottom":163,"newLeft":1440,"newRight":1463,"baseA":110,"oldA":90},{"age":100,"newTop":133,"newBottom":163,"newLeft":1440,"newRight":1463,"baseA":125,"oldA":88},{"age":116.7,"newTop":133,"newBottom":162,"newLeft":1440,"newRight":1463,"baseA":141,"oldA":85},{"age":133.3,"newTop":132,"newBottom":162,"newLeft":1440,"newRight":1463,"baseA":157,"oldA":83},{"age":150,"newTop":132,"newBottom":162,"newLeft":1440,"newRight":1463,"baseA":172,"oldA":81},{"age":166.7,"newTop":132,"newBottom":162,"newLeft":1440,"newRight":1463,"baseA":188,"oldA":78},{"age":183.3,"newTop":132,"newBottom":162,"newLeft":1440,"newRight":1463,"baseA":197,"oldA":77},{"age":200,"newTop":133,"newBottom":162,"newLeft":1440,"newRight":1463,"baseA":182,"oldA":79},{"age":216.7,"newTop":133,"newBottom":163,"newLeft":1440,"newRight":1463,"baseA":166,"oldA":82},{"age":233.3,"newTop":133,"newBottom":163,"newLeft":1440,"newRight":1463,"baseA":150,"oldA":84},{"age":250,"newTop":134,"newBottom":164,"newLeft":1440,"newRight":1463,"baseA":134,"oldA":86},{"age":266.7,"newTop":134,"newBottom":164,"newLeft":1440,"newRight":1463,"baseA":118,"oldA":89},{"age":283.3,"newTop":135,"newBottom":164,"newLeft":1440,"newRight":1463,"baseA":103,"oldA":91},{"age":300,"newTop":135,"newBottom":165,"newLeft":1440,"newRight":1463,"baseA":88,"oldA":94},{"age":316.7,"newTop":135,"newBottom":166,"newLeft":1440,"newRight":1463,"baseA":72,"oldA":96},{"age":333.3,"newTop":136,"newBottom":166,"newLeft":1440,"newRight":1463,"baseA":56,"oldA":98},{"age":350,"newTop":136,"newBottom":166,"newLeft":1440,"newRight":1463,"baseA":40,"oldA":101},{"age":366.7,"newTop":136,"newBottom":167,"newLeft":1440,"newRight":1463,"baseA":31,"oldA":102},{"age":383.3,"newTop":136,"newBottom":167,"newLeft":1440,"newRight":1463,"baseA":31,"oldA":102},{"age":400,"newTop":136,"newBottom":167,"newLeft":1440,"newRight":1463,"baseA":31,"oldA":102}],"layerAlphaStep":0.0627,"maxMovePerFrame":1,"maxPixelEdgeStep":0.498}
+· 3.2-B 逐帧实测: {"frames":[{"age":0,"bbox":[1736,85,1801,158],"ink":302},{"age":16.7,"bbox":[1736,85,1801,158],"ink":271},{"age":33.3,"bbox":[1736,85,1801,158],"ink":246},{"age":50,"bbox":[1736,85,1801,158],"ink":225},{"age":66.7,"bbox":[1736,85,1801,158],"ink":210},{"age":83.3,"bbox":[1736,85,1801,158],"ink":198},{"age":100,"bbox":[1736,85,1800,158],"ink":189},{"age":116.7,"bbox":[1736,85,1800,158],"ink":184},{"age":133.3,"bbox":[1733,85,1800,158],"ink":183},{"age":150,"bbox":[1726,85,1791,158],"ink":186},{"age":166.7,"bbox":[1726,85,1791,158],"ink":222},{"age":183.3,"bbox":[1726,85,1791,158],"ink":261},{"age":200,"bbox":[1726,85,1791,158],"ink":302},{"age":216.7,"bbox":[1726,85,1791,158],"ink":302},{"age":233.3,"bbox":[1726,85,1791,158],"ink":302},{"age":250,"bbox":[1726,85,1791,158],"ink":302},{"age":266.7,"bbox":[1726,85,1791,158],"ink":302},{"age":283.3,"bbox":[1726,85,1791,158],"ink":302},{"age":300,"bbox":[1726,85,1791,158],"ink":302}],"anim":[{"age":0,"from":"right","to":"left","out":0,"inn":0},{"age":35,"from":"right","to":"left","out":0.23333333333333334,"inn":0.175},{"age":70,"from":"right","to":"left","out":0.4666666666666667,"inn":0.35},{"age":150,"from":"right","to":"left","out":1,"inn":0.75},{"age":200,"from":"right","to":"left","out":1,"inn":1},{"age":260,"done":true}],"steady":{"rightBox":[1736,85,1801,158],"leftBox":[1726,85,1791,158],"rightInk":476,"leftInk":476,"rightBelow":0,"leftBelow":0,"steadyDiff":1030}}
+· 4.1-B 时间线/色值实测: {"samples":[{"u":0,"alphaRaw":0,"rgb":[230,230,230]},{"u":0.25,"alphaRaw":0.25,"rgb":[229,228,233]},{"u":0.5,"alphaRaw":0.5,"rgb":[228,225,235]},{"u":0.75,"alphaRaw":0.75,"rgb":[226,223,238]},{"u":1,"alphaRaw":1,"rgb":[225,220,240]}],"fog":{"r":225,"g":220,"b":240,"alpha":0.12,"alphaRaw":1,"spread":20},"modePriority":{"normalAlpha":0.12,"conflictAlpha":0.042,"sameAlpha":0.12,"conflictRatio":0.35,"sameRatio":1},"infoHue":{"ring":{"maxHueDeg":0,"pixels":1090},"lane":{"maxHueDeg":0,"pixels":0},"ringAll":{"maxHueDeg":0,"pixels":1491},"laneAll":{"maxHueDeg":0,"pixels":444},"ringCore":{"maxHueDeg":0,"pixels":803},"laneCore":{"maxHueDeg":0,"pixels":0},"infoRgbDiff":0,"infoRgbDiffCore":0,"worstHuePx":{"x":1070,"y":108,"a":80,"dh":0,"base":[39,81,71],"lamp":[39,81,71]}},"bgDelta":{"dr":22.752,"dg":22.581,"db":24.359,"lumDelta":23.231},"greenFog":{"r":220,"g":240,"b":220,"alpha":0.12,"alphaRaw":1,"spread":20}}
+· 8.1-B 淡变/时序实测: {"fadeIn":[{"clock":1000,"signInk":0,"signBBox":null,"step":0},{"clock":1016.7,"signInk":3078,"signBBox":[1886,76,2144,155],"step":0.098},{"clock":1033.3,"signInk":3875,"signBBox":[1886,75,2145,156],"step":0.098},{"clock":1050,"signInk":4159,"signBBox":[1886,75,2145,156],"step":0.098},{"clock":1066.7,"signInk":4484,"signBBox":[1886,75,2145,156],"step":0.098},{"clock":1083.3,"signInk":4532,"signBBox":[1885,75,2145,156],"step":0.0941},{"clock":1100,"signInk":4608,"signBBox":[1885,75,2145,156],"step":0.098},{"clock":1116.7,"signInk":4698,"signBBox":[1885,75,2145,156],"step":0.098},{"clock":1133.3,"signInk":4710,"signBBox":[1885,75,2145,156],"step":0.098},{"clock":1150,"signInk":4731,"signBBox":[1885,75,2145,156],"step":0.0392}],"hold":{"sign3990":4731,"sign4070":4493,"sign4140":0,"afterDiff":0},"dim":{"laneBoxBase":[1326,129,1578,210],"laneBoxDim":[1326,129,1578,209],"ratioLane":0.275,"ratioCabin":0.282},"sign":{"bbox":[1885,75,2145,156],"n":4731,"maxA":209}}
+· 10.2-B 时间缩放实测: {"slowT01":{"at330":{"pos":{"cardX":1926.8952990329597,"laneX":1489.9111610040575,"ringCx":1393,"modeX":504,"modeY":172,"modeMix":0},"alpha":{"timeBig":0.5417,"navCard":0.1184,"lane":0,"ring":0,"lyrics":0,"musicWing":0}},"at660":{"pos":{"cardX":1735.772692995437,"laneX":1321.9955755415688,"ringCx":1277.7977561847429,"modeX":504,"modeY":172,"modeMix":0},"alpha":{"timeBig":0.0833,"navCard":0.5526,"lane":0,"ring":0.3421,"lyrics":0,"musicWing":0}},"at1320":{"pos":{"cardX":1696.0000000104774,"laneX":1250.0000000104774,"ringCx":1153.0000000104774,"modeX":504,"modeY":172,"modeMix":0},"alpha":{"timeBig":0,"navCard":1,"lane":0,"ring":1,"lyrics":0,"musicWing":0}}},"scan01":{"maxDX":28.57,"maxDA":0.0439,"doneAt":1000},"scan12":{"maxDX":39.21,"maxDA":0.0491,"doneAt":3000},"swap":{"startMix":0,"midMix":0.5,"endMix":1},"recovery":{"after48":{"active":true,"scale":0.5,"since":566.6666666666666,"reason":"fps","lowSince":null,"overStreak":0,"okSince":null,"lastFps":48,"lastFrameMs":10},"after55_19":true,"after55_22":false,"scaleEnd":1},"over":{"after2":false,"after3":true,"scale":0.5}}
+============================================================================
+结果: A 级 22/22 PASS, 0 FAIL；B 级 5 项已报告

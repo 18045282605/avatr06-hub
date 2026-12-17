@@ -138,8 +138,55 @@
     ctx.restore();
   }
 
-  /* 转向箭头：o = {x, y, w, h, nudge}，x/y 为盒左上角 */
-  function drawTurnArrow(ctx, o, alpha, nudge, boost) {
+  /* 3.2 转向箭头「自己拐过去」：从肘部起笔沿路径画出 / 收笔淡出；progress=1 走原路径逐像素不变。
+   * 左转 = 同一路径在 88×88 盒内水平镜像，墨框仍在 1736–1801×85–158 内且不压 y=172 发丝线。 */
+  function strokeArrowPartial(c, P, prog) {
+    const p = Math.max(0, Math.min(1, prog));
+    if (!(p > 0.001)) return;
+    const vx = P.vx, y0 = P.y0, y1 = P.y1, r = P.r, x1 = P.x1;
+    const segs = [];
+    const addSeg = (ax, ay, bx, by, d0, d1) => segs.push({ ax, ay, bx, by, d0, d1 });
+    addSeg(vx, y1, vx, y0, 0, Math.abs(y0 - y1));                   // 肘部 → 尾端
+    const N = 16, arcLen = r * Math.PI / 2;
+    let prev = { x: vx, y: y1 }, d = 0;
+    for (let i = 1; i <= N; i++) {
+      const th = Math.PI + (Math.PI / 2) * (i / N);
+      const pt = { x: vx + r + r * Math.cos(th), y: y1 + r * Math.sin(th) };
+      const dd = arcLen * (i / N);
+      addSeg(prev.x, prev.y, pt.x, pt.y, d, dd);
+      prev = pt; d = dd;
+    }
+    const rightLen = Math.max(0, x1 - (vx + r));
+    addSeg(vx + r, y1 - r, x1, y1 - r, d, d + rightLen); d += rightLen;
+    const H = P.head || [[58, 10], [80, 26], [58, 42]];
+    let hp = H[0], hd = d;
+    for (let i = 1; i < H.length; i++) {
+      const q = H[i], len = Math.hypot(q[0] - hp[0], q[1] - hp[1]);
+      addSeg(hp[0], hp[1], q[0], q[1], hd, hd + len);
+      hp = q; hd += len;
+    }
+    const maxD = hd;
+    const T = p * maxD;
+    c.save();
+    c.strokeStyle = '#f6f8ff';
+    c.lineWidth = AR.lw || 2;
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    c.shadowBlur = 0;
+    for (const s of segs) {
+      if (T <= s.d0) continue;
+      const f = Math.min(1, (T - s.d0) / Math.max(1e-6, s.d1 - s.d0));
+      const ex = s.ax + (s.bx - s.ax) * f, ey = s.ay + (s.by - s.ay) * f;
+      c.beginPath();
+      c.moveTo(s.ax, s.ay);
+      c.lineTo(ex, ey);
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  /* 转向箭头：o = {x, y, w, h, nudge}，x/y 为盒左上角；opts = {turn, progress} */
+  function drawTurnArrow(ctx, o, alpha, nudge, boost, opts) {
     if (!(alpha > 0.003)) return;
     const w = (o && o.w) || AR.w, h = (o && o.h) || AR.h;
     const x0 = (o && o.x != null) ? o.x : AR.xT1;
@@ -151,23 +198,30 @@
     c.clearRect(0, 0, cv.width, cv.height);
     c.setTransform((w / AR.w) * s3, 0, 0, (h / AR.h) * s3, 0, 0);
     const P = AR.path || { vx: 17, y0: 81, y1: 40, r: 14, x1: 60, head: [[58, 10], [80, 26], [58, 42]] };
-    c.strokeStyle = '#f6f8ff';
-    c.lineWidth = AR.lw || 2;
-    c.lineCap = 'round';
-    c.lineJoin = 'round';
-    c.shadowBlur = 0;   // 信息层不发光
-    c.beginPath();
-    c.moveTo(P.vx, P.y0);
-    c.lineTo(P.vx, P.y1);
-    c.arc(P.vx + P.r, P.y1, P.r, Math.PI, Math.PI * 1.5);
-    c.lineTo(P.x1, P.y1 - P.r);
-    c.stroke();
-    c.beginPath();
-    c.moveTo(P.head[0][0], P.head[0][1]);
-    c.lineTo(P.head[1][0], P.head[1][1]);
-    c.lineTo(P.head[2][0], P.head[2][1]);
-    c.stroke();
-    c.shadowBlur = 0;
+    const isLeft = !!(opts && opts.turn === 'left');
+    const prog = opts && opts.progress != null ? Math.max(0, Math.min(1, opts.progress)) : 1;
+    if (isLeft) { c.translate(AR.w || 88, 0); c.scale(-1, 1); }
+    if (prog >= 0.999) {
+      c.strokeStyle = '#f6f8ff';
+      c.lineWidth = AR.lw || 2;
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      c.shadowBlur = 0;   // 信息层不发光
+      c.beginPath();
+      c.moveTo(P.vx, P.y0);
+      c.lineTo(P.vx, P.y1);
+      c.arc(P.vx + P.r, P.y1, P.r, Math.PI, Math.PI * 1.5);
+      c.lineTo(P.x1, P.y1 - P.r);
+      c.stroke();
+      c.beginPath();
+      c.moveTo(P.head[0][0], P.head[0][1]);
+      c.lineTo(P.head[1][0], P.head[1][1]);
+      c.lineTo(P.head[2][0], P.head[2][1]);
+      c.stroke();
+      c.shadowBlur = 0;
+    } else {
+      strokeArrowPartial(c, P, prog);
+    }
     ctx.save();
     ctx.globalAlpha = Math.min(1, alpha);
     ctx.imageSmoothingEnabled = true;
@@ -208,7 +262,19 @@
     /* 巡航没有转向指令：showTurn=false 时不画转弯箭头；若距离也缺则上层 navCard α=0 整卡不出 */
     if (g.showTurn !== false) {
       const ax = g.arrowX != null ? g.arrowX : cardX + 24;
-      drawTurnArrow(ctx, { x: ax, y: AR.yT1, w: AR.w, h: AR.h }, a, 0, g.hlTurn || 0);
+      const tv = d.turn;
+      const ts = String((tv && typeof tv === 'object' ? (tv.type || tv.dir || tv.turn || '') : (tv || ''))).trim().toLowerCase();
+      const turnKey = (ts === 'left' || ts === 'left_turn' || ts === 'turn_left') ? 'left'
+        : (ts === 'right' || ts === 'right_turn' || ts === 'turn_right') ? 'right' : 'straight';
+      const ta = g.turnAnim;
+      if (ta && ta.age != null) {
+        const oldA = a * (1 - (ta.out || 0));
+        const newA = a * (ta.inn || 0);
+        if (oldA > 0.003) drawTurnArrow(ctx, { x: ax, y: AR.yT1, w: AR.w, h: AR.h }, oldA, 0, 0, { turn: ta.from, progress: 1 });
+        if (newA > 0.003) drawTurnArrow(ctx, { x: ax, y: AR.yT1, w: AR.w, h: AR.h }, newA, 0, g.hlTurn || 0, { turn: ta.to, progress: ta.inn || 0 });
+      } else {
+        drawTurnArrow(ctx, { x: ax, y: AR.yT1, w: AR.w, h: AR.h }, a, 0, g.hlTurn || 0, { turn: turnKey, progress: 1 });
+      }
     }
   }
 

@@ -201,6 +201,18 @@
       degrade: {
         frameBudgetMs: 14, p95WindowMs: 2000, overBudgetHoldMs: 2000,
         dropStreakTrigger: 3, recoverP95Ms: 12, recoverHoldMs: 3000
+      },
+      /* 灵感 P1 五条运行态（3.1 / 3.2 / 4.1 / 8.1 / 10.2）；默认全静默，不改离线成片 */
+      laneRaise: { liftPx: 4, upMs: 180, backMs: 180, baselineAlpha: 0.76, oldDim: 0.30, baseStatic: 0.40 },
+      turnArrow: { outMs: 150, inMs: 200 },
+      lamp: { fadeMs: 600, maxAlpha: 0.12, maxSpread: 20, modeConflictDeg: 90, modeConflictWeight: 0.35 },
+      alert: {
+        holdMs: 4000, fadeMs: 140, dim: 0.28,
+        tireLowKpa: 220, tireSpreadKpa: 40, socLowPct: 20
+      },
+      slowmo: {
+        fpsLow: 45, fpsLowHoldMs: 500, overBudgetMs: 33, overStreak: 3,
+        recoverFps: 50, recoverHoldMs: 2000, timeScale: 0.5
       }
     },
 
