@@ -118,7 +118,7 @@ function filmModeFor(t, S) {
   }
   const a = sw ? M.a : M.b, b = M.b;
   return {
-    a, b, sw, age: sw ? age : 99, halo, col: MODES[b].col, colA: MODES[a].col, markA: MODE_MARK_COL[a], markB: MODE_MARK_COL[b], pipsA: MODES[a].pips, pipsB: MODES[b].pips,
+    a, b, sw, age: sw ? age : 99, halo, col: MODES[b].peakCol || MODES[b].col, colA: MODES[a].col, markA: MODE_MARK_COL[a], markB: MODE_MARK_COL[b], pipsA: MODES[a].pips, pipsB: MODES[b].pips,
     zhOut: out(0), zhIn: inn(T.textInStart), enOut: out(T.enOutStart), enIn: inn(T.enInStart),
     miOut: out(0), miIn: inn(T.textInStart), pipOld, pipNew
   };

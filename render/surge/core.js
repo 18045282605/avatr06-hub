@@ -102,9 +102,9 @@ function throttleRaw(t) {
 /* 模式标/涟漪/扩散前沿统一锚在左簇固定坑位 (504,172)；扩散速度 3400px/s 不变 */
 const MODE_X = 504, MODE_WAVE = 3400;
 const MODES = [
-  { zh: '节能', en: 'ECO', pips: 1, col: [132, 210, 255], text: [198, 232, 255], wf: w => 0.22 * w - 0.12, gain: 0.8, dens: 0.72, ruler: 0.88, ray: 0.55, flow: 0.8 },
-  { zh: '舒适', en: 'COMFORT', pips: 2, col: [255, 226, 196], text: [255, 244, 232], wf: w => w, gain: 1, dens: 1, ruler: 1, ray: 1, flow: 1 },
-  { zh: '运动', en: 'SPORT', pips: 3, col: [255, 164, 84], text: [255, 196, 138], wf: w => w + 0.45, gain: 1.16, dens: 1.34, ruler: 1.3, ray: 1.4, flow: 1.18 },
+  { zh: '节能', en: 'ECO', pips: 1, col: [186, 198, 168], text: [224, 234, 216], wf: w => 0.22 * w - 0.12, gain: 0.8, dens: 0.72, ruler: 0.88, ray: 0.55, flow: 0.8 },
+  { zh: '舒适', en: 'COMFORT', pips: 2, col: [170, 198, 202], text: [216, 238, 242], wf: w => w, gain: 1, dens: 1, ruler: 1, ray: 1, flow: 1 },
+  { zh: '运动', en: 'SPORT', pips: 3, col: [226, 164, 124], peakCol: [244, 136, 88], text: [244, 214, 196], wf: w => w + 0.45, gain: 1.16, dens: 1.34, ruler: 1.3, ray: 1.4, flow: 1.18 },
   { zh: '智能', en: 'SMART', pips: 4, col: [160, 176, 204], text: [214, 224, 240], wf: w => w, gain: 1, dens: 1, ruler: 1, ray: 1, flow: 1 }
 ];
 const MODE_SW = [{ t: ST.modeSport, from: 1, to: 2 }, { t: ST.modeEco, from: 2, to: 0 }, { t: ST.modeSmart, from: 0, to: 3 }];
@@ -132,10 +132,10 @@ function tintDesat(col, S) {
   const d2 = 255 * S, base = 255 - d2;
   return [0, 1, 2].map(i => Math.round(base + (col[i] - mn) / d * d2));
 }
-/* 背景弥漫色（等比例降饱和、色相保持=模式色相；亮场渲染后再做小幅色相补偿，使舞台均值色相落在模式色 ±3° 内） */
-const MODE_BG_TINT = [[204, 234, 255], [255, 233, 214], [255, 233, 217], [209, 224, 255]];
+/* 背景弥漫色（等比例降饱和、色相保持=模式色相；亮场渲染后再做小幅色相补偿，使舞台均值色相落在模式色 ±3° 内）
+ * 2026-12-17 模式色新基准：舒适冷青 187.5° / 运动琥珀橙红 ~22° / 节能苔绿 ~84°（背景 G−max(R,B) 必须 ≤7）/ 智能不变 */
+const MODE_BG_TINT = [[236, 250, 218], [215, 250, 255], [255, 230, 215], [209, 224, 255]];
 const MODE_MARK_COL = MODES.map(m => tintDesat(m.col, 0.075));
-MODE_MARK_COL[2] = [255, 246, 236];   // 运动模式标：S=7.5%、R−B=19，色相与舞台(运动帧)对齐
 function modeColorAt(M) {
   const a = M.a, b = M.b;
   if (M.age >= 0.60 || a === b) return MODE_BG_TINT[b];
