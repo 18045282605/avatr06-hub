@@ -3,13 +3,13 @@
   "name": "Avatr 06 车机资料库",
   "description": "AI 优先的车机个人资料库：远端屏、HMI 车机软件与音乐软件的规范、素材与知识，以 Markdown 与静态 JSON 发布。",
   "language": "zh-CN",
-  "generated_at": "2026-12-17T14:50:09.211Z",
+  "generated_at": "2026-12-17T23:21:05.033Z",
   "updated": "2026-12-17",
   "counts": {
     "entries": 78,
     "files": 92,
     "modules": 4,
-    "tags": 275
+    "tags": 278
   },
   "endpoints": {
     "manifest": "/data/manifest.json",
