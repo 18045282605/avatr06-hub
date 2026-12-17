@@ -71,31 +71,45 @@
       turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 }
     },
 
-    /* 自车推荐车道：单枚实心箭头沿路径流动 + 渐隐渐细拖尾（v18 重做）
-     * - 只保留 1 枚推荐箭头（count=1），无三角自车标；沿车道中心路径按弧长推进：
-     *   直行沿中线；左/右转沿本车道内二次贝塞尔弯道（起点竖直切线、终点水平切线，P0/P2 由宽度派生），
-     *   路径几何与弧长采样表按（cx,dir）缓存、二分查表；箭头自身随路径弯折（非旋转贴图）。
-     * - 细长箭头（v20 按用户第三次澄清）：长度 26→40px（要求 38–42）；头宽不增（直行 headW=24 / 转向 headW=21），
-     *   杆身拉长（直行 shaft≈28 / 转向≈29.5）；圆角内收后实测全帧最大半宽 ≤22px < 车道半宽 34px（不顶满）；
-     *   y 范围 98–170，不越出车道槽 96–196、不压发丝线 y172（留 2px 边）。
-     * - 半透明：直行/转向箭头整体 opacity 0.60–0.75（alpha=0.68；转向 loading 基底 0.60 → 扫光峰 0.75）。
-     * - 直行：沿车道中线纯直线平移；左/右转：箭头钉在转向车道内，不沿弯道移动，改为沿箭头形状 loading 扫光循环。
-     * - 转向灯联动：左/右信号激活时对应转向车道箭头 loading 启动；信号关闭则静止。
-     * - speed=48 px/s = 0.8 px/帧 @60fps（沿路径弧长归一，转弯不加速；≤1px/帧）；
-     * - trail：同路径实体尾迹，长度 28px（车道高 100 的 28% ≈ 1/4–1/3），近箭头端宽 6.5px/α0.42，
-     *   远端收细到 1.2px/α0，弱于箭头（箭头 α1.0）；envelope fade=10px 线性两端归零，单帧 Δα≤0.10。
-     * - REDUCED_MOTION 时相位冻结在中间可见位置。 */
+    /* 自车推荐/全车道箭头（v21 三版候选字形 + 常驻+亮起才动）
+     * - 所有车道常驻静态箭头（半透明 staticAlpha=0.64，要求 0.60–0.68）；不再有低亮度线框车道箭头。
+     * - 推荐/高亮车道：直行主箭头沿中线纯直线平移（alpha=0.68 + 28px 拖尾）；转向车道在原位跑 loading 扫光。
+     * - 其余车道：转向前，箭头静止在 0.64；左/右转向灯激活对应转向车道时才跑 loading 扫光（0.64→0.75）。
+     * - 推荐车道切换时动画随推荐道转移，其余车道保持静止。
+     * - 三版候选字形（长度均 40px，头宽不增 ≤24/≤21）：
+     *   A 极简导航箭头：细直杆 + 短斜头，小圆角（杆 4.5/4.2，头高 10/9）；
+     *   B 镂空描边箭头：1.5px 边线、内部透明（轮廓同 A）；
+     *   C 流线渐细箭头：尾部收细（2px）向头部渐宽（10/9px），头部短而宽（头高 9/8.5）。 */
     LANE_FLOW: {
       speed: 48, count: 1,
       path: { top: 98, bottom: 170, bendY: 130, samples: 64 },
-      straight: { w: 24, h: 40, headW: 24, headH: 12, stemW: 9, radius: 3 },
-      turn: { w: 31, h: 40, headW: 21, headH: 10.5, stemW: 8.5, bend: 14, radius: 3 },
+      glyph: 'A',
+      straight: { w: 24, h: 40, headW: 24, headH: 10, stemW: 4.5, tailW: 4.5, radius: 1.5 },
+      turn: { w: 31, h: 40, headW: 20, headH: 9, stemW: 4.2, tailW: 4.2, bend: 14, radius: 1.5 },
+      variants: {
+        A: {
+          name: '极简导航箭头',
+          straight: { w: 24, h: 40, headW: 24, headH: 10, stemW: 4.5, tailW: 4.5, radius: 1.5 },
+          turn: { w: 31, h: 40, headW: 20, headH: 9, stemW: 4.2, tailW: 4.2, radius: 1.5 }
+        },
+        B: {
+          name: '镂空描边箭头', outline: true, lineWidth: 1.5,
+          straight: { w: 24, h: 40, headW: 24, headH: 10, stemW: 4.5, tailW: 4.5, radius: 1.5 },
+          turn: { w: 31, h: 40, headW: 20, headH: 9, stemW: 4.2, tailW: 4.2, radius: 1.5 }
+        },
+        C: {
+          name: '流线渐细箭头',
+          straight: { w: 24, h: 40, headW: 24, headH: 9, stemW: 10, tailW: 2, radius: 2 },
+          turn: { w: 31, h: 40, headW: 21, headH: 8.5, stemW: 9, tailW: 2, radius: 2 }
+        }
+      },
       trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 },
       envelope: { fade: 8 },
       phaseOffset: 0.45,
       color: [255, 246, 232],
       alpha: 0.68,
-      loading: { base: 0.60, peak: 0.75, cycleMs: 1200, band: 0.30, fade: 0.12 }
+      staticAlpha: 0.64,
+      loading: { base: 0.64, peak: 0.75, cycleMs: 1200, band: 0.30, fade: 0.12 }
     },
 
     /* v15 沉浸式氛围层（仅 immersive=on；z1 子层，不新增 z 层；候选 C 转正） */

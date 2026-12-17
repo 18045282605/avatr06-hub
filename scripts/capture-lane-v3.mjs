@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-/* 车道箭头 v20 样片/静帧截取：4032×284 @60fps，直行 / 左转（原地 loading）/ 转向灯联动（开与关）三态。
+/* 车道箭头 v21：三版候选字形静帧（A/B/C，3× 车道局部带标注）+ A 版「常驻+亮起才动+一次车道切换」3 秒样片/静帧。
  * 用法：
- *   node scripts/capture-lane-v3.mjs --mode stills --out deliverables/lane-arrow-v3
- *   node scripts/capture-lane-v3.mjs --mode video  --out deliverables/lane-arrow-v3
+ *   node scripts/capture-lane-v3.mjs --mode glyphs --out deliverables/lane-arrow-v3
  *   node scripts/capture-lane-v3.mjs --mode both   --out deliverables/lane-arrow-v3
  */
 import http from 'node:http';
@@ -18,41 +17,26 @@ const SERVE = path.join(ROOT, 'render');
 const FPS = 60, DUR = 3, NFRAMES = Math.round(FPS * DUR);
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf('--' + name); return i >= 0 ? args[i + 1] : def; };
-const flag = name => args.includes('--' + name);
 const OUT = path.resolve(ROOT, opt('out', 'deliverables/lane-arrow-v3'));
 const MODE = opt('mode', 'both');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png' };
+const CJK_FONT = '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc';
 
-const LANES = {
-  straight: [{ dir: 'left' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'straight' }, { dir: 'right' }],
-  left: [{ dir: 'straight' }, { dir: 'straight' }, { dir: 'left', recommended: true }, { dir: 'straight' }, { dir: 'right' }],
-  signal: [{ dir: 'left' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'straight' }, { dir: 'right' }]
-};
-/* 转向灯时间线（App 实际转向灯口径 {left,right}）：
- * 直行/左转样片固定信号；signal 样片：0–0.75 关 → 0.75–1.90 左灯开 → 1.90–3.0 右灯开（左灯关）。 */
-function turnSignalAt(key, t) {
-  if (key === 'left') return { left: true, right: false };
-  if (key === 'straight') return { left: false, right: false };
-  if (t >= 1.9) return { left: false, right: true };
-  if (t >= 0.75) return { left: true, right: false };
-  return { left: false, right: false };
-}
-const STILL_TIMES = { straight: [0.05, 0.15, 0.26], left: [0.20, 0.60, 1.00], signal: [0.35, 1.25, 2.45] };
+const LANES5 = [{ dir: 'left' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'straight' }, { dir: 'right' }];
+const PERSIST_AFTER = [{ dir: 'straight' }, { dir: 'left', recommended: true }, { dir: 'right' }];
+const SWITCH_AT = 1.4, SIGNAL_AT = 0.6;
+const STILL_TIMES = [0.10, 0.70, 1.55, 2.70];
+const GLYPHS = [
+  { key: 'A', file: 'glyph-A-minimal-3x.png', name: 'A · 极简导航箭头', dims: '直行 24×40 · 转向 31×40', extra: '细直杆 + 短斜头 · 小圆角' },
+  { key: 'B', file: 'glyph-B-outline-3x.png', name: 'B · 镂空描边箭头', dims: '直行 24×40 · 转向 31×40', extra: '1.5px 边线 · 内部透明' },
+  { key: 'C', file: 'glyph-C-streamline-3x.png', name: 'C · 流线渐细箭头', dims: '直行 24×40 · 转向 31×40', extra: '尾部收细 2px → 头部短而宽' }
+];
 
 function findChrome() {
-  const cands = [
-    process.env.CHROME_PATH,
-    '/opt/google/chrome/chrome',
-    '/usr/bin/google-chrome',
-    '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
-    '/usr/local/bin/google-chrome',
-    '/usr/local/bin/chromium'
-  ].filter(Boolean);
+  const cands = [process.env.CHROME_PATH, '/opt/google/chrome/chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean);
   for (const c of cands) if (fs.existsSync(c)) return c;
   throw new Error('找不到 Chrome/Chromium（可用 CHROME_PATH 指定）');
 }
-
 function serve(dir) {
   return new Promise(resolve => {
     const srv = http.createServer((req, res) => {
@@ -65,7 +49,6 @@ function serve(dir) {
     srv.listen(0, '127.0.0.1', () => resolve({ srv, port: srv.address().port }));
   });
 }
-
 async function launchChrome() {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'lane-v3-'));
   const proc = spawn(findChrome(), [
@@ -75,18 +58,16 @@ async function launchChrome() {
   ], { stdio: 'ignore' });
   const portFile = path.join(profile, 'DevToolsActivePort');
   for (let i = 0; i < 200 && !fs.existsSync(portFile); i++) await new Promise(r => setTimeout(r, 100));
-  if (!fs.existsSync(portFile)) { proc.kill(); throw new Error('Chrome 未启动：缺少 DevToolsActivePort'); }
+  if (!fs.existsSync(portFile)) { proc.kill(); throw new Error('Chrome 未启动'); }
   await new Promise(r => setTimeout(r, 300));
   return { proc, profile, port: parseInt(fs.readFileSync(portFile, 'utf8').split('\n')[0], 10) };
 }
-
 async function connect(port) {
   const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   const page = list.find(t => t.type === 'page');
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
-  let id = 0;
-  const pending = new Map();
+  let id = 0; const pending = new Map();
   ws.onmessage = ev => {
     const msg = JSON.parse(ev.data);
     if (!msg.id || !pending.has(msg.id)) return;
@@ -105,19 +86,34 @@ async function connect(port) {
   return { send, evalJs, close: () => ws.close() };
 }
 
-function frameExpr(key, t) {
-  const lanes = JSON.stringify(LANES[key]);
-  const ts = JSON.stringify(turnSignalAt(key, t));
+function frameExpr(sample, t, glyph) {
+  const before = JSON.stringify(LANES5), after = JSON.stringify(PERSIST_AFTER);
+  const stateCode = sample === 'persist' ? `
+    const lk = INFO_PREVIEW.laneSwap;
+    lk.key = null; lk.cur = null; lk.prev = null; lk.pending = null; lk.active = false; lk.mix = 1; lk.progress = 1; lk.t0 = 0;
+    const N = Math.max(1, Math.ceil(t * 60));
+    let sw = null;
+    for (let i = 0; i <= N; i++) {
+      const tt = Math.min(t, i / 60);
+      const cur = tt >= ${SWITCH_AT} ? ${after} : ${before};
+      sw = INFO_PREVIEW.resolveLanes(cur, tt * 1000);
+    }
+    const ts = t >= ${SIGNAL_AT} ? { left: true, right: false } : { left: false, right: false };
+  ` : `
+    const sw = { lanes: ${before}, lanesPrev: null, mix: 1, progress: 1 };
+    const ts = { left: false, right: false };
+  `;
   return `(function(){
     const cv = document.getElementById('cv');
     const ctx = cv.getContext('2d');
     if (typeof INFO === 'undefined' || !INFO.renderInfoFrame) return 'ERR';
     const t = ${t};
+    INFO.CFG.LANE_FLOW.glyph = ${JSON.stringify(glyph)};
+    ${stateCode}
     INFO_PREVIEW.renderScene(t, { info: false, clockMs: t * 1000 });
     const sig = INFO.signalFor('T1-cruise', 'default');
-    sig.lanes = ${lanes};
-    sig.turnSignal = ${ts};
-    const sw = { lanes: sig.lanes, lanesPrev: null, mix: 1, progress: 1 };
+    sig.lanes = sw.lanes;
+    sig.turnSignal = ts;
     const pos = INFO.layoutFor(null, 0, 'T1-cruise');
     INFO.renderInfoFrame(ctx, { form: 'T1-cruise', signal: sig, gate: 1, t, now: t * 1000, clockMs: t * 1000, laneState: sw, microMode: false, reducedMotion: false, pos });
     return cv.toDataURL('image/png');
@@ -127,9 +123,23 @@ function frameExpr(key, t) {
 function savePng(dataUrl, file) {
   fs.writeFileSync(file, Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64'));
 }
+function run(cmd, a) { execFileSync(cmd, a, { stdio: ['ignore', 'ignore', 'pipe'] }); }
 
-function run(cmd, a) {
-  execFileSync(cmd, a, { stdio: ['ignore', 'ignore', 'pipe'] });
+function cropCloseup(src, dst) {
+  run('ffmpeg', ['-y', '-loglevel', 'error', '-i', src,
+    '-vf', 'crop=444:136:1230:80,scale=1332:408:flags=neighbor', dst]);
+}
+
+function cropAnnotated(src, dst, title, line2) {
+  const esc = s => s.replace(/\\/g, '\\\\').replace(/:/g, '\\:').replace(/'/g, "\\'").replace(/,/g, '\\,');
+  const vf = [
+    'crop=444:136:1230:80',
+    'scale=1332:408:flags=neighbor',
+    'pad=1332:468:0:60:color=0x07090f',
+    `drawtext=fontfile=${CJK_FONT}:text='${esc(title)}':x=14:y=10:fontsize=21:fontcolor=0xf4f7ff`,
+    `drawtext=fontfile=${CJK_FONT}:text='${esc(line2)}':x=14:y=36:fontsize=15:fontcolor=0xaab6c8`
+  ].join(',');
+  run('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-vf', vf, dst]);
 }
 
 async function main() {
@@ -148,40 +158,47 @@ async function main() {
     const init = await cdp.evalJs('window.__init()', true);
     console.log('INIT ' + JSON.stringify({ ok: init && init.ok, size: init && init.size, checks: init && init.checks ? Object.keys(init.checks).length : 0 }));
 
-    const keys = ['straight', 'left', 'signal'];
-    if (MODE === 'stills' || MODE === 'both') {
-      for (const key of keys) {
-        const times = STILL_TIMES[key];
-        for (const t of times) {
-          const data = await cdp.evalJs(frameExpr(key, t));
-          if (data === 'ERR') throw new Error('页面未就绪');
-          const name = `still-${key}-t${t.toFixed(2).replace('.', '_')}.png`;
-          savePng(data, path.join(OUT, name));
-          /* 车道局部放大 3×（x 1230..1674 / y 80..216），便于看三角/拖尾/路径 */
-          run('ffmpeg', ['-y', '-loglevel', 'error', '-i', path.join(OUT, name),
-            '-vf', 'crop=444:136:1230:80,scale=1332:408:flags=neighbor',
-            path.join(OUT, name.replace(/\.png$/, '-closeup3x.png'))]);
-        }
+    if (MODE === 'glyphs' || MODE === 'both') {
+      for (const g of GLYPHS) {
+        const data = await cdp.evalJs(frameExpr('glyph', 0.15, g.key));
+        if (data === 'ERR') throw new Error('页面未就绪');
+        const tmp = path.join(os.tmpdir(), `glyph-${g.key}-full.png`);
+        savePng(data, tmp);
+        const line1 = `${g.name} ｜ ${g.dims} ｜ 静态 α 0.64（0.60–0.68）· 主箭头 α 0.68 · loading 0.64–0.75`;
+        const line2 = `${g.extra} ｜ 长度 40px · 半透明 · 3× 车道局部（x1230..1674 / y80..216）`;
+        cropAnnotated(tmp, path.join(OUT, g.file), line1, line2);
+        fs.rmSync(tmp, { force: true });
       }
-      console.log('STILLS ' + keys.reduce((n, k) => n + STILL_TIMES[k].length, 0) + ' frames + closeups -> ' + OUT);
+      console.log('GLYPHS ' + GLYPHS.map(g => g.file).join(', ') + ' -> ' + OUT);
     }
-    if (MODE === 'video' || MODE === 'both') {
-      for (const key of keys) {
-        const dir = fs.mkdtempSync(path.join(os.tmpdir(), `lane-v3-${key}-`));
-        const t0 = Date.now();
-        for (let i = 0; i < NFRAMES; i++) {
-          const t = i / FPS;
-          const data = await cdp.evalJs(frameExpr(key, t));
-          if (data === 'ERR') throw new Error('页面未就绪');
-          savePng(data, path.join(dir, `frame_${String(i).padStart(4, '0')}.png`));
-          if ((i + 1) % 60 === 0) console.log(`${key} ${i + 1}/${NFRAMES} ${((Date.now() - t0) / 1000).toFixed(1)}s`);
-        }
-        const mp4 = path.join(OUT, `lane-${key}-3s.mp4`);
-        run('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(dir, 'frame_%04d.png'),
-          '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4]);
-        fs.rmSync(dir, { recursive: true, force: true });
-        console.log('VIDEO ' + mp4);
+
+    if (MODE === 'stills' || MODE === 'both') {
+      for (const t of STILL_TIMES) {
+        const data = await cdp.evalJs(frameExpr('persist', t, 'A'));
+        if (data === 'ERR') throw new Error('页面未就绪');
+        const name = `still-A-persist-t${t.toFixed(2).replace('.', '_')}.png`;
+        const p = path.join(OUT, name);
+        savePng(data, p);
+        cropCloseup(p, p.replace(/\.png$/, '-closeup3x.png'));
       }
+      console.log('STILLS ' + STILL_TIMES.length + ' frames + closeups -> ' + OUT);
+    }
+
+    if (MODE === 'video' || MODE === 'both') {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lane-A-persist-'));
+      const t0 = Date.now();
+      for (let i = 0; i < NFRAMES; i++) {
+        const t = i / FPS;
+        const data = await cdp.evalJs(frameExpr('persist', t, 'A'));
+        if (data === 'ERR') throw new Error('页面未就绪');
+        savePng(data, path.join(dir, `frame_${String(i).padStart(4, '0')}.png`));
+        if ((i + 1) % 60 === 0) console.log(`persist ${i + 1}/${NFRAMES} ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+      }
+      const mp4 = path.join(OUT, 'lane-A-persist-switch-3s.mp4');
+      run('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(dir, 'frame_%04d.png'),
+        '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4]);
+      fs.rmSync(dir, { recursive: true, force: true });
+      console.log('VIDEO ' + mp4);
     }
   } finally {
     try { cdp?.close(); } catch {}
