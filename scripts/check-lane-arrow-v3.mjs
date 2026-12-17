@@ -243,8 +243,52 @@ const PAGE_METRICS_FN = `(function(){
     }
     return { n, r: n ? +(r / n).toFixed(1) : 0, g: n ? +(gg / n).toFixed(1) : 0, b: n ? +(b / n).toFixed(1) : 0, maxA };
   }
-  out.glow = { green: glowSample('green', 'rgb(96,226,190)'), amber: glowSample('amber', 'rgb(232,180,90)') };
+  out.glow = { green: glowSample('green', 'rgb(96,226,190)'), red: glowSample('red', 'rgb(224,106,94)'), amber: glowSample('amber', 'rgb(232,180,90)') };
   /* 运动红线：自测数据 */
+  /* D-18 接口兼容：lane 模块在 x0=840（cruise A 版）/1190（T2）/1250（T1）都能画；
+   * 支持第三参 t（本地模型 lab 调用 drawLane(ctx,g,t) / laneArrows(ctx,g,t) 的口径）。 */
+  function boardAt(x0, t, thirdArg) {
+    const c = scratch(), g = c.getContext('2d');
+    const lanes = [{ dir: 'straight', recommended: true }];
+    if (thirdArg) INFO.lane.laneArrows(g, { x0, alpha: 1, lanes }, t);
+    else INFO.lane.laneArrows(g, { x0, alpha: 1, lanes, t }, 0);
+    return c;
+  }
+  out.iface = {};
+  for (const x0 of [840, 1190, 1250]) {
+    const cxL = x0 + 202;
+    let below = 0, outside = 0, minX = 1e9, maxX = -1e9, ink = 0;
+    const c = scratch(), g = c.getContext('2d');
+    INFO.lane.laneArrows(g, { x0, alpha: 1, lanes: [{ dir: 'left', recommended: true }] }, 0.30);
+    const d = g.getImageData(x0 - 40, 80, 484, 136).data;
+    for (let y = 0; y < 136; y++) for (let x = 0; x < 484; x++) {
+      const av = d[(y * 484 + x) * 4 + 3]; if (av <= 8) continue;
+      const gx = x0 - 40 + x, gy = 80 + y; ink++;
+      if (gy >= 172) below++;
+      if (Math.abs(gx - cxL) > 34) outside++;
+      if (gx < minX) minX = gx; if (gx > maxX) maxX = gx;
+    }
+    out.iface['x' + x0] = { ink, below, outside, minX, maxX, lane: [x0, x0 + 404], cx: cxL };
+  }
+  /* 第三参 t 与 g.t 等价 + 自适应 x0 混用无报错 */
+  function alphaDiff(c1, c2) {
+    const a1 = c1.getContext('2d').getImageData(1230, 80, 444, 136).data, a2 = c2.getContext('2d').getImageData(1230, 80, 444, 136).data;
+    let m = 0; for (let i = 3; i < a1.length; i += 4) m = Math.max(m, Math.abs(a1[i] - a2[i]));
+    return m;
+  }
+  const aGt = boardAt(1250, 0.2, false), aThird = boardAt(1250, 0.2, true);
+  out.iface.thirdArgDiff = alphaDiff(aGt, aThird);
+  let drawLaneThirdOk = true;
+  try { const c = scratch(), g = c.getContext('2d'); INFO.lane.drawLane(g, { x0: 840, alpha: 1, alphaMul: 1, glowMul: 1, lanes: OWN_L }, 0.3); } catch (e) { drawLaneThirdOk = false; }
+  out.iface.drawLaneThirdOk = drawLaneThirdOk;
+  /* 性能：直行/左转各 600 次 laneArrows 调用平均耗时（ms/次） */
+  const perfC = scratch(), perfG = perfC.getContext('2d');
+  for (const dir of ['straight', 'left']) {
+    const lanes = [{ dir, recommended: true }];
+    const t0 = performance.now();
+    for (let i = 0; i < 600; i++) INFO.lane.laneArrows(perfG, { x0: 1250, alpha: 1, lanes, t: i / 60 });
+    out.iface['perf_' + dir] = +((performance.now() - t0) / 600).toFixed(4);
+  }
   out.motion.overlaps = {
     'T2>T0 lyrics/timeBig': INFO.motion.overlap('T2', 'T0', 'lyrics', 'timeBig', 0.01),
     'T0>T2 lyrics/timeBig': INFO.motion.overlap('T0', 'T2', 'lyrics', 'timeBig', 0.01),
@@ -375,10 +419,20 @@ async function main() {
       `carRemoved=${m.motion.checks?.carRemoved} laneFlowContract=${m.motion.checks?.laneFlowContract} laneWidth68=${m.motion.checks?.laneWidth68} outsideInk=${m.motion.checks?.outsideInkZero} bar=${m.motion.checks?.barInkZero} speed=${m.motion.checks?.speedZoneInkZero}`,
       '全部 true'));
 
-    results.A.push(check('A14 黄灯辉光改暖黄：amber 环外辉光 R>G>B 暖色（绿/红保持原机制）',
-      m.glow.amber.n > 0 && m.glow.amber.r > m.glow.amber.g && m.glow.amber.g > m.glow.amber.b && (m.glow.amber.r - m.glow.amber.b) >= 20 && m.glow.green.g >= m.glow.green.r,
-      `amber glow rgb=(${m.glow.amber.r},${m.glow.amber.g},${m.glow.amber.b}) n=${m.glow.amber.n}; green glow rgb=(${m.glow.green.r},${m.glow.green.g},${m.glow.green.b})`,
-      'amber 辉光暖黄（R>G>B，R−B≥20）；green 保持 G≥R'));
+    const ga = m.glow.amber, gg = m.glow.green, gr = m.glow.red;
+    results.A.push(check('A14 黄灯辉光暖黄色值对齐：amber≈rgb(232,180,90)（本地模型 lab 色值），red/green 同源语义色',
+      ga.n > 0 && Math.abs(ga.r - 232) <= 8 && Math.abs(ga.g - 180) <= 8 && Math.abs(ga.b - 90) <= 8 && gr.n > 0 && gr.r >= gr.g && gr.r >= gr.b && gg.g >= gg.r,
+      `amber glow rgb=(${ga.r},${ga.g},${ga.b}) n=${ga.n}; red rgb=(${gr.r},${gr.g},${gr.b}); green rgb=(${gg.r},${gg.g},${gg.b}); cfg=${await cdp.evalJs('JSON.stringify(INFO.CFG.RING_GFX.glow)')}`,
+      'amber≈(232,180,90)±8；red 红、green 绿'));
+
+    const ifc = m.iface;
+    results.A.push(check('A15 D-18 接口/常量兼容（不移植 layoutFor）：x0=840/1190/1250 可用、第三参 t 等价、无越界',
+      ifc.x840 && ifc.x840.ink > 0 && ifc.x840.below === 0 && ifc.x840.outside === 0 &&
+      ifc.x1190 && ifc.x1190.ink > 0 && ifc.x1190.below === 0 && ifc.x1190.outside === 0 &&
+      ifc.x1250 && ifc.x1250.ink > 0 && ifc.x1250.below === 0 && ifc.x1250.outside === 0 &&
+      ifc.thirdArgDiff === 0 && ifc.drawLaneThirdOk,
+      `x840 ink=${ifc.x840.ink} xmin/max=${ifc.x840.minX}/${ifc.x840.maxX}; x1190 ink=${ifc.x1190.ink}; x1250 ink=${ifc.x1250.ink}; thirdArgDiff=${ifc.thirdArgDiff}; drawLaneThirdOk=${ifc.drawLaneThirdOk}`,
+      '三档 x0 均正常（840=巡航 A 版），第三参 t 与 g.t 像素差 0'));
 
     /* ---------------- B 级只报不拦 ---------------- */
     results.B.push({ name: 'B1 自测全量 checks', value: { pass: Object.values(m.motion.checks || {}).filter(Boolean).length, total: Object.keys(m.motion.checks || {}).length, failed: Object.entries(m.motion.checks || {}).filter(([, v]) => !v).map(([k]) => k) } });
@@ -390,6 +444,7 @@ async function main() {
     results.B.push({ name: 'B7 9 形态带外/BAR/车速区', value: m.motion.formsOutside });
     results.B.push({ name: 'B8 初始 selfTest checks', value: init && init.checks ? { pass: Object.values(init.checks).filter(Boolean).length, total: Object.keys(init.checks).length } : null });
     results.B.push({ name: 'B9 暖黄灯辉光实测/配置', value: { glow: m.glow, cfg: await cdp.evalJs('JSON.stringify(INFO.CFG.RING_GFX.glow)') } });
+    results.B.push({ name: 'B11 D-18 接口兼容/性能', value: m.iface });
     results.B.push({ name: 'B10 运动红线明细（peakDelta/overlap）', value: { overlaps: m.motion.overlaps, motion: m.motion.motion } });
 
     let failed = 0;

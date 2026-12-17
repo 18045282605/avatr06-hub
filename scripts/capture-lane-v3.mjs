@@ -136,7 +136,7 @@ async function main() {
 
     const keys = ['straight', 'left'];
     if (MODE === 'stills' || MODE === 'both') {
-      const times = [0.30, 0.75, 1.20];
+      const times = [0.05, 0.15, 0.26];
       for (const key of keys) {
         for (const t of times) {
           const data = await cdp.evalJs(frameExpr(key, t));

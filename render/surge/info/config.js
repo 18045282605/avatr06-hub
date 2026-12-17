@@ -46,7 +46,7 @@
     RING_GFX: {
       r: 36, w: 3.6, arcW: 4.5, gapDeg: 24, startDeg: -78, sweepDeg: 336,
       trackAlpha: 0.30, arcAlpha: 1.0, cap: 'butt', ss: 3, span: 128, labelDx: -132,
-      glow: { color: 'rgba(96,226,190,0.80)', amber: 'rgba(255,204,120,0.80)', blur: 42 },
+      glow: { color: 'rgba(96,226,190,0.80)', red: 'rgba(224,106,94,0.80)', amber: 'rgba(232,180,90,0.80)', blur: 42 },
       number: { size: 36, wght: 500 }
     },
 
@@ -73,7 +73,8 @@
 
     /* 自车推荐车道：单枚实心箭头沿路径流动 + 渐隐渐细拖尾（v18 重做）
      * - 只保留 1 枚推荐箭头（count=1），无三角自车标；沿车道中心路径按弧长推进：
-     *   直行沿中线；左/右转沿本车道内竖段→圆角弯→横段路径，箭头自身随路径弯折（非旋转贴图）。
+     *   直行沿中线；左/右转沿本车道内二次贝塞尔弯道（起点竖直切线、终点水平切线，P0/P2 由宽度派生），
+     *   路径几何与弧长采样表按（cx,dir）缓存、二分查表；箭头自身随路径弯折（非旋转贴图）。
      * - 尺寸约 1.3×：直行 24×26（原 18×20）、转向 31×26（原 24×20）；圆角内收后实测
      *   全帧最大半宽 21px < 车道半宽 34px（不顶满）；y 范围 100–168，不越出车道槽 96–196、不压发丝线 y172。
      * - speed=48 px/s = 0.8 px/帧 @60fps（沿路径弧长归一，转弯不加速；≤1px/帧）；
@@ -82,10 +83,10 @@
      * - REDUCED_MOTION 时相位冻结在中间可见位置。 */
     LANE_FLOW: {
       speed: 48, count: 1,
-      path: { top: 100, bottom: 168, bendY: 116, bendR: 14 },
+      path: { top: 100, bottom: 168, bendY: 116, samples: 64 },
       straight: { w: 24, h: 26, headW: 24, headH: 12, stemW: 9, radius: 3 },
       turn: { w: 31, h: 26, headW: 21, headH: 10.5, stemW: 8.5, bend: 14, radius: 3 },
-      trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 14 },
+      trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 },
       envelope: { fade: 10 },
       phaseOffset: 0.45,
       color: [255, 246, 232],

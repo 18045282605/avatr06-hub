@@ -17,7 +17,7 @@
   const LG = C.LANE_GLOW || {};
   const CFG_LANE = C.LANE || { x: 1250, y: 96, w: 404, h: 100, unit: 52, gap: 12, step: 64 };
   const BASE = C.LANE_BASE || { arrowW: 34, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1, step: 64, own: 1.0, other: 0.24, outerDim: 0.80, turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 } };
-  const FLOW = C.LANE_FLOW || { speed: 48, count: 1, path: { top: 100, bottom: 168, bendY: 116, bendR: 14 }, straight: { w: 24, h: 26, headW: 24, headH: 12, stemW: 9, radius: 3 }, turn: { w: 31, h: 26, headW: 21, headH: 10.5, stemW: 8.5, bend: 14, radius: 3 }, trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 14 }, envelope: { fade: 10 }, phaseOffset: 0.45, color: [255, 246, 232], alpha: 1.0 };
+  const FLOW = C.LANE_FLOW || { speed: 48, count: 1, path: { top: 100, bottom: 168, bendY: 116, samples: 64 }, straight: { w: 24, h: 26, headW: 24, headH: 12, stemW: 9, radius: 3 }, turn: { w: 31, h: 26, headW: 21, headH: 10.5, stemW: 8.5, bend: 14, radius: 3 }, trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 }, envelope: { fade: 10 }, phaseOffset: 0.45, color: [255, 246, 232], alpha: 1.0 };
   const GAIN = LG.gain || 1;
   const DEFAULT5 = [
     { dir: 'straight' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'straight' }, { dir: 'straight' }
@@ -231,56 +231,69 @@
   }
 
   /* 自车推荐车道：单枚实心箭头沿路径流动 + 渐隐渐细拖尾（v18 重做）
-   * 路径按弧长参数化：直行沿中线；左/右转沿本车道内竖段→1/4 圆角→横段（箭头本体随路径弯折，非旋转贴图）。
+   * 路径按弧长参数化：直行沿中线；左/右转沿本车道内二次贝塞尔弯道（起点竖直切线、终点水平切线，
+   * P0/P2 由箭头宽度派生）。路径与弧长采样表按（cx,dir）缓存，查表二分 O(logN)；
    * 单枚箭头（count=1）；速度 48px/s = 0.8px/帧（弧长归一，转弯不加速）；
    * 无发光 shadowBlur=0；REDUCED_MOTION 时相位冻结在中间可见位置。 */
+  const pathCache = new Map();
   function lanePath(cx, dir, F) {
-    const P = F.path || { top: 100, bottom: 168, bendY: 116, bendR: 14 };
-    const top = P.top, bot = P.bottom;
-    const segs = [];
-    if (dir === 'left' || dir === 'right') {
-      const s = dir === 'left' ? -1 : 1;
-      const T = F.turn || { w: 31, stemW: 8.5, headW: 21, headH: 10.5, h: 26 };
+    const P = F.path || { top: 100, bottom: 168, bendY: 116, samples: 64 };
+    const d = dir === 'left' ? 'left' : dir === 'right' ? 'right' : 'straight';
+    const T = d === 'straight' ? (F.straight || { w: 24, h: 26, headH: 12 }) : (F.turn || { w: 31, h: 26, headH: 10.5, stemW: 8.5 });
+    const top = P.top != null ? P.top : 100, bot = P.bottom != null ? P.bottom : 168;
+    const bendY = P.bendY != null ? P.bendY : 116;
+    const samples = P.samples != null ? P.samples : 64;
+    const key = `${d}|${cx.toFixed(2)}|${top}|${bot}|${bendY}|${samples}|${T.w != null ? T.w : ''}|${T.stemW != null ? T.stemW : ''}|${T.headH != null ? T.headH : ''}|${T.h != null ? T.h : ''}`;
+    const hit = pathCache.get(key);
+    if (hit) return hit;
+    let path;
+    if (d === 'left' || d === 'right') {
+      const s = d === 'left' ? -1 : 1;
       const halfW = (T.w || 31) / 2, sw = T.stemW || 8.5, headH = T.headH || 10.5;
-      const R = Math.max(1, P.bendR != null ? P.bendR : 10);
-      const bendY = P.bendY != null ? P.bendY : 116;
       const stemX = cx - s * (halfW - sw / 2);
-      const xBase = cx + s * (halfW - headH);   // 箭头底心路径端点；箭头尖再沿切线伸出 headH → cx+s*halfW
-      const yArcTop = bendY + R;
-      segs.push({ type: 'line', ax: stemX, ay: bot, bx: stemX, by: yArcTop, len: Math.max(0, bot - yArcTop) });
-      const cxA = stemX + s * R, cyA = yArcTop;
-      const th0 = s > 0 ? Math.PI : 0;
-      const th1 = th0 + s * Math.PI / 2;
-      segs.push({ type: 'arc', cx: cxA, cy: cyA, r: R, th0, th1, len: Math.PI * R / 2 });
-      segs.push({ type: 'line', ax: cxA, ay: bendY, bx: xBase, by: bendY, len: Math.abs(xBase - cxA) });
+      const xBase = cx + s * (halfW - headH);   // 箭头底心路径端点；箭尖沿切线再伸出 headH → cx+s*halfW
+      const p0 = { x: stemX, y: bot }, c = { x: stemX, y: bendY }, p2 = { x: xBase, y: bendY };
+      const N = Math.max(8, samples | 0);
+      const tab = new Float64Array((N + 1) * 3); // [cumLen, x, y]
+      let L = 0, px = p0.x, py = p0.y;
+      tab[1] = px; tab[2] = py;
+      for (let i = 1; i <= N; i++) {
+        const u = i / N, v = 1 - u;
+        const qx = v * v * p0.x + 2 * v * u * c.x + u * u * p2.x;
+        const qy = v * v * p0.y + 2 * v * u * c.y + u * u * p2.y;
+        L += Math.hypot(qx - px, qy - py);
+        px = qx; py = qy;
+        tab[i * 3] = L; tab[i * 3 + 1] = qx; tab[i * 3 + 2] = qy;
+      }
+      path = { type: 'bezier', p0, c, p2, N, tab, len: L, dir: d };
     } else {
-      const headH = (F.straight && F.straight.headH) || 12;
-      segs.push({ type: 'line', ax: cx, ay: bot, bx: cx, by: top + headH, len: Math.max(0, bot - (top + headH)) });
+      const headH = T.headH || 12;
+      const y1 = top + headH;
+      path = { type: 'line', x: cx, y0: bot, y1, len: Math.max(1e-6, bot - y1), dir: d };
     }
-    let len = 0;
-    for (const g of segs) { g.s0 = len; len += g.len; }
-    return { segs, len, dir: dir || 'straight' };
+    if (pathCache.size >= 128) pathCache.delete(pathCache.keys().next().value);
+    pathCache.set(key, path);
+    return path;
   }
 
   function pathAt(path, s) {
     const L = path.len;
     const ss = Math.min(L, Math.max(0, s));
-    let seg = path.segs[path.segs.length - 1];
-    for (const g of path.segs) { if (ss <= g.s0 + g.len + 1e-9) { seg = g; break; } }
-    const u = seg.len > 1e-9 ? Math.min(1, Math.max(0, (ss - seg.s0) / seg.len)) : 0;
-    if (seg.type === 'arc') {
-      const th = seg.th0 + (seg.th1 - seg.th0) * u;
-      const sgn = seg.th1 > seg.th0 ? 1 : -1;
-      return {
-        x: seg.cx + seg.r * Math.cos(th),
-        y: seg.cy + seg.r * Math.sin(th),
-        tx: -Math.sin(th) * sgn,
-        ty: Math.cos(th) * sgn
-      };
+    if (path.type === 'bezier') {
+      const N = path.N, tab = path.tab;
+      let lo = 0, hi = N;
+      while (lo + 1 < hi) { const mid = (lo + hi) >> 1; if (tab[mid * 3] < ss) lo = mid; else hi = mid; }
+      const c0 = tab[lo * 3], c1 = tab[hi * 3], span = c1 - c0 || 1;
+      const u = (lo + (ss - c0) / span) / N, v = 1 - u;
+      const p0 = path.p0, c = path.c, p2 = path.p2;
+      const x = v * v * p0.x + 2 * v * u * c.x + u * u * p2.x;
+      const y = v * v * p0.y + 2 * v * u * c.y + u * u * p2.y;
+      const dx = 2 * (1 - u) * (c.x - p0.x) + 2 * u * (p2.x - c.x);
+      const dy = 2 * (1 - u) * (c.y - p0.y) + 2 * u * (p2.y - c.y);
+      const m = Math.hypot(dx, dy) || 1;
+      return { x, y, tx: dx / m, ty: dy / m };
     }
-    const dx = seg.bx - seg.ax, dy = seg.by - seg.ay;
-    const d = Math.hypot(dx, dy) || 1;
-    return { x: seg.ax + dx * u, y: seg.ay + dy * u, tx: dx / d, ty: dy / d };
+    return { x: path.x, y: path.y0 + (path.y1 - path.y0) * (ss / L), tx: 0, ty: -1 };
   }
 
   /* 圆角多边形：每顶点沿相邻边各退 r 后二次贝塞尔过渡（纯矢量、单次 fill，无描边叠 α） */
@@ -329,10 +342,10 @@
 
   /* 拖尾：同路径实体尾迹，长度 trail.len；近箭头端 baseW/αmax → 远端 tipW/0，切片填充避免接缝 */
   function drawTrail(ctx, path, tailS, baseA, env) {
-    const TR = FLOW.trail || { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 14 };
+    const TR = FLOW.trail || { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 };
     const L = Math.min(TR.len != null ? TR.len : 28, Math.max(0, tailS));
     if (!(L > 0.5 && baseA > 0.002 && env > 0.002)) return;
-    const slices = TR.slices || 14;
+    const slices = TR.slices || 16;
     const baseW = TR.baseW != null ? TR.baseW : 6.5;
     const tipW = TR.tipW != null ? TR.tipW : 1.2;
     const maxA = TR.alpha != null ? TR.alpha : 0.42;
@@ -349,7 +362,8 @@
       const p0 = pathAt(path, s0), p1 = pathAt(path, s1);
       const n0x = -p0.ty, n0y = p0.tx, n1x = -p1.ty, n1y = p1.tx;
       const fm = (f0 + f1) / 2;
-      ctx.globalAlpha = Math.min(1, baseA * env * maxA * fm);
+      const fadePow = TR.fadePow != null ? TR.fadePow : 1;
+      ctx.globalAlpha = Math.min(1, baseA * env * maxA * Math.pow(fm, fadePow));
       ctx.beginPath();
       ctx.moveTo(p0.x + n0x * w0 / 2, p0.y + n0y * w0 / 2);
       ctx.lineTo(p1.x + n1x * w1 / 2, p1.y + n1y * w1 / 2);
@@ -395,8 +409,9 @@
 
   /* 车道数切换时的箭头 morph：中心推荐车道流动连续相位不变；外侧左右箭头随车道连续收拢/展开；
    * 多余/新增的内侧直行箭头按线性 progress 淡出/淡入（168ms，Δα≤0.099），不瞬移、不重启流动。 */
-  function drawMorphLaneArrows(ctx, G, g, m) {
+  function drawMorphLaneArrows(ctx, G, g, m, tArg) {
     const a = g.alpha;
+    const tSec = g.t != null ? g.t : (tArg != null ? tArg : 0);
     if (!(a > 0.003)) return;
     const aw = BASE.arrowW || 38, ah = BASE.arrowH || 64;
     const ay = g.y != null ? g.y + 12 : (BASE.arrowY || 108);
@@ -412,7 +427,7 @@
     };
     const recCur = m.cur.src[m.cur.rec] || {};
     /* 自车推荐车道：恒在 cx，流动相位直接取全局 t（过渡中不重启/不闪烁） */
-    drawOwnFlow(ctx, G.cx, Math.min(1, a * (BASE.own || 1)), g.t, !!g.reducedMotion, recCur.dir || 'straight');
+    drawOwnFlow(ctx, G.cx, Math.min(1, a * (BASE.own || 1)), tSec, !!g.reducedMotion, recCur.dir || 'straight');
     /* 外侧左右箭头：旧外侧位置 → 新外侧位置，随车道连续移动 */
     for (const side of [-1, 1]) {
       const iP = side < 0 ? 0 : m.prev.n - 1;
@@ -432,8 +447,9 @@
     }
   }
 
-  function laneArrows(ctx, g) {
+  function laneArrows(ctx, g, tArg) {
     const a = g.alpha;
+    const tSec = g.t != null ? g.t : (tArg != null ? tArg : 0);
     if (!(a > 0.003)) return;
     const G = laneGeom(g);
     const aw = BASE.arrowW || 38, ah = BASE.arrowH || 64;
@@ -443,7 +459,7 @@
     ctx.lineJoin = 'round';
     ctx.lineWidth = 2;
     const m = countMorph(g);
-    if (m) { drawMorphLaneArrows(ctx, G, g, m); ctx.restore(); return; }
+    if (m) { drawMorphLaneArrows(ctx, G, g, m, tSec); ctx.restore(); return; }
     for (const s of mixSets(g)) {
       if (!(s.alpha > 0.003)) continue;
       const set = laneSetOf(s.lanes);
@@ -454,7 +470,7 @@
         const own = !!l.recommended;
         if (own) {
           /* 推荐车道：前向流动串，不静画、不发光；其它车道保持静态箭头 */
-          drawOwnFlow(ctx, G.cx, Math.min(1, a * s.alpha * (BASE.own || 1)), g.t, !!g.reducedMotion, l.dir || 'straight');
+          drawOwnFlow(ctx, G.cx, Math.min(1, a * s.alpha * (BASE.own || 1)), tSec, !!g.reducedMotion, l.dir || 'straight');
           continue;
         }
         const ax = G.cx + laneOffset(k) - aw / 2;
@@ -556,16 +572,16 @@
     ctx.restore();
   }
 
-  function drawLaneBase(ctx, g) {
+  function drawLaneBase(ctx, g, t) {
     laneDashes(ctx, g);
-    laneArrows(ctx, g);
+    laneArrows(ctx, g, t);
   }
 
   /* 完整车道：虚线 → 发光层 → 箭头（顺序按 §4.2.2） */
-  function drawLane(ctx, g) {
+  function drawLane(ctx, g, t) {
     laneDashes(ctx, g);
     drawLaneGlow(ctx, g, g.alphaMul != null ? g.alphaMul : g.alpha, g.glowMul);
-    laneArrows(ctx, g);
+    laneArrows(ctx, g, t);
   }
 
   INFO.lane = { drawLane, drawLaneBase, drawLaneGlow, laneDashes, laneArrows, laneSetOf, laneLines, laneGeom, laneOffset, mixSets, lanePath, pathAt, FLOW };
