@@ -185,7 +185,8 @@
         const air = Math.abs(k) >= 2 ? (BASE.outerDim != null ? BASE.outerDim : 0.80) : 1;
         ctx.globalAlpha = Math.min(1, a * s.alpha * (own ? (BASE.own || 1) : (BASE.other || 0.24) * air));
         ctx.strokeStyle = own ? 'rgba(255,246,232,1)' : 'rgba(220,232,255,0.92)';
-        ctx.shadowBlur = 0;   // 信息层不发光
+        /* 语义元素发光配额：自车推荐箭头恢复 shadowBlur 8（v6.1 / v16 §2.6② 原值），其余箭头 0 */
+        if (own) { ctx.shadowColor = 'rgba(255,214,170,0.55)'; ctx.shadowBlur = 8; } else ctx.shadowBlur = 0;
         arrowPath(ctx, ax, ay, aw, ah, l.dir || 'straight');
       }
     }

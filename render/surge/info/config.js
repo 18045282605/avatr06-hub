@@ -45,8 +45,8 @@
     /* 灯环（3× 离屏；shadowBlur 写 42 = 14 × SS） */
     RING_GFX: {
       r: 36, w: 3.6, arcW: 4.5, gapDeg: 24, startDeg: -78, sweepDeg: 336,
-      trackAlpha: 0.30, arcAlpha: 1.0, cap: 'butt', ss: 3, span: 112, labelDx: -132,
-      glow: { color: 'rgba(96,226,190,0)', blur: 0 },
+      trackAlpha: 0.30, arcAlpha: 1.0, cap: 'butt', ss: 3, span: 128, labelDx: -132,
+      glow: { color: 'rgba(96,226,190,0.80)', blur: 42 },
       number: { size: 36, wght: 500 }
     },
 

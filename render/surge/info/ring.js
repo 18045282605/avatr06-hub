@@ -55,8 +55,9 @@
         c.arc(0, 0, r, a0, a0 + sweep * frac);
         c.lineWidth = RG.arcW || 4.5;
         c.strokeStyle = color;
-        /* 信息层彻底不发光：灯环亮弧保持 4.5px 实线，去掉 shadowBlur 柔光 */
-        c.shadowBlur = 0;
+        /* 语义元素发光配额：灯环亮弧 4.5px + GO 柔光；SS=3 离屏上下文写 42（=14×SS，v16 §2.6② 原值） */
+        c.shadowColor = o.glowColor || RG.glow.color;
+        c.shadowBlur = (RG.glow.blur || 42) * (o.glowMul != null ? o.glowMul : 1);
         c.stroke();
         c.restore();
       }

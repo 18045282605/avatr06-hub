@@ -612,6 +612,8 @@ function drawReadyRing(m, t, S, hy) {
   const a0 = 0.09 * Math.pow(1 - u, 1.5), hh = 9 + 20 * u, N = 160, sw = W / N, c = [214, 232, 255];
   m.save();
   m.globalCompositeOperation = 'lighter';
+  m.save();
+  m.beginPath(); m.rect(0, STOP, W, SBOT - STOP); m.clip();
   for (let i = 0; i < N; i++) {
     const x0 = i * sw, q = (x0 + sw / 2 - SCX) / rx;
     if (Math.abs(q) >= 1) continue;
@@ -642,7 +644,8 @@ function drawModeRipple(m, t, S, hy) {
   for (const [d, k] of [[0, 1], [0.16, 0.55]]) {
     const a = age - d;
     if (a <= 0 || a > 1.2) continue;
-    const u = a / 1.2, rx = 36 + 980 * easeOut(u), al = 0.5 * k * Math.pow(1 - u, 1.5);
+    /* §4.4：环心 (MODE_X=504,172)、r 上限 520、两圈间隔 160ms（d=0 / 0.16s） */
+    const u = a / 1.2, rx = 36 + (520 - 36) * easeOut(u), al = 0.5 * k * Math.pow(1 - u, 1.5);
     m.strokeStyle = rgba(col, al);
     m.lineWidth = 1.4;
     m.beginPath();

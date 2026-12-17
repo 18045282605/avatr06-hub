@@ -135,10 +135,10 @@ function filmInfoState(t, S) {
       lyricProgress: info => clamp((info.t - ST.musicIn) / (ST.musicOut - ST.musicIn))
     }, extra || {});
     /* 左簇三坑位恒定（卡框 404 / 灯环 1104 / 车道·微地图 1190），切形态只换内容不挪位；
-     * 模式标收进卡框上方固定微标签坑位 (404+visW/2, 71)，全形态同址（压掉各分支旧迁移 pos） */
-    const sp = INFO.sprites && INFO.sprites.get ? (INFO.sprites.get('fmodeMicro:1') || INFO.sprites.get('modeMicro')) : null;
-    o.microMode = true;
-    o.pos = { cardX: 404, laneX: 1190, mapX: 1190, ringCx: 1104, modeX: 404 + (sp ? sp.visW / 2 : 0), modeY: 71, modeMix: 1 };
+     * 模式标恢复 36/16 大形态 + 四档三角 + D-13 色晕，锚点固定 (504,172)（压掉各分支旧迁移 pos）；
+     * 卡框内箭头右移 190px 给模式标让位，避免 36/16 墨迹与箭头重叠 */
+    o.microMode = false;
+    o.pos = { cardX: 404, laneX: 1190, mapX: 1190, ringCx: 1104, modeX: 504, modeY: 172, modeMix: 0, arrowX: 594 };
     return o;
   };
   let o;
@@ -429,7 +429,8 @@ function renderFrame(t, overlay, infoOn = true) {
   /* 信息层彻底不发光：不再给信息锚点叠水面柔光池，高光只保留地平线 y=172 的 1px 发丝线 */
   const G = { gaps, env: ienv };
   drawReadyRing(m, t, S, hy);
-  /* 信息层不发光：不再画模式标扩散涟漪（只留地平线 y=172 的 1px 发丝线高光） */
+  /* 模式涟漪恢复并修正：环心 (504,172)、r 上限 520、两圈间隔 160ms（v9 曾整条撤掉） */
+  drawModeRipple(m, t, S, hy);
   finish(m, t, S, Math.round(t * FPS));
   /* 发丝线：影片只保留 INFO 锁定线（y=172 / 1px / rgba(255,255,255,.12) / shadowBlur=0），
    * 不再叠 field 的高亮动态线（原会随俯仰上下漂移、带脉冲柔光，导致行均 luma 超 60、FWHM>1）。
@@ -440,6 +441,13 @@ function renderFrame(t, overlay, infoOn = true) {
   if (info) m.drawImage(tx, 0, 0);
   drawBayScrim(m);                       // 日间 BAY / BAR 蒙层：仅 ?skin=day&bay=scrim 时生效
   if (overlay) drawClusterMock(m, t, S);
+  /* 合成末统一裁系统带：内容带硬约束 y∈[48,236)，带外一律回系统黑，杜绝任何元素越界 */
+  m.save();
+  m.globalCompositeOperation = 'source-over';
+  m.fillStyle = '#000';
+  m.fillRect(0, 0, W, STOP);
+  m.fillRect(0, SBOT, W, H - SBOT);
+  m.restore();
   return S;
 }
 

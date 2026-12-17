@@ -635,16 +635,28 @@
   function drawFilmPips(c, cx, baseY, fm, bodyK) {
     if (bodyK <= 0.0005) return;
     const P = 4, gap = 19, hw = 6.5, hgt = 12;
+    /* 内容带硬约束：pips 最高点不得越过 y=48（过渡期也不画顶带内的 pips） */
+    if (baseY - hgt < 48) return;
     const row = (pips, alphas, mark) => {
       for (let i = 0; i < P; i++) {
         const a = alphas[i] * bodyK;
         if (a <= 0.0008) continue;
         const x = cx + (i - (P - 1) / 2) * gap, lit = i < pips;
-        c.fillStyle = lit ? `rgba(${mark[0]},${mark[1]},${mark[2]},${a.toFixed(4)})` : `rgba(255,255,255,${(0.22 * a).toFixed(4)})`;
+        c.save();
+        if (lit) {
+          c.fillStyle = `rgba(${mark[0]},${mark[1]},${mark[2]},${a.toFixed(4)})`;
+          /* 模式标恢复语义柔光：点亮三角 shadowBlur 8（v6.1 / v16 §2.6② 原值） */
+          c.shadowColor = `rgba(${mark[0]},${mark[1]},${mark[2]},${(0.9 * a).toFixed(4)})`;
+          c.shadowBlur = 8;
+        } else {
+          c.fillStyle = `rgba(255,255,255,${(0.22 * a).toFixed(4)})`;
+          c.shadowBlur = 0;
+        }
         c.beginPath();
         c.moveTo(x - hw, baseY); c.lineTo(x + hw, baseY); c.lineTo(x, baseY - hgt);
         c.closePath();
         c.fill();
+        c.restore();
       }
     };
     if (fm.sw) { row(fm.pipsA, fm.pipOld, fm.markA); row(fm.pipsB, fm.pipNew, fm.markB); }
@@ -656,16 +668,10 @@
     const frame = o.frame, pos = o.pos, A = o.A, targetForm = o.targetForm, microMode = o.microMode, t = o.t, opts = o.opts || {};
     const laneA = A('lane'), mapA = A('map'), ringA = A('ring'), modeA = A('modeTag');
     const HL = opts.highlights || {};
-    /* 一屏一个呼吸：同一时刻只选一个可见主元素做慢呼吸（±0.03，周期 5s），其余元素（含前风量柱）全静止 */
-    const breathK = 1 + 0.03 * Math.sin(2 * Math.PI * t / 5.0);
-    const breathKey = A('lyrics') > 0.004 ? 'lyrics'
-      : A('timeBig') > 0.004 ? 'timeBig'
-      : A('R') > 0.004 ? 'R'
-      : A('greeting') > 0.004 ? 'greeting'
-      : A('navCard') > 0.004 ? 'navCard'
-      : A('ring') > 0.004 ? 'ring'
-      : (modeA > 0.004 ? 'mode' : null);
-    const br = key => (breathKey === key ? breathK : 1);
+    /* 三处错峰呼吸：歌词 / 灯环 / 时间各自 ±3%，相位分别错开 0 / 1.7 / 3.3s（周期 5s），其余元素静止 */
+    const brLyric = 1 + 0.03 * Math.sin(2 * Math.PI * t / 5.0);
+    const brRing = 1 + 0.03 * Math.sin(2 * Math.PI * (t - 1.7) / 5.0);
+    const brTime = 1 + 0.03 * Math.sin(2 * Math.PI * (t - 3.3) / 5.0);
     /* z3 右翼（座舱 / 音乐互斥） */
     const cabinA = A('cabinWing'), musicA = A('musicWing');
     if (cabinA > 0.004) drawCabinWing(c, cabinA, t, frame.data.cabin || {}, HL.weather || 0);
@@ -677,14 +683,14 @@
     }
 
     /* z4 主信息 */
-    const timeBigA = A('timeBig') * br('timeBig');
+    const timeBigA = A('timeBig') * brTime;
     if (timeBigA > 0.004) INFO.sprites.draw(c, 'timeBig', 2016, 152, timeBigA);
     /* v15：不再绘制 timeSmall（不是 α=0 占位，而是 draw call 已删除） */
     const avatrA = A('avatr');
     if (avatrA > 0.004) INFO.sprites.draw(c, 'avatr', 404 + INFO.sprites.get('avatr').visW / 2, 74, avatrA);
-    const greetA = A('greeting') * br('greeting');
+    const greetA = A('greeting');
     if (greetA > 0.004) INFO.sprites.draw(c, 'greeting', 2016, 220, greetA);
-    const lyricA = A('lyrics') * br('lyrics');
+    const lyricA = A('lyrics') * brLyric;
     if (lyricA > 0.004) {
       const key = (targetForm === 'IMM') ? 'imm' : 'lyric';
       if (INFO.lyricSweep && (targetForm === 'T2' || targetForm === 'IMM')) {
@@ -712,12 +718,12 @@
     /* z5 骑线物：卡内四件 / 微地图 / 车道 / 灯环 / 模式标
      * 舞台让位窗硬约束（x1616–2416）：歌词 α>0 时导航路径/数字不得进入舞台，
      * 以硬裁剪兜底（正常迁移里歌词/导航已在舞台外错开）。 */
-    const cardA = A('navCard') * br('navCard');
+    const cardA = A('navCard');
     const stageGuard = lyricA > 0.004;
     const drawNavGroup = () => {
       if (cardA > 0.004) {
         const cm = navCompactMix(o.pair, o.ms || 0, targetForm);
-        INFO.nav.drawNavCard(c, { alpha: cardA, cardX: pos.cardX, compactMix: cm, data: frame.data.nav || {}, hlDist: HL.dist || 0, hlTurn: HL.light || 0 });
+        INFO.nav.drawNavCard(c, { alpha: cardA, cardX: pos.cardX, compactMix: cm, data: frame.data.nav || {}, hlDist: HL.dist || 0, hlTurn: HL.light || 0, arrowX: pos.arrowX });
       }
       if (mapA > 0.004) INFO.nav.drawMiniMap(c, { x: pos.mapX != null ? pos.mapX : pos.cardX - 447, y: 74 }, mapA);
     };
@@ -746,7 +752,7 @@
         colorCss: light ? light.color.css : 'rgb(96,226,190)', colorKey: light ? light.color.key : 'green',
         showNumber: true, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0,
         boostNum: HL.light || 0, boostLabel: HL.light || 0
-      }, ringA * br('ring'));
+      }, ringA * brRing);
     }
     if (modeA > 0.004) {
       const micro = microMode != null ? microMode : (targetForm === 'T2' || targetForm === 'IMM' || targetForm === 'T3' || targetForm === 'R');
@@ -756,22 +762,27 @@
       const mix = pos.modeMix != null ? clamp01(pos.modeMix) : (micro ? 1 : 0);
       const fm = opts.filmMode;
       if (fm) {
-        /* 影片驾驶模式标：信息层彻底不发光，切换瞬时色晕也不再画；仅保留低饱和文字/档位三角 */
+        /* 影片驾驶模式标：恢复 36/16 大形态 + 四档三角 + D-13 切换色晕（色晕仍在模式下单独发；文字 blur=0） */
         const body = modeA * (1 - mix), miK = modeA * mix;
+        drawFilmModeHalo(c, fm, mx, my, mix, modeA);
+        const enTopOk = (key, x, y) => {
+          const sp = INFO.sprites.get(key);
+          if (!sp || !sp.core) return y - 16 >= 48;
+          return (y - (sp.baseY - sp.core.y0)) >= 48;
+        };
         if (body > 0.0005) {
           const dxO = fm.sw ? -10 * clamp01(fm.age / 0.18) : 0, dxN = fm.sw ? 10 * (1 - clamp01((fm.age - 0.15) / 0.18)) : 0;
           if (fm.sw && fm.zhOut > 0.0005) INFO.sprites.draw(c, 'fmodeZh:' + fm.a, mx + dxO, my, body * fm.zhOut);
-          if (fm.sw && fm.enOut > 0.0005) INFO.sprites.draw(c, 'fmodeEn:' + fm.a, mx + dxO, my + 32, body * fm.enOut);
+          if (fm.sw && fm.enOut > 0.0005 && enTopOk('fmodeEn:' + fm.a, mx + dxO, my + 32)) INFO.sprites.draw(c, 'fmodeEn:' + fm.a, mx + dxO, my + 32, body * fm.enOut);
           if (fm.zhIn > 0.0005) INFO.sprites.draw(c, 'fmodeZh:' + fm.b, mx + dxN, my, body * fm.zhIn);
-          if (fm.enIn > 0.0005) INFO.sprites.draw(c, 'fmodeEn:' + fm.b, mx + dxN, my + 32, body * fm.enIn);
+          if (fm.enIn > 0.0005 && enTopOk('fmodeEn:' + fm.b, mx + dxN, my + 32)) INFO.sprites.draw(c, 'fmodeEn:' + fm.b, mx + dxN, my + 32, body * fm.enIn);
           drawFilmPips(c, mx, my - 33, fm, body);
         }
         if (miK > 0.0005) {
-          const mka = miK * br('mode');
           if (fm.sw) {
-            if (fm.miOut > 0.0005) INFO.sprites.draw(c, 'fmodeMicro:' + fm.a, mx, my, mka * fm.miOut);
-            if (fm.miIn > 0.0005) INFO.sprites.draw(c, 'fmodeMicro:' + fm.b, mx, my, mka * fm.miIn);
-          } else INFO.sprites.draw(c, 'fmodeMicro:' + fm.b, mx, my, mka);
+            if (fm.miOut > 0.0005) INFO.sprites.draw(c, 'fmodeMicro:' + fm.a, mx, my, miK * fm.miOut);
+            if (fm.miIn > 0.0005) INFO.sprites.draw(c, 'fmodeMicro:' + fm.b, mx, my, miK * fm.miIn);
+          } else INFO.sprites.draw(c, 'fmodeMicro:' + fm.b, mx, my, miK);
         }
       } else {
         /* 预览页保持既有静态模式标路径（signal.js 的 mode 读取不改） */
@@ -785,7 +796,7 @@
       }
     }
     /* R 档 / 执行窗口 */
-    const rA = A('R') * br('R');
+    const rA = A('R');
     if (rA > 0.004) INFO.sprites.draw(c, 'R', 2016, 152, rA);
     const hintA = A('hint');
     if (hintA > 0.004) INFO.sprites.draw(c, 'hint', 2016, 96, hintA);

@@ -205,7 +205,8 @@
     };
     drawScale('dist:' + dist, 'unit', 1 - mix);
     drawScale('distT2:' + dist, 'unitT2', mix);
-    drawTurnArrow(ctx, { x: cardX + 24, y: AR.yT1, w: AR.w, h: AR.h }, a, 0, g.hlTurn || 0);
+    const ax = g.arrowX != null ? g.arrowX : cardX + 24;
+    drawTurnArrow(ctx, { x: ax, y: AR.yT1, w: AR.w, h: AR.h }, a, 0, g.hlTurn || 0);
   }
 
   INFO.nav = { drawMiniMap, drawTurnArrow, drawNavCard, ROADS, SS };

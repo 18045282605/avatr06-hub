@@ -99,7 +99,8 @@ function throttleRaw(t) {
 /* ---------- 驾驶模式：舒适（默认）→ 运动 → 节能 ----------
  * 切换时新模式沿发丝线自右侧模式标向两侧扩散：前沿扫过之处，色温、刻度高度、光流密度依次换档。
  * 名称用通用词，不臆造实车专属命名。 */
-const MODE_X = 3360, MODE_WAVE = 3400;
+/* 模式标/涟漪/扩散前沿统一锚在左簇固定坑位 (504,172)；扩散速度 3400px/s 不变 */
+const MODE_X = 504, MODE_WAVE = 3400;
 const MODES = [
   { zh: '节能', en: 'ECO', pips: 1, col: [132, 210, 255], text: [198, 232, 255], wf: w => 0.22 * w - 0.12, gain: 0.8, dens: 0.72, ruler: 0.88, ray: 0.55, flow: 0.8 },
   { zh: '舒适', en: 'COMFORT', pips: 2, col: [255, 226, 196], text: [255, 244, 232], wf: w => w, gain: 1, dens: 1, ruler: 1, ray: 1, flow: 1 },
