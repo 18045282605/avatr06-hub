@@ -83,22 +83,25 @@
     LANE_FLOW: {
       speed: 48, count: 1,
       path: { top: 98, bottom: 170, bendY: 130, samples: 64 },
-      glyph: 'wedge',
-      edgeAlpha: 0.50,
-      straight: { shape: 'wedge', w: 28, h: 40, baseW: 28, tipW: 5, radius: 1.2 },
-      turn: { shape: 'wedge', w: 28, h: 40, baseW: 28, tipW: 5, radius: 1.2 },
+      glyph: 'A',
+      shape: 'cursor',
+      grid: 40,
+      tailAlpha: 0.58,
+      headAlpha: 0.78,
+      straight: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2, tailAlpha: 0.58, headAlpha: 0.78 },
+      turn: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2, tailAlpha: 0.58, headAlpha: 0.78 },
       variants: {
-        wedge: {
-          name: '直收楔形',
-          shape: 'wedge',
-          straight: { shape: 'wedge', w: 28, h: 40, baseW: 28, tipW: 5, radius: 1.2 },
-          turn: { shape: 'wedge', w: 28, h: 40, baseW: 28, tipW: 5, radius: 1.2 }
+        A: {
+          name: '一体式导航光标 A（宽28）',
+          shape: 'cursor',
+          straight: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2, tailAlpha: 0.58, headAlpha: 0.78 },
+          turn: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2, tailAlpha: 0.58, headAlpha: 0.78 }
         },
-        shoulder: {
-          name: '底部带小肩再收窄',
-          shape: 'wedge',
-          straight: { shape: 'wedge', w: 30, h: 40, baseW: 26, tipW: 5, shoulderW: 30, shoulderH: 7, radius: 1.2 },
-          turn: { shape: 'wedge', w: 30, h: 40, baseW: 26, tipW: 5, shoulderW: 30, shoulderH: 7, radius: 1.2 }
+        B: {
+          name: '一体式导航光标 B（宽24，清瘦）',
+          shape: 'cursor',
+          straight: { shape: 'cursor', grid: 40, w: 24, h: 40, width: 24, height: 32, apex: [20, 4], baseL: [8, 36], baseR: [32, 36], notch: [20, 31], radiusTop: 2, radiusBottom: 3, radiusNotch: 2, tailAlpha: 0.58, headAlpha: 0.78 },
+          turn: { shape: 'cursor', grid: 40, w: 24, h: 40, width: 24, height: 32, apex: [20, 4], baseL: [8, 36], baseR: [32, 36], notch: [20, 31], radiusTop: 2, radiusBottom: 3, radiusNotch: 2, tailAlpha: 0.58, headAlpha: 0.78 }
         }
       },
       trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 },
@@ -107,7 +110,7 @@
       color: [255, 246, 232],
       alpha: 0.68,
       staticAlpha: 0.68,
-      loading: { base: 0.68, peak: 0.75, cycleMs: 1200, band: 0.30, fade: 0.12 }
+      loading: { base: 0.58, peak: 0.78, boost: 0.10, cycleMs: 1200, band: 0.30, fade: 0.12 }
     },
 
     /* v15 沉浸式氛围层（仅 immersive=on；z1 子层，不新增 z 层；候选 C 转正） */

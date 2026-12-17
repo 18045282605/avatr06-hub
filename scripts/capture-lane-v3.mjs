@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 车道箭头 v23：两版楔形微调静帧（直收楔形 / 底部小肩，3× 车道局部带标注）+ 选定版「常驻+亮起才动+一次车道切换」3 秒样片/静帧。
+/* 车道箭头 v24：两版一体式导航光标静帧（A 宽28 / B 宽24，3× 车道局部带标注）+ 选定版「常驻+亮起才动+一次车道切换」3 秒样片/静帧。
  * 用法：
  *   node scripts/capture-lane-v3.mjs --mode glyphs --out deliverables/lane-arrow-v3
  *   node scripts/capture-lane-v3.mjs --mode both   --out deliverables/lane-arrow-v3
@@ -27,10 +27,10 @@ const PERSIST_AFTER = [{ dir: 'straight' }, { dir: 'left', recommended: true }, 
 const SWITCH_AT = 1.4, SIGNAL_AT = 0.6;
 const STILL_TIMES = [0.10, 0.70, 1.55, 2.70];
 const GLYPHS = [
-  { key: 'wedge', file: 'wedge-straight-3x.png', name: '直收楔形（选定渲 3s 样片）', dims: '直行 28×40 · 转向 28×40（底宽 28 → 顶宽 5 圆头）', extra: '由底向顶连续收窄 28→5 · 主体 α 0.68 · 边缘 α 0.50 · 无描边线' },
-  { key: 'shoulder', file: 'wedge-shoulder-3x.png', name: '底部带小肩再收窄', dims: '直行 30×40 · 转向 30×40（底 26 → 肩 30 → 顶 5 圆头）', extra: '底部 7px 小肩展开到 30 后连续收窄 · 主体 α 0.68 · 边缘 α 0.50' }
+  { key: 'A', file: 'cursor-A-3x.png', name: 'A 一体式导航光标（宽 28，选定渲样片）', dims: '40×40 网格 · 宽 28 × 高 32', extra: '顶点 (20,4) 底角 (6,36)/(34,36) 内凹 (20,29) · 圆角 2/3/2 · 无描边' },
+  { key: 'B', file: 'cursor-B-3x.png', name: 'B 一体式导航光标（宽 24，清瘦）', dims: '40×40 网格 · 宽 24 × 高 32', extra: '顶点 (20,4) 底角 (8,36)/(32,36) 内凹 (20,31) · 圆角 2/3/2 · 无描边' }
 ];
-const SELECTED = 'wedge';
+const SELECTED = 'A';
 function findChrome() {
   const cands = [process.env.CHROME_PATH, '/opt/google/chrome/chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean);
   for (const c of cands) if (fs.existsSync(c)) return c;
@@ -163,8 +163,8 @@ async function main() {
         if (data === 'ERR') throw new Error('页面未就绪');
         const tmp = path.join(os.tmpdir(), `glyph-${g.key}-full.png`);
         savePng(data, tmp);
-        const line1 = `${g.name} ｜ ${g.dims} ｜ 半实心半透 α 0.68（边缘 0.50）· loading 0.68–0.75`;
-        const line2 = `${g.extra} ｜ 长度 40px · 常驻静态/亮起才动 · 3× 车道局部（x1230..1674 / y80..216）`;
+        const line1 = `${g.name} ｜ ${g.dims} ｜ 半透明渐变 尾 α 0.58 → 头 α 0.78 · 无描边`;
+        const line2 = `${g.extra} ｜ 常驻静态/亮起才动 · 3× 车道局部（x1230..1674 / y80..216）`;
         cropAnnotated(tmp, path.join(OUT, g.file), line1, line2);
         fs.rmSync(tmp, { force: true });
       }
@@ -175,7 +175,7 @@ async function main() {
       for (const t of STILL_TIMES) {
         const data = await cdp.evalJs(frameExpr('persist', t, SELECTED));
         if (data === 'ERR') throw new Error('页面未就绪');
-        const name = `still-${SELECTED}-t${t.toFixed(2).replace('.', '_')}.png`;
+        const name = `still-cursor-${SELECTED}-t${t.toFixed(2).replace('.', '_')}.png`;
         const p = path.join(OUT, name);
         savePng(data, p);
         cropCloseup(p, p.replace(/\.png$/, '-closeup3x.png'));
@@ -193,7 +193,7 @@ async function main() {
         savePng(data, path.join(dir, `frame_${String(i).padStart(4, '0')}.png`));
         if ((i + 1) % 60 === 0) console.log(`persist ${i + 1}/${NFRAMES} ${((Date.now() - t0) / 1000).toFixed(1)}s`);
       }
-      const mp4 = path.join(OUT, `lane-${SELECTED}-3s.mp4`);
+      const mp4 = path.join(OUT, `lane-cursor-${SELECTED}-3s.mp4`);
       run('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(dir, 'frame_%04d.png'),
         '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4]);
       fs.rmSync(dir, { recursive: true, force: true });

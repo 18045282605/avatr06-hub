@@ -17,13 +17,13 @@
   const LG = C.LANE_GLOW || {};
   const CFG_LANE = C.LANE || { x: 1250, y: 96, w: 404, h: 100, unit: 52, gap: 12, step: 64 };
   const BASE = C.LANE_BASE || { arrowW: 34, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1, step: 64, own: 1.0, other: 0.24, outerDim: 0.80, turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 } };
-  const FLOW = C.LANE_FLOW || { speed: 48, count: 1, path: { top: 98, bottom: 170, bendY: 130, samples: 64 }, glyph: 'wedge', shape: 'wedge', edgeAlpha: 0.50, straight: { shape: 'wedge', w: 28, h: 40, baseW: 28, tipW: 5, radius: 1.2 }, turn: { shape: 'wedge', w: 28, h: 40, baseW: 28, tipW: 5, radius: 1.2 }, variants: {}, trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 }, envelope: { fade: 8 }, phaseOffset: 0.45, color: [255, 246, 232], alpha: 0.68, staticAlpha: 0.68, loading: { base: 0.68, peak: 0.75, cycleMs: 1200, band: 0.30, fade: 0.12 } };
+  const FLOW = C.LANE_FLOW || { speed: 48, count: 1, path: { top: 98, bottom: 170, bendY: 130, samples: 64 }, glyph: 'A', shape: 'cursor', grid: 40, straight: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2, tailAlpha: 0.58, headAlpha: 0.78 }, turn: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2, tailAlpha: 0.58, headAlpha: 0.78 }, variants: {}, trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 }, envelope: { fade: 8 }, phaseOffset: 0.45, color: [255, 246, 232], alpha: 0.68, staticAlpha: 0.68, loading: { base: 0.58, peak: 0.78, boost: 0.10, cycleMs: 1200, band: 0.30, fade: 0.12 } };
   function glyphCfg(F) {
     const G = F || FLOW;
-    const key = G.glyph && G.variants && G.variants[G.glyph] ? G.glyph : 'wedge';
+    const key = G.glyph && G.variants && G.variants[G.glyph] ? G.glyph : 'A';
     const V = (G.variants && G.variants[key]) || {};
-    const baseS = G.straight || { shape: 'wedge', w: 28, h: 40, baseW: 28, tipW: 5, radius: 1.2 };
-    const baseT = G.turn || { shape: 'wedge', w: 28, h: 40, baseW: 28, tipW: 5, radius: 1.2 };
+    const baseS = G.straight || { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2, tailAlpha: 0.58, headAlpha: 0.78 };
+    const baseT = G.turn || { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2, tailAlpha: 0.58, headAlpha: 0.78 };
     return {
       key, name: V.name || key, outline: !!V.outline, lineWidth: V.lineWidth != null ? V.lineWidth : 1.5,
       shape: V.shape || G.shape || (V.outline ? 'outline' : 'head'),
@@ -263,7 +263,9 @@
     const hit = pathCache.get(key);
     if (hit) return hit;
     let path;
-    if (GC.shape === 'wedge') {
+    if (GC.shape === 'cursor') {
+      path = { type: 'line', x: cx, y0: bot, y1: top, len: Math.max(1e-6, bot - top), dir: d };
+    } else if (GC.shape === 'wedge') {
       if (d === 'straight') {
         path = { type: 'line', x: cx, y0: bot, y1: top, len: Math.max(1e-6, bot - top), dir: d };
       } else {
@@ -443,13 +445,117 @@
     return gr;
   }
 
+  /* 每个顶点的圆角（真实圆弧采样，逆/顺时针自适应；凹角同样适用） */
+  function roundCornerPoints(p0, p1, p2, r, segs) {
+    const l1 = Math.hypot(p0.x - p1.x, p0.y - p1.y), l2 = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    if (!(r > 0) || l1 < 1e-6 || l2 < 1e-6) return [[p1.x, p1.y]];
+    const v1x = (p0.x - p1.x) / l1, v1y = (p0.y - p1.y) / l1;
+    const v2x = (p2.x - p1.x) / l2, v2y = (p2.y - p1.y) / l2;
+    const cos = Math.max(-1, Math.min(1, v1x * v2x + v1y * v2y));
+    const phi = Math.acos(cos);
+    if (phi < 1e-3 || Math.abs(Math.PI - phi) < 1e-3) return [[p1.x, p1.y]];
+    let d = r / Math.tan(phi / 2);
+    const maxD = 0.45 * Math.min(l1, l2);
+    if (d > maxD) d = maxD;
+    const rEff = d * Math.tan(phi / 2);
+    const ax = p1.x + v1x * d, ay = p1.y + v1y * d;
+    const bx = p1.x + v2x * d, by = p1.y + v2y * d;
+    const ex = v1x + v2x, ey = v1y + v2y, el = Math.hypot(ex, ey) || 1;
+    const distC = rEff / Math.max(1e-6, Math.sin(phi / 2));
+    const ccx = p1.x + (ex / el) * distC, ccy = p1.y + (ey / el) * distC;
+    const a0 = Math.atan2(ay - ccy, ax - ccx), a1 = Math.atan2(by - ccy, bx - ccx);
+    let diff = a1 - a0;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    const pts = [];
+    for (let i = 0; i <= segs; i++) {
+      const ang = a0 + diff * i / segs;
+      pts.push([ccx + Math.cos(ang) * rEff, ccy + Math.sin(ang) * rEff]);
+    }
+    return pts;
+  }
+
+  /* 一体式导航光标：40×40 设计网格（顶点 apex / 底角 baseR,baseL / 底边内凹 notch），
+   * 顶角 r=2、底角 r=3、内凹 r=2 圆弧；mapPt 负责网格→画布（直行平移 / 转向原地朝向）。 */
+  function buildCursor(GC, T, mapPt) {
+    const corners = [
+      { x: T.apex[0], y: T.apex[1], r: T.radiusTop != null ? T.radiusTop : 2 },
+      { x: T.baseR[0], y: T.baseR[1], r: T.radiusBottom != null ? T.radiusBottom : 3 },
+      { x: T.notch[0], y: T.notch[1], r: T.radiusNotch != null ? T.radiusNotch : 2 },
+      { x: T.baseL[0], y: T.baseL[1], r: T.radiusBottom != null ? T.radiusBottom : 3 }
+    ];
+    const local = [];
+    for (let i = 0; i < corners.length; i++) {
+      const p0 = corners[(i - 1 + corners.length) % corners.length];
+      const p1 = corners[i], p2 = corners[(i + 1) % corners.length];
+      local.push(...roundCornerPoints(p0, p1, p2, p1.r, 8));
+    }
+    const poly = local.map(p => mapPt(p[0], p[1]));
+    const g = T.grid != null ? T.grid : 40;
+    const midX = g / 2;
+    const baseY = 36;
+    const tp = mapPt(midX, baseY), hp = mapPt(midX, 4);
+    return {
+      poly, raw: true,
+      tailP: { x: tp[0], y: tp[1] }, tipP: { x: hp[0], y: hp[1] },
+      tailAlpha: T.tailAlpha != null ? T.tailAlpha : 0.58,
+      headAlpha: T.headAlpha != null ? T.headAlpha : 0.78
+    };
+  }
+
+  const TURN_CY = 134;
+  function cursorStraightGlyph(cx, tailS, F) {
+    const GC = glyphCfg(F), T = GC.straight;
+    const path = lanePath(cx, 'straight', F);
+    const g = T.grid != null ? T.grid : 40;
+    return buildCursor(GC, T, (gx, gy) => {
+      const s = tailS + (g - gy);
+      const q = pathAt(path, s);
+      return [q.x + (gx - g / 2), q.y];
+    });
+  }
+
+  function cursorTurnGlyph(cx, dir, F) {
+    const GC = glyphCfg(F), T = GC.turn;
+    const g = T.grid != null ? T.grid : 40;
+    const half = g / 2;
+    return buildCursor(GC, T, (gx, gy) => {
+      const dx = gx - half, dy = gy - half;
+      if (dir === 'left') return [cx + dy, TURN_CY - dx];
+      return [cx - dy, TURN_CY + dx];
+    });
+  }
+
+  /* 光标填色：沿尾→头线性渐变 tailAlpha 0.58 → headAlpha 0.78，无描边；
+   * loading 激活时叠加沿同一轴的移动亮带 boost（0.10，封顶 1），其余位置保持原渐变。 */
+  function cursorStyle(ctx, G, col, scale, boost) {
+    const gr = ctx.createLinearGradient(G.tailP.x, G.tailP.y, G.tipP.x, G.tipP.y);
+    const tailA = Math.min(1, (G.tailAlpha != null ? G.tailAlpha : 0.58) * scale);
+    const headA = Math.min(1, (G.headAlpha != null ? G.headAlpha : 0.78) * scale);
+    if (!boost) {
+      gr.addColorStop(0, rgbaCss(col, tailA));
+      gr.addColorStop(1, rgbaCss(col, headA));
+      return gr;
+    }
+    const N = 24, band = boost.band || 0.30, p = boost.p, env = boost.env, amp = boost.boost != null ? boost.boost : 0.10;
+    for (let i = 0; i <= N; i++) {
+      const f = i / N;
+      const base = tailA + (headA - tailA) * f;
+      const dd = Math.abs(f - p) / band;
+      const bump = dd < 1 ? Math.pow(1 - dd, 1.35) : 0;
+      const a = Math.min(1, base + amp * bump * env);
+      gr.addColorStop(f, rgbaCss(col, a));
+    }
+    return gr;
+  }
+
   /* 拖尾：同路径实体尾迹，长度 trail.len；近箭头端 baseW/αmax → 远端 tipW/0，切片填充避免接缝 */
-  function drawTrail(ctx, path, tailS, baseA, env) {
+  function drawTrail(ctx, path, tailS, baseA, env, ov) {
     const TR = FLOW.trail || { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 };
-    const L = Math.min(TR.len != null ? TR.len : 28, Math.max(0, tailS));
+    const L = Math.min((ov && ov.len != null) ? ov.len : (TR.len != null ? TR.len : 28), Math.max(0, tailS));
     if (!(L > 0.5 && baseA > 0.002 && env > 0.002)) return;
     const slices = TR.slices || 16;
-    const baseW = TR.baseW != null ? TR.baseW : 6.5;
+    const baseW = (ov && ov.baseW != null) ? ov.baseW : (TR.baseW != null ? TR.baseW : 6.5);
     const tipW = TR.tipW != null ? TR.tipW : 1.2;
     const maxA = TR.alpha != null ? TR.alpha : 0.42;
     const col = FLOW.color || [255, 246, 232];
@@ -486,7 +592,13 @@
   function drawGlyphPoly(ctx, G, style, F) {
     const GC = glyphCfg(F || FLOW);
     ctx.beginPath();
-    traceRoundedPoly(ctx, G.poly, G.radius != null ? G.radius : 1.5);
+    if (G.raw && G.poly && G.poly.length >= 3) {
+      ctx.moveTo(G.poly[0][0], G.poly[0][1]);
+      for (let i = 1; i < G.poly.length; i++) ctx.lineTo(G.poly[i][0], G.poly[i][1]);
+      ctx.closePath();
+    } else {
+      traceRoundedPoly(ctx, G.poly, G.radius != null ? G.radius : 1.5);
+    }
     if (GC.outline) {
       ctx.strokeStyle = style;
       ctx.lineWidth = GC.lineWidth || 1.5;
@@ -516,9 +628,10 @@
     const d = dir === 'left' ? 'left' : dir === 'right' ? 'right' : 'straight';
     const path = lanePath(cx, d, F);
     const A = T.h || 40;
+    const isCursor = GC.shape === 'cursor';
     const isWedge = GC.shape === 'wedge';
     let shaftLen = 0, travel;
-    if (isWedge) {
+    if (isCursor || isWedge) {
       travel = Math.max(1, path.len - A);
     } else {
       const headH = T.headH || 10;
@@ -533,17 +646,31 @@
     const baseA = Math.min(1, alphaBase * alphaCfg);
     if (!(baseA > 0.002)) return;
     const tailS = phase;
-    drawTrail(ctx, path, tailS, baseA, env);
+    let attachS = tailS, trailOv = null;
+    if (isCursor) {
+      const gyNotch = T.notch && T.notch[1] != null ? T.notch[1] : 29;
+      const gridL = T.grid != null ? T.grid : 40;
+      attachS = Math.min(path.len, tailS + (gridL - gyNotch) - 1.2);
+      trailOv = { baseW: 3.6 };
+    }
+    drawTrail(ctx, path, attachS, baseA, env, trailOv);
     let G;
-    if (isWedge) {
+    if (isCursor) {
+      G = cursorStraightGlyph(cx, tailS, F);
+    } else if (isWedge) {
       G = wedgeOutline(path, tailS, A, T);
     } else {
       G = { poly: arrowOutline(path, tailS, tailS + shaftLen, 'straight'), radius: T.radius != null ? T.radius : 1.5 };
     }
     const col = F.color || [255, 246, 232];
-    const coreA = Math.min(1, baseA * env);
-    const edgeA = coreA * ((F.edgeAlpha != null ? F.edgeAlpha : 0.50) / Math.max(0.001, alphaCfg));
-    const style = isWedge ? wedgeStyle(ctx, G, col, coreA, edgeA) : rgbaCss(col, coreA);
+    let style;
+    if (isCursor) {
+      style = cursorStyle(ctx, G, col, Math.min(1, alphaBase * env), null);
+    } else {
+      const coreA = Math.min(1, baseA * env);
+      const edgeA = coreA * ((F.edgeAlpha != null ? F.edgeAlpha : 0.50) / Math.max(0.001, alphaCfg));
+      style = isWedge ? wedgeStyle(ctx, G, col, coreA, edgeA) : rgbaCss(col, coreA);
+    }
     ctx.save();
     ctx.globalAlpha = 1;
     ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0;
@@ -561,26 +688,30 @@
   function turnGlyph(cx, dir, F) {
     const GC = glyphCfg(F);
     const T = GC.turn || { h: 40, radius: 1.2 };
-    const key = `T|${GC.key}|${cx.toFixed(2)}|${dir}|${F.path && F.path.bendY}|${T.w}|${T.h}|${T.baseW}|${T.tipW}|${T.shoulderW}|${T.shoulderH}|${T.radius}`;
+    const key = `T|${GC.key}|${cx.toFixed(2)}|${dir}|${T.shape}|${T.w}|${T.h}|${T.width}|${T.height}|${T.baseW}|${T.tipW}|${T.shoulderW}|${JSON.stringify(T.apex)}|${JSON.stringify(T.baseL)}|${JSON.stringify(T.baseR)}|${JSON.stringify(T.notch)}|${T.radius ?? ''}`;
     const hit = glyphCache.get(key);
     if (hit) return hit;
-    const path = lanePath(cx, dir, F);
     let out;
-    if (GC.shape === 'wedge') {
-      const L = T.h || 40;
-      const tailS = Math.max(0, path.len - L);
-      const W = wedgeOutline(path, tailS, L, T);
-      out = { poly: W.poly, tailP: W.tailP, tipP: W.tipP, gradFrom: W.gradFrom, gradTo: W.gradTo, radius: W.radius };
+    if (GC.shape === 'cursor') {
+      out = cursorTurnGlyph(cx, dir, F);
     } else {
-      const A = T.h || 40, headH = T.headH || 10;
-      const shaftLen = Math.max(1, A - headH);
-      const baseS = path.len;
-      const tailS = Math.max(0, baseS - shaftLen);
-      const poly = arrowOutline(path, tailS, baseS, dir);
-      const tailP = pathAt(path, tailS);
-      const bp = pathAt(path, baseS);
-      const tipP = { x: bp.x + bp.tx * headH, y: bp.y + bp.ty * headH };
-      out = { poly, tailP, tipP, radius: T.radius != null ? T.radius : 1.5 };
+      const path = lanePath(cx, dir, F);
+      if (GC.shape === 'wedge') {
+        const L = T.h || 40;
+        const tailS = Math.max(0, path.len - L);
+        const W = wedgeOutline(path, tailS, L, T);
+        out = { poly: W.poly, tailP: W.tailP, tipP: W.tipP, gradFrom: W.gradFrom, gradTo: W.gradTo, radius: W.radius };
+      } else {
+        const A = T.h || 40, headH = T.headH || 10;
+        const shaftLen = Math.max(1, A - headH);
+        const baseS = path.len;
+        const tailS = Math.max(0, baseS - shaftLen);
+        const poly = arrowOutline(path, tailS, baseS, dir);
+        const tailP = pathAt(path, tailS);
+        const bp = pathAt(path, baseS);
+        const tipP = { x: bp.x + bp.tx * headH, y: bp.y + bp.ty * headH };
+        out = { poly, tailP, tipP, radius: T.radius != null ? T.radius : 1.5 };
+      }
     }
     if (glyphCache.size >= 128) glyphCache.delete(glyphCache.keys().next().value);
     glyphCache.set(key, out);
@@ -592,12 +723,16 @@
   function straightGlyph(cx, F) {
     const GC = glyphCfg(F);
     const T = GC.straight || { h: 40, radius: 1.2 };
-    const key = `S|${GC.key}|${cx.toFixed(2)}|${T.w}|${T.h}|${T.baseW}|${T.tipW}|${T.shoulderW}|${T.shoulderH}|${T.radius}`;
+    const key = `S|${GC.key}|${cx.toFixed(2)}|${T.shape}|${T.w}|${T.h}|${T.width}|${T.height}|${T.baseW}|${T.tipW}|${T.shoulderW}|${JSON.stringify(T.apex)}|${JSON.stringify(T.baseL)}|${JSON.stringify(T.baseR)}|${JSON.stringify(T.notch)}|${T.radius ?? ''}`;
     const hit = straightCache.get(key);
     if (hit) return hit;
     const path = lanePath(cx, 'straight', F);
     let out;
-    if (GC.shape === 'wedge') {
+    if (GC.shape === 'cursor') {
+      const L = T.h || 40;
+      const tailS = Math.max(0, (path.len - L) / 2);
+      out = cursorStraightGlyph(cx, tailS, F);
+    } else if (GC.shape === 'wedge') {
       const L = T.h || 40;
       const tailS = Math.max(0, (path.len - L) / 2);
       const W = wedgeOutline(path, tailS, L, T);
@@ -624,42 +759,57 @@
     const scale = Math.min(1, alphaBase != null ? alphaBase : 1);
     if (!(scale > 0.002)) return;
     const staticA = F.staticAlpha != null ? F.staticAlpha : 0.68;
-    const coreA = Math.min(1, scale * staticA);
     const col = F.color || [255, 246, 232];
-    const edgeA = coreA * ((F.edgeAlpha != null ? F.edgeAlpha : 0.50) / Math.max(0.001, staticA));
-    const style = GC.shape === 'wedge' ? wedgeStyle(ctx, G, col, coreA, edgeA) : rgbaCss(col, coreA);
+    let style;
+    if (GC.shape === 'cursor') {
+      style = cursorStyle(ctx, G, col, scale, null);
+    } else {
+      const coreA = Math.min(1, scale * staticA);
+      const edgeA = coreA * ((F.edgeAlpha != null ? F.edgeAlpha : 0.50) / Math.max(0.001, staticA));
+      style = GC.shape === 'wedge' ? wedgeStyle(ctx, G, col, coreA, edgeA) : rgbaCss(col, coreA);
+    }
     ctx.save();
     ctx.globalAlpha = 1;
     drawGlyphPoly(ctx, G, style, F);
     ctx.restore();
   }
 
-  /* 转向车道 loading：沿箭头形状由尾向头扫光；不透明度：静止/基底 staticAlpha=0.64（0.60–0.68），
-   * 激活时亮带峰值 0.75（其余仍 0.64）；推荐/高亮转向车道始终激活，其余由对应转向灯激活。REDUCED 冻结相位 0.5。 */
+  /* 转向车道 loading：沿光标尾→头扫光；光标填色保持 0.58→0.78 竖向渐变，亮带叠加 +0.10（封顶 1）；
+   * 推荐/高亮转向道始终激活，其余由对应转向灯激活。REDUCED 冻结相位 0.5。 */
   function drawTurnLoading(ctx, cx, dir, tSec, reduced, alphaBase, active, F) {
     const G = turnGlyph(cx, dir, F);
-    const Ld = F.loading || { base: 0.68, peak: 0.75, cycleMs: 1200, band: 0.30, fade: 0.12 };
-    const base = Ld.base != null ? Ld.base : 0.68;
-    const peak = Ld.peak != null ? Ld.peak : 0.75;
+    const GC = glyphCfg(F || FLOW);
+    const Ld = F.loading || { base: 0.58, peak: 0.78, boost: 0.10, cycleMs: 1200, band: 0.30, fade: 0.12 };
     const staticA = F.staticAlpha != null ? F.staticAlpha : 0.68;
     const scale = Math.min(1, alphaBase != null ? alphaBase : 1);
     if (!(scale > 0.002)) return;
+    const col = F.color || [255, 246, 232];
     let style;
-    if (active) {
+    if (GC.shape === 'cursor') {
+      if (active) {
+        const cycle = (Ld.cycleMs || 1200) / 1000;
+        const p = reduced ? 0.5 : ((((tSec || 0) / cycle) % 1) + 1) % 1;
+        const fade = Ld.fade != null ? Ld.fade : 0.12;
+        const env = Math.max(0, Math.min(1, p / fade, (1 - p) / fade));
+        style = cursorStyle(ctx, G, col, scale, { p, env, band: Ld.band != null ? Ld.band : 0.30, boost: Ld.boost != null ? Ld.boost : 0.10 });
+      } else {
+        style = cursorStyle(ctx, G, col, scale, null);
+      }
+    } else if (active) {
+      const base = Ld.base != null ? Ld.base : 0.68;
+      const peak = Ld.peak != null ? Ld.peak : 0.75;
       const cycle = (Ld.cycleMs || 1200) / 1000;
       const p = reduced ? 0.5 : ((((tSec || 0) / cycle) % 1) + 1) % 1;
       const fade = Ld.fade != null ? Ld.fade : 0.12;
       const env = Math.max(0, Math.min(1, p / fade, (1 - p) / fade));
       const band = Ld.band != null ? Ld.band : 0.30;
-      style = gradientGlyphStyle(ctx, G, F.color, f => {
+      style = gradientGlyphStyle(ctx, G, col, f => {
         const d = Math.abs(f - p) / band;
         const bump = d < 1 ? Math.pow(1 - d, 1.35) : 0;
         return Math.min(1, scale * (base + (peak - base) * bump * env));
       });
     } else {
-      const GC = glyphCfg(F || FLOW);
       const coreA = Math.min(1, scale * staticA);
-      const col = F.color || [255, 246, 232];
       if (GC.shape === 'wedge') {
         const edgeA = coreA * ((F.edgeAlpha != null ? F.edgeAlpha : 0.50) / Math.max(0.001, staticA));
         style = wedgeStyle(ctx, G, col, coreA, edgeA);
