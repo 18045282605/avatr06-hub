@@ -157,8 +157,9 @@
       T01: 660, T10: 660, T20: 660, T02: 660, RT0: 660, RT2: 440,
       NAV_CRUISE: 200, T12: 1500, TIMEX: 360, STALE: 1500,
       minFade: 140,
-      /* 车道集合切换（路口变了）的交叉淡化：sine ease-in-out（0.5−0.5cos(πu)）、位移 0，≥minFade，单帧 Δα 峰值 0.082 */
-      LANE_SWAP: 320
+      /* 车道集合切换（路口变了）：v17 连续几何收拢/展开（非交叉淡化）。
+       * duration=420ms，easing='sine'（0.5−0.5cos(πu)）；位移几何取 sine，透明度交叠取原始线性 progress。 */
+      LANE_SWAP: { duration: 420, easing: 'sine' }
     },
 
     /* 文案（接口接管前按规格写死的临时版式） */

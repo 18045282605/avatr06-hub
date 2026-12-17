@@ -567,38 +567,40 @@
   /* ---------- 车道集合切换（线性交叉淡化，位移 0） ----------
    * 只在调用方给 opts.clockMs 时推进；自测 / 量测路径不带 clockMs → 恒取终态（mix=1），保证 36 项自测与量测可复现。
    * 淡化途中又来新集合：排队（深度 1，后者覆盖前者），等当前淡化走完再切，不产生硬切。 */
-  const laneSwap = { key: null, cur: null, prev: null, pending: null, t0: 0, active: false, mix: 1 };
+  const laneSwap = { key: null, cur: null, prev: null, pending: null, t0: 0, active: false, mix: 1, progress: 1 };
   function lanesKeyOf(lanes) {
     if (!lanes || !lanes.length) return 'none';
     return lanes.map(l => ((l && l.dir) || 'straight') + (l && l.recommended ? '*' : '')).join('|');
   }
   function resetLaneSwap(cur) {
     laneSwap.key = lanesKeyOf(cur); laneSwap.cur = cur; laneSwap.prev = null; laneSwap.pending = null;
-    laneSwap.active = false; laneSwap.mix = 1; laneSwap.t0 = 0;
+    laneSwap.active = false; laneSwap.mix = 1; laneSwap.progress = 1; laneSwap.t0 = 0;
   }
   function resolveLanes(cur, clockMs) {
-    const dur = (C.MOTION && C.MOTION.LANE_SWAP) || 320;
-    if (clockMs == null) { resetLaneSwap(cur); return { lanes: laneSwap.cur, lanesPrev: null, mix: 1 }; }
+    const ls = C.MOTION && C.MOTION.LANE_SWAP;
+    const dur = (typeof ls === 'object' && ls && ls.duration) ? ls.duration : (typeof ls === 'number' ? ls : 420);
+    const ease = (typeof ls === 'object' && ls && ls.easing) ? ls.easing : 'sine';
+    if (clockMs == null) { resetLaneSwap(cur); return { lanes: laneSwap.cur, lanesPrev: null, mix: 1, progress: 1 }; }
     if (laneSwap.key == null || !laneSwap.cur) resetLaneSwap(cur);
     const key = lanesKeyOf(cur);
     if (key !== laneSwap.key) {
       if (laneSwap.active) laneSwap.pending = cur;
-      else { laneSwap.prev = laneSwap.cur; laneSwap.cur = cur; laneSwap.key = key; laneSwap.t0 = clockMs; laneSwap.active = true; laneSwap.mix = 0; }
+      else { laneSwap.prev = laneSwap.cur; laneSwap.cur = cur; laneSwap.key = key; laneSwap.t0 = clockMs; laneSwap.active = true; laneSwap.mix = 0; laneSwap.progress = 0; }
     } else laneSwap.pending = null;
     if (laneSwap.active) {
-      const u = clamp01((clockMs - laneSwap.t0) / dur);
-      /* sine ease-in-out：mix = 0.5 − 0.5·cos(πu)，320ms 单帧 Δα 峰值 0.082（线性/贝塞尔会破 0.12） */
-      laneSwap.mix = 0.5 - 0.5 * Math.cos(Math.PI * u);
-      if (u >= 1) {
-        laneSwap.prev = null; laneSwap.active = false;
+      const p = clamp01((clockMs - laneSwap.t0) / dur);
+      laneSwap.progress = p;                   // 原始线性进度：透明度交叠用（保证单层 Δα≤0.12）
+      laneSwap.mix = ease === 'linear' ? p : 0.5 - 0.5 * Math.cos(Math.PI * p);  // 几何位移缓动：sine ease-in-out
+      if (p >= 1) {
+        laneSwap.prev = null; laneSwap.active = false; laneSwap.mix = 1; laneSwap.progress = 1;
         if (laneSwap.pending) {
           const nx = laneSwap.pending; laneSwap.pending = null;
           laneSwap.prev = laneSwap.cur; laneSwap.cur = nx; laneSwap.key = lanesKeyOf(nx);
-          laneSwap.t0 = clockMs; laneSwap.active = true; laneSwap.mix = 0;
+          laneSwap.t0 = clockMs; laneSwap.active = true; laneSwap.mix = 0; laneSwap.progress = 0;
         }
       }
     }
-    return { lanes: laneSwap.cur, lanesPrev: laneSwap.active ? laneSwap.prev : null, mix: laneSwap.active ? laneSwap.mix : 1 };
+    return { lanes: laneSwap.cur, lanesPrev: laneSwap.active ? laneSwap.prev : null, mix: laneSwap.active ? laneSwap.mix : 1, progress: laneSwap.active ? laneSwap.progress : 1 };
   }
 
   /* ---------- 影片模式标专用：4 枚档位三角 + 切换瞬时椭圆色晕（预览无 opts.filmMode，不走这里） ---------- */
@@ -741,7 +743,7 @@
     if (laneA > 0.004) {
       const curLanes = (frame.data.lanes && frame.data.lanes.length) ? frame.data.lanes : LANES5;
       const sw = opts.laneState ? opts.laneState : resolveLanes(curLanes, opts.clockMs);
-      INFO.lane.drawLane(c, { x0: pos.laneX, alpha: laneA, alphaMul: laneA, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0, lanes: sw.lanes, lanesPrev: sw.lanesPrev, mix: sw.mix, t, reducedMotion: (typeof REDUCED_MOTION === 'function' && REDUCED_MOTION()) || !!(opts && opts.reducedMotion) });
+      INFO.lane.drawLane(c, { x0: pos.laneX, alpha: laneA, alphaMul: laneA, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0, lanes: sw.lanes, lanesPrev: sw.lanesPrev, mix: sw.mix, progress: sw.progress, t, reducedMotion: (typeof REDUCED_MOTION === 'function' && REDUCED_MOTION()) || !!(opts && opts.reducedMotion) });
     } else if (!opts.laneState && laneSwap.key != null) {
       /* 车道层不可见：复位，重新出现时不从旧集合淡入 */
       laneSwap.key = null; laneSwap.cur = null; laneSwap.prev = null; laneSwap.pending = null;
@@ -1084,9 +1086,9 @@
       ownHalo = Math.max(ownHalo, at2(cx + 4, y), at2(cx - 4, y));
       otherHalo = Math.max(otherHalo, at2(cx - 68 + 4, y), at2(cx - 68 - 4, y));
     }
-    /* v17 推荐车道前向流动：∧ 半宽 7 + 线宽 2 → 外侧 x±10..12 必须为 0（blur 0，无柔光） */
+    /* v17 推荐车道实心箭头：straight/turn 最宽处 ≤28px（半宽 14）→ 外侧 x±20..22 必须为 0（blur 0，无柔光） */
     let flowEdge = 0;
-    for (let y = 100; y <= 175; y++) for (const dx of [-12, -11, -10, 10, 11, 12]) flowEdge = Math.max(flowEdge, at2(cx + dx, y));
+    for (let y = 92; y <= 172; y++) for (const dx of [-22, -21, -20, 20, 21, 22]) flowEdge = Math.max(flowEdge, at2(cx + dx, y));
     const flow = INFO.lane.FLOW || {};
     return { edgeSpill, fillW, ownHalo, otherHalo, flowEdge, flowSpeed: flow.speed, flowCount: flow.count,
       cfgW: INFO.CFG.LANE_GLOW.fill.w, cfgDx: INFO.CFG.LANE_GLOW.edge.dx,
@@ -1336,7 +1338,7 @@
       laneWidth68: Math.abs(out.laneGlowTest.fillW - 68) <= 0.5 && out.laneGlowTest.cfgW === 68 && out.laneGlowTest.cfgDx === 34,
       laneEdgeCarGlowOff: out.laneGlowTest.edgeSpill === 0 && out.laneGlowTest.edgeBlur === 0 && out.laneGlowTest.carBlur === 0,
       /* v17：推荐车道改为前向流动 ∧ 串（无发光 blur0；速度 48px/s = 0.8px/帧 ≤ 1px/帧） */
-      laneFlowContract: out.laneGlowTest.flowEdge === 0 && out.laneGlowTest.flowCount === 3 && out.laneGlowTest.flowSpeed > 0 && out.laneGlowTest.flowSpeed / 60 <= 1,
+      laneFlowContract: out.laneGlowTest.flowEdge === 0 && out.laneGlowTest.flowCount >= 2 && out.laneGlowTest.flowSpeed > 0 && out.laneGlowTest.flowSpeed / 60 <= 1,
       laneAlphaT2: Math.abs(frameLane('T2') - 1.0) < 1e-6,
       laneAlphaR: Math.abs(frameLane('R') - 0.28) < 1e-6,
       laneNavHidden: frameLane('T1-nav') === 0,

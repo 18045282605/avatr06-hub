@@ -102,6 +102,62 @@
     return [{ lanes: cur, alpha: 1 }];
   }
 
+  /* v17 车道数切换（5↔3 等不同条数）：连续几何收拢/展开，不再两组整体交叉淡化。
+   * geometry 用 g.mix（sine ease），透明度交叠用 g.progress（原始线性，保证单层 Δα≤0.12）。 */
+  function clamp01v(x) { return Math.min(1, Math.max(0, x)); }
+  function countMorph(g) {
+    const cur = laneSetOf(g && g.lanes && g.lanes.length ? g.lanes : DEFAULT5);
+    const prev = g && g.lanesPrev && g.lanesPrev.length ? laneSetOf(g.lanesPrev) : null;
+    const mix = clamp01v(g && g.mix != null ? g.mix : 1);
+    const theP = g && g.progress != null ? clamp01v(g.progress) : mix;
+    if (!prev || mix >= 1 || prev.n === cur.n) return null;
+    return { prev, cur, mix, p: theP };
+  }
+  /* 单侧（左 side=-1 / 右 side=+1）边界线 morph：内→外排序；外缘 solid 与外层 dash 一对一。
+   * 多条的一侧：多余线向新外缘收拢并按线性 progress 淡出/淡入，分离前就归零，避免双线重叠。 */
+  function sideMorphLines(prev, cur, G, side, mix, p) {
+    const list = set => {
+      const L = laneLines(set, G, true);
+      const arr = [];
+      for (const dx of L.dash) if (Math.sign(dx) === side) arr.push({ abs: Math.abs(dx), kind: 'dash' });
+      for (const dx of L.outer) if (Math.sign(dx) === side) arr.push({ abs: Math.abs(dx), kind: 'outer' });
+      arr.sort((a, b) => a.abs - b.abs);
+      return arr;
+    };
+    const A = list(prev), B = list(cur), out = [];
+    if (A.length === B.length) {
+      for (let i = 0; i < A.length; i++) out.push({ kind: B[i].kind, dx: side * (A[i].abs + (B[i].abs - A[i].abs) * mix), alpha: 1 });
+    } else if (A.length > B.length) {
+      const extra = A.length - B.length;
+      for (let i = 0; i < B.length; i++) {
+        const a = A[i + extra], b = B[i];
+        out.push({ kind: b.kind, dx: side * (a.abs + (b.abs - a.abs) * mix), alpha: 1 });
+      }
+      const target = B.length ? B[B.length - 1].abs : A[0].abs;
+      const al = 1 - clamp01v(p / 0.40);        // 168ms 线性淡出，Δα≤0.099
+      if (al > 0.002) for (let i = 0; i < extra; i++) {
+        const a = A[i];
+        out.push({ kind: a.kind, dx: side * (a.abs + (target - a.abs) * mix), alpha: al });
+      }
+    } else {
+      const extra = B.length - A.length;
+      for (let i = 0; i < A.length; i++) {
+        const a = A[i], b = B[i + extra];
+        out.push({ kind: b.kind, dx: side * (a.abs + (b.abs - a.abs) * mix), alpha: 1 });
+      }
+      const start = A.length ? A[0].abs : B[0].abs;
+      const al = clamp01v((p - 0.48) / 0.40);   // 168ms 线性淡入，Δα≤0.099
+      if (al > 0.002) for (let i = 0; i < extra; i++) {
+        const b = B[i];
+        out.push({ kind: b.kind, dx: side * (start + (b.abs - start) * mix), alpha: al });
+      }
+    }
+    return out;
+  }
+  function morphLinesAll(prev, cur, G, mix, p) {
+    return [...sideMorphLines(prev, cur, G, -1, mix, p), ...sideMorphLines(prev, cur, G, 1, mix, p)];
+  }
+
   function arrowPath(ctx, x, y, w, h, dir) {
     /* 44×64 参考单元内箭头，横向偏移按 w/44 缩放；dir: straight / left / right */
     const k = w / 44;
@@ -147,7 +203,18 @@
     ctx.lineWidth = BASE.dashLw || 1;
     ctx.setLineDash([10, 10]);
     const ownHalf = (LG.edge && LG.edge.dx != null) ? LG.edge.dx : G.step / 2;
-    for (const s of mixSets(g)) {
+    const m = countMorph(g);
+    if (m) {
+      for (const ln of morphLinesAll(m.prev, m.cur, G, m.mix, m.p)) {
+        if (ln.kind !== 'dash' || !(ln.alpha > 0.002)) continue;
+        ctx.globalAlpha = Math.min(1, a * ln.alpha);
+        ctx.beginPath();
+        const bx = G.cx + ln.dx;
+        ctx.moveTo(bx, y + 12);
+        ctx.lineTo(bx, y + h - 24);
+        ctx.stroke();
+      }
+    } else for (const s of mixSets(g)) {
       if (!(s.alpha > 0.003)) continue;
       ctx.globalAlpha = Math.min(1, a * s.alpha);
       ctx.beginPath();
@@ -262,6 +329,45 @@
     }
   }
 
+  /* 车道数切换时的箭头 morph：中心推荐车道流动连续相位不变；外侧左右箭头随车道连续收拢/展开；
+   * 多余/新增的内侧直行箭头按线性 progress 淡出/淡入（168ms，Δα≤0.099），不瞬移、不重启流动。 */
+  function drawMorphLaneArrows(ctx, G, g, m) {
+    const a = g.alpha;
+    if (!(a > 0.003)) return;
+    const aw = BASE.arrowW || 38, ah = BASE.arrowH || 64;
+    const ay = g.y != null ? g.y + 12 : (BASE.arrowY || 108);
+    const p = m.p;
+    const drawStatic = (dx, dir, alpha) => {
+      if (!(alpha > 0.003)) return;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, a * alpha);
+      ctx.strokeStyle = 'rgba(220,232,255,0.92)';
+      ctx.shadowColor = 'rgba(31,51,72,0)'; ctx.shadowBlur = 0;
+      arrowPath(ctx, G.cx + dx - aw / 2, ay, aw, ah, dir || 'straight');
+      ctx.restore();
+    };
+    const recCur = m.cur.src[m.cur.rec] || {};
+    /* 自车推荐车道：恒在 cx，流动相位直接取全局 t（过渡中不重启/不闪烁） */
+    drawOwnFlow(ctx, G.cx, Math.min(1, a * (BASE.own || 1)), g.t, !!g.reducedMotion, recCur.dir || 'straight');
+    /* 外侧左右箭头：旧外侧位置 → 新外侧位置，随车道连续移动 */
+    for (const side of [-1, 1]) {
+      const iP = side < 0 ? 0 : m.prev.n - 1;
+      const iC = side < 0 ? 0 : m.cur.n - 1;
+      const offP = laneOffset(iP - m.prev.rec), offC = laneOffset(iC - m.cur.rec);
+      const lP = m.prev.src[iP] || {}, lC = m.cur.src[iC] || {};
+      drawStatic(offP + (offC - offP) * m.mix, lC.dir || lP.dir || (side < 0 ? 'left' : 'right'), 1);
+    }
+    const extras = set => set.src.map((l, i) => ({ l, i, k: i - set.rec }))
+      .filter(o => o.k !== 0 && o.i !== 0 && o.i !== set.n - 1);
+    if (m.prev.n > m.cur.n) {
+      const al = 1 - clamp01v(p / 0.40);          // 168ms 线性淡出
+      if (al > 0.003) for (const o of extras(m.prev)) drawStatic(laneOffset(o.k), o.l.dir || 'straight', al);
+    } else {
+      const al = clamp01v((p - 0.48) / 0.40);     // 168ms 线性淡入
+      if (al > 0.003) for (const o of extras(m.cur)) drawStatic(laneOffset(o.k), o.l.dir || 'straight', al);
+    }
+  }
+
   function laneArrows(ctx, g) {
     const a = g.alpha;
     if (!(a > 0.003)) return;
@@ -272,6 +378,8 @@
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.lineWidth = 2;
+    const m = countMorph(g);
+    if (m) { drawMorphLaneArrows(ctx, G, g, m); ctx.restore(); return; }
     for (const s of mixSets(g)) {
       if (!(s.alpha > 0.003)) continue;
       const set = laneSetOf(s.lanes);
@@ -282,7 +390,7 @@
         const own = !!l.recommended;
         if (own) {
           /* 推荐车道：前向流动串，不静画、不发光；其它车道保持静态箭头 */
-          drawOwnFlow(ctx, G.cx, Math.min(1, a * s.alpha * (BASE.own || 1)), g.t, !!g.reducedMotion);
+          drawOwnFlow(ctx, G.cx, Math.min(1, a * s.alpha * (BASE.own || 1)), g.t, !!g.reducedMotion, l.dir || 'straight');
           continue;
         }
         const ax = G.cx + laneOffset(k) - aw / 2;
@@ -329,7 +437,24 @@
     const dash = LG.dash || { lw: 1.5, color: 'rgba(200,220,255,0.56)', pattern: [10, 10] };
     const outer = LG.outer || { inset: 12, lw: 1.3, color: 'rgba(200,220,255,0.34)' };
     const G = { step: NEAR_STEP, half: w / 2, cx };
-    for (const s of mixSets(g)) {
+    const m = countMorph(g);
+    if (m) {
+      const lines = morphLinesAll(m.prev, m.cur, G, m.mix, m.p);
+      c.strokeStyle = scl(dash.color); c.lineWidth = dash.lw; c.setLineDash(dash.pattern);
+      for (const ln of lines) {
+        if (ln.kind !== 'dash' || !(ln.alpha > 0.002)) continue;
+        c.globalAlpha = ln.alpha;
+        c.beginPath(); c.moveTo(cx + ln.dx, 0); c.lineTo(cx + ln.dx, h); c.stroke();
+      }
+      c.setLineDash([]);
+      c.strokeStyle = scl(outer.color); c.lineWidth = outer.lw;
+      for (const ln of lines) {
+        if (ln.kind !== 'outer' || !(ln.alpha > 0.002)) continue;
+        c.globalAlpha = ln.alpha;
+        c.beginPath(); c.moveTo(cx + ln.dx, 0); c.lineTo(cx + ln.dx, h); c.stroke();
+      }
+      c.globalAlpha = 1;
+    } else for (const s of mixSets(g)) {
       if (!(s.alpha > 0.003)) continue;
       const L = laneLines(laneSetOf(s.lanes), G, true);
       c.globalAlpha = s.alpha;
