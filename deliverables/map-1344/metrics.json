@@ -1,0 +1,210 @@
+{
+  "canvas": [
+    4032,
+    284
+  ],
+  "content_band_y": [
+    48,
+    236
+  ],
+  "map": {
+    "v1": {
+      "x": [
+        1654,
+        3120
+      ],
+      "y": [
+        48,
+        236
+      ],
+      "size": [
+        1466,
+        188
+      ],
+      "nominal_px": 275608,
+      "pct_full": 24.07,
+      "pct_band": 36.36,
+      "non_bg_px": {
+        "straight": 267011,
+        "curve": 267093
+      },
+      "non_bg_pct": 96.9
+    },
+    "v2": {
+      "x": [
+        0,
+        1344
+      ],
+      "y": [
+        48,
+        236
+      ],
+      "size": [
+        1344,
+        188
+      ],
+      "nominal_px": 252672,
+      "pct_full": 22.07,
+      "pct_band": 33.33,
+      "non_bg_px": {
+        "straight": 244976,
+        "curve": 245010
+      },
+      "non_bg_pct": 97.0
+    }
+  },
+  "seams_base": {
+    "v1-straight": {
+      "left": {
+        "mean": 0.014,
+        "p95": 0.0,
+        "max": 0.787
+      },
+      "right": {
+        "mean": 0.11,
+        "p95": 0.787,
+        "max": 1.0
+      }
+    },
+    "v1-curve": {
+      "left": {
+        "mean": 0.01,
+        "p95": 0.0,
+        "max": 1.0
+      },
+      "right": {
+        "mean": 0.113,
+        "p95": 0.787,
+        "max": 1.0
+      }
+    },
+    "v2-straight": {
+      "right": {
+        "mean": 0.209,
+        "p95": 1.0,
+        "max": 1.0
+      },
+      "left": "canvas edge x=0 (N/A)"
+    },
+    "v2-curve": {
+      "right": {
+        "mean": 0.213,
+        "p95": 1.0,
+        "max": 1.0
+      },
+      "left": "canvas edge x=0 (N/A)"
+    }
+  },
+  "text_contrast": {
+    "white_primary": 20.04,
+    "white_secondary_76": 11.38,
+    "mode_fixed_D16": 11.11,
+    "ring_num_GO": 12.52,
+    "light_label_GO_a92": 10.55,
+    "thresholds": {
+      "primary": 12.99,
+      "secondary": 8.9
+    }
+  },
+  "map_hypothetical_text": {
+    "v1-straight": {
+      "median": {
+        "bg_luma_linear": 0.0122,
+        "primary_cr": 16.88,
+        "secondary76_cr": 9.48
+      },
+      "p90": {
+        "bg_luma_linear": 0.0248,
+        "primary_cr": 14.03,
+        "secondary76_cr": 7.88
+      },
+      "p95": {
+        "bg_luma_linear": 0.0361,
+        "primary_cr": 12.2,
+        "secondary76_cr": 6.85
+      }
+    },
+    "v1-curve": {
+      "median": {
+        "bg_luma_linear": 0.0115,
+        "primary_cr": 17.08,
+        "secondary76_cr": 9.59
+      },
+      "p90": {
+        "bg_luma_linear": 0.0219,
+        "primary_cr": 14.6,
+        "secondary76_cr": 8.2
+      },
+      "p95": {
+        "bg_luma_linear": 0.0259,
+        "primary_cr": 13.83,
+        "secondary76_cr": 7.76
+      }
+    },
+    "v2-straight": {
+      "median": {
+        "bg_luma_linear": 0.0129,
+        "primary_cr": 16.7,
+        "secondary76_cr": 9.38
+      },
+      "p90": {
+        "bg_luma_linear": 0.0251,
+        "primary_cr": 13.99,
+        "secondary76_cr": 7.85
+      },
+      "p95": {
+        "bg_luma_linear": 0.039,
+        "primary_cr": 11.8,
+        "secondary76_cr": 6.62
+      }
+    },
+    "v2-curve": {
+      "median": {
+        "bg_luma_linear": 0.0116,
+        "primary_cr": 17.04,
+        "secondary76_cr": 9.56
+      },
+      "p90": {
+        "bg_luma_linear": 0.022,
+        "primary_cr": 14.58,
+        "secondary76_cr": 8.19
+      },
+      "p95": {
+        "bg_luma_linear": 0.0261,
+        "primary_cr": 13.8,
+        "secondary76_cr": 7.75
+      }
+    }
+  },
+  "info_ink_in_map_rect": {
+    "rows": [
+      172
+    ],
+    "note": "only frozen hairline y=172; no info text/graphic overlaps map"
+  },
+  "animation": {
+    "v1": {
+      "map_opacity": "0->1 300ms linear",
+      "displacement_peak_px_frame": 0
+    },
+    "v2": {
+      "left_cluster_shift_px": 1192,
+      "duration_ms": 700,
+      "easing": "linear",
+      "frames_60fps": 42,
+      "peak_px_frame": 28.38
+    },
+    "d18_existing": {
+      "shift_px": 350,
+      "duration_ms": 400,
+      "easing": "cubic-bezier(.40,0,.20,1)",
+      "peak_px_frame": 39.87
+    }
+  },
+  "files": [
+    "v1-no-reflow-straight-4032x284.png",
+    "v1-no-reflow-curve-4032x284.png",
+    "v2-reflow-left-straight-4032x284.png",
+    "v2-reflow-left-curve-4032x284.png"
+  ]
+}
