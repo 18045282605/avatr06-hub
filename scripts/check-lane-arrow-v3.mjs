@@ -245,6 +245,30 @@ const PAGE_METRICS_FN = `(function(){
   }
   out.glow = { green: glowSample('green', 'rgb(96,226,190)'), red: glowSample('red', 'rgb(224,106,94)'), amber: glowSample('amber', 'rgb(232,180,90)') };
   /* 运动红线：自测数据 */
+  /* 车道高亮/推荐切换（含 5↔3）：动箭头必须唯一且等于当前推荐车道方向（同相位参考单箭头） */
+  function swapProbe(prevLanes, curLanes, t, mix, prog, expectDir) {
+    const c = scratch(), g = c.getContext('2d');
+    INFO.lane.laneArrows(g, { x0, alpha: 1, lanes: curLanes, lanesPrev: prevLanes, mix, progress: prog, t });
+    const a = regionAlpha(c), ownMask = gx => Math.abs(gx - cx) <= 34;
+    const sInk = stats(a, 8, ownMask), sCore = stats(a, 128, ownMask), ccCore = comps(a, 128, ownMask), ccInk = comps(a, 8, ownMask);
+    const cRef = scratch(), gr = cRef.getContext('2d');
+    INFO.lane.laneArrows(gr, { x0, alpha: 1, lanes: [{ dir: expectDir, recommended: true }], t });
+    const aRef = regionAlpha(cRef);
+    let maxDiff = 0;
+    for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) {
+      const gx = RX + x; if (!ownMask(gx)) continue;
+      maxDiff = Math.max(maxDiff, Math.abs(a[y * RW + x] - aRef[y * RW + x]));
+    }
+    return { expectDir, coreComps: ccCore.comps, inkComps: ccInk.comps, ink: sInk.n, corePx: sCore.n, bbox: sInk.bbox, laneBox: [cx - 34, cx + 34], refDiff: maxDiff, outLane: (() => { let n = 0; for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) { const av = a[y * RW + x]; if (av > 8) { const gx = RX + x; if (Math.abs(gx - cx) > 34) n++; } } return n; })() };
+  }
+  const L5S = [{ dir: 'left' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'straight' }, { dir: 'right' }];
+  const L5L = [{ dir: 'straight' }, { dir: 'left' }, { dir: 'left', recommended: true }, { dir: 'straight' }, { dir: 'right' }];
+  const L3L = [{ dir: 'straight' }, { dir: 'left', recommended: true }, { dir: 'right' }];
+  out.swap = {
+    count5to3Mid: swapProbe(L5S, L3L, 0.12, 0.5, 0.5, 'left'),
+    count3to5Mid: swapProbe(L3L, L5S, 0.12, 0.5, 0.5, 'straight'),
+    sameCountHighlight: swapProbe(L5S, L5L, 0.12, 0.5, 0.5, 'left')
+  };
   /* D-18 接口兼容：lane 模块在 x0=840（cruise A 版）/1190（T2）/1250（T1）都能画；
    * 支持第三参 t（本地模型 lab 调用 drawLane(ctx,g,t) / laneArrows(ctx,g,t) 的口径）。 */
   function boardAt(x0, t, thirdArg) {
@@ -354,10 +378,12 @@ async function main() {
       'count=1；核心连通域≤1；冻结态箭头在场'));
 
     const st = m.cfg.flow.straight, tn = m.cfg.flow.turn;
-    results.A.push(check('A4 箭头放大 ~1.3×：直行 18×20→24×26；转向 24×20→31×26；不顶满（≤车道宽 68）',
-      st.w === 24 && st.h === 26 && tn.w === 31 && tn.h === 26 && st.w <= 68 * 0.8 && tn.w <= 68 * 0.8,
-      `straight ${st.w}×${st.h} (${(st.w / 18).toFixed(2)}×/${(st.h / 20).toFixed(2)}×); turn ${tn.w}×${tn.h} (${(tn.w / 24).toFixed(2)}×/${(tn.h / 20).toFixed(2)}×); laneW=68`,
-      '24×26 / 31×26，≤0.8×车道宽'));
+    const szH = k => (m.modes[k].reducedBBox ? m.modes[k].reducedBBox[3] - m.modes[k].reducedBBox[1] + 1 : 0);
+    const szW = k => (m.modes[k].reducedBBox ? m.modes[k].reducedBBox[2] - m.modes[k].reducedBBox[0] + 1 : 0);
+    results.A.push(check('A4 细长箭头：长度 26→40（38–42）；头宽不增（直行 24 / 转向 21）；杆身拉长；不超车道半宽 34',
+      st.h >= 38 && st.h <= 42 && tn.h >= 38 && tn.h <= 42 && st.headW === 24 && tn.headW === 21 && st.w === 24 && tn.w === 31 && st.w <= 68 && tn.w <= 68 && Math.max(szH('straight'), szH('left')) <= 42,
+      `config straight ${st.w}×${st.h} (headW=${st.headW}, headH=${st.headH}, shaft=${st.h - st.headH}); turn ${tn.w}×${tn.h} (headW=${tn.headW}, headH=${tn.headH}, shaft=${(tn.h - tn.headH).toFixed(1)}); lane half-width=34; 实测冻结核心 bbox straight ${szW('straight')}×${szH('straight')} / left ${szW('left')}×${szH('left')}`,
+      'h∈[38,42]；headW 不增 24/21；整体 ≤ 车道宽'));
 
     results.A.push(check('A5 不飞出车道 / 不压发丝线：40 帧扫描 y≥172 落墨 0；推荐车道 |x−cx|>34 落墨 0；最大半宽 ≤27',
       m.modes.straight.below172All === 0 && m.modes.left.below172All === 0 && m.modes.right.below172All === 0 &&
@@ -434,6 +460,13 @@ async function main() {
       `x840 ink=${ifc.x840.ink} xmin/max=${ifc.x840.minX}/${ifc.x840.maxX}; x1190 ink=${ifc.x1190.ink}; x1250 ink=${ifc.x1250.ink}; thirdArgDiff=${ifc.thirdArgDiff}; drawLaneThirdOk=${ifc.drawLaneThirdOk}`,
       '三档 x0 均正常（840=巡航 A 版），第三参 t 与 g.t 像素差 0'));
 
+    const swp = m.swap || {};
+    const swKeys = ['count5to3Mid', 'count3to5Mid', 'sameCountHighlight'];
+    results.A.push(check('A16 车道高亮/推荐切换（含 5↔3）：动箭头唯一且落在当前高亮/推荐车道（与当前推荐方向参考单箭头一致）',
+      swKeys.every(k => swp[k] && swp[k].coreComps === 1 && swp[k].inkComps === 1 && swp[k].refDiff === 0 && swp[k].corePx > 0 && swp[k].ink > 0),
+      swKeys.map(k => `${k}: comps=${swp[k]?.coreComps}/${swp[k]?.inkComps} refDiff=${swp[k]?.refDiff} corePx=${swp[k]?.corePx} bbox=${JSON.stringify(swp[k]?.bbox)} outLane=${swp[k]?.outLane}`).join(' | '),
+      '5→3 / 3→5 / 同条数高亮换向：核心连通域 1、与当前推荐方向单箭头参考像素差 0、在推荐车道内'));
+
     /* ---------------- B 级只报不拦 ---------------- */
     results.B.push({ name: 'B1 自测全量 checks', value: { pass: Object.values(m.motion.checks || {}).filter(Boolean).length, total: Object.keys(m.motion.checks || {}).length, failed: Object.entries(m.motion.checks || {}).filter(([, v]) => !v).map(([k]) => k) } });
     results.B.push({ name: 'B2 推荐车道墨量（整层）', value: m.motion.lane });
@@ -446,6 +479,7 @@ async function main() {
     results.B.push({ name: 'B9 暖黄灯辉光实测/配置', value: { glow: m.glow, cfg: await cdp.evalJs('JSON.stringify(INFO.CFG.RING_GFX.glow)') } });
     results.B.push({ name: 'B11 D-18 接口兼容/性能', value: m.iface });
     results.B.push({ name: 'B10 运动红线明细（peakDelta/overlap）', value: { overlaps: m.motion.overlaps, motion: m.motion.motion } });
+    results.B.push({ name: 'B12 车道切换/高亮箭头核对', value: m.swap });
 
     let failed = 0;
     console.log('车道箭头 v18 门禁（A 级硬门禁 / B 级只报不拦）');

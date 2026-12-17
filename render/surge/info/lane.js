@@ -17,7 +17,7 @@
   const LG = C.LANE_GLOW || {};
   const CFG_LANE = C.LANE || { x: 1250, y: 96, w: 404, h: 100, unit: 52, gap: 12, step: 64 };
   const BASE = C.LANE_BASE || { arrowW: 34, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1, step: 64, own: 1.0, other: 0.24, outerDim: 0.80, turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 } };
-  const FLOW = C.LANE_FLOW || { speed: 48, count: 1, path: { top: 100, bottom: 168, bendY: 116, samples: 64 }, straight: { w: 24, h: 26, headW: 24, headH: 12, stemW: 9, radius: 3 }, turn: { w: 31, h: 26, headW: 21, headH: 10.5, stemW: 8.5, bend: 14, radius: 3 }, trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 }, envelope: { fade: 10 }, phaseOffset: 0.45, color: [255, 246, 232], alpha: 1.0 };
+  const FLOW = C.LANE_FLOW || { speed: 48, count: 1, path: { top: 98, bottom: 170, bendY: 112, samples: 64 }, straight: { w: 24, h: 40, headW: 24, headH: 12, stemW: 9, radius: 3 }, turn: { w: 31, h: 40, headW: 21, headH: 10.5, stemW: 8.5, bend: 14, radius: 3 }, trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 }, envelope: { fade: 8 }, phaseOffset: 0.45, color: [255, 246, 232], alpha: 1.0 };
   const GAIN = LG.gain || 1;
   const DEFAULT5 = [
     { dir: 'straight' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'straight' }, { dir: 'straight' }
@@ -237,11 +237,11 @@
    * 无发光 shadowBlur=0；REDUCED_MOTION 时相位冻结在中间可见位置。 */
   const pathCache = new Map();
   function lanePath(cx, dir, F) {
-    const P = F.path || { top: 100, bottom: 168, bendY: 116, samples: 64 };
+    const P = F.path || { top: 98, bottom: 170, bendY: 112, samples: 64 };
     const d = dir === 'left' ? 'left' : dir === 'right' ? 'right' : 'straight';
-    const T = d === 'straight' ? (F.straight || { w: 24, h: 26, headH: 12 }) : (F.turn || { w: 31, h: 26, headH: 10.5, stemW: 8.5 });
-    const top = P.top != null ? P.top : 100, bot = P.bottom != null ? P.bottom : 168;
-    const bendY = P.bendY != null ? P.bendY : 116;
+    const T = d === 'straight' ? (F.straight || { w: 24, h: 40, headH: 12 }) : (F.turn || { w: 31, h: 40, headH: 10.5, stemW: 8.5 });
+    const top = P.top != null ? P.top : 98, bot = P.bottom != null ? P.bottom : 170;
+    const bendY = P.bendY != null ? P.bendY : 112;
     const samples = P.samples != null ? P.samples : 64;
     const key = `${d}|${cx.toFixed(2)}|${top}|${bot}|${bendY}|${samples}|${T.w != null ? T.w : ''}|${T.stemW != null ? T.stemW : ''}|${T.headH != null ? T.headH : ''}|${T.h != null ? T.h : ''}`;
     const hit = pathCache.get(key);
@@ -380,12 +380,12 @@
     const speed = F.speed != null ? F.speed : 48;
     const d = dir === 'left' ? 'left' : dir === 'right' ? 'right' : 'straight';
     const path = lanePath(cx, d, F);
-    const T = d === 'straight' ? (F.straight || { h: 26, headH: 12, radius: 3 }) : (F.turn || { h: 26, headH: 10.5, radius: 3 });
+    const T = d === 'straight' ? (F.straight || { h: 40, headH: 12, radius: 3 }) : (F.turn || { h: 40, headH: 10.5, radius: 3 });
     const A = T.h || T.w || 26;
     const headH = T.headH || 10;
     const shaftLen = Math.max(1, A - headH);
     const travel = Math.max(1, path.len - shaftLen);
-    const fade = Math.max(0.001, Math.min(travel * 0.45, (F.envelope && F.envelope.fade != null) ? F.envelope.fade : 10));
+    const fade = Math.max(0.001, Math.min(travel * 0.45, (F.envelope && F.envelope.fade != null) ? F.envelope.fade : 8));
     const phase = reduced ? travel * 0.5 : (((((tSec || 0) * speed) + travel * (F.phaseOffset != null ? F.phaseOffset : 0.45)) % travel) + travel) % travel;
     const env = Math.min(1, Math.max(0, phase / fade)) * Math.min(1, Math.max(0, (travel - phase) / fade));
     if (!(env > 0.002)) return;
@@ -460,6 +460,35 @@
     ctx.lineWidth = 2;
     const m = countMorph(g);
     if (m) { drawMorphLaneArrows(ctx, G, g, m, tSec); ctx.restore(); return; }
+    /* 同条数集合切换（含推荐/高亮车道方向变化）：动箭头只画 1 枚，恒落在当前推荐（高亮）车道；
+     * 其余静态箭头按新旧集合交叉淡化，不再让两套推荐箭头叠在一起。 */
+    const curSet = laneSetOf(g.lanes);
+    const swapOn = !!(g.lanesPrev && g.lanesPrev.length && g.mix != null && g.mix < 1);
+    const prevSet = swapOn ? laneSetOf(g.lanesPrev) : null;
+    if (prevSet && prevSet.n === curSet.n) {
+      const ownCur = curSet.src[curSet.rec] || {};
+      drawOwnFlow(ctx, G.cx, Math.min(1, a * (BASE.own || 1)), tSec, !!g.reducedMotion, ownCur.dir || 'straight');
+      const mixN = Math.min(1, Math.max(0, g.mix));
+      const drawOther = (set, alpha) => {
+        if (!(alpha > 0.003)) return;
+        for (let i = 0; i < set.n; i++) {
+          const k = i - set.rec;
+          if (Math.abs(k) > G.maxOff) continue;
+          const l = set.src[i] || {};
+          if (l.recommended) continue;
+          const ax = G.cx + laneOffset(k) - aw / 2;
+          const air = Math.abs(k) >= 2 ? (BASE.outerDim != null ? BASE.outerDim : 0.80) : 1;
+          ctx.globalAlpha = Math.min(1, a * alpha * ((BASE.other || 0.24) * air));
+          ctx.strokeStyle = 'rgba(220,232,255,0.92)';
+          ctx.shadowColor = 'rgba(31,51,72,0)'; ctx.shadowBlur = 0;
+          arrowPath(ctx, ax, ay, aw, ah, l.dir || 'straight');
+        }
+      };
+      drawOther(prevSet, 1 - mixN);
+      drawOther(curSet, mixN);
+      ctx.restore();
+      return;
+    }
     for (const s of mixSets(g)) {
       if (!(s.alpha > 0.003)) continue;
       const set = laneSetOf(s.lanes);

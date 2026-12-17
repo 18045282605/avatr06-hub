@@ -1,5 +1,5 @@
 diff --git a/render/surge/info/config.js b/render/surge/info/config.js
-index 559499e..49e60c4 100644
+index 559499e..7412891 100644
 --- a/render/surge/info/config.js
 +++ b/render/surge/info/config.js
 @@ -46,7 +46,7 @@
@@ -19,7 +19,7 @@ index 559499e..49e60c4 100644
        fadeX: [0, 0.012, 0.988, 1], fadeY: [0, 0.14, 0.78, 0.99]
      },
  
-@@ -72,16 +71,26 @@
+@@ -72,16 +71,27 @@
        turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 }
      },
  
@@ -32,8 +32,9 @@ index 559499e..49e60c4 100644
 +     * - 只保留 1 枚推荐箭头（count=1），无三角自车标；沿车道中心路径按弧长推进：
 +     *   直行沿中线；左/右转沿本车道内二次贝塞尔弯道（起点竖直切线、终点水平切线，P0/P2 由宽度派生），
 +     *   路径几何与弧长采样表按（cx,dir）缓存、二分查表；箭头自身随路径弯折（非旋转贴图）。
-+     * - 尺寸约 1.3×：直行 24×26（原 18×20）、转向 31×26（原 24×20）；圆角内收后实测
-+     *   全帧最大半宽 21px < 车道半宽 34px（不顶满）；y 范围 100–168，不越出车道槽 96–196、不压发丝线 y172。
++     * - 细长箭头（v19 按用户澄清）：长度 26→40px（要求 38–42）；头宽不增（直行 headW=24 / 转向 headW=21），
++     *   杆身拉长（直行 shaft≈28 / 转向≈29.5）；圆角内收后实测全帧最大半宽 ≤22px < 车道半宽 34px（不顶满）；
++     *   y 范围 98–170，不越出车道槽 96–196、不压发丝线 y172（留 2px 边）。
 +     * - speed=48 px/s = 0.8 px/帧 @60fps（沿路径弧长归一，转弯不加速；≤1px/帧）；
 +     * - trail：同路径实体尾迹，长度 28px（车道高 100 的 28% ≈ 1/4–1/3），近箭头端宽 6.5px/α0.42，
 +     *   远端收细到 1.2px/α0，弱于箭头（箭头 α1.0）；envelope fade=10px 线性两端归零，单帧 Δα≤0.10。
@@ -44,11 +45,11 @@ index 559499e..49e60c4 100644
 -      turn: { w: 24, h: 20, headW: 16, headH: 8, stemW: 6.5, bend: 4, radius: 2.5 },
 -      tailAlpha: 0.18, headAlpha: 1.0, alpha: 1.0
 +      speed: 48, count: 1,
-+      path: { top: 100, bottom: 168, bendY: 116, samples: 64 },
-+      straight: { w: 24, h: 26, headW: 24, headH: 12, stemW: 9, radius: 3 },
-+      turn: { w: 31, h: 26, headW: 21, headH: 10.5, stemW: 8.5, bend: 14, radius: 3 },
++      path: { top: 98, bottom: 170, bendY: 112, samples: 64 },
++      straight: { w: 24, h: 40, headW: 24, headH: 12, stemW: 9, radius: 3 },
++      turn: { w: 31, h: 40, headW: 21, headH: 10.5, stemW: 8.5, bend: 14, radius: 3 },
 +      trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 },
-+      envelope: { fade: 10 },
++      envelope: { fade: 8 },
 +      phaseOffset: 0.45,
 +      color: [255, 246, 232],
 +      alpha: 1.0
@@ -56,7 +57,7 @@ index 559499e..49e60c4 100644
  
      /* v15 沉浸式氛围层（仅 immersive=on；z1 子层，不新增 z 层；候选 C 转正） */
 diff --git a/render/surge/info/lane.js b/render/surge/info/lane.js
-index 110729a..1fd6bd2 100644
+index 110729a..700c5a5 100644
 --- a/render/surge/info/lane.js
 +++ b/render/surge/info/lane.js
 @@ -7,7 +7,7 @@
@@ -74,7 +75,7 @@ index 110729a..1fd6bd2 100644
    const BASE = C.LANE_BASE || { arrowW: 34, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1, step: 64, own: 1.0, other: 0.24, outerDim: 0.80, turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 } };
 -  const FLOW = C.LANE_FLOW || { speed: 48, spacing: 21, span: 42, count: 2, bottomTip: 144, straight: { w: 18, h: 20, headW: 18, headH: 9, stemW: 7, radius: 2.5 }, turn: { w: 24, h: 20, headW: 16, headH: 8, stemW: 6.5, bend: 4, radius: 2.5 }, tailAlpha: 0.18, headAlpha: 1.0, alpha: 1.0 };
 -  const smooth01 = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
-+  const FLOW = C.LANE_FLOW || { speed: 48, count: 1, path: { top: 100, bottom: 168, bendY: 116, samples: 64 }, straight: { w: 24, h: 26, headW: 24, headH: 12, stemW: 9, radius: 3 }, turn: { w: 31, h: 26, headW: 21, headH: 10.5, stemW: 8.5, bend: 14, radius: 3 }, trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 }, envelope: { fade: 10 }, phaseOffset: 0.45, color: [255, 246, 232], alpha: 1.0 };
++  const FLOW = C.LANE_FLOW || { speed: 48, count: 1, path: { top: 98, bottom: 170, bendY: 112, samples: 64 }, straight: { w: 24, h: 40, headW: 24, headH: 12, stemW: 9, radius: 3 }, turn: { w: 31, h: 40, headW: 21, headH: 10.5, stemW: 8.5, bend: 14, radius: 3 }, trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 }, envelope: { fade: 8 }, phaseOffset: 0.45, color: [255, 246, 232], alpha: 1.0 };
    const GAIN = LG.gain || 1;
    const DEFAULT5 = [
      { dir: 'straight' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'straight' }, { dir: 'straight' }
@@ -100,11 +101,11 @@ index 110729a..1fd6bd2 100644
 +   * 无发光 shadowBlur=0；REDUCED_MOTION 时相位冻结在中间可见位置。 */
 +  const pathCache = new Map();
 +  function lanePath(cx, dir, F) {
-+    const P = F.path || { top: 100, bottom: 168, bendY: 116, samples: 64 };
++    const P = F.path || { top: 98, bottom: 170, bendY: 112, samples: 64 };
 +    const d = dir === 'left' ? 'left' : dir === 'right' ? 'right' : 'straight';
-+    const T = d === 'straight' ? (F.straight || { w: 24, h: 26, headH: 12 }) : (F.turn || { w: 31, h: 26, headH: 10.5, stemW: 8.5 });
-+    const top = P.top != null ? P.top : 100, bot = P.bottom != null ? P.bottom : 168;
-+    const bendY = P.bendY != null ? P.bendY : 116;
++    const T = d === 'straight' ? (F.straight || { w: 24, h: 40, headH: 12 }) : (F.turn || { w: 31, h: 40, headH: 10.5, stemW: 8.5 });
++    const top = P.top != null ? P.top : 98, bot = P.bottom != null ? P.bottom : 170;
++    const bendY = P.bendY != null ? P.bendY : 112;
 +    const samples = P.samples != null ? P.samples : 64;
 +    const key = `${d}|${cx.toFixed(2)}|${top}|${bot}|${bendY}|${samples}|${T.w != null ? T.w : ''}|${T.stemW != null ? T.stemW : ''}|${T.headH != null ? T.headH : ''}|${T.h != null ? T.h : ''}`;
 +    const hit = pathCache.get(key);
@@ -270,12 +271,12 @@ index 110729a..1fd6bd2 100644
 +    const speed = F.speed != null ? F.speed : 48;
 +    const d = dir === 'left' ? 'left' : dir === 'right' ? 'right' : 'straight';
 +    const path = lanePath(cx, d, F);
-+    const T = d === 'straight' ? (F.straight || { h: 26, headH: 12, radius: 3 }) : (F.turn || { h: 26, headH: 10.5, radius: 3 });
++    const T = d === 'straight' ? (F.straight || { h: 40, headH: 12, radius: 3 }) : (F.turn || { h: 40, headH: 10.5, radius: 3 });
 +    const A = T.h || T.w || 26;
 +    const headH = T.headH || 10;
 +    const shaftLen = Math.max(1, A - headH);
 +    const travel = Math.max(1, path.len - shaftLen);
-+    const fade = Math.max(0.001, Math.min(travel * 0.45, (F.envelope && F.envelope.fade != null) ? F.envelope.fade : 10));
++    const fade = Math.max(0.001, Math.min(travel * 0.45, (F.envelope && F.envelope.fade != null) ? F.envelope.fade : 8));
 +    const phase = reduced ? travel * 0.5 : (((((tSec || 0) * speed) + travel * (F.phaseOffset != null ? F.phaseOffset : 0.45)) % travel) + travel) % travel;
 +    const env = Math.min(1, Math.max(0, phase / fade)) * Math.min(1, Math.max(0, (travel - phase) / fade));
 +    if (!(env > 0.002)) return;
@@ -373,16 +374,45 @@ index 110729a..1fd6bd2 100644
      if (!(a > 0.003)) return;
      const G = laneGeom(g);
      const aw = BASE.arrowW || 38, ah = BASE.arrowH || 64;
-@@ -379,7 +459,7 @@
+@@ -379,7 +459,36 @@
      ctx.lineJoin = 'round';
      ctx.lineWidth = 2;
      const m = countMorph(g);
 -    if (m) { drawMorphLaneArrows(ctx, G, g, m); ctx.restore(); return; }
 +    if (m) { drawMorphLaneArrows(ctx, G, g, m, tSec); ctx.restore(); return; }
++    /* 同条数集合切换（含推荐/高亮车道方向变化）：动箭头只画 1 枚，恒落在当前推荐（高亮）车道；
++     * 其余静态箭头按新旧集合交叉淡化，不再让两套推荐箭头叠在一起。 */
++    const curSet = laneSetOf(g.lanes);
++    const swapOn = !!(g.lanesPrev && g.lanesPrev.length && g.mix != null && g.mix < 1);
++    const prevSet = swapOn ? laneSetOf(g.lanesPrev) : null;
++    if (prevSet && prevSet.n === curSet.n) {
++      const ownCur = curSet.src[curSet.rec] || {};
++      drawOwnFlow(ctx, G.cx, Math.min(1, a * (BASE.own || 1)), tSec, !!g.reducedMotion, ownCur.dir || 'straight');
++      const mixN = Math.min(1, Math.max(0, g.mix));
++      const drawOther = (set, alpha) => {
++        if (!(alpha > 0.003)) return;
++        for (let i = 0; i < set.n; i++) {
++          const k = i - set.rec;
++          if (Math.abs(k) > G.maxOff) continue;
++          const l = set.src[i] || {};
++          if (l.recommended) continue;
++          const ax = G.cx + laneOffset(k) - aw / 2;
++          const air = Math.abs(k) >= 2 ? (BASE.outerDim != null ? BASE.outerDim : 0.80) : 1;
++          ctx.globalAlpha = Math.min(1, a * alpha * ((BASE.other || 0.24) * air));
++          ctx.strokeStyle = 'rgba(220,232,255,0.92)';
++          ctx.shadowColor = 'rgba(31,51,72,0)'; ctx.shadowBlur = 0;
++          arrowPath(ctx, ax, ay, aw, ah, l.dir || 'straight');
++        }
++      };
++      drawOther(prevSet, 1 - mixN);
++      drawOther(curSet, mixN);
++      ctx.restore();
++      return;
++    }
      for (const s of mixSets(g)) {
        if (!(s.alpha > 0.003)) continue;
        const set = laneSetOf(s.lanes);
-@@ -390,7 +470,7 @@
+@@ -390,7 +499,7 @@
          const own = !!l.recommended;
          if (own) {
            /* 推荐车道：前向流动串，不静画、不发光；其它车道保持静态箭头 */
@@ -391,7 +421,7 @@ index 110729a..1fd6bd2 100644
            continue;
          }
          const ax = G.cx + laneOffset(k) - aw / 2;
-@@ -472,18 +552,7 @@
+@@ -472,18 +581,7 @@
        c.stroke();
      }
      c.globalAlpha = 1;
@@ -411,7 +441,7 @@ index 110729a..1fd6bd2 100644
      /* 四边渐隐：destination-in 两次线性梯度 */
      c.globalCompositeOperation = 'destination-in';
      let gx = c.createLinearGradient(0, 0, w, 0);
-@@ -503,17 +572,17 @@
+@@ -503,17 +601,17 @@
      ctx.restore();
    }
  
@@ -505,12 +535,12 @@ index dc4eb95..4526f40 100644
          c.restore();
 diff --git a/scripts/capture-lane-v3.mjs b/scripts/capture-lane-v3.mjs
 new file mode 100644
-index 0000000..30ca2ca
+index 0000000..2a76e82
 --- /dev/null
 +++ b/scripts/capture-lane-v3.mjs
-@@ -0,0 +1,181 @@
+@@ -0,0 +1,200 @@
 +#!/usr/bin/env node
-+/* 车道箭头 v18 样片/静帧截取：4032×284 @60fps，直行 / 左转两态。
++/* 车道箭头 v19 样片/静帧截取：4032×284 @60fps，直行 / 左转 / 车道切换（5→3，高亮道换向）三态。
 + * 用法：
 + *   node scripts/capture-lane-v3.mjs --mode stills --out deliverables/lane-arrow-v3
 + *   node scripts/capture-lane-v3.mjs --mode video  --out deliverables/lane-arrow-v3
@@ -536,8 +566,13 @@ index 0000000..30ca2ca
 +
 +const LANES = {
 +  straight: [{ dir: 'left' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'straight' }, { dir: 'right' }],
-+  left: [{ dir: 'straight' }, { dir: 'straight' }, { dir: 'left', recommended: true }, { dir: 'straight' }, { dir: 'right' }]
++  left: [{ dir: 'straight' }, { dir: 'straight' }, { dir: 'left', recommended: true }, { dir: 'straight' }, { dir: 'right' }],
++  /* 车道切换样片：1.20s 时 5 车道（推荐道直行）→ 3 车道（推荐/高亮道改为左转），420ms sine 连续收拢 */
++  switchBefore: [{ dir: 'left' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'straight' }, { dir: 'right' }],
++  switchAfter: [{ dir: 'straight' }, { dir: 'left', recommended: true }, { dir: 'right' }]
 +};
++const SWITCH_AT = 1.2;
++const STILL_TIMES = { straight: [0.05, 0.15, 0.26], left: [0.05, 0.15, 0.26], switch: [0.60, 1.35, 2.20] };
 +
 +function findChrome() {
 +  const cands = [
@@ -606,17 +641,31 @@ index 0000000..30ca2ca
 +}
 +
 +function frameExpr(key, t) {
-+  const lanes = JSON.stringify(LANES[key]);
++  const isSwitch = key === 'switch';
++  const lanes = JSON.stringify(isSwitch ? LANES.switchBefore : LANES[key]);
++  const before = JSON.stringify(LANES.switchBefore), after = JSON.stringify(LANES.switchAfter);
++  const stateCode = isSwitch ? `
++    const lk = INFO_PREVIEW.laneSwap;
++    lk.key = null; lk.cur = null; lk.prev = null; lk.pending = null; lk.active = false; lk.mix = 1; lk.progress = 1; lk.t0 = 0;
++    const N = Math.max(1, Math.ceil(t * 60));
++    let sw = null;
++    for (let i = 0; i <= N; i++) {
++      const tt = Math.min(t, i / 60);
++      const cur = tt >= ${SWITCH_AT} ? ${after} : ${before};
++      sw = INFO_PREVIEW.resolveLanes(cur, tt * 1000);
++    }
++  ` : `const sw = { lanes: ${lanes}, lanesPrev: null, mix: 1, progress: 1 };`;
 +  return `(function(){
 +    const cv = document.getElementById('cv');
 +    const ctx = cv.getContext('2d');
 +    if (typeof INFO === 'undefined' || !INFO.renderInfoFrame) return 'ERR';
 +    const t = ${t};
++    ${stateCode}
 +    INFO_PREVIEW.renderScene(t, { info: false, clockMs: t * 1000 });
 +    const sig = INFO.signalFor('T1-cruise', 'default');
-+    sig.lanes = ${lanes};
++    sig.lanes = sw.lanes;
 +    const pos = INFO.layoutFor(null, 0, 'T1-cruise');
-+    INFO.renderInfoFrame(ctx, { form: 'T1-cruise', signal: sig, gate: 1, t, now: t * 1000, microMode: false, reducedMotion: false, pos });
++    INFO.renderInfoFrame(ctx, { form: 'T1-cruise', signal: sig, gate: 1, t, now: t * 1000, clockMs: t * 1000, laneState: sw, microMode: false, reducedMotion: false, pos });
 +    return cv.toDataURL('image/png');
 +  })()`;
 +}
@@ -645,10 +694,10 @@ index 0000000..30ca2ca
 +    const init = await cdp.evalJs('window.__init()', true);
 +    console.log('INIT ' + JSON.stringify({ ok: init && init.ok, size: init && init.size, checks: init && init.checks ? Object.keys(init.checks).length : 0 }));
 +
-+    const keys = ['straight', 'left'];
++    const keys = ['straight', 'left', 'switch'];
 +    if (MODE === 'stills' || MODE === 'both') {
-+      const times = [0.05, 0.15, 0.26];
 +      for (const key of keys) {
++        const times = STILL_TIMES[key];
 +        for (const t of times) {
 +          const data = await cdp.evalJs(frameExpr(key, t));
 +          if (data === 'ERR') throw new Error('页面未就绪');
@@ -660,7 +709,7 @@ index 0000000..30ca2ca
 +            path.join(OUT, name.replace(/\.png$/, '-closeup3x.png'))]);
 +        }
 +      }
-+      console.log('STILLS ' + times.length * keys.length + ' frames + closeups -> ' + OUT);
++      console.log('STILLS ' + keys.reduce((n, k) => n + STILL_TIMES[k].length, 0) + ' frames + closeups -> ' + OUT);
 +    }
 +    if (MODE === 'video' || MODE === 'both') {
 +      for (const key of keys) {
@@ -692,10 +741,10 @@ index 0000000..30ca2ca
 +main().catch(err => { console.error(err); process.exit(1); });
 diff --git a/scripts/check-lane-arrow-v3.mjs b/scripts/check-lane-arrow-v3.mjs
 new file mode 100644
-index 0000000..124e02a
+index 0000000..b99e710
 --- /dev/null
 +++ b/scripts/check-lane-arrow-v3.mjs
-@@ -0,0 +1,478 @@
+@@ -0,0 +1,512 @@
 +#!/usr/bin/env node
 +/* 车道箭头 v18 门禁：A 级硬门禁（失败非零退出）+ B 级只报不拦。
 + * 用法：node scripts/check-lane-arrow-v3.mjs [--json out.json]
@@ -943,6 +992,30 @@ index 0000000..124e02a
 +  }
 +  out.glow = { green: glowSample('green', 'rgb(96,226,190)'), red: glowSample('red', 'rgb(224,106,94)'), amber: glowSample('amber', 'rgb(232,180,90)') };
 +  /* 运动红线：自测数据 */
++  /* 车道高亮/推荐切换（含 5↔3）：动箭头必须唯一且等于当前推荐车道方向（同相位参考单箭头） */
++  function swapProbe(prevLanes, curLanes, t, mix, prog, expectDir) {
++    const c = scratch(), g = c.getContext('2d');
++    INFO.lane.laneArrows(g, { x0, alpha: 1, lanes: curLanes, lanesPrev: prevLanes, mix, progress: prog, t });
++    const a = regionAlpha(c), ownMask = gx => Math.abs(gx - cx) <= 34;
++    const sInk = stats(a, 8, ownMask), sCore = stats(a, 128, ownMask), ccCore = comps(a, 128, ownMask), ccInk = comps(a, 8, ownMask);
++    const cRef = scratch(), gr = cRef.getContext('2d');
++    INFO.lane.laneArrows(gr, { x0, alpha: 1, lanes: [{ dir: expectDir, recommended: true }], t });
++    const aRef = regionAlpha(cRef);
++    let maxDiff = 0;
++    for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) {
++      const gx = RX + x; if (!ownMask(gx)) continue;
++      maxDiff = Math.max(maxDiff, Math.abs(a[y * RW + x] - aRef[y * RW + x]));
++    }
++    return { expectDir, coreComps: ccCore.comps, inkComps: ccInk.comps, ink: sInk.n, corePx: sCore.n, bbox: sInk.bbox, laneBox: [cx - 34, cx + 34], refDiff: maxDiff, outLane: (() => { let n = 0; for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) { const av = a[y * RW + x]; if (av > 8) { const gx = RX + x; if (Math.abs(gx - cx) > 34) n++; } } return n; })() };
++  }
++  const L5S = [{ dir: 'left' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'straight' }, { dir: 'right' }];
++  const L5L = [{ dir: 'straight' }, { dir: 'left' }, { dir: 'left', recommended: true }, { dir: 'straight' }, { dir: 'right' }];
++  const L3L = [{ dir: 'straight' }, { dir: 'left', recommended: true }, { dir: 'right' }];
++  out.swap = {
++    count5to3Mid: swapProbe(L5S, L3L, 0.12, 0.5, 0.5, 'left'),
++    count3to5Mid: swapProbe(L3L, L5S, 0.12, 0.5, 0.5, 'straight'),
++    sameCountHighlight: swapProbe(L5S, L5L, 0.12, 0.5, 0.5, 'left')
++  };
 +  /* D-18 接口兼容：lane 模块在 x0=840（cruise A 版）/1190（T2）/1250（T1）都能画；
 +   * 支持第三参 t（本地模型 lab 调用 drawLane(ctx,g,t) / laneArrows(ctx,g,t) 的口径）。 */
 +  function boardAt(x0, t, thirdArg) {
@@ -1052,10 +1125,12 @@ index 0000000..124e02a
 +      'count=1；核心连通域≤1；冻结态箭头在场'));
 +
 +    const st = m.cfg.flow.straight, tn = m.cfg.flow.turn;
-+    results.A.push(check('A4 箭头放大 ~1.3×：直行 18×20→24×26；转向 24×20→31×26；不顶满（≤车道宽 68）',
-+      st.w === 24 && st.h === 26 && tn.w === 31 && tn.h === 26 && st.w <= 68 * 0.8 && tn.w <= 68 * 0.8,
-+      `straight ${st.w}×${st.h} (${(st.w / 18).toFixed(2)}×/${(st.h / 20).toFixed(2)}×); turn ${tn.w}×${tn.h} (${(tn.w / 24).toFixed(2)}×/${(tn.h / 20).toFixed(2)}×); laneW=68`,
-+      '24×26 / 31×26，≤0.8×车道宽'));
++    const szH = k => (m.modes[k].reducedBBox ? m.modes[k].reducedBBox[3] - m.modes[k].reducedBBox[1] + 1 : 0);
++    const szW = k => (m.modes[k].reducedBBox ? m.modes[k].reducedBBox[2] - m.modes[k].reducedBBox[0] + 1 : 0);
++    results.A.push(check('A4 细长箭头：长度 26→40（38–42）；头宽不增（直行 24 / 转向 21）；杆身拉长；不超车道半宽 34',
++      st.h >= 38 && st.h <= 42 && tn.h >= 38 && tn.h <= 42 && st.headW === 24 && tn.headW === 21 && st.w === 24 && tn.w === 31 && st.w <= 68 && tn.w <= 68 && Math.max(szH('straight'), szH('left')) <= 42,
++      `config straight ${st.w}×${st.h} (headW=${st.headW}, headH=${st.headH}, shaft=${st.h - st.headH}); turn ${tn.w}×${tn.h} (headW=${tn.headW}, headH=${tn.headH}, shaft=${(tn.h - tn.headH).toFixed(1)}); lane half-width=34; 实测冻结核心 bbox straight ${szW('straight')}×${szH('straight')} / left ${szW('left')}×${szH('left')}`,
++      'h∈[38,42]；headW 不增 24/21；整体 ≤ 车道宽'));
 +
 +    results.A.push(check('A5 不飞出车道 / 不压发丝线：40 帧扫描 y≥172 落墨 0；推荐车道 |x−cx|>34 落墨 0；最大半宽 ≤27',
 +      m.modes.straight.below172All === 0 && m.modes.left.below172All === 0 && m.modes.right.below172All === 0 &&
@@ -1132,6 +1207,13 @@ index 0000000..124e02a
 +      `x840 ink=${ifc.x840.ink} xmin/max=${ifc.x840.minX}/${ifc.x840.maxX}; x1190 ink=${ifc.x1190.ink}; x1250 ink=${ifc.x1250.ink}; thirdArgDiff=${ifc.thirdArgDiff}; drawLaneThirdOk=${ifc.drawLaneThirdOk}`,
 +      '三档 x0 均正常（840=巡航 A 版），第三参 t 与 g.t 像素差 0'));
 +
++    const swp = m.swap || {};
++    const swKeys = ['count5to3Mid', 'count3to5Mid', 'sameCountHighlight'];
++    results.A.push(check('A16 车道高亮/推荐切换（含 5↔3）：动箭头唯一且落在当前高亮/推荐车道（与当前推荐方向参考单箭头一致）',
++      swKeys.every(k => swp[k] && swp[k].coreComps === 1 && swp[k].inkComps === 1 && swp[k].refDiff === 0 && swp[k].corePx > 0 && swp[k].ink > 0),
++      swKeys.map(k => `${k}: comps=${swp[k]?.coreComps}/${swp[k]?.inkComps} refDiff=${swp[k]?.refDiff} corePx=${swp[k]?.corePx} bbox=${JSON.stringify(swp[k]?.bbox)} outLane=${swp[k]?.outLane}`).join(' | '),
++      '5→3 / 3→5 / 同条数高亮换向：核心连通域 1、与当前推荐方向单箭头参考像素差 0、在推荐车道内'));
++
 +    /* ---------------- B 级只报不拦 ---------------- */
 +    results.B.push({ name: 'B1 自测全量 checks', value: { pass: Object.values(m.motion.checks || {}).filter(Boolean).length, total: Object.keys(m.motion.checks || {}).length, failed: Object.entries(m.motion.checks || {}).filter(([, v]) => !v).map(([k]) => k) } });
 +    results.B.push({ name: 'B2 推荐车道墨量（整层）', value: m.motion.lane });
@@ -1144,6 +1226,7 @@ index 0000000..124e02a
 +    results.B.push({ name: 'B9 暖黄灯辉光实测/配置', value: { glow: m.glow, cfg: await cdp.evalJs('JSON.stringify(INFO.CFG.RING_GFX.glow)') } });
 +    results.B.push({ name: 'B11 D-18 接口兼容/性能', value: m.iface });
 +    results.B.push({ name: 'B10 运动红线明细（peakDelta/overlap）', value: { overlaps: m.motion.overlaps, motion: m.motion.motion } });
++    results.B.push({ name: 'B12 车道切换/高亮箭头核对', value: m.swap });
 +
 +    let failed = 0;
 +    console.log('车道箭头 v18 门禁（A 级硬门禁 / B 级只报不拦）');

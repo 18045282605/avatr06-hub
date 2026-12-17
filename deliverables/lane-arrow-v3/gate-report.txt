@@ -11,22 +11,22 @@ A 级（拦截项）
    实际: hasCarCfg=false straightCore=0/maxα30 leftCore=0/maxα30
    期望: car 配置不存在；y174–195 核心墨 0、最大 α≤40（仅车道填充）
 [PASS] A3 推荐车道只留 1 枚箭头元素（FLOW.count=1；推荐车道每帧核心连通域≤1）
-   实际: count=1; coreComps S/L/R=1/1/1; reducedCorePx=254/240/239
+   实际: count=1; coreComps S/L/R=1/1/1; reducedCorePx=366/358/357
    期望: count=1；核心连通域≤1；冻结态箭头在场
-[PASS] A4 箭头放大 ~1.3×：直行 18×20→24×26；转向 24×20→31×26；不顶满（≤车道宽 68）
-   实际: straight 24×26 (1.33×/1.30×); turn 31×26 (1.29×/1.30×); laneW=68
-   期望: 24×26 / 31×26，≤0.8×车道宽
+[PASS] A4 细长箭头：长度 26→40（38–42）；头宽不增（直行 24 / 转向 21）；杆身拉长；不超车道半宽 34
+   实际: config straight 24×40 (headW=24, headH=12, shaft=28); turn 31×40 (headW=21, headH=10.5, shaft=29.5); lane half-width=34; 实测冻结核心 bbox straight 22×39 / left 18×38
+   期望: h∈[38,42]；headW 不增 24/21；整体 ≤ 车道宽
 [PASS] A5 不飞出车道 / 不压发丝线：40 帧扫描 y≥172 落墨 0；推荐车道 |x−cx|>34 落墨 0；最大半宽 ≤27
-   实际: below172 S/L/R=0/0/0; outOwnLane=0/0/0; maxHalf=11/19/20; minY=102/107/107; bbox S=[1441,102,1462,166] L=[1439,107,1471,166] R=[1432,107,1464,166]
+   实际: below172 S/L/R=0/0/0; outOwnLane=0/0/0; maxHalf=11/18/19; minY=101/103/103; bbox S=[1441,101,1462,168] L=[1438,103,1470,168] R=[1433,103,1465,168]
    期望: y∈[96,172)、|dx|≤27（车道半宽 34 的 80%，不顶满）、全帧带内
 [PASS] A6 路径流动：直行沿中线（x 恒定）；左/右转沿弯道且左右镜像；路径在车道内
-   实际: straight xConst=true len=56; left len=58.477 x[1447,1463.25] y[116,168]; right x[1440.75,1457]; mirror=true
+   实际: straight xConst=true len=60; left len=64.151 x[1447,1463.25] y[112,170]; right x[1440.75,1457]; mirror=true
    期望: 直行 x=cx；左右镜像；路径在 cx±22 / y96–172
 [PASS] A7 弧长归一 0.8px/帧：speed=48px/s；60fps → 0.8px/帧；转弯路径同样按弧长（弦长≤0.8）
-   实际: speed=48px/s = 0.800px/f; maxChord/200步 S/L/R=0.28/0.295/0.295
+   实际: speed=48px/s = 0.800px/f; maxChord/200步 S/L/R=0.3/0.323/0.323
    期望: 0.8px/帧，转弯不加速
 [PASS] A8 拖尾：长 28px（车道高 100 的 28%，1/4–1/3）；渐细渐隐；弱于箭头（α<0.6×箭头）
-   实际: len=28px; alpha=0.42; baseW=6.5<stem 9; straight arrowMax=255 trailαmax=103 ratio=0.404 height=24px; left ratio=0.431 px=109
+   实际: len=28px; alpha=0.42; baseW=6.5<stem 9; straight arrowMax=255 trailαmax=94 ratio=0.369 height=20px; left ratio=0.412 px=101
    期望: len 25–33.3，αmax<0.6×箭头，实体渐细
 [PASS] A9 其它车道低亮度静止箭头无小三角（全 5 车道箭层 y≥172 落墨 0）
    实际: arrow layer y≥172 ink S/L/R=0/0/0; BASE.other=0.24
@@ -47,20 +47,24 @@ A 级（拦截项）
    实际: amber glow rgb=(231.8,178.7,86.5) n=905; red rgb=(222.7,101.6,90.5); green rgb=(93.2,225.5,188.2); cfg={"color":"rgba(96,226,190,0.80)","red":"rgba(224,106,94,0.80)","amber":"rgba(232,180,90,0.80)","blur":42}
    期望: amber≈(232,180,90)±8；red 红、green 绿
 [PASS] A15 D-18 接口/常量兼容（不移植 layoutFor）：x0=840/1190/1250 可用、第三参 t 等价、无越界
-   实际: x840 ink=382 xmin/max=1037/1054; x1190 ink=382; x1250 ink=382; thirdArgDiff=0; drawLaneThirdOk=true
+   实际: x840 ink=495 xmin/max=1033/1055; x1190 ink=495; x1250 ink=495; thirdArgDiff=0; drawLaneThirdOk=true
    期望: 三档 x0 均正常（840=巡航 A 版），第三参 t 与 g.t 像素差 0
+[PASS] A16 车道高亮/推荐切换（含 5↔3）：动箭头唯一且落在当前高亮/推荐车道（与当前推荐方向参考单箭头一致）
+   实际: count5to3Mid: comps=1/1 refDiff=0 corePx=358 bbox=[1448,111,1466,166] outLane=331 | count3to5Mid: comps=1/1 refDiff=0 corePx=372 bbox=[1441,111,1462,165] outLane=588 | sameCountHighlight: comps=1/1 refDiff=0 corePx=358 bbox=[1448,111,1466,166] outLane=709
+   期望: 5→3 / 3→5 / 同条数高亮换向：核心连通域 1、与当前推荐方向单箭头参考像素差 0、在推荐车道内
 ------------------------------------------------------------------------
 B 级（只报不拦）
 · B1 自测全量 checks: {"pass":36,"total":36,"failed":[]}
-· B2 推荐车道墨量（整层）: {"T1-cruise":{"bbox":[1324,108,1579,220],"inkPx":7010,"sumAlpha":1266},"T1-cruise-glow":{"bbox":[1326,122,1577,220],"inkPx":6190,"sumAlpha":881.8},"T2":{"bbox":[1264,108,1519,220],"inkPx":7010,"sumAlpha":1266},"R":{"bbox":[1265,115,1518,218],"inkPx":4193,"sumAlpha":305.3},"T1-nav":{"inkPx":0,"sumAlpha":0,"bbox":null}}
-· B3 箭头层多帧统计: {"straight":{"maxComps":2,"maxCoreComps":1,"maxHalf":11,"maxAlpha":255,"minY":102,"maxY":166,"below172All":0,"outsideOwnLane":0,"maxOutside":0,"worstBBox":[1441,102,1462,166],"reducedBBox":[1441,122,1462,146],"reducedCorePx":254,"reducedDiff":0},"left":{"maxComps":1,"maxCoreComps":1,"maxHalf":19,"maxAlpha":255,"minY":107,"maxY":166,"below172All":0,"outsideOwnLane":0,"maxOutside":0,"worstBBox":[1439,107,1471,166],"reducedBBox":[1451,122,1467,146],"reducedCorePx":240,"reducedDiff":0},"right":{"maxComps":1,"maxCoreComps":1,"maxHalf":20,"maxAlpha":255,"minY":107,"maxY":166,"below172All":0,"outsideOwnLane":0,"maxOutside":0,"worstBBox":[1432,107,1464,166],"reducedBBox":[1436,122,1452,146],"reducedCorePx":239,"reducedDiff":0}}
-· B4 拖尾实测: {"straight":{"t":0.2625,"arrowMax":255,"arrowBBox":[1442,112,1461,135],"inkBBox":[1441,111,1462,160],"trailPx":111,"maxTrailAlpha":103,"trailMinY":137,"trailMaxY":160,"trailHeight":24,"trailAlphaRatio":0.404},"left":{"t":0.2686,"arrowMax":255,"arrowBBox":[1448,113,1464,135],"inkBBox":[1447,113,1464,159],"trailPx":109,"maxTrailAlpha":110,"trailMinY":137,"trailMaxY":159,"trailHeight":23,"trailAlphaRatio":0.431}}
+· B2 推荐车道墨量（整层）: {"T1-cruise":{"bbox":[1324,108,1579,220],"inkPx":7124,"sumAlpha":1384},"T1-cruise-glow":{"bbox":[1326,122,1577,220],"inkPx":6190,"sumAlpha":881.8},"T2":{"bbox":[1264,108,1519,220],"inkPx":7124,"sumAlpha":1384},"R":{"bbox":[1265,115,1518,218],"inkPx":4285,"sumAlpha":339},"T1-nav":{"inkPx":0,"sumAlpha":0,"bbox":null}}
+· B3 箭头层多帧统计: {"straight":{"maxComps":2,"maxCoreComps":1,"maxHalf":11,"maxAlpha":255,"minY":101,"maxY":168,"below172All":0,"outsideOwnLane":0,"maxOutside":0,"worstBBox":[1441,101,1462,168],"reducedBBox":[1441,115,1462,153],"reducedCorePx":366,"reducedDiff":0},"left":{"maxComps":2,"maxCoreComps":1,"maxHalf":18,"maxAlpha":255,"minY":103,"maxY":168,"below172All":0,"outsideOwnLane":0,"maxOutside":0,"worstBBox":[1438,103,1470,168],"reducedBBox":[1449,115,1466,152],"reducedCorePx":358,"reducedDiff":0},"right":{"maxComps":2,"maxCoreComps":1,"maxHalf":19,"maxAlpha":255,"minY":103,"maxY":168,"below172All":0,"outsideOwnLane":0,"maxOutside":0,"worstBBox":[1433,103,1465,168],"reducedBBox":[1437,115,1454,152],"reducedCorePx":357,"reducedDiff":0}}
+· B4 拖尾实测: {"straight":{"t":0.2,"arrowMax":255,"arrowBBox":[1442,107,1461,145],"inkBBox":[1441,107,1462,166],"trailPx":91,"maxTrailAlpha":94,"trailMinY":147,"trailMaxY":166,"trailHeight":20,"trailAlphaRatio":0.369},"left":{"t":0.2166,"arrowMax":255,"arrowBBox":[1447,108,1465,143],"inkBBox":[1446,108,1466,165],"trailPx":101,"maxTrailAlpha":105,"trailMinY":145,"trailMaxY":165,"trailHeight":21,"trailAlphaRatio":0.412}}
 · B5 三角残影区域（发丝线下 y174–195）: {"straight":{"corePx":0,"maxAlpha":30,"inkPx":12672},"left":{"corePx":0,"maxAlpha":30,"inkPx":12672}}
 · B6 layout/结构自测片段: {"laneGlowTest":{"edgeSpill":0,"fillW":68,"ownHalo":255,"otherHalo":0,"flowEdge":0,"flowSpeed":48,"flowCount":1,"cfgW":68,"cfgDx":34,"edgeBlur":0,"carBlur":0},"car":{"bbox":null,"corePx":0},"ring":{"T1":{"gapDeg":23,"gapFrom":-101,"fwhm":4,"peak":1,"r40":0.165,"r44":0.09,"r55":0},"T2":{"gapDeg":23,"gapFrom":-101,"fwhm":4,"peak":1,"r40":0.165,"r44":0.09,"r55":0},"R":{"gapDeg":23,"gapFrom":-101,"fwhm":4,"peak":1,"r40":0.165,"r44":0.09,"r55":0}}}
-· B7 9 形态带外/BAR/车速区: {"T0":{"outsideInk":0,"barInk":0,"speedZoneInk":0,"inkPx":22583,"inkSum":2683182},"T1-nav":{"outsideInk":0,"barInk":0,"speedZoneInk":0,"inkPx":26575,"inkSum":2179078},"T1-cruise":{"outsideInk":0,"barInk":0,"speedZoneInk":0,"inkPx":22379,"inkSum":1579820},"T2":{"outsideInk":0,"barInk":0,"speedZoneInk":0,"inkPx":44961,"inkSum":3832021},"T3":{"outsideInk":0,"barInk":0,"speedZoneInk":0,"inkPx":39072,"inkSum":1378374},"R":{"outsideInk":0,"barInk":0,"speedZoneInk":0,"inkPx":19663,"inkSum":916896},"CHG":{"outsideInk":0,"barInk":0,"speedZoneInk":0,"inkPx":0,"inkSum":0},"voice":{"outsideInk":0,"barInk":0,"speedZoneInk":0,"inkPx":23258,"inkSum":2755037},"IMM":{"outsideInk":0,"barInk":0,"speedZoneInk":0,"inkPx":70606,"inkSum":2393955}}
+· B7 9 形态带外/BAR/车速区: {"T0":{"outsideInk":0,"barInk":0,"speedZoneInk":0,"inkPx":22583,"inkSum":2683182},"T1-nav":{"outsideInk":0,"barInk":0,"speedZoneInk":0,"inkPx":26575,"inkSum":2179078},"T1-cruise":{"outsideInk":0,"barInk":0,"speedZoneInk":0,"inkPx":22476,"inkSum":1606550},"T2":{"outsideInk":0,"barInk":0,"speedZoneInk":0,"inkPx":45069,"inkSum":3858954},"T3":{"outsideInk":0,"barInk":0,"speedZoneInk":0,"inkPx":39168,"inkSum":1385860},"R":{"outsideInk":0,"barInk":0,"speedZoneInk":0,"inkPx":19759,"inkSum":924382},"CHG":{"outsideInk":0,"barInk":0,"speedZoneInk":0,"inkPx":0,"inkSum":0},"voice":{"outsideInk":0,"barInk":0,"speedZoneInk":0,"inkPx":23258,"inkSum":2755037},"IMM":{"outsideInk":0,"barInk":0,"speedZoneInk":0,"inkPx":70606,"inkSum":2393955}}
 · B8 初始 selfTest checks: {"pass":36,"total":36}
 · B9 暖黄灯辉光实测/配置: {"glow":{"green":{"n":905,"r":93.2,"g":225.5,"b":188.2,"maxA":47},"red":{"n":905,"r":222.7,"g":101.6,"b":90.5,"maxA":47},"amber":{"n":905,"r":231.8,"g":178.7,"b":86.5,"maxA":47}},"cfg":"{\"color\":\"rgba(96,226,190,0.80)\",\"red\":\"rgba(224,106,94,0.80)\",\"amber\":\"rgba(232,180,90,0.80)\",\"blur\":42}"}
-· B11 D-18 接口兼容/性能: {"x840":{"ink":382,"below":0,"outside":0,"minX":1037,"maxX":1054,"lane":[840,1244],"cx":1042},"x1190":{"ink":382,"below":0,"outside":0,"minX":1387,"maxX":1404,"lane":[1190,1594],"cx":1392},"x1250":{"ink":382,"below":0,"outside":0,"minX":1447,"maxX":1464,"lane":[1250,1654],"cx":1452},"thirdArgDiff":0,"drawLaneThirdOk":true,"perf_straight":0.029,"perf_left":0.0582}
+· B11 D-18 接口兼容/性能: {"x840":{"ink":495,"below":0,"outside":0,"minX":1033,"maxX":1055,"lane":[840,1244],"cx":1042},"x1190":{"ink":495,"below":0,"outside":0,"minX":1383,"maxX":1405,"lane":[1190,1594],"cx":1392},"x1250":{"ink":495,"below":0,"outside":0,"minX":1443,"maxX":1465,"lane":[1250,1654],"cx":1452},"thirdArgDiff":0,"drawLaneThirdOk":true,"perf_straight":0.0307,"perf_left":0.0635}
 · B10 运动红线明细（peakDelta/overlap）: {"overlaps":{"T2>T0 lyrics/timeBig":233,"T0>T2 lyrics/timeBig":233,"T1>T2 music/cabin":100,"T1-nav>T1-cruise card/lane":133,"T1>T0 lane/navCard":300},"motion":{"T0>T1":{"duration":660,"peakDelta":0.119,"overlapLyricsTime":0,"minFade":140},"T1>T0":{"duration":660,"peakDelta":0.0926,"overlapLyricsTime":0,"minFade":180},"T2>T0":{"duration":660,"peakDelta":0.0926,"overlapLyricsTime":167,"minFade":180},"T0>T2":{"duration":660,"peakDelta":0.0926,"overlapLyricsTime":167,"minFade":180},"T0>R":{"duration":660,"peakDelta":0.1042,"overlapLyricsTime":0,"minFade":160},"T2>R":{"duration":440,"peakDelta":0.1042,"overlapLyricsTime":0,"minFade":160},"R>T0":{"duration":660,"peakDelta":0.0926,"overlapLyricsTime":0,"minFade":180},"T1>T2":{"duration":1500,"peakDelta":0.1042,"overlapLyricsTime":0,"minFade":160},"T2>T1":{"duration":1500,"peakDelta":0.0833,"overlapLyricsTime":0,"minFade":200},"T1-nav>T1-cruise":{"duration":200,"peakDelta":0.119,"overlapLyricsTime":0,"minFade":140}}}
+· B12 车道切换/高亮箭头核对: {"count5to3Mid":{"expectDir":"left","coreComps":1,"inkComps":1,"ink":489,"corePx":358,"bbox":[1448,111,1466,166],"laneBox":[1418,1486],"refDiff":0,"outLane":331},"count3to5Mid":{"expectDir":"straight","coreComps":1,"inkComps":1,"ink":510,"corePx":372,"bbox":[1441,111,1462,165],"laneBox":[1418,1486],"refDiff":0,"outLane":588},"sameCountHighlight":{"expectDir":"left","coreComps":1,"inkComps":1,"ink":489,"corePx":358,"bbox":[1448,111,1466,166],"laneBox":[1418,1486],"refDiff":0,"outLane":709}}
 ========================================================================
-结果: A 级 16/16 PASS, 0 FAIL；B 级 11 项已报告（不参与退出码）
+结果: A 级 17/17 PASS, 0 FAIL；B 级 12 项已报告（不参与退出码）
