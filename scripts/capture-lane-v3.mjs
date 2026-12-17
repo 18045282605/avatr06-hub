@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 车道箭头 v26：A/B 风格化光标（负形缝0.5px收口/发丝线勾边）+ 180ms 亮起过渡合成到真实 T1-cruise 实帧 + A 版 3 秒样片。
+/* 车道箭头 v27：32×44 追光流光箭头（A 单道追光 / B 双向流光），合成真实 T1-cruise 实帧 + 选定版 3 秒样片。
  * 用法：
  *   node scripts/capture-lane-v3.mjs --mode glyphs --out deliverables/lane-arrow-v3
  *   node scripts/capture-lane-v3.mjs --mode both   --out deliverables/lane-arrow-v3
@@ -25,10 +25,10 @@ const CJK_FONT = '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc';
 const LANES5 = [{ dir: 'left' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'straight' }, { dir: 'right' }];
 const PERSIST_AFTER = [{ dir: 'straight' }, { dir: 'left', recommended: true }, { dir: 'right' }];
 const SWITCH_AT = 1.4, SIGNAL_ON = 0.55, SIGNAL_OFF = 1.20;
-const STILL_TIMES = [0.10, 0.95, 1.30, 1.60, 2.70];
+const STILL_TIMES = [0.10, 0.40, 0.95, 1.30, 1.60, 2.70];
 const GLYPHS = [
-  { key: 'A', file: 'cursor-A', name: 'A 负形缝光标', spec: '宽 28 × 高 32 · 40×40 网格 · 底边基线 y=172', extra: '1px 负形缝（同发丝线宽，y14→底边，两端 0.5px 圆角收口）· 亮起 0.76→0.88（loading≤0.92，180ms 淡入淡出）· 静止 40 档 α0.40 · 无发光/无外扩/无阴影' },
-  { key: 'B', file: 'cursor-B', name: 'B 发丝线勾边 + 低填充', spec: '宽 28 × 高 32 · 40×40 网格 · 底边基线 y=172', extra: '1px 内描边（clip 内收，不向外扩）+ 40 档低填充 · 亮起描边 0.72→0.84（合成≤0.92，180ms 淡入淡出）· 静止描边 α0.40 · 无发光/无阴影' }
+  { key: 'A', file: 'chase-single', name: 'A 单道追光（一颗光头 tail→head）', t: 0.40, spec: '32×44 箭头形 · 头宽32 / 杆宽16（2:1）· 头高26 / 杆高18 · 底内凹4 · 基线y=172', extra: '1px 负形缝沿中轴自底穿到头（y10，两端0.5px收口）· 追光 6px亮头+18px渐隐尾·周期1000ms·循环无缝·基础α0.76/峰值≤0.92·未亮起整枚0.40不跑光·无发光/外扩/阴影' },
+  { key: 'B', file: 'chase-bi', name: 'B 双向流光（尾进头出→头再进尾）', t: 0.90, spec: '32×44 箭头形 · 头宽32 / 杆宽16（2:1）· 头高26 / 杆高18 · 底内凹4 · 基线y=172', extra: '1px 负形缝沿中轴自底穿到头（y10，两端0.5px收口）· 双向追光 6px亮头+18px渐隐尾·整周期1200ms（单程600ms）·基础α0.76/峰值≤0.92·未亮起整枚0.40不跑光·无发光/外扩/阴影' }
 ];
 const SELECTED = 'A';
 function findChrome() {
@@ -159,7 +159,7 @@ async function main() {
 
     if (MODE === 'glyphs' || MODE === 'both') {
       for (const g of GLYPHS) {
-        const data = await cdp.evalJs(frameExpr('glyph', 0.10, g.key));
+        const data = await cdp.evalJs(frameExpr('glyph', g.t || 0.25, g.key));
         if (data === 'ERR') throw new Error('页面未就绪');
         const full = path.join(OUT, `${g.file}-t1cruise-full.png`);
         savePng(data, full);
@@ -192,7 +192,8 @@ async function main() {
         }
         const data = await cdp.evalJs(frameExpr('persist', t, SELECTED));
         if (data === 'ERR') throw new Error('页面未就绪');
-        const name = `still-cursor-${SELECTED}-t${t.toFixed(2).replace('.', '_')}.png`;
+        const selMeta = GLYPHS.find(g => g.key === SELECTED) || GLYPHS[0];
+        const name = `still-${selMeta.file}-t${t.toFixed(2).replace('.', '_')}.png`;
         const p = path.join(OUT, name);
         savePng(data, p);
         cropCloseup(p, p.replace(/\.png$/, '-closeup3x.png'));
@@ -210,7 +211,8 @@ async function main() {
         savePng(data, path.join(dir, `frame_${String(i).padStart(4, '0')}.png`));
         if ((i + 1) % 60 === 0) console.log(`persist ${i + 1}/${NFRAMES} ${((Date.now() - t0) / 1000).toFixed(1)}s`);
       }
-      const mp4 = path.join(OUT, `lane-cursor-${SELECTED}-3s.mp4`);
+      const selMeta = GLYPHS.find(g => g.key === SELECTED) || GLYPHS[0];
+      const mp4 = path.join(OUT, `lane-${selMeta.file}-3s.mp4`);
       run('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(dir, 'frame_%04d.png'),
         '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4]);
       fs.rmSync(dir, { recursive: true, force: true });

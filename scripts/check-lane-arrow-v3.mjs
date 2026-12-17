@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 车道箭头 v26 门禁：A 级硬门禁（失败非零退出）+ B 级只报不拦。
+/* 车道箭头 v27 门禁：A 级硬门禁（失败非零退出）+ B 级只报不拦。
  * 用法：node scripts/check-lane-arrow-v3.mjs [--json out.json]
  * 覆盖：红线冻结值 / 三角删净 / 单箭头 / 尺寸≈1.3× 与车道内边界 / 沿路径弧长 0.8px/帧 /
  *       拖尾长度与弱于箭头 / 其它车道无三角 / 运动红线（Δα、位移、缓动、交叠）/ 自测结构项。
@@ -278,7 +278,7 @@ const PAGE_METRICS_FN = `(function(){
     let arrs = [], recs = [];
     function render(t, on) {
       g.clearRect(0, 0, W, H);
-      INFO.lane.laneArrows(g, { x0, alpha: 1, lanes: L5SIG, t, turnSignal: { left: on, right: false } });
+      INFO.lane.laneArrows(g, { x0, alpha: 1, lanes: L5SIG, t, turnSignal: { left: on, right: false }, reducedMotion: true });
       const a = regionAlpha(c);
       let maxA = 0, sum = 0;
       const arr = new Uint8Array(RW * RH);
@@ -311,6 +311,48 @@ const PAGE_METRICS_FN = `(function(){
     return { durIn, durOut, maxStepAlpha: +maxStepAlpha.toFixed(4), peak, dimMax: recs[20].maxA };
   }
   out.fade = { A: fadeProbe('A'), B: fadeProbe('B') };
+  function chaseProbe(key) {
+    const old = F.glyph; F.glyph = key;
+    const c = scratch(), g = c.getContext('2d');
+    const lanes = [{ dir: 'left', recommended: true }];
+    const V = (F.variants && F.variants[key]) || {};
+    const cyc = Math.max(0.1, (V.cycleMs || 1000) / 1000);
+    function frame(t) {
+      g.clearRect(0, 0, W, H);
+      INFO.lane.laneArrows(g, { x0, alpha: 1, lanes, t });
+      const a = regionAlpha(c);
+      let maxA = 0, sx = 0, n = 0;
+      for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) {
+        const gx = RX + x; if (Math.abs(gx - cx) > 28) continue;
+        const av = a[y * RW + x]; if (av > maxA) maxA = av;
+      }
+      for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) {
+        const gx = RX + x; if (Math.abs(gx - cx) > 28) continue;
+        const av = a[y * RW + x]; if (av >= maxA - 4) { sx += gx; n++; }
+      }
+      return { a, maxA, cxPeak: n ? sx / n : 0 };
+    }
+    const f1 = frame(cyc * 0.15), f2 = frame(cyc * 0.25), f3 = frame(cyc * 0.62), f4 = frame(cyc * 0.78);
+    const f0 = frame(0), fc = frame(cyc);
+    let seam = 0; for (let k = 0; k < f0.a.length; k++) { const d = Math.abs(f0.a[k] - fc.a[k]); if (d > seam) seam = d; }
+    let prev = null, maxStep = 0, peak = 0;
+    const nf = Math.round(cyc * 60);
+    for (let i = 0; i < nf; i++) {
+      const fr = frame(i / 60);
+      if (fr.maxA > peak) peak = fr.maxA;
+      if (prev) { let md = 0; for (let k = 0; k < fr.a.length; k++) { const d = Math.abs(fr.a[k] - prev[k]); if (d > md) md = d; } if (md / 255 > maxStep) maxStep = md / 255; }
+      prev = fr.a;
+    }
+    g.clearRect(0, 0, W, H);
+    INFO.lane.laneArrows(g, { x0, alpha: 1, lanes, t: -1 });
+    F.glyph = old;
+    return {
+      cycleMs: cyc * 1000, mode: V.chaseMode || 'single', peak, maxStep: +maxStep.toFixed(4), seam: +(seam / 255).toFixed(4),
+      px: [+f1.cxPeak.toFixed(1), +f2.cxPeak.toFixed(1), +f3.cxPeak.toFixed(1), +f4.cxPeak.toFixed(1)],
+      dir1: Math.sign(f2.cxPeak - f1.cxPeak), dir2: Math.sign(f4.cxPeak - f3.cxPeak)
+    };
+  }
+  out.chase = { A: chaseProbe('A'), B: chaseProbe('B') };
   /* 暖黄灯辉光实测：环心 (1250,172) 画 amber / green，采样 r≈40 环外（亮弧中段方向）平均色 */
   function glowSample(colorKey, css) {
     const c = scratch(), g = c.getContext('2d');
@@ -349,9 +391,9 @@ const PAGE_METRICS_FN = `(function(){
   const L5L = [{ dir: 'straight' }, { dir: 'left' }, { dir: 'left', recommended: true }, { dir: 'straight' }, { dir: 'right' }];
   const L3L = [{ dir: 'straight' }, { dir: 'left', recommended: true }, { dir: 'right' }];
   out.swap = {
-    count5to3Mid: swapProbe(L5S, L3L, 0.12, 0.5, 0.5, 'left'),
-    count3to5Mid: swapProbe(L3L, L5S, 0.12, 0.5, 0.5, 'straight'),
-    sameCountHighlight: swapProbe(L5S, L5L, 0.12, 0.5, 0.5, 'left')
+    count5to3Mid: swapProbe(L5S, L3L, 0.125, 0.5, 0.5, 'left'),
+    count3to5Mid: swapProbe(L3L, L5S, 0.125, 0.5, 0.5, 'straight'),
+    sameCountHighlight: swapProbe(L5S, L5L, 0.125, 0.5, 0.5, 'left')
   };
   /* D-18 接口兼容：lane 模块在 x0=840（cruise A 版）/1190（T2）/1250（T1）都能画；
    * 支持第三参 t（本地模型 lab 调用 drawLane(ctx,g,t) / laneArrows(ctx,g,t) 的口径）。 */
@@ -416,8 +458,8 @@ const PAGE_METRICS_FN = `(function(){
 
   const mL = laneMask(cx - 114), mR = laneMask(cx + 114), mSL = laneMask(cx - 68), mSR = laneMask(cx + 68), mC = laneMask(cx);
   const straightSteady = stats(alphaArr(OWN_S, 0.0333, null, false), 8, ownMask);
-  const offA = alphaArr(L5SIG, 0.20, { left: false, right: false }, false);
-  const offB = alphaArr(L5SIG, 0.60, { left: false, right: false }, false);
+  const offA = alphaArr(L5SIG, 0.125, { left: false, right: false }, false);
+  const offB = alphaArr(L5SIG, 0.3333, { left: false, right: false }, false);
   const staticStraight = stats(offA, 8, mSL);
   const staticTurn = stats(offA, 8, mL);
   const staticTurnR = stats(offA, 8, mR);
@@ -601,24 +643,25 @@ async function main() {
       'count=1；核心连通域≤1；冻结态箭头在场'));
 
     const st = m.cfg.flow.straight, tn = m.cfg.flow.turn;
-    const vars = m.cfg.flow.variants || {};
+    const F4 = m.cfg.flow, vars = F4.variants || {};
     const va = vars.A || {}, vb = vars.B || {};
     const as = va.straight || {}, at = va.turn || {}, bs = vb.straight || {}, bt = vb.turn || {};
-    const ptOk = p => Array.isArray(p) && p.length === 2 && p.every(v => typeof v === 'number' && isFinite(v));
-    const geomOk = t => t.shape === 'cursor' && t.width === 28 && t.height === 32 && t.w === 28 && t.h === 40 &&
-      JSON.stringify(t.apex) === '[20,4]' && JSON.stringify(t.baseL) === '[6,36]' && JSON.stringify(t.baseR) === '[34,36]' && JSON.stringify(t.notch) === '[20,29]' &&
-      t.radiusTop === 2 && t.radiusBottom === 3 && t.radiusNotch === 2;
-    const aOk = geomOk(as) && geomOk(at) && va.render === 'slit' && va.slitW === 1 && va.slitTopY === 14 && va.outline !== true;
-    const bOk = geomOk(bs) && geomOk(bt) && vb.render === 'outline' && vb.outlineWidth === 1 && vb.fillAlpha === 0.40 && vb.outline !== true;
-    const navOk = aOk && bOk && m.cfg.flow.shape === 'cursor' && m.cfg.flow.baselineY === 172;
+    const OUT = JSON.stringify([[16,0],[32,26],[24,26],[24,44],[16,40],[8,44],[8,26],[0,26]]);
+    const geomOk = t => t.shape === 'cursor' && t.gridW === 32 && t.gridH === 44 && t.width === 32 && t.height === 44 && t.w === 32 && t.h === 52 &&
+      t.headW === 32 && t.stemW === 16 && t.headH === 26 && t.stemH === 18 && t.concave === 4 && Math.abs(t.headW / t.stemW - 2) < 1e-9 &&
+      JSON.stringify(t.apex) === '[16,0]' && JSON.stringify(t.baseL) === '[8,44]' && JSON.stringify(t.baseR) === '[24,44]' && JSON.stringify(t.notch) === '[16,40]' &&
+      Array.isArray(t.outline) && t.outline.length === 8 && JSON.stringify(t.outline.map(p => [p[0], p[1]])) === OUT;
+    const variantOk = (v, mode, cyc) => v.shape === 'cursor' && v.render === 'slit' && v.slitW === 1 && v.slitTopY === 10 && v.slitCapR === 0.5 && v.chaseMode === mode && v.cycleMs === cyc && v.outline !== true;
+    const navOk = geomOk(st) && geomOk(tn) && geomOk(as) && geomOk(at) && geomOk(bs) && geomOk(bt) &&
+      variantOk(va, 'single', 1000) && variantOk(vb, 'bidirectional', 1200) && F4.shape === 'cursor' && F4.baselineY === 172;
     const szH = k => (m.modes[k].reducedBBox ? m.modes[k].reducedBBox[3] - m.modes[k].reducedBBox[1] + 1 : 0);
     const szW = k => (m.modes[k].reducedBBox ? m.modes[k].reducedBBox[2] - m.modes[k].reducedBBox[0] + 1 : 0);
-    const bboxOk = k => szW(k) >= 20 && szW(k) <= 30 && szH(k) >= 20 && szH(k) <= 34;
-    results.A.push(check('A4 风格化光标两版：同轮廓 40×40 网格宽28×高32（顶点(20,4) 底角(6,36)/(34,36) 内凹(20,29) 圆角2/3/2）；A 负形缝 1px（y14→底边），B 发丝线 1px 内描边+40 档低填充',
-      navOk && bboxOk('straight') && bboxOk('left'),
-      `active=${m.cfg.flow.glyph}; A render=${va.render} slitW=${va.slitW} slitTopY=${va.slitTopY} geom=${as.width}×${as.height} apex=${JSON.stringify(as.apex)} base=${JSON.stringify(as.baseL)}/${JSON.stringify(as.baseR)} notch=${JSON.stringify(as.notch)} r=${as.radiusTop}/${as.radiusBottom}/${as.radiusNotch}; B render=${vb.render} outlineWidth=${vb.outlineWidth} fillAlpha=${vb.fillAlpha} geom=${bs.width}×${bs.height}; baselineY=${m.cfg.flow.baselineY}; 实测 bbox straight ${szW('straight')}×${szH('straight')} / left ${szW('left')}×${szH('left')}`,
-      'A=slit 1px/y14，B=outline 1px+fill0.40；同轮廓 28×32、圆角 2/3/2、基线 172；无 outline 线框属性'));
-
+    const bboxOk = szW('straight') >= 26 && szW('straight') <= 34 && szH('straight') >= 36 && szH('straight') <= 44 &&
+      szW('left') >= 36 && szW('left') <= 44 && szH('left') >= 26 && szH('left') <= 34;
+    results.A.push(check('A4 箭头形两版（A 单道追光 / B 双向流光）：32×44（车道 47%）三角头+短粗杆 头宽32/杆宽16=2:1，头高26/杆高18，底内凹4，基线 y=172；1px 负形缝（y10、0.5px 收口）',
+      navOk && bboxOk && Math.abs(szH('straight') - 44) <= 4,
+      `active=${F4.glyph}; 几何 ${as.width}×${as.height} grid ${as.gridW}×${as.gridH} 头宽${as.headW}/杆宽${as.stemW}(比${as.headW / as.stemW}) 头高${as.headH}/杆高${as.stemH} 内凹${as.concave} apex=${JSON.stringify(as.apex)} baseL/R=${JSON.stringify(as.baseL)}/${JSON.stringify(as.baseR)} notch=${JSON.stringify(as.notch)} outline=${JSON.stringify(as.outline.map(p => [p[0], p[1]]))}; A=${va.chaseMode}/${va.cycleMs}ms B=${vb.chaseMode}/${vb.cycleMs}ms slit=${va.slitW}px topY=${va.slitTopY} capR=${va.slitCapR}; baselineY=${F4.baselineY}; 实测 bbox straight ${szW('straight')}×${szH('straight')} / left ${szW('left')}×${szH('left')}`,
+      '32×44；头宽32/杆宽16≈2:1；头高26/杆高18；内凹4；顶点(16,0) 底角(8,44)/(24,44) 内凹(16,40)；A单道1000ms/B双向1200ms；无 34×46'));
     results.A.push(check('A5 不飞出车道 / 不压发丝线：40 帧扫描 y≥172 落墨 0；推荐车道 |x−cx|>34 落墨 0；最大半宽 ≤27',
       m.modes.straight.below172All === 0 && m.modes.left.below172All === 0 && m.modes.right.below172All === 0 &&
       m.modes.straight.outsideOwnLane === 0 && m.modes.left.outsideOwnLane === 0 && m.modes.right.outsideOwnLane === 0 &&
@@ -701,18 +744,17 @@ async function main() {
       '5→3 / 3→5 / 同条数高亮换向：核心连通域 1、与当前推荐方向单箭头参考像素差 0、在推荐车道内'));
 
     const al = m.alpha || {}, tl = m.turnLoad || {}, slk = m.signalLink || {}, smap = m.signalMap || {};
-    const cvv = m.cursorVariants || {}, vA = cvv.A || {}, vB = cvv.B || {};
+    const cvv = m.cursorVariants || {}, vAc = cvv.A || {}, vBc = cvv.B || {};
     const inActive = v => v >= Math.round(0.76 * 255) - 6 && v <= Math.round(0.92 * 255) + 3;
     const inDim = v => v >= Math.round(0.38 * 255) && v <= Math.round(0.42 * 255) + 3;
     const F2 = m.cfg.flow;
-    const loadingOK = al.turnLoadingFrameMaxMin >= Math.round(0.76 * 255) - 8 && al.turnLoadingFrameMaxMax <= Math.round(0.92 * 255) + 3;
-    results.A.push(check('A17 墨阶层次（v16 四档灰阶）：亮起光标最亮处 α∈[0.76,0.92]（≤主文字1.0、≥次级0.76）；非推荐常驻 40 档 α=0.40（装饰）；A 中心负形缝透明、B 为 1px 描边+低填充',
-      F2.activeTail === 0.76 && F2.activeHead === 0.88 && F2.peakAlpha === 0.92 && F2.dimAlpha === 0.40 && F2.loading.cap <= 0.92 &&
-      vA.active && inActive(vA.active.maxA) && vB.active && inActive(vB.active.maxA) &&
-      vA.dim && inDim(vA.dim.maxA) && vB.dim && inDim(vB.dim.maxA) &&
-      loadingOK && vA.active.centerOpen >= 8 && vB.active.centerOpen <= 1,
-      `cfg active ${F2.activeTail}→${F2.activeHead} peak=${F2.peakAlpha} dim=${F2.dimAlpha} loading=${JSON.stringify(F2.loading)}; measured A 亮起 max=${vA.active?.maxA} (${(vA.active?.maxA / 255).toFixed(3)}) 静止 dim=${vA.dim?.maxA} (${(vA.dim?.maxA / 255).toFixed(3)}) slit透明行=${vA.active?.centerOpen}; B 亮起 max=${vB.active?.maxA} (${(vB.active?.maxA / 255).toFixed(3)}) 静止 dim=${vB.dim?.maxA} slit透明行=${vB.active?.centerOpen}; turn loading frameMax=${al.turnLoadingFrameMaxMin}..${al.turnLoadingFrameMaxMax} (${(al.turnLoadingFrameMaxMin / 255).toFixed(3)}..${(al.turnLoadingFrameMaxMax / 255).toFixed(3)})`,
-      '亮起 α∈[0.76,0.92]×255；非推荐=40档 α0.40；A 负形缝敞开到背景；B 1px 描边+低填充'));
+    results.A.push(check('A17 墨阶层次（v16 四档灰阶）：亮起箭头基础 α0.76 / 追光亮头峰值≤0.92（∈[0.76,0.92]）；未亮起整枚 40 档 α0.40；1px 负形缝两版均透明敞开',
+      F2.activeBase === 0.76 && F2.peakAlpha === 0.92 && F2.dimAlpha === 0.40 && F2.chase.headPx === 6 && F2.chase.tailPx === 18 &&
+      vAc.active && inActive(vAc.active.maxA) && vBc.active && inActive(vBc.active.maxA) &&
+      vAc.dim && inDim(vAc.dim.maxA) && vBc.dim && inDim(vBc.dim.maxA) &&
+      vAc.active.centerOpen >= 8 && vBc.active.centerOpen >= 8,
+      `cfg activeBase=${F2.activeBase} peak=${F2.peakAlpha} dim=${F2.dimAlpha} chase head/tail=${F2.chase.headPx}/${F2.chase.tailPx}px; measured A active max=${vAc.active?.maxA} (${(vAc.active?.maxA / 255).toFixed(3)}) dim=${vAc.dim?.maxA} (${(vAc.dim?.maxA / 255).toFixed(3)}) slit透明行=${vAc.active?.centerOpen}; B active max=${vBc.active?.maxA} (${(vBc.active?.maxA / 255).toFixed(3)}) dim=${vBc.dim?.maxA} slit透明行=${vBc.active?.centerOpen}`,
+      '亮起 α∈[0.76,0.92]×255；未亮起=40档 α0.40；A/B 负形缝均透明'));
 
     results.A.push(check('A18 转向箭头原地 loading（不位移）：推荐转向道常亮扫光；非推荐转向道信号关静止/开后扫光；REDUCED 冻结',
       tl.pinned && tl.recTurnLoadingDiff >= 8 && tl.nonRecTurnOffDiff === 0 && tl.nonRecTurnOnDiff >= 8 && tl.reducedDiff === 0 && tl.onCoreComps === 1 && tl.offCoreComps === 1 && tl.offInk > 0 && tl.recTurnInk > 0,
@@ -740,43 +782,55 @@ async function main() {
     const ps = m.persist || {};
     const outerMax = Array.isArray(ps.max) ? [ps.max[0], ps.max[1], ps.max[3], ps.max[4]] : [];
     const centerMax = Array.isArray(ps.max) ? ps.max[2] : 0;
-    results.A.push(check('A20 全车道常驻：5 车道全有墨；信号关时外侧 4 道静止在 40 档 α0.40；仅推荐直行道平移且亮起（α 0.76–0.92）',
+    results.A.push(check('A20 全车道常驻：5 车道全有墨；信号关时外侧 4 道静止在 40 档 α0.40；仅推荐直行道平移且亮起追光（α 0.76–0.92）',
       ps.allInk && ps.outerStatic && ps.centerMoving && ps.staticInRange && outerMax.length === 4 && outerMax.every(inDim) && inActive(centerMax),
       `ink=${JSON.stringify(ps.ink)} max=${JSON.stringify(ps.max)} diff=${JSON.stringify(ps.diff)} allInk=${ps.allInk} outerStatic=${ps.outerStatic} centerMoving=${ps.centerMoving} outerMax=${JSON.stringify(outerMax)} centerMax=${centerMax} staticInRange=${ps.staticInRange}`,
       '5 车道常驻；非推荐 4 道静止 α0.40；推荐直行平移亮起 α∈[0.76,0.92]'));
 
     const ly = m.layout || {};
-    const dimABox = vA.dim && vA.dim.bbox ? vA.dim.bbox : null;
+    const dimABox = vAc.dim && vAc.dim.bbox ? vAc.dim.bbox : null;
     const bboxBottom = dimABox ? dimABox[3] : 0;
     const widthRatio = ly.laneW ? ly.arrowW / ly.laneW : 0;
-    results.A.push(check('A21 比例对齐与基线：宽 28 ≤30（车道 68 的 41%）、高 32 在 40×40 网格；底边基线 y=172 与发丝线/模式标基线一致',
-      ly.baselineY === 172 && ly.hairlineY === 172 && ly.hairlineLw === 1 && ly.arrowW === 28 && ly.arrowH === 32 && ly.laneW === 68 &&
-      widthRatio >= 0.38 && widthRatio <= 0.46 && bboxBottom >= 167 && bboxBottom <= 172,
+    results.A.push(check('A21 比例对齐与基线：宽 32 = 车道 68 的 47.1%（≤34）、高 44、网格 32×44；底边基线 y=172 与发丝线/模式标基线一致',
+      ly.baselineY === 172 && ly.hairlineY === 172 && ly.hairlineLw === 1 && ly.arrowW === 32 && ly.arrowH === 44 && ly.laneW === 68 &&
+      widthRatio >= 0.45 && widthRatio <= 0.49 && bboxBottom >= 167 && bboxBottom <= 172,
       `baselineY=${ly.baselineY} hairline=${ly.hairlineY}/${ly.hairlineLw}px arrow=${ly.arrowW}×${ly.arrowH} laneW=${ly.laneW} ratio=${(widthRatio * 100).toFixed(1)}% modeTag=200px gap=16px staticBBoxBottom=${bboxBottom}（墨框阈值8；几何底边172）`,
-      '底边 y=172 与发丝线/模式标基线对齐；宽/车道≈41%、≤30；高32；线宽1与发丝线同源'));
+      '底边 y=172 与发丝线/模式标基线对齐；宽/车道≈47%、≤34；高44；与 1px 发丝线同源'));
 
-    results.A.push(check('A22 无发光/无外扩/无阴影：光标层包围盒外 2px 环带无墨（α≤4）；A/B 外轮廓同尺寸、B 描边 clip 内收不扩边',
-      (vA.active.outsideGlow || 0) === 0 && (vA.dim.outsideGlow || 0) === 0 && (vB.active.outsideGlow || 0) === 0 && (vB.dim.outsideGlow || 0) === 0 &&
-      vA.active.bbox && vB.active.bbox &&
-      Math.abs((vA.active.bbox[2] - vA.active.bbox[0]) - (vB.active.bbox[2] - vB.active.bbox[0])) <= 1 &&
-      Math.abs((vA.active.bbox[3] - vA.active.bbox[1]) - (vB.active.bbox[3] - vB.active.bbox[1])) <= 1,
-      `outsideGlow A/B active=${vA.active?.outsideGlow}/${vB.active?.outsideGlow} dim=${vA.dim?.outsideGlow}/${vB.dim?.outsideGlow}; bbox A=${JSON.stringify(vA.active?.bbox)} B=${JSON.stringify(vB.active?.bbox)}; shadowBlur=0（cursor 绘制）`,
-      '包围盒外无 α>4 光晕；B 描边不扩外框；无 shadow/glow'));
+    results.A.push(check('A22 无发光/无外扩/无阴影：光标层包围盒外 2px 环带无墨（α≤4）；A/B 同轮廓同尺寸、无描边外扩',
+      (vAc.active.outsideGlow || 0) === 0 && (vAc.dim.outsideGlow || 0) === 0 && (vBc.active.outsideGlow || 0) === 0 && (vBc.dim.outsideGlow || 0) === 0 &&
+      vAc.active.bbox && vBc.active.bbox &&
+      Math.abs((vAc.active.bbox[2] - vAc.active.bbox[0]) - (vBc.active.bbox[2] - vBc.active.bbox[0])) <= 1 &&
+      Math.abs((vAc.active.bbox[3] - vAc.active.bbox[1]) - (vBc.active.bbox[3] - vBc.active.bbox[1])) <= 1,
+      `outsideGlow A/B active=${vAc.active?.outsideGlow}/${vBc.active?.outsideGlow} dim=${vAc.dim?.outsideGlow}/${vBc.dim?.outsideGlow}; bbox A=${JSON.stringify(vAc.active?.bbox)} B=${JSON.stringify(vBc.active?.bbox)}; shadowBlur=0`,
+      '包围盒外无 α>4 光晕；无 shadow/glow；A/B 同外轮廓'));
 
     const fd = m.fade || {}, fA = fd.A || {}, fB = fd.B || {};
     const fadeOk = x => x.durIn >= 160 && x.durIn <= 200 && x.durOut >= 160 && x.durOut <= 200 &&
       x.maxStepAlpha <= 0.12 && x.peak <= Math.round(0.92 * 255) + 3 && x.peak >= Math.round(0.76 * 255) - 6;
-    results.A.push(check('A23 亮起过渡：非推荐 40 档 ↔ 亮起 160–200ms 淡入/淡出（配置 180ms），逐帧像素 Δα≤0.12；loading 峰值≤0.92',
+    results.A.push(check('A23 亮起过渡：非推荐 40 档 ↔ 亮起 0.76+追光，160–200ms 淡入/淡出（配置 180ms），逐帧像素 Δα≤0.12；追光峰值≤0.92',
       F2.turnFadeMs >= 160 && F2.turnFadeMs <= 200 && fadeOk(fA) && fadeOk(fB),
       `cfg turnFadeMs=${F2.turnFadeMs}; A 淡入/淡出=${fA.durIn}/${fA.durOut}ms 逐帧maxΔα=${fA.maxStepAlpha} 峰值=${fA.peak} (${(fA.peak / 255).toFixed(3)}) 静止=${fA.dimMax}; B 淡入/淡出=${fB.durIn}/${fB.durOut}ms 逐帧maxΔα=${fB.maxStepAlpha} 峰值=${fB.peak} (${(fB.peak / 255).toFixed(3)}) 静止=${fB.dimMax}`,
-      '淡入/淡出 160–200ms（60fps 实测 166.7ms）；逐帧像素 Δα≤0.12；loading 峰值≤0.92'));
+      '淡入/淡出 160–200ms（60fps 实测 166.7ms）；逐帧像素 Δα≤0.12；峰值≤0.92'));
 
-    results.A.push(check('A24 细节收口：A 1px 负形缝两端 0.5px 圆角收口；四角 2/3/2 在 1× 无单像素锯齿毛刺；底边几何 y=172 不越基线',
-      F2.variants.A.slitCapR === 0.5 && vA.active.jagSpikes === 0 && vA.dim.jagSpikes === 0 && vB.active.jagSpikes === 0 && vB.dim.jagSpikes === 0 &&
-      F2.baselineY === 172 && vA.active.bbox && vA.dim.bbox && vB.active.bbox && vB.dim.bbox &&
-      vA.active.bbox[3] <= 172 && vA.dim.bbox[3] <= 172 && vB.active.bbox[3] <= 172 && vB.dim.bbox[3] <= 172,
-      `slitCapR=${F2.variants.A.slitCapR}; 1× 毛刺 jagSpikes A/B active=${vA.active.jagSpikes}/${vB.active.jagSpikes} dim=${vA.dim.jagSpikes}/${vB.dim.jagSpikes}; baselineY=${F2.baselineY}; bboxBottom active=${vA.active.bbox[3]}/${vB.active.bbox[3]} dim=${vA.dim.bbox[3]}/${vB.dim.bbox[3]}`,
-      '负形缝上下端 0.5px 收口；1× 四角无锯齿；底边底墨≤172 不越发丝线'));
+    results.A.push(check('A24 细节收口：1px 负形缝沿中轴自底穿到头（y10），两端 0.5px 圆角收口；四角/头杆转角在 1× 无单像素锯齿毛刺；底边几何 y=172 不越基线',
+      F2.variants.A.slitCapR === 0.5 && vAc.active.jagSpikes === 0 && vAc.dim.jagSpikes === 0 && vBc.active.jagSpikes === 0 && vBc.dim.jagSpikes === 0 &&
+      F2.baselineY === 172 && vAc.active.bbox && vAc.dim.bbox && vBc.active.bbox && vBc.dim.bbox &&
+      vAc.active.bbox[3] <= 172 && vAc.dim.bbox[3] <= 172 && vBc.active.bbox[3] <= 172 && vBc.dim.bbox[3] <= 172,
+      `slitCapR=${F2.variants.A.slitCapR}; 1× 毛刺 jagSpikes A/B active=${vAc.active.jagSpikes}/${vBc.active.jagSpikes} dim=${vAc.dim.jagSpikes}/${vBc.dim.jagSpikes}; baselineY=${F2.baselineY}; bboxBottom active=${vAc.active.bbox[3]}/${vBc.active.bbox[3]} dim=${vAc.dim.bbox[3]}/${vBc.dim.bbox[3]}`,
+      '负形缝上下端 0.5px 收口；1× 无锯齿；底边底墨≤172 不越发丝线'));
+
+    const ch = m.chase || {}, cA = ch.A || {}, cB = ch.B || {};
+    results.A.push(check('A25 追光流光：约 6px 亮头 + 18px 渐隐尾沿中轴循环无缝；A 单道追光 1000ms（尾→头）；B 双向流光 1200ms（尾进头出→头再进尾）；峰值≤0.92；逐帧 Δα≤0.12',
+      F2.chase.headPx === 6 && F2.chase.tailPx === 18 &&
+      cA.cycleMs === 1000 && cA.mode === 'single' && cB.cycleMs === 1200 && cB.mode === 'bidirectional' &&
+      cA.seam <= 0.01 && cB.seam <= 0.01 &&
+      cA.peak >= Math.round(0.76 * 255) && cA.peak <= Math.round(0.92 * 255) + 3 &&
+      cB.peak >= Math.round(0.76 * 255) && cB.peak <= Math.round(0.92 * 255) + 3 &&
+      cA.maxStep <= 0.12 && cB.maxStep <= 0.12 &&
+      cA.dir1 < 0 && cB.dir1 < 0 && cB.dir2 > 0,
+      `headPx/tailPx=${F2.chase.headPx}/${F2.chase.tailPx}; A cycle=${cA.cycleMs}ms mode=${cA.mode} peak=${cA.peak}(${(cA.peak / 255).toFixed(3)}) maxStep=${cA.maxStep} seam=${cA.seam} peakX=${JSON.stringify(cA.px)} dir=${cA.dir1}; B cycle=${cB.cycleMs}ms mode=${cB.mode} peak=${cB.peak}(${(cB.peak / 255).toFixed(3)}) maxStep=${cB.maxStep} seam=${cB.seam} peakX=${JSON.stringify(cB.px)} dir=${cB.dir1}/${cB.dir2}`,
+      'A 单道 1000ms 尾→头；B 双向 1200ms 两程反向；峰值≤0.92；逐帧Δα≤0.12；首尾像素差≈0；循环无缝'));
 
     /* ---------------- B 级只报不拦 ---------------- */
     results.B.push({ name: 'B1 自测全量 checks', value: { pass: Object.values(m.motion.checks || {}).filter(Boolean).length, total: Object.keys(m.motion.checks || {}).length, failed: Object.entries(m.motion.checks || {}).filter(([, v]) => !v).map(([k]) => k) } });
@@ -791,10 +845,10 @@ async function main() {
     results.B.push({ name: 'B11 D-18 接口兼容/性能', value: m.iface });
     results.B.push({ name: 'B10 运动红线明细（peakDelta/overlap）', value: { overlaps: m.motion.overlaps, motion: m.motion.motion } });
     results.B.push({ name: 'B12 车道切换/高亮箭头核对', value: m.swap });
-    results.B.push({ name: 'B13 半透明/原地 loading/转向灯联动', value: { alpha: m.alpha, turnLoad: m.turnLoad, signalLink: m.signalLink, signalMap: m.signalMap, persist: m.persist, cursorVariants: m.cursorVariants, layout: m.layout, fade: m.fade } });
+    results.B.push({ name: 'B13 半透明/原地 loading/转向灯联动', value: { alpha: m.alpha, turnLoad: m.turnLoad, signalLink: m.signalLink, signalMap: m.signalMap, persist: m.persist, cursorVariants: m.cursorVariants, layout: m.layout, fade: m.fade, chase: m.chase } });
 
     let failed = 0;
-    console.log('车道箭头 v26 门禁（A 级硬门禁 / B 级只报不拦）');
+    console.log('车道箭头 v27 门禁（A 级硬门禁 / B 级只报不拦）');
     console.log('='.repeat(72));
     console.log('A 级（拦截项）');
     for (const r of results.A) {

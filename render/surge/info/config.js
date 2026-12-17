@@ -87,40 +87,44 @@
       glyph: 'A',
       shape: 'cursor',
       grid: 40,
-      activeTail: 0.76,
-      activeHead: 0.88,
+      activeBase: 0.76,
       peakAlpha: 0.92,
       dimAlpha: 0.40,
       turnFadeMs: 180,
+      chase: { headPx: 6, tailPx: 18 },
       straight: { shape: 'cursor', gridW: 32, gridH: 44, w: 32, h: 52, width: 32, height: 44, headW: 32, stemW: 16, stemH: 18, headH: 26, concave: 4, apex: [16, 0], baseL: [8, 44], baseR: [24, 44], notch: [16, 40], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[16, 0, 2], [32, 26, 2], [24, 26, 1.5], [24, 44, 3], [16, 40, 2], [8, 44, 3], [8, 26, 1.5], [0, 26, 2]] },
       turn: { shape: 'cursor', gridW: 32, gridH: 44, w: 32, h: 52, width: 32, height: 44, headW: 32, stemW: 16, stemH: 18, headH: 26, concave: 4, apex: [16, 0], baseL: [8, 44], baseR: [24, 44], notch: [16, 40], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[16, 0, 2], [32, 26, 2], [24, 26, 1.5], [24, 44, 3], [16, 40, 2], [8, 44, 3], [8, 26, 1.5], [0, 26, 2]] },
       variants: {
         A: {
-          name: '基准箭头 32×44（三角头+短粗杆）',
+          name: '单道追光（一颗光头 tail→head）',
           shape: 'cursor',
           render: 'slit',
+          chaseMode: 'single',
+          cycleMs: 1000,
           slitW: 1, slitTopY: 10, slitCapR: 0.5,
-          activeTail: 0.76, activeHead: 0.88, peakAlpha: 0.92, loadBoost: 0.04, dimAlpha: 0.40,
+          activeBase: 0.76, peakAlpha: 0.92, dimAlpha: 0.40,
           straight: { shape: 'cursor', gridW: 32, gridH: 44, w: 32, h: 52, width: 32, height: 44, headW: 32, stemW: 16, stemH: 18, headH: 26, concave: 4, apex: [16, 0], baseL: [8, 44], baseR: [24, 44], notch: [16, 40], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[16, 0, 2], [32, 26, 2], [24, 26, 1.5], [24, 44, 3], [16, 40, 2], [8, 44, 3], [8, 26, 1.5], [0, 26, 2]] },
           turn: { shape: 'cursor', gridW: 32, gridH: 44, w: 32, h: 52, width: 32, height: 44, headW: 32, stemW: 16, stemH: 18, headH: 26, concave: 4, apex: [16, 0], baseL: [8, 44], baseR: [24, 44], notch: [16, 40], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[16, 0, 2], [32, 26, 2], [24, 26, 1.5], [24, 44, 3], [16, 40, 2], [8, 44, 3], [8, 26, 1.5], [0, 26, 2]] }
         },
         B: {
-          name: '稍大箭头 34×46（三角头+短粗杆）',
+          name: '双向流光（尾进头出、头再进尾）',
           shape: 'cursor',
           render: 'slit',
-          slitW: 1, slitTopY: 11, slitCapR: 0.5,
-          activeTail: 0.76, activeHead: 0.88, peakAlpha: 0.92, loadBoost: 0.04, dimAlpha: 0.40,
-          straight: { shape: 'cursor', gridW: 34, gridH: 46, w: 34, h: 54, width: 34, height: 46, headW: 34, stemW: 17, stemH: 19, headH: 27, concave: 4, apex: [17, 0], baseL: [8.5, 46], baseR: [25.5, 46], notch: [17, 42], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[17, 0, 2], [34, 27, 2], [25.5, 27, 1.5], [25.5, 46, 3], [17, 42, 2], [8.5, 46, 3], [8.5, 27, 1.5], [0, 27, 2]] },
-          turn: { shape: 'cursor', gridW: 34, gridH: 46, w: 34, h: 54, width: 34, height: 46, headW: 34, stemW: 17, stemH: 19, headH: 27, concave: 4, apex: [17, 0], baseL: [8.5, 46], baseR: [25.5, 46], notch: [17, 42], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[17, 0, 2], [34, 27, 2], [25.5, 27, 1.5], [25.5, 46, 3], [17, 42, 2], [8.5, 46, 3], [8.5, 27, 1.5], [0, 27, 2]] }
+          chaseMode: 'bidirectional',
+          cycleMs: 1200,
+          slitW: 1, slitTopY: 10, slitCapR: 0.5,
+          activeBase: 0.76, peakAlpha: 0.92, dimAlpha: 0.40,
+          straight: { shape: 'cursor', gridW: 32, gridH: 44, w: 32, h: 52, width: 32, height: 44, headW: 32, stemW: 16, stemH: 18, headH: 26, concave: 4, apex: [16, 0], baseL: [8, 44], baseR: [24, 44], notch: [16, 40], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[16, 0, 2], [32, 26, 2], [24, 26, 1.5], [24, 44, 3], [16, 40, 2], [8, 44, 3], [8, 26, 1.5], [0, 26, 2]] },
+          turn: { shape: 'cursor', gridW: 32, gridH: 44, w: 32, h: 52, width: 32, height: 44, headW: 32, stemW: 16, stemH: 18, headH: 26, concave: 4, apex: [16, 0], baseL: [8, 44], baseR: [24, 44], notch: [16, 40], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[16, 0, 2], [32, 26, 2], [24, 26, 1.5], [24, 44, 3], [16, 40, 2], [8, 44, 3], [8, 26, 1.5], [0, 26, 2]] }
         }
       },
-      trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35, cursorBaseW: 3.6 },
-      envelope: { fade: 8 },
+      trail: { len: 28, alpha: 0.46, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 0.55, cursorBaseW: 3.6 },
+      envelope: { fade: 4 },
       phaseOffset: 0.45,
       color: [255, 255, 255],
       alpha: 0.68,
       staticAlpha: 0.68,
-      loading: { base: 0.76, peak: 0.88, boost: 0.04, cap: 0.92, cycleMs: 1200, band: 0.30, fade: 0.12 }
+      loading: { base: 0.76, peak: 0.92, boost: 0.16, cap: 0.92, cycleMs: 1000, band: 0.30, fade: 0.12 }
     },
 
     /* v15 沉浸式氛围层（仅 immersive=on；z1 子层，不新增 z 层；候选 C 转正） */
