@@ -83,19 +83,22 @@
     LANE_FLOW: {
       speed: 48, count: 1,
       path: { top: 98, bottom: 170, bendY: 130, samples: 64 },
-      glyph: 'standard',
-      straight: { w: 40, h: 40, headW: 40, headH: 15, stemW: 13, tailW: 13, radius: 4 },
-      turn: { w: 40, h: 40, headW: 40, headH: 15, stemW: 12, tailW: 12, bend: 14, radius: 4 },
+      glyph: 'wedge',
+      edgeAlpha: 0.50,
+      straight: { shape: 'wedge', w: 28, h: 40, baseW: 28, tipW: 5, radius: 1.2 },
+      turn: { shape: 'wedge', w: 28, h: 40, baseW: 28, tipW: 5, radius: 1.2 },
       variants: {
-        standard: {
-          name: '标准宽头导航箭头',
-          straight: { w: 40, h: 40, headW: 40, headH: 15, stemW: 13, tailW: 13, radius: 4 },
-          turn: { w: 40, h: 40, headW: 40, headH: 15, stemW: 12, tailW: 12, radius: 4 }
+        wedge: {
+          name: '直收楔形',
+          shape: 'wedge',
+          straight: { shape: 'wedge', w: 28, h: 40, baseW: 28, tipW: 5, radius: 1.2 },
+          turn: { shape: 'wedge', w: 28, h: 40, baseW: 28, tipW: 5, radius: 1.2 }
         },
-        narrow: {
-          name: '稍窄一档导航箭头',
-          straight: { w: 36, h: 40, headW: 36, headH: 14, stemW: 11, tailW: 11, radius: 4 },
-          turn: { w: 36, h: 40, headW: 36, headH: 14, stemW: 10.5, tailW: 10.5, radius: 4 }
+        shoulder: {
+          name: '底部带小肩再收窄',
+          shape: 'wedge',
+          straight: { shape: 'wedge', w: 30, h: 40, baseW: 26, tipW: 5, shoulderW: 30, shoulderH: 7, radius: 1.2 },
+          turn: { shape: 'wedge', w: 30, h: 40, baseW: 26, tipW: 5, shoulderW: 30, shoulderH: 7, radius: 1.2 }
         }
       },
       trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 },

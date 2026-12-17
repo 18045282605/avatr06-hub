@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 车道箭头 v22：两版导航风微调静帧（标准宽头 / 稍窄，3× 车道局部带标注）+ 标准宽头版「常驻+亮起才动+一次车道切换」3 秒样片/静帧。
+/* 车道箭头 v23：两版楔形微调静帧（直收楔形 / 底部小肩，3× 车道局部带标注）+ 选定版「常驻+亮起才动+一次车道切换」3 秒样片/静帧。
  * 用法：
  *   node scripts/capture-lane-v3.mjs --mode glyphs --out deliverables/lane-arrow-v3
  *   node scripts/capture-lane-v3.mjs --mode both   --out deliverables/lane-arrow-v3
@@ -27,9 +27,10 @@ const PERSIST_AFTER = [{ dir: 'straight' }, { dir: 'left', recommended: true }, 
 const SWITCH_AT = 1.4, SIGNAL_AT = 0.6;
 const STILL_TIMES = [0.10, 0.70, 1.55, 2.70];
 const GLYPHS = [
-  { key: 'standard', file: 'nav-standard-3x.png', name: '标准宽头 · 导航推荐箭头（选定渲样片）', dims: '直行 40×40 · 转向 40×40', extra: '实心填充 · 头宽 40（车道 68 的 59%）· 杆宽 13/12 · 小圆角 4' },
-  { key: 'narrow', file: 'nav-narrow-3x.png', name: '稍窄一档 · 导航箭头', dims: '直行 36×40 · 转向 36×40', extra: '实心填充 · 头宽 36（车道 68 的 53%）· 杆宽 11/10.5 · 小圆角 4' }
+  { key: 'wedge', file: 'wedge-straight-3x.png', name: '直收楔形（选定渲 3s 样片）', dims: '直行 28×40 · 转向 28×40（底宽 28 → 顶宽 5 圆头）', extra: '由底向顶连续收窄 28→5 · 主体 α 0.68 · 边缘 α 0.50 · 无描边线' },
+  { key: 'shoulder', file: 'wedge-shoulder-3x.png', name: '底部带小肩再收窄', dims: '直行 30×40 · 转向 30×40（底 26 → 肩 30 → 顶 5 圆头）', extra: '底部 7px 小肩展开到 30 后连续收窄 · 主体 α 0.68 · 边缘 α 0.50' }
 ];
+const SELECTED = 'wedge';
 function findChrome() {
   const cands = [process.env.CHROME_PATH, '/opt/google/chrome/chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean);
   for (const c of cands) if (fs.existsSync(c)) return c;
@@ -162,7 +163,7 @@ async function main() {
         if (data === 'ERR') throw new Error('页面未就绪');
         const tmp = path.join(os.tmpdir(), `glyph-${g.key}-full.png`);
         savePng(data, tmp);
-        const line1 = `${g.name} ｜ ${g.dims} ｜ 实心填充 · 半透明 α 0.68 · loading 0.68–0.75`;
+        const line1 = `${g.name} ｜ ${g.dims} ｜ 半实心半透 α 0.68（边缘 0.50）· loading 0.68–0.75`;
         const line2 = `${g.extra} ｜ 长度 40px · 常驻静态/亮起才动 · 3× 车道局部（x1230..1674 / y80..216）`;
         cropAnnotated(tmp, path.join(OUT, g.file), line1, line2);
         fs.rmSync(tmp, { force: true });
@@ -172,9 +173,9 @@ async function main() {
 
     if (MODE === 'stills' || MODE === 'both') {
       for (const t of STILL_TIMES) {
-        const data = await cdp.evalJs(frameExpr('persist', t, 'standard'));
+        const data = await cdp.evalJs(frameExpr('persist', t, SELECTED));
         if (data === 'ERR') throw new Error('页面未就绪');
-        const name = `still-nav-standard-t${t.toFixed(2).replace('.', '_')}.png`;
+        const name = `still-${SELECTED}-t${t.toFixed(2).replace('.', '_')}.png`;
         const p = path.join(OUT, name);
         savePng(data, p);
         cropCloseup(p, p.replace(/\.png$/, '-closeup3x.png'));
@@ -187,12 +188,12 @@ async function main() {
       const t0 = Date.now();
       for (let i = 0; i < NFRAMES; i++) {
         const t = i / FPS;
-        const data = await cdp.evalJs(frameExpr('persist', t, 'standard'));
+        const data = await cdp.evalJs(frameExpr('persist', t, SELECTED));
         if (data === 'ERR') throw new Error('页面未就绪');
         savePng(data, path.join(dir, `frame_${String(i).padStart(4, '0')}.png`));
         if ((i + 1) % 60 === 0) console.log(`persist ${i + 1}/${NFRAMES} ${((Date.now() - t0) / 1000).toFixed(1)}s`);
       }
-      const mp4 = path.join(OUT, 'lane-nav-standard-3s.mp4');
+      const mp4 = path.join(OUT, `lane-${SELECTED}-3s.mp4`);
       run('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(dir, 'frame_%04d.png'),
         '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4]);
       fs.rmSync(dir, { recursive: true, force: true });

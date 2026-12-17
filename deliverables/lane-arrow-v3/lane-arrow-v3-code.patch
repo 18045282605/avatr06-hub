@@ -1,5 +1,5 @@
 diff --git a/render/surge/info/config.js b/render/surge/info/config.js
-index 559499e..b181ede 100644
+index 559499e..f86295e 100644
 --- a/render/surge/info/config.js
 +++ b/render/surge/info/config.js
 @@ -46,7 +46,7 @@
@@ -19,7 +19,7 @@ index 559499e..b181ede 100644
        fadeX: [0, 0.012, 0.988, 1], fadeY: [0, 0.14, 0.78, 0.99]
      },
  
-@@ -72,16 +71,40 @@
+@@ -72,16 +71,43 @@
        turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 }
      },
  
@@ -44,19 +44,22 @@ index 559499e..b181ede 100644
 -      tailAlpha: 0.18, headAlpha: 1.0, alpha: 1.0
 +      speed: 48, count: 1,
 +      path: { top: 98, bottom: 170, bendY: 130, samples: 64 },
-+      glyph: 'standard',
-+      straight: { w: 40, h: 40, headW: 40, headH: 15, stemW: 13, tailW: 13, radius: 4 },
-+      turn: { w: 40, h: 40, headW: 40, headH: 15, stemW: 12, tailW: 12, bend: 14, radius: 4 },
++      glyph: 'wedge',
++      edgeAlpha: 0.50,
++      straight: { shape: 'wedge', w: 28, h: 40, baseW: 28, tipW: 5, radius: 1.2 },
++      turn: { shape: 'wedge', w: 28, h: 40, baseW: 28, tipW: 5, radius: 1.2 },
 +      variants: {
-+        standard: {
-+          name: '标准宽头导航箭头',
-+          straight: { w: 40, h: 40, headW: 40, headH: 15, stemW: 13, tailW: 13, radius: 4 },
-+          turn: { w: 40, h: 40, headW: 40, headH: 15, stemW: 12, tailW: 12, radius: 4 }
++        wedge: {
++          name: '直收楔形',
++          shape: 'wedge',
++          straight: { shape: 'wedge', w: 28, h: 40, baseW: 28, tipW: 5, radius: 1.2 },
++          turn: { shape: 'wedge', w: 28, h: 40, baseW: 28, tipW: 5, radius: 1.2 }
 +        },
-+        narrow: {
-+          name: '稍窄一档导航箭头',
-+          straight: { w: 36, h: 40, headW: 36, headH: 14, stemW: 11, tailW: 11, radius: 4 },
-+          turn: { w: 36, h: 40, headW: 36, headH: 14, stemW: 10.5, tailW: 10.5, radius: 4 }
++        shoulder: {
++          name: '底部带小肩再收窄',
++          shape: 'wedge',
++          straight: { shape: 'wedge', w: 30, h: 40, baseW: 26, tipW: 5, shoulderW: 30, shoulderH: 7, radius: 1.2 },
++          turn: { shape: 'wedge', w: 30, h: 40, baseW: 26, tipW: 5, shoulderW: 30, shoulderH: 7, radius: 1.2 }
 +        }
 +      },
 +      trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 },
@@ -70,7 +73,7 @@ index 559499e..b181ede 100644
  
      /* v15 沉浸式氛围层（仅 immersive=on；z1 子层，不新增 z 层；候选 C 转正） */
 diff --git a/render/surge/info/lane.js b/render/surge/info/lane.js
-index 110729a..93522e9 100644
+index 110729a..d63f177 100644
 --- a/render/surge/info/lane.js
 +++ b/render/surge/info/lane.js
 @@ -7,7 +7,7 @@
@@ -82,21 +85,23 @@ index 110729a..93522e9 100644
   * 四边渐隐（纵向 0/0.14/0.78/0.99、横向 0/0.012/0.988/1）。
   * v16 再收窄：步进 64（×8/9）、自车半宽 32；5 车道（rec=2）时边线 ±32、分隔 ±96、外缘 ±148、
   * 箭头中心 cx+{−128,−64,0,64,128}、箭头宽 34 / 高 64，相邻箭头净空 64−34=30px（无重叠）。 */
-@@ -17,8 +17,20 @@
+@@ -17,8 +17,22 @@
    const LG = C.LANE_GLOW || {};
    const CFG_LANE = C.LANE || { x: 1250, y: 96, w: 404, h: 100, unit: 52, gap: 12, step: 64 };
    const BASE = C.LANE_BASE || { arrowW: 34, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1, step: 64, own: 1.0, other: 0.24, outerDim: 0.80, turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 } };
 -  const FLOW = C.LANE_FLOW || { speed: 48, spacing: 21, span: 42, count: 2, bottomTip: 144, straight: { w: 18, h: 20, headW: 18, headH: 9, stemW: 7, radius: 2.5 }, turn: { w: 24, h: 20, headW: 16, headH: 8, stemW: 6.5, bend: 4, radius: 2.5 }, tailAlpha: 0.18, headAlpha: 1.0, alpha: 1.0 };
 -  const smooth01 = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
-+  const FLOW = C.LANE_FLOW || { speed: 48, count: 1, path: { top: 98, bottom: 170, bendY: 130, samples: 64 }, glyph: 'standard', straight: { w: 40, h: 40, headW: 40, headH: 15, stemW: 13, tailW: 13, radius: 4 }, turn: { w: 40, h: 40, headW: 40, headH: 15, stemW: 12, tailW: 12, radius: 4 }, variants: {}, trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 }, envelope: { fade: 8 }, phaseOffset: 0.45, color: [255, 246, 232], alpha: 0.68, staticAlpha: 0.68, loading: { base: 0.68, peak: 0.75, cycleMs: 1200, band: 0.30, fade: 0.12 } };
++  const FLOW = C.LANE_FLOW || { speed: 48, count: 1, path: { top: 98, bottom: 170, bendY: 130, samples: 64 }, glyph: 'wedge', shape: 'wedge', edgeAlpha: 0.50, straight: { shape: 'wedge', w: 28, h: 40, baseW: 28, tipW: 5, radius: 1.2 }, turn: { shape: 'wedge', w: 28, h: 40, baseW: 28, tipW: 5, radius: 1.2 }, variants: {}, trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 }, envelope: { fade: 8 }, phaseOffset: 0.45, color: [255, 246, 232], alpha: 0.68, staticAlpha: 0.68, loading: { base: 0.68, peak: 0.75, cycleMs: 1200, band: 0.30, fade: 0.12 } };
 +  function glyphCfg(F) {
 +    const G = F || FLOW;
-+    const key = G.glyph && G.variants && G.variants[G.glyph] ? G.glyph : 'standard';
++    const key = G.glyph && G.variants && G.variants[G.glyph] ? G.glyph : 'wedge';
 +    const V = (G.variants && G.variants[key]) || {};
-+    const baseS = G.straight || { w: 40, h: 40, headW: 40, headH: 15, stemW: 13, tailW: 13, radius: 4 };
-+    const baseT = G.turn || { w: 40, h: 40, headW: 40, headH: 15, stemW: 12, tailW: 12, radius: 4 };
++    const baseS = G.straight || { shape: 'wedge', w: 28, h: 40, baseW: 28, tipW: 5, radius: 1.2 };
++    const baseT = G.turn || { shape: 'wedge', w: 28, h: 40, baseW: 28, tipW: 5, radius: 1.2 };
 +    return {
 +      key, name: V.name || key, outline: !!V.outline, lineWidth: V.lineWidth != null ? V.lineWidth : 1.5,
++      shape: V.shape || G.shape || (V.outline ? 'outline' : 'head'),
++      edgeAlpha: V.edgeAlpha != null ? V.edgeAlpha : (G.edgeAlpha != null ? G.edgeAlpha : 0.50),
 +      straight: Object.assign({}, baseS, V.straight || {}),
 +      turn: Object.assign({}, baseT, V.turn || {})
 +    };
@@ -105,7 +110,7 @@ index 110729a..93522e9 100644
    const GAIN = LG.gain || 1;
    const DEFAULT5 = [
      { dir: 'straight' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'straight' }, { dir: 'straight' }
-@@ -231,125 +243,335 @@
+@@ -231,125 +245,463 @@
      ctx.restore();
    }
  
@@ -119,7 +124,6 @@ index 110729a..93522e9 100644
 -    const ha = FLOW.headAlpha != null ? FLOW.headAlpha : 1.0;
 -    gr.addColorStop(0, `rgba(255,246,232,${ta})`);
 -    gr.addColorStop(1, `rgba(255,246,232,${ha})`);
--    return gr;
 +  /* 自车推荐车道：单枚实心箭头沿路径流动 + 渐隐渐细拖尾（v18 重做）
 +   * 路径按弧长参数化：直行沿中线；左/右转沿本车道内二次贝塞尔弯道（起点竖直切线、终点水平切线，
 +   * P0/P2 由箭头宽度派生）。路径与弧长采样表按（cx,dir）缓存，查表二分 O(logN)；
@@ -138,7 +142,27 @@ index 110729a..93522e9 100644
 +    const hit = pathCache.get(key);
 +    if (hit) return hit;
 +    let path;
-+    if (d === 'left' || d === 'right') {
++    if (GC.shape === 'wedge') {
++      if (d === 'straight') {
++        path = { type: 'line', x: cx, y0: bot, y1: top, len: Math.max(1e-6, bot - top), dir: d };
++      } else {
++        const s = d === 'left' ? -1 : 1;
++        const p0 = { x: cx - s * 6, y: bot }, c = { x: cx - s * 6, y: bendY }, p2 = { x: cx + s * 12, y: bendY };
++        const N = Math.max(8, samples | 0);
++        const tab = new Float64Array((N + 1) * 3);
++        let L = 0, px = p0.x, py = p0.y;
++        tab[1] = px; tab[2] = py;
++        for (let i = 1; i <= N; i++) {
++          const u = i / N, v = 1 - u;
++          const qx = v * v * p0.x + 2 * v * u * c.x + u * u * p2.x;
++          const qy = v * v * p0.y + 2 * v * u * c.y + u * u * p2.y;
++          L += Math.hypot(qx - px, qy - py);
++          px = qx; py = qy;
++          tab[i * 3] = L; tab[i * 3 + 1] = qx; tab[i * 3 + 2] = qy;
++        }
++        path = { type: 'bezier', p0, c, p2, N, tab, len: L, dir: d };
++      }
++    } else if (d === 'left' || d === 'right') {
 +      const s = d === 'left' ? -1 : 1;
 +      const halfW = (T.w || 31) / 2, sw = T.stemW || 4.2, headH = T.headH || 9;
 +      const stemX = cx - s * (halfW - sw / 2);
@@ -203,11 +227,8 @@ index 110729a..93522e9 100644
 +      ctx.quadraticCurveTo(p1[0], p1[1], bx, by);
 +    }
 +    ctx.closePath();
-   }
- 
--  function drawSolidStraight(ctx, cx, tipY, style) {
--    const S = FLOW.straight || { w: 18, h: 20, headW: 18, headH: 9, stemW: 7, radius: 2.5 };
--    const hw = (S.headW || 18) / 2, sw = (S.stemW || 7) / 2, hh = S.headH || 9, h = S.h || 20, r = S.radius || 2.5;
++  }
++
 +  /* 以 headBase 为锚构造箭头多边形：
 +   * 杆从 tailS 沿路径弯折到 baseS；杆宽从 tailW 渐变到 stemW（C 版流线收尾，A/B 等宽）；
 +   * 箭头三角底心在 baseS、底边垂直该点切线、尖端沿切线伸出 headH（非旋转贴图；弯道处杆弯折、头保持挺直）。 */
@@ -238,6 +259,72 @@ index 110729a..93522e9 100644
 +    return left.concat(right.reverse());
 +  }
 +
++  /* 楔形箭头宽度轮廓：底宽 baseW → 顶宽 tipW；shoulder 变体在底部 shoulderH 内先展开到 shoulderW 再收窄 */
++  function wedgeProfile(T, dist, Lc) {
++    const tipW = T.tipW != null ? T.tipW : 5;
++    const baseW = T.baseW != null ? T.baseW : 28;
++    if (T.shoulderW != null) {
++      const sw = T.shoulderW, sh = Math.max(0.5, T.shoulderH != null ? T.shoulderH : 7);
++      if (dist < sh) return baseW + (sw - baseW) * (dist / sh);
++      return sw + (tipW - sw) * clamp01v((dist - sh) / Math.max(0.001, Lc - sh));
++    }
++    return baseW + (tipW - baseW) * clamp01v(dist / Math.max(0.001, Lc));
++  }
++
++  /* 楔形箭头多边形：沿中心线由底向顶连续收窄，顶端 tipW 圆头（半径 tipW/2）；非宽头细杆 */
++  function wedgeOutline(path, tailS, L, T) {
++    const tipW = T.tipW != null ? T.tipW : 5;
++    const r = tipW / 2;
++    const Lc = Math.max(1, L - r);
++    const N = 16;
++    const side = [], back = [];
++    let lastQ = null;
++    for (let i = 0; i <= N; i++) {
++      const dist = Lc * i / N;
++      const s = Math.min(path.len, tailS + dist);
++      const q = pathAt(path, s);
++      const nx = -q.ty, ny = q.tx;
++      const half = Math.max(r, wedgeProfile(T, dist, Lc)) / 2;
++      side.push([q.x + nx * half, q.y + ny * half]);
++      back.push([q.x - nx * half, q.y - ny * half]);
++      lastQ = q;
++    }
++    const arc = [], M = 8;
++    for (let j = 1; j < M; j++) {
++      const th = Math.PI * j / M;
++      arc.push([
++        lastQ.x + (-lastQ.ty) * Math.cos(th) * r + lastQ.tx * Math.sin(th) * r,
++        lastQ.y + lastQ.tx * Math.cos(th) * r + lastQ.ty * Math.sin(th) * r
++      ]);
++    }
++    const tipP = { x: lastQ.x + lastQ.tx * r, y: lastQ.y + lastQ.ty * r };
++    const pts = side.concat(arc, back.reverse());
++    const t0 = pathAt(path, tailS);
++    const baseW = T.shoulderW != null ? Math.max(T.baseW || 26, T.shoulderW) : (T.baseW || 28);
++    const nx0 = -t0.ty, ny0 = t0.tx;
++    return {
++      poly: pts, tailP: { x: t0.x, y: t0.y }, tipP,
++      gradFrom: { x: t0.x - nx0 * baseW * 0.5, y: t0.y - ny0 * baseW * 0.5 },
++      gradTo: { x: t0.x + nx0 * baseW * 0.5, y: t0.y + ny0 * baseW * 0.5 },
++      radius: T.radius != null ? T.radius : 1.2
++    };
++  }
++
++  /* 楔形填色：主体 α coreA（0.68），两侧边缘略淡到 edgeA（0.5），无描边线 */
++  function wedgeStyle(ctx, G, col, coreA, edgeA) {
++    const gr = ctx.createLinearGradient(G.gradFrom.x, G.gradFrom.y, G.gradTo.x, G.gradTo.y);
++    const c = Math.max(0, Math.min(1, coreA));
++    const e = Math.max(0, Math.min(c, edgeA != null ? edgeA : c * 0.735));
++    gr.addColorStop(0, rgbaCss(col, e));
++    gr.addColorStop(0.18, rgbaCss(col, c));
++    gr.addColorStop(0.82, rgbaCss(col, c));
++    gr.addColorStop(1, rgbaCss(col, e));
+     return gr;
+   }
+ 
+-  function drawSolidStraight(ctx, cx, tipY, style) {
+-    const S = FLOW.straight || { w: 18, h: 20, headW: 18, headH: 9, stemW: 7, radius: 2.5 };
+-    const hw = (S.headW || 18) / 2, sw = (S.stemW || 7) / 2, hh = S.headH || 9, h = S.h || 20, r = S.radius || 2.5;
 +  /* 拖尾：同路径实体尾迹，长度 trail.len；近箭头端 baseW/αmax → 远端 tipW/0，切片填充避免接缝 */
 +  function drawTrail(ctx, path, tailS, baseA, env) {
 +    const TR = FLOW.trail || { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 };
@@ -252,6 +339,17 @@ index 110729a..93522e9 100644
 -    ctx.fillStyle = style; ctx.strokeStyle = style;
 -    ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.lineWidth = r;
 -    ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0;
+-    ctx.beginPath();
+-    ctx.moveTo(cx, tipY);
+-    ctx.lineTo(cx + hw, tipY + hh);
+-    ctx.lineTo(cx + sw, tipY + hh);
+-    ctx.lineTo(cx + sw, tipY + h);
+-    ctx.lineTo(cx - sw, tipY + h);
+-    ctx.lineTo(cx - sw, tipY + hh);
+-    ctx.lineTo(cx - hw, tipY + hh);
+-    ctx.closePath();
+-    ctx.fill();
+-    ctx.stroke();                               // 同色描边 r 做圆角收边
 +    ctx.fillStyle = `rgb(${col[0]},${col[1]},${col[2]})`;
 +    for (let i = 0; i < slices; i++) {
 +      const a0 = L * i / slices, a1 = L * (i + 1) / slices;
@@ -273,9 +371,19 @@ index 110729a..93522e9 100644
 +      ctx.closePath();
 +      ctx.fill();
 +    }
-+    ctx.restore();
-+  }
-+
+     ctx.restore();
+   }
+ 
+-  function drawSolidTurn(ctx, cx, tipY, dir, style) {
+-    const T = FLOW.turn || { w: 24, h: 20, headW: 16, headH: 8, stemW: 6.5, bend: 4, radius: 2.5 };
+-    const halfW = (T.w || 24) / 2, h = T.h || 20, sw = T.stemW || 6.5;
+-    const headW = T.headW || 16, headH = T.headH || 8, r = T.radius || 2.5;
+-    const centerY = tipY + headW / 2 + 0.5;
+-    const tipX = cx + dir * halfW;
+-    const baseX = tipX - dir * headH;
+-    const tailX = cx - dir * (halfW - sw / 2);
+-    const tailBottom = tipY + h;
+-    const br = Math.max(1, Math.min(T.bend || 4, Math.abs(tailX - baseX), h / 2));
 +  function rgbaCss(col, alpha) {
 +    const c = col || [255, 246, 232];
 +    return `rgba(${c[0]},${c[1]},${c[2]},${Math.max(0, Math.min(1, alpha)).toFixed(4)})`;
@@ -283,17 +391,7 @@ index 110729a..93522e9 100644
 +
 +  function drawGlyphPoly(ctx, G, style, F) {
 +    const GC = glyphCfg(F || FLOW);
-     ctx.beginPath();
--    ctx.moveTo(cx, tipY);
--    ctx.lineTo(cx + hw, tipY + hh);
--    ctx.lineTo(cx + sw, tipY + hh);
--    ctx.lineTo(cx + sw, tipY + h);
--    ctx.lineTo(cx - sw, tipY + h);
--    ctx.lineTo(cx - sw, tipY + hh);
--    ctx.lineTo(cx - hw, tipY + hh);
--    ctx.closePath();
--    ctx.fill();
--    ctx.stroke();                               // 同色描边 r 做圆角收边
++    ctx.beginPath();
 +    traceRoundedPoly(ctx, G.poly, G.radius != null ? G.radius : 1.5);
 +    if (GC.outline) {
 +      ctx.strokeStyle = style;
@@ -319,100 +417,44 @@ index 110729a..93522e9 100644
 +  function drawOwnFlow(ctx, cx, alphaBase, tSec, reduced, dir) {
 +    const F = FLOW;
 +    const GC = glyphCfg(F);
-+    const T = GC.straight || { h: 40, headH: 15, radius: 4 };
++    const T = GC.straight || { h: 40, radius: 1.2 };
 +    const speed = F.speed != null ? F.speed : 48;
 +    const d = dir === 'left' ? 'left' : dir === 'right' ? 'right' : 'straight';
 +    const path = lanePath(cx, d, F);
 +    const A = T.h || 40;
-+    const headH = T.headH || 15;
-+    const shaftLen = Math.max(1, A - headH);
-+    const travel = Math.max(1, path.len - shaftLen);
++    const isWedge = GC.shape === 'wedge';
++    let shaftLen = 0, travel;
++    if (isWedge) {
++      travel = Math.max(1, path.len - A);
++    } else {
++      const headH = T.headH || 10;
++      shaftLen = Math.max(1, A - headH);
++      travel = Math.max(1, path.len - shaftLen);
++    }
 +    const fade = Math.max(0.001, Math.min(travel * 0.45, (F.envelope && F.envelope.fade != null) ? F.envelope.fade : 8));
 +    const phase = reduced ? travel * 0.5 : (((((tSec || 0) * speed) + travel * (F.phaseOffset != null ? F.phaseOffset : 0.45)) % travel) + travel) % travel;
 +    const env = Math.min(1, Math.max(0, phase / fade)) * Math.min(1, Math.max(0, (travel - phase) / fade));
 +    if (!(env > 0.002)) return;
-+    const baseA = Math.min(1, alphaBase * (F.alpha != null ? F.alpha : 0.68));
++    const alphaCfg = F.alpha != null ? F.alpha : 0.68;
++    const baseA = Math.min(1, alphaBase * alphaCfg);
 +    if (!(baseA > 0.002)) return;
 +    const tailS = phase;
-+    const baseS = tailS + shaftLen;
 +    drawTrail(ctx, path, tailS, baseA, env);
-+    const G = { poly: arrowOutline(path, tailS, baseS, 'straight'), radius: T.radius != null ? T.radius : 1.5 };
-+    ctx.save();
-+    ctx.globalAlpha = 1;
-+    drawGlyphPoly(ctx, G, rgbaCss(F.color, Math.min(1, baseA * env)), F);
-     ctx.restore();
-   }
- 
--  function drawSolidTurn(ctx, cx, tipY, dir, style) {
--    const T = FLOW.turn || { w: 24, h: 20, headW: 16, headH: 8, stemW: 6.5, bend: 4, radius: 2.5 };
--    const halfW = (T.w || 24) / 2, h = T.h || 20, sw = T.stemW || 6.5;
--    const headW = T.headW || 16, headH = T.headH || 8, r = T.radius || 2.5;
--    const centerY = tipY + headW / 2 + 0.5;
--    const tipX = cx + dir * halfW;
--    const baseX = tipX - dir * headH;
--    const tailX = cx - dir * (halfW - sw / 2);
--    const tailBottom = tipY + h;
--    const br = Math.max(1, Math.min(T.bend || 4, Math.abs(tailX - baseX), h / 2));
-+  function turnActive(ts, dir) {
-+    if (!ts) return false;
-+    return dir === 'left' ? !!ts.left : dir === 'right' ? !!ts.right : false;
-+  }
-+
-+  const glyphCache = new Map();
-+  /* 转向箭头静态字形：钉在转向车道内（不随 t 位移），取 turn 弯道后段构造弯折箭头，尖端指向转向侧 */
-+  function turnGlyph(cx, dir, F) {
-+    const GC = glyphCfg(F);
-+    const T = GC.turn || { h: 40, headH: 15, radius: 4 };
-+    const key = `T|${GC.key}|${cx.toFixed(2)}|${dir}|${F.path && F.path.bendY}|${T.w}|${T.h}|${T.headH}|${T.stemW}|${T.tailW}`;
-+    const hit = glyphCache.get(key);
-+    if (hit) return hit;
-+    const path = lanePath(cx, dir, F);
-+    const A = T.h || 40, headH = T.headH || 9;
-+    const shaftLen = Math.max(1, A - headH);
-+    const baseS = path.len;
-+    const tailS = Math.max(0, baseS - shaftLen);
-+    const poly = arrowOutline(path, tailS, baseS, dir);
-+    const tailP = pathAt(path, tailS);
-+    const bp = pathAt(path, baseS);
-+    const tipP = { x: bp.x + bp.tx * headH, y: bp.y + bp.ty * headH };
-+    const out = { poly, tailP, tipP, radius: T.radius != null ? T.radius : 1.5 };
-+    if (glyphCache.size >= 128) glyphCache.delete(glyphCache.keys().next().value);
-+    glyphCache.set(key, out);
-+    return out;
-+  }
-+
-+  const straightCache = new Map();
-+  /* 静态直行字形：居中钉在车道内（常驻静态箭头） */
-+  function straightGlyph(cx, F) {
-+    const GC = glyphCfg(F);
-+    const T = GC.straight || { h: 40, headH: 15, radius: 4 };
-+    const key = `S|${GC.key}|${cx.toFixed(2)}|${T.w}|${T.h}|${T.headH}|${T.stemW}|${T.tailW}`;
-+    const hit = straightCache.get(key);
-+    if (hit) return hit;
-+    const path = lanePath(cx, 'straight', F);
-+    const A = T.h || 40, headH = T.headH || 10;
-+    const shaftLen = Math.max(1, A - headH);
-+    const tailS = Math.max(0, (path.len - shaftLen) / 2);
-+    const baseS = Math.min(path.len, tailS + shaftLen);
-+    const poly = arrowOutline(path, tailS, baseS, 'straight');
-+    const tailP = pathAt(path, tailS);
-+    const bp = pathAt(path, baseS);
-+    const tipP = { x: bp.x + bp.tx * headH, y: bp.y + bp.ty * headH };
-+    const out = { poly, tailP, tipP, radius: T.radius != null ? T.radius : 1.5 };
-+    if (straightCache.size >= 128) straightCache.delete(straightCache.keys().next().value);
-+    straightCache.set(key, out);
-+    return out;
-+  }
-+
-+  function drawStaticStraight(ctx, cx, alphaBase, F) {
-+    const G = straightGlyph(cx, F);
-+    const scale = Math.min(1, alphaBase != null ? alphaBase : 1);
-+    if (!(scale > 0.002)) return;
-+    const a = Math.min(1, scale * (F.staticAlpha != null ? F.staticAlpha : 0.68));
++    let G;
++    if (isWedge) {
++      G = wedgeOutline(path, tailS, A, T);
++    } else {
++      G = { poly: arrowOutline(path, tailS, tailS + shaftLen, 'straight'), radius: T.radius != null ? T.radius : 1.5 };
++    }
++    const col = F.color || [255, 246, 232];
++    const coreA = Math.min(1, baseA * env);
++    const edgeA = coreA * ((F.edgeAlpha != null ? F.edgeAlpha : 0.50) / Math.max(0.001, alphaCfg));
++    const style = isWedge ? wedgeStyle(ctx, G, col, coreA, edgeA) : rgbaCss(col, coreA);
      ctx.save();
 -    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
 -    ctx.strokeStyle = style; ctx.fillStyle = style;
--    ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0;
++    ctx.globalAlpha = 1;
+     ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0;
 -    /* 粗实心弯折杆（竖段→圆角→横段，圆头） */
 -    ctx.lineWidth = sw;
 -    ctx.beginPath();
@@ -430,8 +472,7 @@ index 110729a..93522e9 100644
 -    ctx.closePath();
 -    ctx.fill();
 -    ctx.stroke();
-+    ctx.globalAlpha = 1;
-+    drawGlyphPoly(ctx, G, rgbaCss(F.color, a), F);
++    drawGlyphPoly(ctx, G, style, F);
      ctx.restore();
    }
  
@@ -452,16 +493,89 @@ index 110729a..93522e9 100644
 -      if (d === 0) {
 -        style = solidArrowStyle(ctx, cx, tipY + (FLOW.straight.h || 20), cx, tipY);
 -        drawSolidStraight(ctx, cx, tipY, style);
--      } else {
--        const T = FLOW.turn || {};
--        const halfW = (T.w || 24) / 2, h = T.h || 20, sw = T.stemW || 6.5, headW = T.headW || 16, headH = T.headH || 8;
--        const centerY = tipY + headW / 2 + 0.5;
--        const tipX = cx + d * halfW;
--        const tailX = cx - d * (halfW - sw / 2);
--        style = solidArrowStyle(ctx, tailX, tipY + h, tipX, centerY);
--        drawSolidTurn(ctx, cx, tipY, d, style);
--      }
--      ctx.restore();
++  function turnActive(ts, dir) {
++    if (!ts) return false;
++    return dir === 'left' ? !!ts.left : dir === 'right' ? !!ts.right : false;
++  }
++
++  const glyphCache = new Map();
++  /* 转向箭头静态字形：钉在转向车道内（不随 t 位移），取 turn 弯道后段构造弯折箭头，尖端指向转向侧 */
++  function turnGlyph(cx, dir, F) {
++    const GC = glyphCfg(F);
++    const T = GC.turn || { h: 40, radius: 1.2 };
++    const key = `T|${GC.key}|${cx.toFixed(2)}|${dir}|${F.path && F.path.bendY}|${T.w}|${T.h}|${T.baseW}|${T.tipW}|${T.shoulderW}|${T.shoulderH}|${T.radius}`;
++    const hit = glyphCache.get(key);
++    if (hit) return hit;
++    const path = lanePath(cx, dir, F);
++    let out;
++    if (GC.shape === 'wedge') {
++      const L = T.h || 40;
++      const tailS = Math.max(0, path.len - L);
++      const W = wedgeOutline(path, tailS, L, T);
++      out = { poly: W.poly, tailP: W.tailP, tipP: W.tipP, gradFrom: W.gradFrom, gradTo: W.gradTo, radius: W.radius };
++    } else {
++      const A = T.h || 40, headH = T.headH || 10;
++      const shaftLen = Math.max(1, A - headH);
++      const baseS = path.len;
++      const tailS = Math.max(0, baseS - shaftLen);
++      const poly = arrowOutline(path, tailS, baseS, dir);
++      const tailP = pathAt(path, tailS);
++      const bp = pathAt(path, baseS);
++      const tipP = { x: bp.x + bp.tx * headH, y: bp.y + bp.ty * headH };
++      out = { poly, tailP, tipP, radius: T.radius != null ? T.radius : 1.5 };
++    }
++    if (glyphCache.size >= 128) glyphCache.delete(glyphCache.keys().next().value);
++    glyphCache.set(key, out);
++    return out;
++  }
++
++  const straightCache = new Map();
++  /* 静态直行字形：居中钉在车道内（常驻静态箭头） */
++  function straightGlyph(cx, F) {
++    const GC = glyphCfg(F);
++    const T = GC.straight || { h: 40, radius: 1.2 };
++    const key = `S|${GC.key}|${cx.toFixed(2)}|${T.w}|${T.h}|${T.baseW}|${T.tipW}|${T.shoulderW}|${T.shoulderH}|${T.radius}`;
++    const hit = straightCache.get(key);
++    if (hit) return hit;
++    const path = lanePath(cx, 'straight', F);
++    let out;
++    if (GC.shape === 'wedge') {
++      const L = T.h || 40;
++      const tailS = Math.max(0, (path.len - L) / 2);
++      const W = wedgeOutline(path, tailS, L, T);
++      out = { poly: W.poly, tailP: W.tailP, tipP: W.tipP, gradFrom: W.gradFrom, gradTo: W.gradTo, radius: W.radius };
++    } else {
++      const A = T.h || 40, headH = T.headH || 10;
++      const shaftLen = Math.max(1, A - headH);
++      const tailS = Math.max(0, (path.len - shaftLen) / 2);
++      const baseS = Math.min(path.len, tailS + shaftLen);
++      const poly = arrowOutline(path, tailS, baseS, 'straight');
++      const tailP = pathAt(path, tailS);
++      const bp = pathAt(path, baseS);
++      const tipP = { x: bp.x + bp.tx * headH, y: bp.y + bp.ty * headH };
++      out = { poly, tailP, tipP, radius: T.radius != null ? T.radius : 1.5 };
++    }
++    if (straightCache.size >= 128) straightCache.delete(straightCache.keys().next().value);
++    straightCache.set(key, out);
++    return out;
++  }
++
++  function drawStaticStraight(ctx, cx, alphaBase, F) {
++    const GC = glyphCfg(F);
++    const G = straightGlyph(cx, F);
++    const scale = Math.min(1, alphaBase != null ? alphaBase : 1);
++    if (!(scale > 0.002)) return;
++    const staticA = F.staticAlpha != null ? F.staticAlpha : 0.68;
++    const coreA = Math.min(1, scale * staticA);
++    const col = F.color || [255, 246, 232];
++    const edgeA = coreA * ((F.edgeAlpha != null ? F.edgeAlpha : 0.50) / Math.max(0.001, staticA));
++    const style = GC.shape === 'wedge' ? wedgeStyle(ctx, G, col, coreA, edgeA) : rgbaCss(col, coreA);
++    ctx.save();
++    ctx.globalAlpha = 1;
++    drawGlyphPoly(ctx, G, style, F);
++    ctx.restore();
++  }
++
 +  /* 转向车道 loading：沿箭头形状由尾向头扫光；不透明度：静止/基底 staticAlpha=0.64（0.60–0.68），
 +   * 激活时亮带峰值 0.75（其余仍 0.64）；推荐/高亮转向车道始终激活，其余由对应转向灯激活。REDUCED 冻结相位 0.5。 */
 +  function drawTurnLoading(ctx, cx, dir, tSec, reduced, alphaBase, active, F) {
@@ -485,26 +599,42 @@ index 110729a..93522e9 100644
 +        return Math.min(1, scale * (base + (peak - base) * bump * env));
 +      });
 +    } else {
-+      style = rgbaCss(F.color, Math.min(1, scale * staticA));
-     }
++      const GC = glyphCfg(F || FLOW);
++      const coreA = Math.min(1, scale * staticA);
++      const col = F.color || [255, 246, 232];
++      if (GC.shape === 'wedge') {
++        const edgeA = coreA * ((F.edgeAlpha != null ? F.edgeAlpha : 0.50) / Math.max(0.001, staticA));
++        style = wedgeStyle(ctx, G, col, coreA, edgeA);
+       } else {
+-        const T = FLOW.turn || {};
+-        const halfW = (T.w || 24) / 2, h = T.h || 20, sw = T.stemW || 6.5, headW = T.headW || 16, headH = T.headH || 8;
+-        const centerY = tipY + headW / 2 + 0.5;
+-        const tipX = cx + d * halfW;
+-        const tailX = cx - d * (halfW - sw / 2);
+-        style = solidArrowStyle(ctx, tailX, tipY + h, tipX, centerY);
+-        drawSolidTurn(ctx, cx, tipY, d, style);
++        style = rgbaCss(col, coreA);
+       }
+-      ctx.restore();
++    }
 +    ctx.save();
 +    ctx.globalAlpha = 1;
 +    drawGlyphPoly(ctx, G, style, F);
 +    ctx.restore();
-   }
- 
--  /* 车道数切换时的箭头 morph：中心推荐车道流动连续相位不变；外侧左右箭头随车道连续收拢/展开；
--   * 多余/新增的内侧直行箭头按线性 progress 淡出/淡入（168ms，Δα≤0.099），不瞬移、不重启流动。 */
--  function drawMorphLaneArrows(ctx, G, g, m) {
++  }
++
 +  function drawLaneArrowDispatch(ctx, laneCx, dir, tSec, reduced, alphaBase, turnSignal) {
 +    if (dir === 'left' || dir === 'right') {
 +      /* 推荐/高亮车道上的转向箭头始终 loading；直行主箭头走直线平移 */
 +      drawTurnLoading(ctx, laneCx, dir, tSec, reduced, alphaBase, true, FLOW);
 +    } else {
 +      drawOwnFlow(ctx, laneCx, alphaBase, tSec, reduced, 'straight');
-+    }
-+  }
-+
+     }
+   }
+ 
+-  /* 车道数切换时的箭头 morph：中心推荐车道流动连续相位不变；外侧左右箭头随车道连续收拢/展开；
+-   * 多余/新增的内侧直行箭头按线性 progress 淡出/淡入（168ms，Δα≤0.099），不瞬移、不重启流动。 */
+-  function drawMorphLaneArrows(ctx, G, g, m) {
 +  /* 车道数切换时的箭头 morph：中心推荐车道箭头恒落在高亮车道；外侧箭头随车道连续收拢/展开；
 +   * 所有车道箭头常驻（静态 0.64），仅推荐/信号激活车道动。 */
 +  function drawMorphLaneArrows(ctx, G, g, m, tArg, turnSignal) {
@@ -539,7 +669,7 @@ index 110729a..93522e9 100644
      for (const side of [-1, 1]) {
        const iP = side < 0 ? 0 : m.prev.n - 1;
        const iC = side < 0 ? 0 : m.cur.n - 1;
-@@ -360,26 +582,57 @@
+@@ -360,26 +712,57 @@
      const extras = set => set.src.map((l, i) => ({ l, i, k: i - set.rec }))
        .filter(o => o.k !== 0 && o.i !== 0 && o.i !== set.n - 1);
      if (m.prev.n > m.cur.n) {
@@ -603,7 +733,7 @@ index 110729a..93522e9 100644
      for (const s of mixSets(g)) {
        if (!(s.alpha > 0.003)) continue;
        const set = laneSetOf(s.lanes);
-@@ -388,18 +641,17 @@
+@@ -388,18 +771,17 @@
          if (Math.abs(k) > G.maxOff) continue;
          const l = set.src[i] || {};
          const own = !!l.recommended;
@@ -630,7 +760,7 @@ index 110729a..93522e9 100644
        }
      }
      ctx.restore();
-@@ -472,18 +724,7 @@
+@@ -472,18 +854,7 @@
        c.stroke();
      }
      c.globalAlpha = 1;
@@ -650,7 +780,7 @@ index 110729a..93522e9 100644
      /* 四边渐隐：destination-in 两次线性梯度 */
      c.globalCompositeOperation = 'destination-in';
      let gx = c.createLinearGradient(0, 0, w, 0);
-@@ -503,17 +744,17 @@
+@@ -503,17 +874,17 @@
      ctx.restore();
    }
  
@@ -825,12 +955,12 @@ index 4bd2c28..cea1fd8 100644
      };
 diff --git a/scripts/capture-lane-v3.mjs b/scripts/capture-lane-v3.mjs
 new file mode 100644
-index 0000000..811d6db
+index 0000000..391b077
 --- /dev/null
 +++ b/scripts/capture-lane-v3.mjs
-@@ -0,0 +1,210 @@
+@@ -0,0 +1,211 @@
 +#!/usr/bin/env node
-+/* 车道箭头 v22：两版导航风微调静帧（标准宽头 / 稍窄，3× 车道局部带标注）+ 标准宽头版「常驻+亮起才动+一次车道切换」3 秒样片/静帧。
++/* 车道箭头 v23：两版楔形微调静帧（直收楔形 / 底部小肩，3× 车道局部带标注）+ 选定版「常驻+亮起才动+一次车道切换」3 秒样片/静帧。
 + * 用法：
 + *   node scripts/capture-lane-v3.mjs --mode glyphs --out deliverables/lane-arrow-v3
 + *   node scripts/capture-lane-v3.mjs --mode both   --out deliverables/lane-arrow-v3
@@ -858,9 +988,10 @@ index 0000000..811d6db
 +const SWITCH_AT = 1.4, SIGNAL_AT = 0.6;
 +const STILL_TIMES = [0.10, 0.70, 1.55, 2.70];
 +const GLYPHS = [
-+  { key: 'standard', file: 'nav-standard-3x.png', name: '标准宽头 · 导航推荐箭头（选定渲样片）', dims: '直行 40×40 · 转向 40×40', extra: '实心填充 · 头宽 40（车道 68 的 59%）· 杆宽 13/12 · 小圆角 4' },
-+  { key: 'narrow', file: 'nav-narrow-3x.png', name: '稍窄一档 · 导航箭头', dims: '直行 36×40 · 转向 36×40', extra: '实心填充 · 头宽 36（车道 68 的 53%）· 杆宽 11/10.5 · 小圆角 4' }
++  { key: 'wedge', file: 'wedge-straight-3x.png', name: '直收楔形（选定渲 3s 样片）', dims: '直行 28×40 · 转向 28×40（底宽 28 → 顶宽 5 圆头）', extra: '由底向顶连续收窄 28→5 · 主体 α 0.68 · 边缘 α 0.50 · 无描边线' },
++  { key: 'shoulder', file: 'wedge-shoulder-3x.png', name: '底部带小肩再收窄', dims: '直行 30×40 · 转向 30×40（底 26 → 肩 30 → 顶 5 圆头）', extra: '底部 7px 小肩展开到 30 后连续收窄 · 主体 α 0.68 · 边缘 α 0.50' }
 +];
++const SELECTED = 'wedge';
 +function findChrome() {
 +  const cands = [process.env.CHROME_PATH, '/opt/google/chrome/chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean);
 +  for (const c of cands) if (fs.existsSync(c)) return c;
@@ -993,7 +1124,7 @@ index 0000000..811d6db
 +        if (data === 'ERR') throw new Error('页面未就绪');
 +        const tmp = path.join(os.tmpdir(), `glyph-${g.key}-full.png`);
 +        savePng(data, tmp);
-+        const line1 = `${g.name} ｜ ${g.dims} ｜ 实心填充 · 半透明 α 0.68 · loading 0.68–0.75`;
++        const line1 = `${g.name} ｜ ${g.dims} ｜ 半实心半透 α 0.68（边缘 0.50）· loading 0.68–0.75`;
 +        const line2 = `${g.extra} ｜ 长度 40px · 常驻静态/亮起才动 · 3× 车道局部（x1230..1674 / y80..216）`;
 +        cropAnnotated(tmp, path.join(OUT, g.file), line1, line2);
 +        fs.rmSync(tmp, { force: true });
@@ -1003,9 +1134,9 @@ index 0000000..811d6db
 +
 +    if (MODE === 'stills' || MODE === 'both') {
 +      for (const t of STILL_TIMES) {
-+        const data = await cdp.evalJs(frameExpr('persist', t, 'standard'));
++        const data = await cdp.evalJs(frameExpr('persist', t, SELECTED));
 +        if (data === 'ERR') throw new Error('页面未就绪');
-+        const name = `still-nav-standard-t${t.toFixed(2).replace('.', '_')}.png`;
++        const name = `still-${SELECTED}-t${t.toFixed(2).replace('.', '_')}.png`;
 +        const p = path.join(OUT, name);
 +        savePng(data, p);
 +        cropCloseup(p, p.replace(/\.png$/, '-closeup3x.png'));
@@ -1018,12 +1149,12 @@ index 0000000..811d6db
 +      const t0 = Date.now();
 +      for (let i = 0; i < NFRAMES; i++) {
 +        const t = i / FPS;
-+        const data = await cdp.evalJs(frameExpr('persist', t, 'standard'));
++        const data = await cdp.evalJs(frameExpr('persist', t, SELECTED));
 +        if (data === 'ERR') throw new Error('页面未就绪');
 +        savePng(data, path.join(dir, `frame_${String(i).padStart(4, '0')}.png`));
 +        if ((i + 1) % 60 === 0) console.log(`persist ${i + 1}/${NFRAMES} ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 +      }
-+      const mp4 = path.join(OUT, 'lane-nav-standard-3s.mp4');
++      const mp4 = path.join(OUT, `lane-${SELECTED}-3s.mp4`);
 +      run('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(dir, 'frame_%04d.png'),
 +        '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4]);
 +      fs.rmSync(dir, { recursive: true, force: true });
@@ -1041,12 +1172,12 @@ index 0000000..811d6db
 +main().catch(err => { console.error(err); process.exit(1); });
 diff --git a/scripts/check-lane-arrow-v3.mjs b/scripts/check-lane-arrow-v3.mjs
 new file mode 100644
-index 0000000..2331c0e
+index 0000000..2dfa370
 --- /dev/null
 +++ b/scripts/check-lane-arrow-v3.mjs
-@@ -0,0 +1,687 @@
+@@ -0,0 +1,688 @@
 +#!/usr/bin/env node
-+/* 车道箭头 v22 门禁：A 级硬门禁（失败非零退出）+ B 级只报不拦。
++/* 车道箭头 v23 门禁：A 级硬门禁（失败非零退出）+ B 级只报不拦。
 + * 用法：node scripts/check-lane-arrow-v3.mjs [--json out.json]
 + * 覆盖：红线冻结值 / 三角删净 / 单箭头 / 尺寸≈1.3× 与车道内边界 / 沿路径弧长 0.8px/帧 /
 + *       拖尾长度与弱于箭头 / 其它车道无三角 / 运动红线（Δα、位移、缓动、交叠）/ 自测结构项。
@@ -1252,7 +1383,10 @@ index 0000000..2331c0e
 +  function trailProbe(lanes, dir) {
 +    const T = dir === 'straight' ? F.straight : F.turn;
 +    const path = INFO.lane.lanePath(cx, dir, F);
-+    const A = T.h || T.w || 26, shaftLen = A - (T.headH || 10), travel = path.len - shaftLen;
++    const vcfg = (F.variants && F.variants[F.glyph]) || {};
++    const isWedge = (vcfg.shape || F.shape) === 'wedge';
++    const A = T.h || T.w || 40;
++    const travel = isWedge ? Math.max(1, path.len - A) : Math.max(1, path.len - (A - (T.headH || 10)));
 +    const off = F.phaseOffset != null ? F.phaseOffset : 0.45;
 +    const per = travel / F.speed;
 +    let t = ((0.75 * travel - travel * off) / F.speed) % per; if (t < 0) t += per;
@@ -1552,20 +1686,18 @@ index 0000000..2331c0e
 +
 +    const st = m.cfg.flow.straight, tn = m.cfg.flow.turn;
 +    const vars = m.cfg.flow.variants || {};
-+    const vs = vars.standard || {}, vn = vars.narrow || {};
-+    const ss = vs.straight || {}, stn = vs.turn || {}, ns = vn.straight || {}, ntn = vn.turn || {};
-+    const navOk = !vs.outline && !vn.outline && ss.h >= 38 && ss.h <= 42 && stn.h >= 38 && stn.h <= 42 && ns.h >= 38 && ns.h <= 42 && ntn.h >= 38 && ntn.h <= 42 &&
-+      ss.headW >= 38 && ss.headW <= 42 && stn.headW >= 38 && stn.headW <= 42 && ns.headW >= 34 && ns.headW <= 37 && ntn.headW >= 34 && ntn.headW <= 37 &&
-+      ss.stemW >= 10 && stn.stemW >= 10 && ns.stemW >= 9 && stn.stemW >= 9;
-+    const headRatio = st.headW / 68;
++    const vw = vars.wedge || {}, vsh = vars.shoulder || {};
++    const ws = vw.straight || {}, wt = vw.turn || {}, ss = vsh.straight || {}, stn = vsh.turn || {};
++    const inW = (v, a, b) => v >= a && v <= b;
++    const geomOk = t => inW(t.h || 0, 38, 42) && inW(t.baseW || 0, 26, 30) && inW(t.tipW || 0, 4, 6);
++    const shOk = t => inW(t.h || 0, 38, 42) && inW(t.baseW || 0, 26, 30) && inW(t.shoulderW || 0, 26, 30) && (t.shoulderH || 0) >= 4 && (t.shoulderH || 0) <= 10 && inW(t.tipW || 0, 4, 6);
++    const navOk = !vw.outline && !vsh.outline && geomOk(ws) && geomOk(wt) && shOk(ss) && shOk(stn);
 +    const szH = k => (m.modes[k].reducedBBox ? m.modes[k].reducedBBox[3] - m.modes[k].reducedBBox[1] + 1 : 0);
 +    const szW = k => (m.modes[k].reducedBBox ? m.modes[k].reducedBBox[2] - m.modes[k].reducedBBox[0] + 1 : 0);
-+    results.A.push(check('A4 导航风实心字形：宽头短杆（标准头宽 40≈车道 59% / 稍窄 36）、长度 38–40px、杆宽≥10、无描边/细线',
-+      navOk && st.h >= 38 && st.h <= 42 && tn.h >= 38 && tn.h <= 42 && st.headW >= 38 && st.headW <= 42 && tn.headW >= 38 && tn.headW <= 42 &&
-+      st.stemW >= 10 && tn.stemW >= 10 && headRatio >= 0.55 && headRatio <= 0.62 && !m.cfg.flow.variants.standard.outline &&
-+      Math.max(szH('straight'), szH('left')) <= 42,
-+      `active=${m.cfg.flow.glyph}: straight ${st.w}×${st.h} headW=${st.headW}(${(headRatio * 100).toFixed(1)}%车道) headH=${st.headH} stemW=${st.stemW} tailW=${st.tailW} r=${st.radius}; turn ${tn.w}×${tn.h} headW=${tn.headW} headH=${tn.headH} stemW=${tn.stemW} r=${tn.radius}; narrow s=${ns.w}×${ns.h} headW=${ns.headW} stemW=${ns.stemW} / t=${ntn.w}×${ntn.h} headW=${ntn.headW} stemW=${ntn.stemW}; variants=${Object.keys(vars).join('/')}; 实测 bbox straight ${szW('straight')}×${szH('straight')} / left ${szW('left')}×${szH('left')}`,
-+      '实心填充、宽头短杆、小圆角；两版 standard/narrow；头宽≈车道六成；长度 40；杆宽 13/11'));
++    results.A.push(check('A4 楔形箭头：底宽 26–30（车道 40–44%）连续收窄到顶宽 4–6 圆头，长 38–40px；两版（直收/底部小肩），无描边线',
++      navOk && geomOk(st) && geomOk(tn) && (m.cfg.flow.glyph === 'wedge') && Math.max(szH('straight'), szH('left')) <= 42 && Math.max(szW('straight'), szW('left')) <= 34,
++      `active=${m.cfg.flow.glyph}; wedge s=${ws.w}×${ws.h} baseW=${ws.baseW}(${((ws.baseW / 68) * 100).toFixed(1)}%车道) tipW=${ws.tipW} / t=${wt.w}×${wt.h} baseW=${wt.baseW} tipW=${wt.tipW}; shoulder s=${ss.w}×${ss.h} baseW=${ss.baseW}→shoulderW=${ss.shoulderW}@${ss.shoulderH}px→tipW=${ss.tipW} / t=${stn.w}×${stn.h} baseW=${stn.baseW}→shoulderW=${stn.shoulderW}→tipW=${stn.tipW}; variants=${Object.keys(vars).join('/')}; 实测 bbox straight ${szW('straight')}×${szH('straight')} / left ${szW('left')}×${szH('left')}`,
++      '底宽 26–30、顶宽 4–6、长 40；楔形收窄；肩部变体底 26→肩 30→顶 5；无 outline'));
 +
 +    results.A.push(check('A5 不飞出车道 / 不压发丝线：40 帧扫描 y≥172 落墨 0；推荐车道 |x−cx|>34 落墨 0；最大半宽 ≤27',
 +      m.modes.straight.below172All === 0 && m.modes.left.below172All === 0 && m.modes.right.below172All === 0 &&
@@ -1704,7 +1836,7 @@ index 0000000..2331c0e
 +    results.B.push({ name: 'B13 半透明/原地 loading/转向灯联动', value: { alpha: m.alpha, turnLoad: m.turnLoad, signalLink: m.signalLink, signalMap: m.signalMap, persist: m.persist } });
 +
 +    let failed = 0;
-+    console.log('车道箭头 v22 门禁（A 级硬门禁 / B 级只报不拦）');
++    console.log('车道箭头 v23 门禁（A 级硬门禁 / B 级只报不拦）');
 +    console.log('='.repeat(72));
 +    console.log('A 级（拦截项）');
 +    for (const r of results.A) {

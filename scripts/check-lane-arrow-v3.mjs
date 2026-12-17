@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 车道箭头 v22 门禁：A 级硬门禁（失败非零退出）+ B 级只报不拦。
+/* 车道箭头 v23 门禁：A 级硬门禁（失败非零退出）+ B 级只报不拦。
  * 用法：node scripts/check-lane-arrow-v3.mjs [--json out.json]
  * 覆盖：红线冻结值 / 三角删净 / 单箭头 / 尺寸≈1.3× 与车道内边界 / 沿路径弧长 0.8px/帧 /
  *       拖尾长度与弱于箭头 / 其它车道无三角 / 运动红线（Δα、位移、缓动、交叠）/ 自测结构项。
@@ -205,7 +205,10 @@ const PAGE_METRICS_FN = `(function(){
   function trailProbe(lanes, dir) {
     const T = dir === 'straight' ? F.straight : F.turn;
     const path = INFO.lane.lanePath(cx, dir, F);
-    const A = T.h || T.w || 26, shaftLen = A - (T.headH || 10), travel = path.len - shaftLen;
+    const vcfg = (F.variants && F.variants[F.glyph]) || {};
+    const isWedge = (vcfg.shape || F.shape) === 'wedge';
+    const A = T.h || T.w || 40;
+    const travel = isWedge ? Math.max(1, path.len - A) : Math.max(1, path.len - (A - (T.headH || 10)));
     const off = F.phaseOffset != null ? F.phaseOffset : 0.45;
     const per = travel / F.speed;
     let t = ((0.75 * travel - travel * off) / F.speed) % per; if (t < 0) t += per;
@@ -505,20 +508,18 @@ async function main() {
 
     const st = m.cfg.flow.straight, tn = m.cfg.flow.turn;
     const vars = m.cfg.flow.variants || {};
-    const vs = vars.standard || {}, vn = vars.narrow || {};
-    const ss = vs.straight || {}, stn = vs.turn || {}, ns = vn.straight || {}, ntn = vn.turn || {};
-    const navOk = !vs.outline && !vn.outline && ss.h >= 38 && ss.h <= 42 && stn.h >= 38 && stn.h <= 42 && ns.h >= 38 && ns.h <= 42 && ntn.h >= 38 && ntn.h <= 42 &&
-      ss.headW >= 38 && ss.headW <= 42 && stn.headW >= 38 && stn.headW <= 42 && ns.headW >= 34 && ns.headW <= 37 && ntn.headW >= 34 && ntn.headW <= 37 &&
-      ss.stemW >= 10 && stn.stemW >= 10 && ns.stemW >= 9 && stn.stemW >= 9;
-    const headRatio = st.headW / 68;
+    const vw = vars.wedge || {}, vsh = vars.shoulder || {};
+    const ws = vw.straight || {}, wt = vw.turn || {}, ss = vsh.straight || {}, stn = vsh.turn || {};
+    const inW = (v, a, b) => v >= a && v <= b;
+    const geomOk = t => inW(t.h || 0, 38, 42) && inW(t.baseW || 0, 26, 30) && inW(t.tipW || 0, 4, 6);
+    const shOk = t => inW(t.h || 0, 38, 42) && inW(t.baseW || 0, 26, 30) && inW(t.shoulderW || 0, 26, 30) && (t.shoulderH || 0) >= 4 && (t.shoulderH || 0) <= 10 && inW(t.tipW || 0, 4, 6);
+    const navOk = !vw.outline && !vsh.outline && geomOk(ws) && geomOk(wt) && shOk(ss) && shOk(stn);
     const szH = k => (m.modes[k].reducedBBox ? m.modes[k].reducedBBox[3] - m.modes[k].reducedBBox[1] + 1 : 0);
     const szW = k => (m.modes[k].reducedBBox ? m.modes[k].reducedBBox[2] - m.modes[k].reducedBBox[0] + 1 : 0);
-    results.A.push(check('A4 导航风实心字形：宽头短杆（标准头宽 40≈车道 59% / 稍窄 36）、长度 38–40px、杆宽≥10、无描边/细线',
-      navOk && st.h >= 38 && st.h <= 42 && tn.h >= 38 && tn.h <= 42 && st.headW >= 38 && st.headW <= 42 && tn.headW >= 38 && tn.headW <= 42 &&
-      st.stemW >= 10 && tn.stemW >= 10 && headRatio >= 0.55 && headRatio <= 0.62 && !m.cfg.flow.variants.standard.outline &&
-      Math.max(szH('straight'), szH('left')) <= 42,
-      `active=${m.cfg.flow.glyph}: straight ${st.w}×${st.h} headW=${st.headW}(${(headRatio * 100).toFixed(1)}%车道) headH=${st.headH} stemW=${st.stemW} tailW=${st.tailW} r=${st.radius}; turn ${tn.w}×${tn.h} headW=${tn.headW} headH=${tn.headH} stemW=${tn.stemW} r=${tn.radius}; narrow s=${ns.w}×${ns.h} headW=${ns.headW} stemW=${ns.stemW} / t=${ntn.w}×${ntn.h} headW=${ntn.headW} stemW=${ntn.stemW}; variants=${Object.keys(vars).join('/')}; 实测 bbox straight ${szW('straight')}×${szH('straight')} / left ${szW('left')}×${szH('left')}`,
-      '实心填充、宽头短杆、小圆角；两版 standard/narrow；头宽≈车道六成；长度 40；杆宽 13/11'));
+    results.A.push(check('A4 楔形箭头：底宽 26–30（车道 40–44%）连续收窄到顶宽 4–6 圆头，长 38–40px；两版（直收/底部小肩），无描边线',
+      navOk && geomOk(st) && geomOk(tn) && (m.cfg.flow.glyph === 'wedge') && Math.max(szH('straight'), szH('left')) <= 42 && Math.max(szW('straight'), szW('left')) <= 34,
+      `active=${m.cfg.flow.glyph}; wedge s=${ws.w}×${ws.h} baseW=${ws.baseW}(${((ws.baseW / 68) * 100).toFixed(1)}%车道) tipW=${ws.tipW} / t=${wt.w}×${wt.h} baseW=${wt.baseW} tipW=${wt.tipW}; shoulder s=${ss.w}×${ss.h} baseW=${ss.baseW}→shoulderW=${ss.shoulderW}@${ss.shoulderH}px→tipW=${ss.tipW} / t=${stn.w}×${stn.h} baseW=${stn.baseW}→shoulderW=${stn.shoulderW}→tipW=${stn.tipW}; variants=${Object.keys(vars).join('/')}; 实测 bbox straight ${szW('straight')}×${szH('straight')} / left ${szW('left')}×${szH('left')}`,
+      '底宽 26–30、顶宽 4–6、长 40；楔形收窄；肩部变体底 26→肩 30→顶 5；无 outline'));
 
     results.A.push(check('A5 不飞出车道 / 不压发丝线：40 帧扫描 y≥172 落墨 0；推荐车道 |x−cx|>34 落墨 0；最大半宽 ≤27',
       m.modes.straight.below172All === 0 && m.modes.left.below172All === 0 && m.modes.right.below172All === 0 &&
@@ -657,7 +658,7 @@ async function main() {
     results.B.push({ name: 'B13 半透明/原地 loading/转向灯联动', value: { alpha: m.alpha, turnLoad: m.turnLoad, signalLink: m.signalLink, signalMap: m.signalMap, persist: m.persist } });
 
     let failed = 0;
-    console.log('车道箭头 v22 门禁（A 级硬门禁 / B 级只报不拦）');
+    console.log('车道箭头 v23 门禁（A 级硬门禁 / B 级只报不拦）');
     console.log('='.repeat(72));
     console.log('A 级（拦截项）');
     for (const r of results.A) {
