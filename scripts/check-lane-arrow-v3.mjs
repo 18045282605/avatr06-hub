@@ -81,6 +81,7 @@ const PAGE_METRICS_FN = `(function(){
   const OWN_S = [{dir:'straight',recommended:true}];
   const OWN_L = [{dir:'left',recommended:true}];
   const OWN_R = [{dir:'right',recommended:true}];
+  const L5SIG = [{dir:'left'},{dir:'straight'},{dir:'straight',recommended:true},{dir:'straight'},{dir:'right'}];
   const RX = 1230, RY = 80, RW = 444, RH = 136;
   function scratch(){ const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }
   function regionAlpha(c){
@@ -209,7 +210,11 @@ const PAGE_METRICS_FN = `(function(){
     const per = travel / F.speed;
     let t = ((0.75 * travel - travel * off) / F.speed) % per; if (t < 0) t += per;
     const a = regionAlpha(drawArrows(lanes, t, false));
-    const sCore = stats(a, 180, ownMask), sInk = stats(a, 6, ownMask);
+    const sAll = stats(a, 8, ownMask);
+    const arrowMaxAll = sAll.max;
+    const coreTh = Math.max(90, Math.round(arrowMaxAll * 0.7));
+    const trailCap = Math.min(140, arrowMaxAll * 0.62);
+    const sCore = stats(a, coreTh, ownMask);
     let maxTrail = 0, trailPx = 0, minTrailY = 1e9, maxTrailY = -1;
     const coreBottom = sCore.bbox ? sCore.bbox[3] : -1;
     for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) {
@@ -217,14 +222,14 @@ const PAGE_METRICS_FN = `(function(){
       if (!ownMask(gx)) continue;
       if (gy <= coreBottom + 1) continue;
       const av = a[y * RW + x];
-      if (av > 6 && av < 145) {
+      if (av > 6 && av < trailCap) {
         trailPx++; if (av > maxTrail) maxTrail = av;
         if (gy < minTrailY) minTrailY = gy; if (gy > maxTrailY) maxTrailY = gy;
       }
     }
-    const arrowMax = sCore.max || 255;
-    return { t: +t.toFixed(4), arrowMax, arrowBBox: sCore.bbox, inkBBox: sInk.bbox, trailPx, maxTrailAlpha: maxTrail, trailMinY: minTrailY, trailMaxY: maxTrailY, trailHeight: maxTrailY >= minTrailY ? maxTrailY - minTrailY + 1 : 0, trailAlphaRatio: +(maxTrail / arrowMax).toFixed(3) };
+    return { t: +t.toFixed(4), arrowMax: arrowMaxAll, arrowBBox: sCore.bbox, inkBBox: sAll.bbox, trailPx, maxTrailAlpha: maxTrail, trailMinY: minTrailY, trailMaxY: maxTrailY, trailHeight: maxTrailY >= minTrailY ? maxTrailY - minTrailY + 1 : 0, trailAlphaRatio: +(maxTrail / arrowMaxAll).toFixed(3) };
   }
+  out.trail.straight = trailProbe(OWN_S, 'straight');
   out.trail.straight = trailProbe(OWN_S, 'straight');
   out.trail.left = trailProbe(OWN_L, 'left');
   /* 暖黄灯辉光实测：环心 (1250,172) 画 amber / green，采样 r≈40 环外（亮弧中段方向）平均色 */
@@ -313,6 +318,102 @@ const PAGE_METRICS_FN = `(function(){
     for (let i = 0; i < 600; i++) INFO.lane.laneArrows(perfG, { x0: 1250, alpha: 1, lanes, t: i / 60 });
     out.iface['perf_' + dir] = +((performance.now() - t0) / 600).toFixed(4);
   }
+  /* 半透明度 / 转向 loading / 转向灯联动 */
+  function alphaArr(lanes, t, ts, reduced) {
+    const c = scratch(), g = c.getContext('2d');
+    INFO.lane.laneArrows(g, { x0, alpha: 1, lanes, t: t || 0, turnSignal: ts || null, reducedMotion: !!reduced });
+    return regionAlpha(c);
+  }
+  function diffMask(a, b, xMask) {
+    let m = 0;
+    for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) {
+      const gx = RX + x; if (xMask && !xMask(gx)) continue;
+      m = Math.max(m, Math.abs(a[y * RW + x] - b[y * RW + x]));
+    }
+    return m;
+  }
+  function inkBBox(a, th, xMask) { return stats(a, th, xMask).bbox; }
+  function laneMask(cx0) { return gx => Math.abs(gx - cx0) <= 34; }
+
+  const straightSteady = stats(alphaArr(OWN_S, 0.0333, null, false), 8, ownMask);
+  const turnStatic = stats(alphaArr(OWN_L, 0.20, { left: false, right: false }, false), 8, ownMask);
+  let tMax = 0, tMin = 999;
+  for (let i = 0; i < 24; i++) {
+    const st = stats(alphaArr(OWN_L, i * 0.05, { left: true, right: false }, false), 8, ownMask);
+    tMax = Math.max(tMax, st.max); tMin = Math.min(tMin, st.max);
+  }
+  out.alpha = {
+    cfg: { alpha: F.alpha, loading: F.loading },
+    straightSteadyMax: straightSteady.max,
+    turnStaticMax: turnStatic.max,
+    turnLoadingFrameMaxMin: tMin,
+    turnLoadingFrameMaxMax: tMax
+  };
+
+  const lOn1 = alphaArr(OWN_L, 0.20, { left: true, right: false }, false);
+  const lOn2 = alphaArr(OWN_L, 0.60, { left: true, right: false }, false);
+  const lOff1 = alphaArr(OWN_L, 0.20, { left: false, right: false }, false);
+  const lOff2 = alphaArr(OWN_L, 0.60, { left: false, right: false }, false);
+  const lRed1 = alphaArr(OWN_L, 0.20, { left: true, right: false }, true);
+  const lRed2 = alphaArr(OWN_L, 0.60, { left: true, right: false }, true);
+  const bOn1 = inkBBox(lOn1, 8, ownMask), bOn2 = inkBBox(lOn2, 8, ownMask);
+  out.turnLoad = {
+    bboxOn1: bOn1, bboxOn2: bOn2,
+    pinned: JSON.stringify(bOn1) === JSON.stringify(bOn2),
+    loadingDiff: diffMask(lOn1, lOn2, ownMask),
+    offDiff: diffMask(lOff1, lOff2, ownMask),
+    reducedDiff: diffMask(lRed1, lRed2, ownMask),
+    onCoreComps: comps(lOn1, 128, ownMask).comps,
+    offCoreComps: comps(lOff1, 128, ownMask).comps,
+    offInk: stats(lOff1, 8, ownMask).n
+  };
+
+  const mL = laneMask(cx - 114), mR = laneMask(cx + 114);
+  function linkProbe(ts) {
+    const a1 = alphaArr(L5SIG, 0.20, ts, false), a2 = alphaArr(L5SIG, 0.60, ts, false);
+    return {
+      leftDiff: diffMask(a1, a2, mL), rightDiff: diffMask(a1, a2, mR),
+      leftInk: stats(a1, 8, mL).n, rightInk: stats(a1, 8, mR).n,
+      leftMax: stats(a1, 8, mL).max, rightMax: stats(a1, 8, mR).max
+    };
+  }
+  out.signalLink = {
+    off: linkProbe({ left: false, right: false }),
+    leftOn: linkProbe({ left: true, right: false }),
+    rightOn: linkProbe({ left: false, right: true }),
+    bothOn: linkProbe({ left: true, right: true })
+  };
+
+  function normTs(extra) { return INFO.signal.normalize(Object.assign({}, INFO.baseSignal(), extra), 0).data.turnSignal; }
+  out.signalMap = {
+    appStringLeft: normTs({ turnSignal: 'left' }),
+    appObjRight: normTs({ turnSignal: { right: true } }),
+    appOff: normTs({ turnSignal: 'off' }),
+    appNeither: normTs({}),
+    cases: {
+      appOverridesNav: INFO.turnSignalFor({ data: { turnSignal: { left: true, right: false }, nav: { turn: 'right' } } }),
+      appOffOverridesNav: INFO.turnSignalFor({ data: { turnSignal: { left: false, right: false }, nav: { turn: 'left' } } }),
+      navLeft: INFO.turnSignalFor({ data: { turnSignal: null, nav: { turn: 'left' } } }),
+      navRightObj: INFO.turnSignalFor({ data: { turnSignal: null, nav: { turn: { type: 'right' } } } }),
+      navStraight: INFO.turnSignalFor({ data: { turnSignal: null, nav: { turn: 'straight' } } }),
+      navNone: INFO.turnSignalFor({ data: { turnSignal: null, nav: null } })
+    }
+  };
+  let capTs = null;
+  const origDrawLane = INFO.lane.drawLane;
+  INFO.lane.drawLane = function (c, g) { capTs = g.turnSignal || null; return origDrawLane.apply(this, arguments); };
+  try {
+    const sigL = INFO.signalFor('T1-cruise', 'default');
+    sigL.lanes = L5SIG; sigL.nav = { turn: 'left', distanceM: 120 };
+    INFO.renderInfoFrame(scratch().getContext('2d'), { form: 'T1-cruise', signal: sigL, gate: 1, t: 0.2, now: 200, microMode: false, reducedMotion: false, pos: INFO.layoutFor(null, 0, 'T1-cruise') });
+    out.signalMap.integrationNavLeft = capTs;
+    const sigR = INFO.signalFor('T1-cruise', 'default');
+    sigR.lanes = L5SIG; sigR.nav = { turn: 'left', distanceM: 120 }; sigR.turnSignal = { right: true };
+    capTs = null;
+    INFO.renderInfoFrame(scratch().getContext('2d'), { form: 'T1-cruise', signal: sigR, gate: 1, t: 0.2, now: 200, microMode: false, reducedMotion: false, pos: INFO.layoutFor(null, 0, 'T1-cruise') });
+    out.signalMap.integrationAppRight = capTs;
+  } finally { INFO.lane.drawLane = origDrawLane; }
+
   out.motion.overlaps = {
     'T2>T0 lyrics/timeBig': INFO.motion.overlap('T2', 'T0', 'lyrics', 'timeBig', 0.01),
     'T0>T2 lyrics/timeBig': INFO.motion.overlap('T0', 'T2', 'lyrics', 'timeBig', 0.01),
@@ -393,25 +494,24 @@ async function main() {
       `below172 S/L/R=${m.modes.straight.below172All}/${m.modes.left.below172All}/${m.modes.right.below172All}; outOwnLane=${m.modes.straight.outsideOwnLane}/${m.modes.left.outsideOwnLane}/${m.modes.right.outsideOwnLane}; maxHalf=${m.modes.straight.maxHalf}/${m.modes.left.maxHalf}/${m.modes.right.maxHalf}; minY=${m.modes.straight.minY}/${m.modes.left.minY}/${m.modes.right.minY}; bbox S=${JSON.stringify(m.modes.straight.worstBBox)} L=${JSON.stringify(m.modes.left.worstBBox)} R=${JSON.stringify(m.modes.right.worstBBox)}`,
       'y∈[96,172)、|dx|≤27（车道半宽 34 的 80%，不顶满）、全帧带内'));
 
-    results.A.push(check('A6 路径流动：直行沿中线（x 恒定）；左/右转沿弯道且左右镜像；路径在车道内',
+    const mirrorOk = Math.abs((m.paths.left.minX - 1452) + (m.paths.right.maxX - 1452)) < 0.05 && Math.abs((m.paths.left.maxX - 1452) + (m.paths.right.minX - 1452)) < 0.05;
+    results.A.push(check('A6 路径构造：直行沿车道中线纯直线（x 恒定）；左/右转静态字形路径左右镜像且车道内（不再沿弯道位移）',
       m.paths.straight.xConst && Math.abs(m.paths.straight.minX - (1250 + 202)) < 0.01 &&
-      Math.abs((m.paths.left.minX - 1452) + (m.paths.right.maxX - 1452)) < 0.05 && Math.abs((m.paths.left.maxX - 1452) + (m.paths.right.minX - 1452)) < 0.05 &&
+      mirrorOk &&
       m.paths.left.minX >= 1452 - 22 && m.paths.left.maxX <= 1452 + 22 &&
-      m.paths.left.minY >= 96 && m.paths.left.maxY <= 172 &&
-      m.paths.left.len > m.paths.straight.len,
-      `straight xConst=${m.paths.straight.xConst} len=${m.paths.straight.len}; left len=${m.paths.left.len} x[${m.paths.left.minX},${m.paths.left.maxX}] y[${m.paths.left.minY},${m.paths.left.maxY}]; right x[${m.paths.right.minX},${m.paths.right.maxX}]; mirror=${Math.abs((m.paths.left.minX - 1452) + (m.paths.right.maxX - 1452)) < 0.05 && Math.abs((m.paths.left.maxX - 1452) + (m.paths.right.minX - 1452)) < 0.05}`,
-      '直行 x=cx；左右镜像；路径在 cx±22 / y96–172'));
+      m.paths.left.minY >= 96 && m.paths.left.maxY <= 172,
+      `straight xConst=${m.paths.straight.xConst} len=${m.paths.straight.len}; left glyphPath len=${m.paths.left.len} x[${m.paths.left.minX},${m.paths.left.maxX}] y[${m.paths.left.minY},${m.paths.left.maxY}]; right x[${m.paths.right.minX},${m.paths.right.maxX}]; mirror=${mirrorOk}`,
+      '直行 x=cx 直线；左右镜像；字形路径在 cx±22 / y96–172'));
 
-    results.A.push(check('A7 弧长归一 0.8px/帧：speed=48px/s；60fps → 0.8px/帧；转弯路径同样按弧长（弦长≤0.8）',
-      m.cfg.flow.speed === 48 && Math.abs(m.cfg.flow.speed / 60 - 0.8) < 1e-9 && m.paths.straight.maxChord <= 0.8 + 1e-6 && m.paths.left.maxChord <= 0.8 + 1e-6 && m.paths.right.maxChord <= 0.8 + 1e-6,
-      `speed=${m.cfg.flow.speed}px/s = ${(m.cfg.flow.speed / 60).toFixed(3)}px/f; maxChord/200步 S/L/R=${m.paths.straight.maxChord}/${m.paths.left.maxChord}/${m.paths.right.maxChord}`,
-      '0.8px/帧，转弯不加速'));
+    results.A.push(check('A7 直行平移 0.8px/帧：speed=48px/s；60fps → 0.8px/帧（转向为原地 loading，不再沿路径跑）',
+      m.cfg.flow.speed === 48 && Math.abs(m.cfg.flow.speed / 60 - 0.8) < 1e-9 && m.paths.straight.maxChord <= 0.8 + 1e-6,
+      `speed=${m.cfg.flow.speed}px/s = ${(m.cfg.flow.speed / 60).toFixed(3)}px/f; straight maxChord/200步=${m.paths.straight.maxChord}`,
+      '直行 0.8px/帧；转向原地动画（A18 验证不位移）'));
 
-    results.A.push(check('A8 拖尾：长 28px（车道高 100 的 28%，1/4–1/3）；渐细渐隐；弱于箭头（α<0.6×箭头）',
+    results.A.push(check('A8 拖尾（直行平移保留）：长 28px（车道高 28%，1/4–1/3）；渐细渐隐；弱于箭头（α<0.6×箭头）',
       m.cfg.flow.trail.len >= 25 && m.cfg.flow.trail.len <= 33.34 && m.cfg.flow.trail.alpha < 0.6 && m.cfg.flow.trail.baseW < st.stemW &&
-      m.trail.straight.arrowMax >= 240 && m.trail.straight.maxTrailAlpha > 0 && m.trail.straight.trailAlphaRatio <= 0.6 && m.trail.straight.trailHeight >= 20 && m.trail.straight.trailHeight <= 36 &&
-      m.trail.left.trailPx > 0 && m.trail.left.trailAlphaRatio <= 0.6,
-      `len=${m.cfg.flow.trail.len}px; alpha=${m.cfg.flow.trail.alpha}; baseW=${m.cfg.flow.trail.baseW}<stem ${st.stemW}; straight arrowMax=${m.trail.straight.arrowMax} trailαmax=${m.trail.straight.maxTrailAlpha} ratio=${m.trail.straight.trailAlphaRatio} height=${m.trail.straight.trailHeight}px; left ratio=${m.trail.left.trailAlphaRatio} px=${m.trail.left.trailPx}`,
+      m.trail.straight.arrowMax >= 145 && m.trail.straight.arrowMax <= 200 && m.trail.straight.maxTrailAlpha > 0 && m.trail.straight.trailAlphaRatio <= 0.6 && m.trail.straight.trailHeight >= 18 && m.trail.straight.trailHeight <= 36,
+      `len=${m.cfg.flow.trail.len}px; alpha=${m.cfg.flow.trail.alpha}; baseW=${m.cfg.flow.trail.baseW}<stem ${st.stemW}; straight arrowMax=${m.trail.straight.arrowMax} trailαmax=${m.trail.straight.maxTrailAlpha} ratio=${m.trail.straight.trailAlphaRatio} height=${m.trail.straight.trailHeight}px（转向 loading 原地无位移拖尾）`,
       'len 25–33.3，αmax<0.6×箭头，实体渐细'));
 
     results.A.push(check('A9 其它车道低亮度静止箭头无小三角（全 5 车道箭层 y≥172 落墨 0）',
@@ -467,6 +567,37 @@ async function main() {
       swKeys.map(k => `${k}: comps=${swp[k]?.coreComps}/${swp[k]?.inkComps} refDiff=${swp[k]?.refDiff} corePx=${swp[k]?.corePx} bbox=${JSON.stringify(swp[k]?.bbox)} outLane=${swp[k]?.outLane}`).join(' | '),
       '5→3 / 3→5 / 同条数高亮换向：核心连通域 1、与当前推荐方向单箭头参考像素差 0、在推荐车道内'));
 
+    const al = m.alpha || {}, tl = m.turnLoad || {}, slk = m.signalLink || {}, smap = m.signalMap || {};
+    const inRange = v => v >= 0.58 * 255 && v <= 0.76 * 255;
+    results.A.push(check('A17 箭头半透明：整体不透明度 0.60–0.75（不是全实心也不是 50%）',
+      al.cfg.alpha >= 0.60 && al.cfg.alpha <= 0.75 && al.cfg.loading.base >= 0.60 && al.cfg.loading.peak <= 0.75 &&
+      inRange(al.straightSteadyMax) && inRange(al.turnStaticMax) && inRange(al.turnLoadingFrameMaxMin) && inRange(al.turnLoadingFrameMaxMax) && al.turnLoadingFrameMaxMax > al.turnLoadingFrameMaxMin + 8,
+      `cfg alpha=${al.cfg.alpha}, loading=${JSON.stringify(al.cfg.loading)}; measured straight steady max=${al.straightSteadyMax} (${(al.straightSteadyMax / 255).toFixed(3)}), turn off max=${al.turnStaticMax} (${(al.turnStaticMax / 255).toFixed(3)}), turn loading frameMax range=${al.turnLoadingFrameMaxMin}..${al.turnLoadingFrameMaxMax} (${(al.turnLoadingFrameMaxMin / 255).toFixed(3)}..${(al.turnLoadingFrameMaxMax / 255).toFixed(3)})`,
+      '全部稳态/loading 像素 α∈[0.60,0.75]×255（±2% 取整容差），loading 有明暗扫光变化'));
+
+    results.A.push(check('A18 左/右转箭头原地 loading：不沿弯道位移（bbox 不变）、信号开时沿箭头扫光循环、关时静止',
+      tl.pinned && tl.loadingDiff >= 8 && tl.offDiff === 0 && tl.reducedDiff === 0 && tl.onCoreComps === 1 && tl.offCoreComps === 1 && tl.offInk > 0,
+      `pinned=${tl.pinned} bboxOn1=${JSON.stringify(tl.bboxOn1)} bboxOn2=${JSON.stringify(tl.bboxOn2)} loadingDiff=${tl.loadingDiff}; offDiff=${tl.offDiff}; reducedDiff=${tl.reducedDiff}; coreComps on/off=${tl.onCoreComps}/${tl.offCoreComps}; offInk=${tl.offInk}`,
+      '箭头 bbox 逐帧不变；左灯开→loading 像素变化；关→0 变化；REDUCED 冻结'));
+
+    const sl = slk;
+    results.A.push(check('A19 转向灯联动与映射：左灯开只启左车道 loading / 右灯开只启右 / 关全静；App turnSignal 与影片 nav.turn 映射正确',
+      sl.off && sl.off.leftDiff === 0 && sl.off.rightDiff === 0 && sl.leftOn && sl.leftOn.leftDiff >= 8 && sl.leftOn.rightDiff === 0 && sl.rightOn && sl.rightOn.leftDiff === 0 && sl.rightOn.rightDiff >= 8 && sl.bothOn && sl.bothOn.leftDiff >= 8 && sl.bothOn.rightDiff >= 8 &&
+      smap.appStringLeft && smap.appStringLeft.left === true && smap.appStringLeft.right === false &&
+      smap.appObjRight && smap.appObjRight.left === false && smap.appObjRight.right === true &&
+      smap.appOff && smap.appOff.left === false && smap.appOff.right === false &&
+      smap.appNeither === null &&
+      smap.cases && smap.cases.appOverridesNav.left === true && smap.cases.appOverridesNav.right === false && smap.cases.appOverridesNav.source === 'app' &&
+      smap.cases.appOffOverridesNav.left === false && smap.cases.appOffOverridesNav.right === false && smap.cases.appOffOverridesNav.source === 'app' &&
+      smap.cases.navLeft.left === true && smap.cases.navLeft.right === false && smap.cases.navLeft.source === 'nav' &&
+      smap.cases.navRightObj.left === false && smap.cases.navRightObj.right === true &&
+      smap.cases.navStraight.left === false && smap.cases.navStraight.right === false &&
+      smap.cases.navNone.left === false && smap.cases.navNone.right === false &&
+      smap.integrationNavLeft && smap.integrationNavLeft.left === true && smap.integrationNavLeft.right === false &&
+      smap.integrationAppRight && smap.integrationAppRight.left === false && smap.integrationAppRight.right === true,
+      `off L/R diff=${sl.off?.leftDiff}/${sl.off?.rightDiff}; leftOn=${sl.leftOn?.leftDiff}/${sl.leftOn?.rightDiff}; rightOn=${sl.rightOn?.leftDiff}/${sl.rightOn?.rightDiff}; both=${sl.bothOn?.leftDiff}/${sl.bothOn?.rightDiff}; map=${JSON.stringify({ appStringLeft: smap.appStringLeft, appObjRight: smap.appObjRight, appOff: smap.appOff, appNeither: smap.appNeither, cases: smap.cases, intNav: smap.integrationNavLeft, intApp: smap.integrationAppRight })}`,
+      '左/右车道分别由对应信号驱动；App {left,right}/字符串与影片 nav.turn 映射及优先级正确'));
+
     /* ---------------- B 级只报不拦 ---------------- */
     results.B.push({ name: 'B1 自测全量 checks', value: { pass: Object.values(m.motion.checks || {}).filter(Boolean).length, total: Object.keys(m.motion.checks || {}).length, failed: Object.entries(m.motion.checks || {}).filter(([, v]) => !v).map(([k]) => k) } });
     results.B.push({ name: 'B2 推荐车道墨量（整层）', value: m.motion.lane });
@@ -480,6 +611,7 @@ async function main() {
     results.B.push({ name: 'B11 D-18 接口兼容/性能', value: m.iface });
     results.B.push({ name: 'B10 运动红线明细（peakDelta/overlap）', value: { overlaps: m.motion.overlaps, motion: m.motion.motion } });
     results.B.push({ name: 'B12 车道切换/高亮箭头核对', value: m.swap });
+    results.B.push({ name: 'B13 半透明/原地 loading/转向灯联动', value: { alpha: m.alpha, turnLoad: m.turnLoad, signalLink: m.signalLink, signalMap: m.signalMap } });
 
     let failed = 0;
     console.log('车道箭头 v18 门禁（A 级硬门禁 / B 级只报不拦）');

@@ -668,6 +668,26 @@
     else row(fm.pipsB, fm.pipNew, fm.markB);
   }
 
+  /* 转向灯联动映射（最终口径）：
+   * 1) App 实际转向灯：signal raw.turnSignal → frame.data.turnSignal（{left,right}；显式 off 优先，覆盖导航指令）；
+   * 2) 影片：无 App turnSignal 时，以导航转向指令 nav.turn 为触发（字符串或 {type,dir}）；
+   *    left/left_turn → 左灯；right/right_turn → 右灯；straight/uturn/null → 都不触发；
+   * 3) 车道层用该结果驱动：左灯亮 → 左转车道箭头 loading 启动；右灯亮 → 右转车道箭头 loading 启动。 */
+  function turnSignalFor(frame) {
+    const app = frame && frame.data ? frame.data.turnSignal : null;
+    if (app) return { left: !!app.left, right: !!app.right, source: 'app' };
+    const nav = frame && frame.data ? frame.data.nav : null;
+    let turn = null;
+    if (nav && typeof nav === 'object') {
+      const v = nav.turn;
+      turn = (v && typeof v === 'object') ? (v.type || v.dir || v.turn || null) : v;
+    }
+    const t = String(turn || '').trim().toLowerCase();
+    const left = t === 'left' || t === 'left_turn' || t === 'turn_left';
+    const right = t === 'right' || t === 'right_turn' || t === 'turn_right';
+    return { left, right, source: 'nav', turn: t || null };
+  }
+
   /* ---------- 信息层主体绘制（预览与影片共用同一套 INFO 绘制路径） ---------- */
   function drawInfoContent(c, o) {
     const frame = o.frame, pos = o.pos, A = o.A, targetForm = o.targetForm, microMode = o.microMode, t = o.t, opts = o.opts || {};
@@ -743,7 +763,7 @@
     if (laneA > 0.004) {
       const curLanes = (frame.data.lanes && frame.data.lanes.length) ? frame.data.lanes : LANES5;
       const sw = opts.laneState ? opts.laneState : resolveLanes(curLanes, opts.clockMs);
-      INFO.lane.drawLane(c, { x0: pos.laneX, alpha: laneA, alphaMul: laneA, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0, lanes: sw.lanes, lanesPrev: sw.lanesPrev, mix: sw.mix, progress: sw.progress, t, reducedMotion: (typeof REDUCED_MOTION === 'function' && REDUCED_MOTION()) || !!(opts && opts.reducedMotion) });
+      INFO.lane.drawLane(c, { x0: pos.laneX, alpha: laneA, alphaMul: laneA, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0, lanes: sw.lanes, lanesPrev: sw.lanesPrev, mix: sw.mix, progress: sw.progress, t, turnSignal: turnSignalFor(frame), reducedMotion: (typeof REDUCED_MOTION === 'function' && REDUCED_MOTION()) || !!(opts && opts.reducedMotion) });
     } else if (!opts.laneState && laneSwap.key != null) {
       /* 车道层不可见：复位，重新出现时不从旧集合淡入 */
       laneSwap.key = null; laneSwap.cur = null; laneSwap.prev = null; laneSwap.pending = null;
@@ -1477,6 +1497,7 @@
   };
   root.__frameComp = root.__frame;
   INFO.renderInfoFrame = renderInfoFrame;
+  INFO.turnSignalFor = turnSignalFor;
   INFO.evalInfoFrame = evalInfoFrame;
   INFO.drawInfoContent = drawInfoContent;
   INFO.drawHairline = drawHairline;

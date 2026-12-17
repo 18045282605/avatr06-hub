@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 车道箭头 v19 样片/静帧截取：4032×284 @60fps，直行 / 左转 / 车道切换（5→3，高亮道换向）三态。
+/* 车道箭头 v20 样片/静帧截取：4032×284 @60fps，直行 / 左转（原地 loading）/ 转向灯联动（开与关）三态。
  * 用法：
  *   node scripts/capture-lane-v3.mjs --mode stills --out deliverables/lane-arrow-v3
  *   node scripts/capture-lane-v3.mjs --mode video  --out deliverables/lane-arrow-v3
@@ -26,12 +26,18 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 const LANES = {
   straight: [{ dir: 'left' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'straight' }, { dir: 'right' }],
   left: [{ dir: 'straight' }, { dir: 'straight' }, { dir: 'left', recommended: true }, { dir: 'straight' }, { dir: 'right' }],
-  /* 车道切换样片：1.20s 时 5 车道（推荐道直行）→ 3 车道（推荐/高亮道改为左转），420ms sine 连续收拢 */
-  switchBefore: [{ dir: 'left' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'straight' }, { dir: 'right' }],
-  switchAfter: [{ dir: 'straight' }, { dir: 'left', recommended: true }, { dir: 'right' }]
+  signal: [{ dir: 'left' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'straight' }, { dir: 'right' }]
 };
-const SWITCH_AT = 1.2;
-const STILL_TIMES = { straight: [0.05, 0.15, 0.26], left: [0.05, 0.15, 0.26], switch: [0.60, 1.35, 2.20] };
+/* 转向灯时间线（App 实际转向灯口径 {left,right}）：
+ * 直行/左转样片固定信号；signal 样片：0–0.75 关 → 0.75–1.90 左灯开 → 1.90–3.0 右灯开（左灯关）。 */
+function turnSignalAt(key, t) {
+  if (key === 'left') return { left: true, right: false };
+  if (key === 'straight') return { left: false, right: false };
+  if (t >= 1.9) return { left: false, right: true };
+  if (t >= 0.75) return { left: true, right: false };
+  return { left: false, right: false };
+}
+const STILL_TIMES = { straight: [0.05, 0.15, 0.26], left: [0.20, 0.60, 1.00], signal: [0.35, 1.25, 2.45] };
 
 function findChrome() {
   const cands = [
@@ -100,29 +106,18 @@ async function connect(port) {
 }
 
 function frameExpr(key, t) {
-  const isSwitch = key === 'switch';
-  const lanes = JSON.stringify(isSwitch ? LANES.switchBefore : LANES[key]);
-  const before = JSON.stringify(LANES.switchBefore), after = JSON.stringify(LANES.switchAfter);
-  const stateCode = isSwitch ? `
-    const lk = INFO_PREVIEW.laneSwap;
-    lk.key = null; lk.cur = null; lk.prev = null; lk.pending = null; lk.active = false; lk.mix = 1; lk.progress = 1; lk.t0 = 0;
-    const N = Math.max(1, Math.ceil(t * 60));
-    let sw = null;
-    for (let i = 0; i <= N; i++) {
-      const tt = Math.min(t, i / 60);
-      const cur = tt >= ${SWITCH_AT} ? ${after} : ${before};
-      sw = INFO_PREVIEW.resolveLanes(cur, tt * 1000);
-    }
-  ` : `const sw = { lanes: ${lanes}, lanesPrev: null, mix: 1, progress: 1 };`;
+  const lanes = JSON.stringify(LANES[key]);
+  const ts = JSON.stringify(turnSignalAt(key, t));
   return `(function(){
     const cv = document.getElementById('cv');
     const ctx = cv.getContext('2d');
     if (typeof INFO === 'undefined' || !INFO.renderInfoFrame) return 'ERR';
     const t = ${t};
-    ${stateCode}
     INFO_PREVIEW.renderScene(t, { info: false, clockMs: t * 1000 });
     const sig = INFO.signalFor('T1-cruise', 'default');
-    sig.lanes = sw.lanes;
+    sig.lanes = ${lanes};
+    sig.turnSignal = ${ts};
+    const sw = { lanes: sig.lanes, lanesPrev: null, mix: 1, progress: 1 };
     const pos = INFO.layoutFor(null, 0, 'T1-cruise');
     INFO.renderInfoFrame(ctx, { form: 'T1-cruise', signal: sig, gate: 1, t, now: t * 1000, clockMs: t * 1000, laneState: sw, microMode: false, reducedMotion: false, pos });
     return cv.toDataURL('image/png');
@@ -153,7 +148,7 @@ async function main() {
     const init = await cdp.evalJs('window.__init()', true);
     console.log('INIT ' + JSON.stringify({ ok: init && init.ok, size: init && init.size, checks: init && init.checks ? Object.keys(init.checks).length : 0 }));
 
-    const keys = ['straight', 'left', 'switch'];
+    const keys = ['straight', 'left', 'signal'];
     if (MODE === 'stills' || MODE === 'both') {
       for (const key of keys) {
         const times = STILL_TIMES[key];

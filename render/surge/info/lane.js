@@ -17,7 +17,7 @@
   const LG = C.LANE_GLOW || {};
   const CFG_LANE = C.LANE || { x: 1250, y: 96, w: 404, h: 100, unit: 52, gap: 12, step: 64 };
   const BASE = C.LANE_BASE || { arrowW: 34, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1, step: 64, own: 1.0, other: 0.24, outerDim: 0.80, turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 } };
-  const FLOW = C.LANE_FLOW || { speed: 48, count: 1, path: { top: 98, bottom: 170, bendY: 112, samples: 64 }, straight: { w: 24, h: 40, headW: 24, headH: 12, stemW: 9, radius: 3 }, turn: { w: 31, h: 40, headW: 21, headH: 10.5, stemW: 8.5, bend: 14, radius: 3 }, trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 }, envelope: { fade: 8 }, phaseOffset: 0.45, color: [255, 246, 232], alpha: 1.0 };
+  const FLOW = C.LANE_FLOW || { speed: 48, count: 1, path: { top: 98, bottom: 170, bendY: 130, samples: 64 }, straight: { w: 24, h: 40, headW: 24, headH: 12, stemW: 9, radius: 3 }, turn: { w: 31, h: 40, headW: 21, headH: 10.5, stemW: 8.5, bend: 14, radius: 3 }, trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 }, envelope: { fade: 8 }, phaseOffset: 0.45, color: [255, 246, 232], alpha: 0.68, loading: { base: 0.60, peak: 0.75, cycleMs: 1200, band: 0.30, fade: 0.12 } };
   const GAIN = LG.gain || 1;
   const DEFAULT5 = [
     { dir: 'straight' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'straight' }, { dir: 'straight' }
@@ -237,11 +237,11 @@
    * 无发光 shadowBlur=0；REDUCED_MOTION 时相位冻结在中间可见位置。 */
   const pathCache = new Map();
   function lanePath(cx, dir, F) {
-    const P = F.path || { top: 98, bottom: 170, bendY: 112, samples: 64 };
+    const P = F.path || { top: 98, bottom: 170, bendY: 130, samples: 64 };
     const d = dir === 'left' ? 'left' : dir === 'right' ? 'right' : 'straight';
     const T = d === 'straight' ? (F.straight || { w: 24, h: 40, headH: 12 }) : (F.turn || { w: 31, h: 40, headH: 10.5, stemW: 8.5 });
     const top = P.top != null ? P.top : 98, bot = P.bottom != null ? P.bottom : 170;
-    const bendY = P.bendY != null ? P.bendY : 112;
+    const bendY = P.bendY != null ? P.bendY : 130;
     const samples = P.samples != null ? P.samples : 64;
     const key = `${d}|${cx.toFixed(2)}|${top}|${bot}|${bendY}|${samples}|${T.w != null ? T.w : ''}|${T.stemW != null ? T.stemW : ''}|${T.headH != null ? T.headH : ''}|${T.h != null ? T.h : ''}`;
     const hit = pathCache.get(key);
@@ -407,28 +407,108 @@
     ctx.restore();
   }
 
-  /* 车道数切换时的箭头 morph：中心推荐车道流动连续相位不变；外侧左右箭头随车道连续收拢/展开；
+  function turnActive(ts, dir) {
+    if (!ts) return false;
+    return dir === 'left' ? !!ts.left : dir === 'right' ? !!ts.right : false;
+  }
+
+  const glyphCache = new Map();
+  /* 转向箭头静态字形：钉在转向车道内（不随 t 位移），取 turn 弯道后段构造弯折箭头，尖端指向转向侧 */
+  function turnGlyph(cx, dir, F) {
+    const key = `${cx.toFixed(2)}|${dir}|${F.path && F.path.bendY}|${F.turn && F.turn.h}|${F.turn && F.turn.headH}`;
+    const hit = glyphCache.get(key);
+    if (hit) return hit;
+    const path = lanePath(cx, dir, F);
+    const T = F.turn || { h: 40, headH: 10.5, radius: 3 };
+    const A = T.h || 40, headH = T.headH || 10.5;
+    const shaftLen = Math.max(1, A - headH);
+    const baseS = path.len;
+    const tailS = Math.max(0, baseS - shaftLen);
+    const poly = arrowOutline(path, tailS, baseS, dir);
+    const tailP = pathAt(path, tailS);
+    const bp = pathAt(path, baseS);
+    const tipP = { x: bp.x + bp.tx * headH, y: bp.y + bp.ty * headH };
+    const out = { poly, tailP, tipP, radius: T.radius != null ? T.radius : 3 };
+    if (glyphCache.size >= 128) glyphCache.delete(glyphCache.keys().next().value);
+    glyphCache.set(key, out);
+    return out;
+  }
+
+  /* 转向车道 loading：沿箭头形状从尾（tail）向头（tip）扫光循环；整体不透明度严格 0.60–0.75：
+   * 静止基底 0.60；信号激活时移动亮带峰值 0.75（其余区域仍 0.60）。REDUCED_MOTION 冻结相位 0.5。 */
+  function drawTurnLoading(ctx, cx, dir, tSec, reduced, alphaBase, active, F) {
+    const G = turnGlyph(cx, dir, F);
+    const Ld = F.loading || { base: 0.60, peak: 0.75, cycleMs: 1200, band: 0.30, fade: 0.12 };
+    const base = Ld.base != null ? Ld.base : 0.60;
+    const peak = Ld.peak != null ? Ld.peak : 0.75;
+    const scale = Math.min(1, alphaBase != null ? alphaBase : 1);
+    if (!(scale > 0.002)) return;
+    const col = F.color || [255, 246, 232];
+    let style;
+    if (active) {
+      const cycle = (Ld.cycleMs || 1200) / 1000;
+      const p = reduced ? 0.5 : ((((tSec || 0) / cycle) % 1) + 1) % 1;
+      const fade = Ld.fade != null ? Ld.fade : 0.12;
+      const env = Math.max(0, Math.min(1, p / fade, (1 - p) / fade));
+      const band = Ld.band != null ? Ld.band : 0.30;
+      const gr = ctx.createLinearGradient(G.tailP.x, G.tailP.y, G.tipP.x, G.tipP.y);
+      const N = 24;
+      for (let i = 0; i <= N; i++) {
+        const f = i / N;
+        const d = Math.abs(f - p) / band;
+        const bump = d < 1 ? Math.pow(1 - d, 1.35) : 0;
+        const al = Math.min(1, scale * (base + (peak - base) * bump * env));
+        gr.addColorStop(f, `rgba(${col[0]},${col[1]},${col[2]},${al.toFixed(4)})`);
+      }
+      style = gr;
+    } else {
+      const al = Math.min(1, scale * base);
+      style = `rgba(${col[0]},${col[1]},${col[2]},${al.toFixed(4)})`;
+    }
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = style;
+    ctx.beginPath();
+    traceRoundedPoly(ctx, G.poly, G.radius);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawLaneArrowDispatch(ctx, laneCx, dir, tSec, reduced, alphaBase, turnSignal) {
+    if (dir === 'left' || dir === 'right') {
+      drawTurnLoading(ctx, laneCx, dir, tSec, reduced, alphaBase, turnActive(turnSignal, dir), FLOW);
+    } else {
+      drawOwnFlow(ctx, laneCx, alphaBase, tSec, reduced, 'straight');
+    }
+  }
+
+  /* 车道数切换时的箭头 morph：中心推荐车道箭头恒落在高亮车道；外侧左右箭头随车道连续收拢/展开；
    * 多余/新增的内侧直行箭头按线性 progress 淡出/淡入（168ms，Δα≤0.099），不瞬移、不重启流动。 */
-  function drawMorphLaneArrows(ctx, G, g, m, tArg) {
+  function drawMorphLaneArrows(ctx, G, g, m, tArg, turnSignal) {
     const a = g.alpha;
     const tSec = g.t != null ? g.t : (tArg != null ? tArg : 0);
+    const reduced = !!g.reducedMotion;
     if (!(a > 0.003)) return;
     const aw = BASE.arrowW || 38, ah = BASE.arrowH || 64;
     const ay = g.y != null ? g.y + 12 : (BASE.arrowY || 108);
     const p = m.p;
     const drawStatic = (dx, dir, alpha) => {
       if (!(alpha > 0.003)) return;
+      const laneCx = G.cx + dx;
+      const d = dir || 'straight';
+      if (d === 'left' || d === 'right') {
+        drawTurnLoading(ctx, laneCx, d, tSec, reduced, Math.min(1, a * alpha), turnActive(turnSignal, d), FLOW);
+        return;
+      }
       ctx.save();
       ctx.globalAlpha = Math.min(1, a * alpha);
       ctx.strokeStyle = 'rgba(220,232,255,0.92)';
       ctx.shadowColor = 'rgba(31,51,72,0)'; ctx.shadowBlur = 0;
-      arrowPath(ctx, G.cx + dx - aw / 2, ay, aw, ah, dir || 'straight');
+      arrowPath(ctx, laneCx - aw / 2, ay, aw, ah, d);
       ctx.restore();
     };
     const recCur = m.cur.src[m.cur.rec] || {};
-    /* 自车推荐车道：恒在 cx，流动相位直接取全局 t（过渡中不重启/不闪烁） */
-    drawOwnFlow(ctx, G.cx, Math.min(1, a * (BASE.own || 1)), tSec, !!g.reducedMotion, recCur.dir || 'straight');
-    /* 外侧左右箭头：旧外侧位置 → 新外侧位置，随车道连续移动 */
+    drawLaneArrowDispatch(ctx, G.cx, recCur.dir || 'straight', tSec, reduced, Math.min(1, a * (BASE.own || 1)), turnSignal);
     for (const side of [-1, 1]) {
       const iP = side < 0 ? 0 : m.prev.n - 1;
       const iC = side < 0 ? 0 : m.cur.n - 1;
@@ -439,10 +519,10 @@
     const extras = set => set.src.map((l, i) => ({ l, i, k: i - set.rec }))
       .filter(o => o.k !== 0 && o.i !== 0 && o.i !== set.n - 1);
     if (m.prev.n > m.cur.n) {
-      const al = 1 - clamp01v(p / 0.40);          // 168ms 线性淡出
+      const al = 1 - clamp01v(p / 0.40);
       if (al > 0.003) for (const o of extras(m.prev)) drawStatic(laneOffset(o.k), o.l.dir || 'straight', al);
     } else {
-      const al = clamp01v((p - 0.48) / 0.40);     // 168ms 线性淡入
+      const al = clamp01v((p - 0.48) / 0.40);
       if (al > 0.003) for (const o of extras(m.cur)) drawStatic(laneOffset(o.k), o.l.dir || 'straight', al);
     }
   }
@@ -450,6 +530,8 @@
   function laneArrows(ctx, g, tArg) {
     const a = g.alpha;
     const tSec = g.t != null ? g.t : (tArg != null ? tArg : 0);
+    const reduced = !!g.reducedMotion;
+    const turnSignal = g.turnSignal || null;
     if (!(a > 0.003)) return;
     const G = laneGeom(g);
     const aw = BASE.arrowW || 38, ah = BASE.arrowH || 64;
@@ -459,15 +541,15 @@
     ctx.lineJoin = 'round';
     ctx.lineWidth = 2;
     const m = countMorph(g);
-    if (m) { drawMorphLaneArrows(ctx, G, g, m, tSec); ctx.restore(); return; }
-    /* 同条数集合切换（含推荐/高亮车道方向变化）：动箭头只画 1 枚，恒落在当前推荐（高亮）车道；
-     * 其余静态箭头按新旧集合交叉淡化，不再让两套推荐箭头叠在一起。 */
+    if (m) { drawMorphLaneArrows(ctx, G, g, m, tSec, turnSignal); ctx.restore(); return; }
+    /* 同条数集合切换（含推荐/高亮车道方向变化）：主箭头只画 1 枚，恒落在当前推荐（高亮）车道；
+     * 其余静态/转向箭头按新旧集合交叉淡化。 */
     const curSet = laneSetOf(g.lanes);
     const swapOn = !!(g.lanesPrev && g.lanesPrev.length && g.mix != null && g.mix < 1);
     const prevSet = swapOn ? laneSetOf(g.lanesPrev) : null;
     if (prevSet && prevSet.n === curSet.n) {
       const ownCur = curSet.src[curSet.rec] || {};
-      drawOwnFlow(ctx, G.cx, Math.min(1, a * (BASE.own || 1)), tSec, !!g.reducedMotion, ownCur.dir || 'straight');
+      drawLaneArrowDispatch(ctx, G.cx, ownCur.dir || 'straight', tSec, reduced, Math.min(1, a * (BASE.own || 1)), turnSignal);
       const mixN = Math.min(1, Math.max(0, g.mix));
       const drawOther = (set, alpha) => {
         if (!(alpha > 0.003)) return;
@@ -476,12 +558,18 @@
           if (Math.abs(k) > G.maxOff) continue;
           const l = set.src[i] || {};
           if (l.recommended) continue;
-          const ax = G.cx + laneOffset(k) - aw / 2;
+          const laneCx = G.cx + laneOffset(k);
+          const dir = l.dir || 'straight';
+          if (dir === 'left' || dir === 'right') {
+            drawTurnLoading(ctx, laneCx, dir, tSec, reduced, Math.min(1, a * alpha), turnActive(turnSignal, dir), FLOW);
+            continue;
+          }
+          const ax = laneCx - aw / 2;
           const air = Math.abs(k) >= 2 ? (BASE.outerDim != null ? BASE.outerDim : 0.80) : 1;
           ctx.globalAlpha = Math.min(1, a * alpha * ((BASE.other || 0.24) * air));
           ctx.strokeStyle = 'rgba(220,232,255,0.92)';
           ctx.shadowColor = 'rgba(31,51,72,0)'; ctx.shadowBlur = 0;
-          arrowPath(ctx, ax, ay, aw, ah, l.dir || 'straight');
+          arrowPath(ctx, ax, ay, aw, ah, dir);
         }
       };
       drawOther(prevSet, 1 - mixN);
@@ -497,18 +585,22 @@
         if (Math.abs(k) > G.maxOff) continue;
         const l = set.src[i] || {};
         const own = !!l.recommended;
+        const laneCx = G.cx + laneOffset(k);
+        const dir = l.dir || 'straight';
         if (own) {
-          /* 推荐车道：前向流动串，不静画、不发光；其它车道保持静态箭头 */
-          drawOwnFlow(ctx, G.cx, Math.min(1, a * s.alpha * (BASE.own || 1)), tSec, !!g.reducedMotion, l.dir || 'straight');
+          drawLaneArrowDispatch(ctx, G.cx, dir, tSec, reduced, Math.min(1, a * s.alpha * (BASE.own || 1)), turnSignal);
           continue;
         }
-        const ax = G.cx + laneOffset(k) - aw / 2;
-        /* 非推荐箭头 0.24；最外侧 |k|=2 再乘 outerDim 做空气透视；不发光 */
+        if (dir === 'left' || dir === 'right') {
+          drawTurnLoading(ctx, laneCx, dir, tSec, reduced, Math.min(1, a * s.alpha), turnActive(turnSignal, dir), FLOW);
+          continue;
+        }
+        const ax = laneCx - aw / 2;
         const air = Math.abs(k) >= 2 ? (BASE.outerDim != null ? BASE.outerDim : 0.80) : 1;
         ctx.globalAlpha = Math.min(1, a * s.alpha * ((BASE.other || 0.24) * air));
         ctx.strokeStyle = 'rgba(220,232,255,0.92)';
         ctx.shadowColor = 'rgba(31,51,72,0)'; ctx.shadowBlur = 0;
-        arrowPath(ctx, ax, ay, aw, ah, l.dir || 'straight');
+        arrowPath(ctx, ax, ay, aw, ah, dir);
       }
     }
     ctx.restore();

@@ -48,6 +48,23 @@
     return raw.lanes.map((l, i) => ({ dir: l.dir, recommended: !!l.recommended || (l.recommended === undefined && i === Math.floor(raw.lanes.length / 2)) }));
   }
 
+  /* 转向灯信号归一（App 实际转向灯口径）：
+   * raw.turnSignal 支持 {left,right} 布尔对象、'left'/'right'/'both'/'off' 字符串；
+   * 缺省/null 返回 null（由上层按影片导航转向指令 fallback 映射）。 */
+  function turnSignalOf(raw) {
+    const v = raw && raw.turnSignal;
+    if (v === undefined || v === null) return null;
+    if (typeof v === 'object') {
+      const on = x => x === true || x === 1 || x === 'on' || x === 'true';
+      return { left: on(v.left), right: on(v.right) };
+    }
+    const t = String(v).trim().toLowerCase();
+    if (t === 'left' || t === 'l' || t === 'left_turn' || t === 'turn_left') return { left: true, right: false };
+    if (t === 'right' || t === 'r' || t === 'right_turn' || t === 'turn_right') return { left: false, right: true };
+    if (t === 'both' || t === 'hazard' || t === 'double') return { left: true, right: true };
+    return { left: false, right: false };
+  }
+
   function normalize(raw, nowMono) {
     logs.length = 0;
     const now = num(nowMono, 0);
@@ -132,7 +149,7 @@
     frame.form = state === 'T1' ? 'T1-' + variant : (imm ? 'IMM' : state);
     frame.source = frame.source === 'guideState' && !masterVisible ? 'hidden' : frame.source;
     frame.data = {
-      clock: clockText, guideState: guide, showTurn: guide === 'navigating', nav, navFieldsReady, lanes, light: light.known ? light : null,
+      clock: clockText, guideState: guide, showTurn: guide === 'navigating', nav, navFieldsReady, lanes, light: light.known ? light : null, turnSignal: turnSignalOf(raw),
       music: musicPlaying ? music : null, lyricText, nextText, gear, charging, event, voice, cabin, switches: sw,
       mode: str(raw.mode) || '舒适'
     };
