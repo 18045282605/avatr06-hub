@@ -92,29 +92,26 @@
       peakAlpha: 0.92,
       dimAlpha: 0.40,
       turnFadeMs: 180,
-      straight: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2 },
-      turn: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2 },
+      straight: { shape: 'cursor', gridW: 32, gridH: 44, w: 32, h: 52, width: 32, height: 44, headW: 32, stemW: 16, stemH: 18, headH: 26, concave: 4, apex: [16, 0], baseL: [8, 44], baseR: [24, 44], notch: [16, 40], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[16, 0, 2], [32, 26, 2], [24, 26, 1.5], [24, 44, 3], [16, 40, 2], [8, 44, 3], [8, 26, 1.5], [0, 26, 2]] },
+      turn: { shape: 'cursor', gridW: 32, gridH: 44, w: 32, h: 52, width: 32, height: 44, headW: 32, stemW: 16, stemH: 18, headH: 26, concave: 4, apex: [16, 0], baseL: [8, 44], baseR: [24, 44], notch: [16, 40], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[16, 0, 2], [32, 26, 2], [24, 26, 1.5], [24, 44, 3], [16, 40, 2], [8, 44, 3], [8, 26, 1.5], [0, 26, 2]] },
       variants: {
         A: {
-          name: 'A 负形缝光标',
+          name: '基准箭头 32×44（三角头+短粗杆）',
           shape: 'cursor',
           render: 'slit',
-          slitW: 1,
-          slitTopY: 14,
-          slitCapR: 0.5,
+          slitW: 1, slitTopY: 10, slitCapR: 0.5,
           activeTail: 0.76, activeHead: 0.88, peakAlpha: 0.92, loadBoost: 0.04, dimAlpha: 0.40,
-          straight: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2 },
-          turn: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2 }
+          straight: { shape: 'cursor', gridW: 32, gridH: 44, w: 32, h: 52, width: 32, height: 44, headW: 32, stemW: 16, stemH: 18, headH: 26, concave: 4, apex: [16, 0], baseL: [8, 44], baseR: [24, 44], notch: [16, 40], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[16, 0, 2], [32, 26, 2], [24, 26, 1.5], [24, 44, 3], [16, 40, 2], [8, 44, 3], [8, 26, 1.5], [0, 26, 2]] },
+          turn: { shape: 'cursor', gridW: 32, gridH: 44, w: 32, h: 52, width: 32, height: 44, headW: 32, stemW: 16, stemH: 18, headH: 26, concave: 4, apex: [16, 0], baseL: [8, 44], baseR: [24, 44], notch: [16, 40], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[16, 0, 2], [32, 26, 2], [24, 26, 1.5], [24, 44, 3], [16, 40, 2], [8, 44, 3], [8, 26, 1.5], [0, 26, 2]] }
         },
         B: {
-          name: 'B 发丝线勾边+低填充',
+          name: '稍大箭头 34×46（三角头+短粗杆）',
           shape: 'cursor',
-          render: 'outline',
-          outlineWidth: 1,
-          fillAlpha: 0.40,
-          outlineTail: 0.72, outlineHead: 0.84, outlinePeak: 0.86, outlineBoost: 0.06, dimAlpha: 0.40,
-          straight: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2 },
-          turn: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2 }
+          render: 'slit',
+          slitW: 1, slitTopY: 11, slitCapR: 0.5,
+          activeTail: 0.76, activeHead: 0.88, peakAlpha: 0.92, loadBoost: 0.04, dimAlpha: 0.40,
+          straight: { shape: 'cursor', gridW: 34, gridH: 46, w: 34, h: 54, width: 34, height: 46, headW: 34, stemW: 17, stemH: 19, headH: 27, concave: 4, apex: [17, 0], baseL: [8.5, 46], baseR: [25.5, 46], notch: [17, 42], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[17, 0, 2], [34, 27, 2], [25.5, 27, 1.5], [25.5, 46, 3], [17, 42, 2], [8.5, 46, 3], [8.5, 27, 1.5], [0, 27, 2]] },
+          turn: { shape: 'cursor', gridW: 34, gridH: 46, w: 34, h: 54, width: 34, height: 46, headW: 34, stemW: 17, stemH: 19, headH: 27, concave: 4, apex: [17, 0], baseL: [8.5, 46], baseR: [25.5, 46], notch: [17, 42], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[17, 0, 2], [34, 27, 2], [25.5, 27, 1.5], [25.5, 46, 3], [17, 42, 2], [8.5, 46, 3], [8.5, 27, 1.5], [0, 27, 2]] }
         }
       },
       trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35, cursorBaseW: 3.6 },
