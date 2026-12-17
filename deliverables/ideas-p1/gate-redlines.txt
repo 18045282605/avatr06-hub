@@ -51,7 +51,7 @@
   位置: 见下方通过项
   实际值: 生成物齐全、已提交、统计与内容源一致，未混入手写文件
   期望值: data/ 与 llms.txt 均由 scripts/build.mjs 生成并保持同步
-  · generated_at 一致：2026-12-17T23:30:07.753Z
+  · generated_at 一致：2026-12-17T23:33:56.728Z
   · llms.txt 生成时间与 manifest 一致
   · 条目 78 / 附件 92（160806662 字节）/ 标签 275；data/*.json、data/entries.jsonl、llms.txt 与内容目录一致且已跟踪
 
