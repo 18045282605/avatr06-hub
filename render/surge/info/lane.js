@@ -17,7 +17,7 @@
   const LG = C.LANE_GLOW || {};
   const CFG_LANE = C.LANE || { x: 1250, y: 96, w: 404, h: 100, unit: 52, gap: 12, step: 64 };
   const BASE = C.LANE_BASE || { arrowW: 34, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1, step: 64, own: 1.0, other: 0.24, outerDim: 0.80, turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 } };
-  const FLOW = C.LANE_FLOW || { speed: 48, spacing: 15, span: 45, count: 3, bottom: 158, chevW: 14, chevH: 8, lw: 2, alpha: 1.0 };
+  const FLOW = C.LANE_FLOW || { speed: 48, spacing: 21, span: 42, count: 2, bottomTip: 144, straight: { w: 18, h: 20, headW: 18, headH: 9, stemW: 7, radius: 2.5 }, turn: { w: 24, h: 20, headW: 16, headH: 8, stemW: 6.5, bend: 4, radius: 2.5 }, tailAlpha: 0.18, headAlpha: 1.0, alpha: 1.0 };
   const smooth01 = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
   const GAIN = LG.gain || 1;
   const DEFAULT5 = [
@@ -164,33 +164,102 @@
     ctx.restore();
   }
 
-  /* 自车推荐车道：前向流动箭头串（∧ 形，仅推荐车道；无发光；REDUCED_MOTION 冻结相位） */
-  function drawOwnFlow(ctx, cx, alphaBase, tSec, reduced) {
-    const speed = FLOW.speed != null ? FLOW.speed : 48;
-    const spacing = FLOW.spacing || 15, span = FLOW.span || 45;
-    const count = FLOW.count || 3, bottom = FLOW.bottom != null ? FLOW.bottom : 158;
-    const hw = (FLOW.chevW || 14) / 2, hh = FLOW.chevH || 8;
-    const phase = reduced ? 0 : ((((tSec || 0) * speed) % spacing) + spacing) % spacing;
+  /* 自车推荐车道：实心短宽箭头 + 前向流动（v17 重做）
+   * 形状与流动一体：同一枚实心箭头沿车道方向推进，尾端淡出（tailAlpha）→ 前端渐显（headAlpha），
+   * 2 枚同形箭头按 spacing=21 连续接力（模 spacing 无缝）；左/右转时箭头本体按转向弯折成对应实心形状。
+   * 无发光（shadowBlur=0）；REDUCED_MOTION 时相位=0 冻结。 */
+  function solidArrowStyle(ctx, x0, y0, x1, y1) {
+    const gr = ctx.createLinearGradient(x0, y0, x1, y1);
+    const ta = FLOW.tailAlpha != null ? FLOW.tailAlpha : 0.18;
+    const ha = FLOW.headAlpha != null ? FLOW.headAlpha : 1.0;
+    gr.addColorStop(0, `rgba(255,246,232,${ta})`);
+    gr.addColorStop(1, `rgba(255,246,232,${ha})`);
+    return gr;
+  }
+
+  function drawSolidStraight(ctx, cx, tipY, style) {
+    const S = FLOW.straight || { w: 18, h: 20, headW: 18, headH: 9, stemW: 7, radius: 2.5 };
+    const hw = (S.headW || 18) / 2, sw = (S.stemW || 7) / 2, hh = S.headH || 9, h = S.h || 20, r = S.radius || 2.5;
     ctx.save();
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = FLOW.lw || 2;
-    ctx.strokeStyle = 'rgba(255,246,232,1)';
-    ctx.shadowColor = 'rgba(0,0,0,0)';
-    ctx.shadowBlur = 0;
-    for (let i = 0; i < count; i++) {
-      const y = bottom - ((((phase + i * spacing) % span) + span) % span);
-      const u = (bottom - y) / span;              // 0 = 近端/尾，1 = 远端/前
-      const env = smooth01(0.04, 0.48, u) * (1 - smooth01(0.80, 1.0, u));
-      if (env <= 0.002) continue;
-      ctx.globalAlpha = Math.min(1, alphaBase * (FLOW.alpha != null ? FLOW.alpha : 1) * env);
-      ctx.beginPath();
-      ctx.moveTo(cx - hw, y + hh);
-      ctx.lineTo(cx, y);
-      ctx.lineTo(cx + hw, y + hh);
-      ctx.stroke();
-    }
+    ctx.fillStyle = style; ctx.strokeStyle = style;
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.lineWidth = r;
+    ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.moveTo(cx, tipY);
+    ctx.lineTo(cx + hw, tipY + hh);
+    ctx.lineTo(cx + sw, tipY + hh);
+    ctx.lineTo(cx + sw, tipY + h);
+    ctx.lineTo(cx - sw, tipY + h);
+    ctx.lineTo(cx - sw, tipY + hh);
+    ctx.lineTo(cx - hw, tipY + hh);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();                               // 同色描边 r 做圆角收边
     ctx.restore();
+  }
+
+  function drawSolidTurn(ctx, cx, tipY, dir, style) {
+    const T = FLOW.turn || { w: 24, h: 20, headW: 16, headH: 8, stemW: 6.5, bend: 4, radius: 2.5 };
+    const halfW = (T.w || 24) / 2, h = T.h || 20, sw = T.stemW || 6.5;
+    const headW = T.headW || 16, headH = T.headH || 8, r = T.radius || 2.5;
+    const centerY = tipY + headW / 2 + 0.5;
+    const tipX = cx + dir * halfW;
+    const baseX = tipX - dir * headH;
+    const tailX = cx - dir * (halfW - sw / 2);
+    const tailBottom = tipY + h;
+    const br = Math.max(1, Math.min(T.bend || 4, Math.abs(tailX - baseX), h / 2));
+    ctx.save();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.strokeStyle = style; ctx.fillStyle = style;
+    ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0;
+    /* 粗实心弯折杆（竖段→圆角→横段，圆头） */
+    ctx.lineWidth = sw;
+    ctx.beginPath();
+    ctx.moveTo(tailX, tailBottom);
+    ctx.lineTo(tailX, centerY + br);
+    ctx.quadraticCurveTo(tailX, centerY, tailX + dir * br, centerY);
+    ctx.lineTo(baseX, centerY);
+    ctx.stroke();
+    /* 实心三角箭头（圆角收边） */
+    ctx.lineWidth = r;
+    ctx.beginPath();
+    ctx.moveTo(tipX, centerY);
+    ctx.lineTo(baseX, centerY - headW / 2);
+    ctx.lineTo(baseX, centerY + headW / 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawOwnFlow(ctx, cx, alphaBase, tSec, reduced, dir) {
+    const speed = FLOW.speed != null ? FLOW.speed : 48;
+    const spacing = FLOW.spacing || 21, span = FLOW.span || 42;
+    const count = FLOW.count || 2, bottomTip = FLOW.bottomTip != null ? FLOW.bottomTip : 144;
+    const phase = reduced ? 0 : ((((tSec || 0) * speed) % spacing) + spacing) % spacing;
+    const d = dir === 'left' ? -1 : dir === 'right' ? 1 : 0;
+    for (let i = 0; i < count; i++) {
+      const tipY = bottomTip - ((((phase + i * spacing) % span) + span) % span);
+      const u = (bottomTip - tipY) / span;
+      const env = smooth01(0.02, 0.34, u) * (1 - smooth01(0.72, 1.0, u));
+      if (env <= 0.002) continue;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, alphaBase * (FLOW.alpha != null ? FLOW.alpha : 1) * env);
+      let style;
+      if (d === 0) {
+        style = solidArrowStyle(ctx, cx, tipY + (FLOW.straight.h || 20), cx, tipY);
+        drawSolidStraight(ctx, cx, tipY, style);
+      } else {
+        const T = FLOW.turn || {};
+        const halfW = (T.w || 24) / 2, h = T.h || 20, sw = T.stemW || 6.5, headW = T.headW || 16, headH = T.headH || 8;
+        const centerY = tipY + headW / 2 + 0.5;
+        const tipX = cx + d * halfW;
+        const tailX = cx - d * (halfW - sw / 2);
+        style = solidArrowStyle(ctx, tailX, tipY + h, tipX, centerY);
+        drawSolidTurn(ctx, cx, tipY, d, style);
+      }
+      ctx.restore();
+    }
   }
 
   function laneArrows(ctx, g) {

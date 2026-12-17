@@ -72,13 +72,16 @@
       turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 }
     },
 
-    /* 自车推荐车道：前向流动箭头串（v17 新增；仅推荐车道，其它车道静态；无发光）
-     * speed=48 px/s = 0.8 px/帧 @60fps（≤1 px/帧，远低于 40px 红线）；
-     * 3 枚「∧」沿车道方向朝远处（y 减小）流动，间距 spacing=15、行程 span=45、覆盖 y113–164；
-     * 尾端（近/y 大）淡入、前端（远/y 小）淡出，模 spacing 无缝循环。REDUCED_MOTION 时相位冻结为 0。 */
+    /* 自车推荐车道：实心箭头前向流动（v17 重做：形状与流动一体；仅推荐车道，其它车道静态；无发光）
+     * 一枚实心短宽箭头沿车道方向朝远处（y 减小）推进，尾端淡出、前端渐显，同形箭头连续接力。
+     * speed=48 px/s = 0.8 px/帧 @60fps（≤1 px/帧，远低于 40px 红线）；spacing=21、span=42、count=2、
+     * tip 范围 y102–144、尾底最大 y164（均在车道槽 96–196 内）。直行 / 左转 / 右转各自弯折成三种实心形状。
+     * REDUCED_MOTION 时相位冻结为 0。全部尺寸集中在本配置，可调。 */
     LANE_FLOW: {
-      speed: 48, spacing: 15, span: 45, count: 3,
-      bottom: 158, chevW: 14, chevH: 8, lw: 2, alpha: 1.0
+      speed: 48, spacing: 21, span: 42, count: 2, bottomTip: 144,
+      straight: { w: 18, h: 20, headW: 18, headH: 9, stemW: 7, radius: 2.5 },
+      turn: { w: 24, h: 20, headW: 16, headH: 8, stemW: 6.5, bend: 4, radius: 2.5 },
+      tailAlpha: 0.18, headAlpha: 1.0, alpha: 1.0
     },
 
     /* v15 沉浸式氛围层（仅 immersive=on；z1 子层，不新增 z 层；候选 C 转正） */
