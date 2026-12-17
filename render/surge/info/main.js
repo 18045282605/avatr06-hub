@@ -409,9 +409,9 @@
   }
 
   function layoutFor(pair, ms, form) {
-    let cardX = (form === 'T2' || form === 'T3' || form === 'R') ? 404 : 1696;
-    let laneX = (form === 'T2' || form === 'T3' || form === 'R') ? 1190 : 1250;
-    let ringCx = (form === 'T2' || form === 'T3' || form === 'R') ? 1104 : 1153;
+    let cardX = (form === 'T2' || form === 'IMM' || form === 'T3' || form === 'R') ? 404 : 1696;
+    let laneX = (form === 'T2' || form === 'IMM' || form === 'T3' || form === 'R') ? 1190 : 1250;
+    let ringCx = (form === 'T2' || form === 'IMM' || form === 'T3' || form === 'R') ? 1104 : 1153;
     const E = bezierEase;
     if (pair === 'T0>T1') {
       cardX = lerp(1936, 1696, E((ms - 120) / 380));
@@ -440,6 +440,9 @@
       ringCx = lerp(1104, 1153, E(ms / 380));
     } else if (pair === 'R>T0') {
       /* R 出到 T0：导航组 0.28→0 退场，待在 R 原位不瞬移（目标 T0 无导航组，不可见） */
+      cardX = 404; laneX = 1190; ringCx = 1104;
+    } else if (pair === 'T2>IMM' || pair === 'IMM>T2') {
+      /* 沉浸式与 T2 同槽位：只切显示内容/氛围层，左簇与卡框零位移 */
       cardX = 404; laneX = 1190; ringCx = 1104;
     }
     /* 模式标锚点：骑线 (504,172) ⇄ 微标签 (404+visW/2,71)，按 180ms 线性位移，源/目标 seam 与静态帧一致 */
@@ -787,8 +790,13 @@
       } else {
         /* 预览页保持既有静态模式标路径（signal.js 的 mode 读取不改） */
         if (mix < 0.999) {
-          INFO.sprites.draw(c, 'modeZh', mx, my, modeA * (1 - mix));
-          INFO.sprites.draw(c, 'modeEn', mx, my + 32, modeA * (1 - mix));
+          /* 大标→微标混合期间：大标上缘不得越过内容带上边界 y=48（抗锯齿 +2px 安全边） */
+          const bz = INFO.sprites.inkBox('modeZh', 0, 0), be = INFO.sprites.inkBox('modeEn', 0, 0);
+          const offZ = bz ? -bz[1] : 36, offE = be ? -be[1] : 12;
+          const minBigY = Math.max(48 + offZ, 48 - 32 + offE) + 2;
+          const myBig = Math.max(my, minBigY);
+          INFO.sprites.draw(c, 'modeZh', mx, myBig, modeA * (1 - mix));
+          INFO.sprites.draw(c, 'modeEn', mx, myBig + 32, modeA * (1 - mix));
         }
         if (mix > 0.001) {
           INFO.sprites.draw(c, 'modeMicro', mx, my, modeA * mix);
@@ -854,7 +862,28 @@
     const plan = tr ? INFO.motion.evaluate(planFrom, planTo, ms) : null;
     /* seam 统一：源静态帧 α → 迁移帧 → 目标静态帧 α，同一元素首尾连续，不在 seam 跳变 */
     const srcFrame = tr ? INFO.signal.normalize(signalFor(tr.from, state.caseName), 0) : null;
+    /* CHG 进出：真正消费 plan 的 baseLight / infoDim 主轨道。
+     * 进 CHG：源态画面 0–300ms 淡出，z0 底板（含发丝线）1→0.35 600ms；
+     * 出 CHG：z0 0.35→1 480ms，目标态信息层延后 200ms 再线性淡入（200–720ms，总 780ms）。 */
+    const trFrom = tr ? mkey(tr.from) : null, trTo = tr ? mkey(tr.to) : null;
+    const chgIn = !!(tr && trTo === 'CHG' && trFrom !== 'CHG');
+    const chgOut = !!(tr && trFrom === 'CHG' && trTo !== 'CHG');
+    const hasTr = name => !!(plan && plan.tracks && Object.prototype.hasOwnProperty.call(plan.tracks, name));
+    const baseLight = hasTr('baseLight')
+      ? clamp01(INFO.motion.sample(plan.tracks.baseLight, ms))
+      : ((!tr && frame.form === 'CHG') ? 0.35 : 1);
+    const infoDim = (chgIn || chgOut)
+      ? (hasTr('infoDim') ? clamp01(INFO.motion.sample(plan.tracks.infoDim, ms)) : 1)
+      : ((!tr && frame.form === 'CHG') ? 0 : 1);
+    const drawFrame = chgIn ? srcFrame : frame;
+    const drawForm = chgIn ? tr.from : targetForm;
+    const drawPair = (chgIn || chgOut) ? null : pair;
+    const drawMs = (chgIn || chgOut) ? 0 : ms;
     const A = (name) => {
+      if (chgIn || chgOut) {
+        const base = clamp01((chgIn ? srcFrame.alpha[name] : frame.alpha[name]) || 0);
+        return clamp01(base * infoDim);
+      }
       const va = srcFrame ? clamp01(srcFrame.alpha[name] || 0) : clamp01(frame.alpha[name] || 0);
       const vb = clamp01(frame.alpha[name] || 0);
       if (!tr) return vb;
@@ -865,37 +894,45 @@
       else u = clamp01(ms / dur);
       return clamp01(va + (vb - va) * u);
     };
-    const pos = layoutFor(pair, ms, targetForm);
+    const pos = (chgIn || chgOut) ? layoutFor(null, 0, drawForm) : layoutFor(pair, ms, targetForm);
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
     /* v15 静帧合成：opts.plate 给定外部底板（影片 t=13.000s 关闭信息层的干净底板，自带发丝线）时不画替身光场 */
     const plate = opts.plate || null;
     if (plate) ctx.drawImage(plate, 0, 0, W, H); else drawBackdrop(ctx, t, state.skin);
-    const microMode = (targetForm === 'T2' || targetForm === 'IMM' || targetForm === 'T3' || targetForm === 'R');
-    const laneA = A('lane');
-    const mapA = A('map');
-    const ringA = A('ring');
-    const modeA = A('modeTag');
-    const boxes = occlusionBoxes(pos, A, microMode, targetForm, frame, pair, ms);
     /* 信息层发丝线：锁死常量；任何形态都绘制，与信息层开关无关（有/无信息层差集里自消） */
     drawHairline(ctx);
-    if (!infoOn) {
-      if (opts.occlusion) drawOcclusion(ctx, boxes);
-      return frame;
-    }
-    if (frame.form === 'CHG') {
-      /* z0 光场底 ×0.35：等价于整幅压黑 0.65，信息层 ink 0 */
-      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+    /* z0 光场底（连同发丝线）亮度倍率：CHG 稳态 0.35；过渡按 baseLight 轨道线性，不再一帧跳变 */
+    if (baseLight < 0.9999) {
+      ctx.save();
+      ctx.fillStyle = `rgba(0,0,0,${clamp01(1 - baseLight).toFixed(4)})`;
       ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+    const microMode = (drawForm === 'T2' || drawForm === 'IMM' || drawForm === 'T3' || drawForm === 'R');
+    if (!infoOn) {
+      if (opts.occlusion) drawOcclusion(ctx, occlusionBoxes(pos, A, microMode, drawForm, drawFrame, drawPair, drawMs));
       return frame;
     }
+    if (!tr && frame.form === 'CHG') {
+      /* CHG 稳态净屏：z0 0.35 + 发丝线，z1–z6 ink 0 */
+      return frame;
+    }
+    const boxes = occlusionBoxes(pos, A, microMode, drawForm, drawFrame, drawPair, drawMs);
     drawOcclusion(ctx, boxes);
 
-    /* v15 沉浸式氛围层：z1 内子层，底板之后、96 号歌词之前；仅 immersive=on 且未被 R/CHG/L3 顶掉时存在 */
-    if (frame.immersive && !opts.noAmbient && state.ambient !== 'off' && INFO.ambient) {
+    /* v15 沉浸式氛围层：z1 内子层，底板之后、96 号歌词之前；仅 immersive=on 且未被 R/CHG/L3 顶掉时存在。
+     * 进出按 §4.9：进入 120ms 起线性升到 1（360ms，至 480ms）；退出 0–240ms 线性降到 0。 */
+    const srcImm = !!(srcFrame && srcFrame.immersive), dstImm = !!frame.immersive;
+    let ambFade = 0;
+    if (!tr) ambFade = dstImm ? (opts.ambientFade != null ? opts.ambientFade : 1) : 0;
+    else if (srcImm && dstImm) ambFade = 1;
+    else if (!srcImm && dstImm) ambFade = INFO.ambient ? INFO.ambient.fadeInAt(ms) : 1;
+    else if (srcImm && !dstImm) ambFade = INFO.ambient ? INFO.ambient.fadeOutAt(ms) : Math.max(0, 1 - ms / 240);
+    if (ambFade > 0.0001 && !opts.noAmbient && state.ambient !== 'off' && INFO.ambient) {
       INFO.ambient.draw(ctx, t, {
-        fade: opts.ambientFade != null ? opts.ambientFade : 1,
+        fade: ambFade,
         eLow: opts.eLow,
         reducedMotion: opts.reducedMotion,
         frozen: opts.frozen
@@ -903,7 +940,7 @@
     }
 
     const dOpts = opts.lyricProgress != null || state.lyricProgress == null ? opts : Object.assign({}, opts, { lyricProgress: state.lyricProgress });
-    drawInfoContent(ctx, { frame, pos, A, targetForm, microMode, pair, ms, t, opts: dOpts });
+    drawInfoContent(ctx, { frame: drawFrame, pos, A, targetForm: drawForm, microMode, pair: drawPair, ms: drawMs, t, opts: dOpts });
     return frame;
   }
 

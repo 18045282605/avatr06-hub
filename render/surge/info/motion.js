@@ -89,12 +89,12 @@
         modeTag: track(0.28, 1, 120, 180), cabinWing: track(0.28, 1, 200, 400)
       }
     },
-    /* R 出到 T2（660，无时间接力） */
+    /* R 出到 T2（660，无时间接力）：R 字退场拉长到 420ms、歌词提前到 160ms 起（交叠 ≥60ms 红线） */
     'R>T2': {
       duration: M.RT0,
       tracks: {
-        R: track(1, 0, 0, 280), hint: track(1, 0, 0, 240),
-        lyrics: track(0.07, 1, 200, 400), nextLyric: track(0.14, 1.0, 200, 400),
+        R: track(1, 0, 0, 420), hint: track(1, 0, 0, 240),
+        lyrics: track(0.07, 1, 160, 440), nextLyric: track(0.14, 1.0, 160, 440),
         musicWing: track(0.28, 1, 200, 400), navCard: track(0.28, 1.0, 200, 400),
         lane: track(0.28, 1.0, 200, 400), ring: track(0.28, 1.0, 200, 400),
         modeTag: track(0.28, 1.0, 120, 180)

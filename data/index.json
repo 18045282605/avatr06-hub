@@ -1,6 +1,6 @@
 {
   "schema": "avatr06.index/2",
-  "generated_at": "2026-12-17T01:27:18.910Z",
+  "generated_at": "2026-12-17T05:10:13.684Z",
   "count": 78,
   "modules": [
     {
@@ -380,7 +380,7 @@
       "source": "2026-12-16 v13 合并：p3-transition 透明度线性 + T2→T0 修正 + p3-map-light 微地图与灯环绘制精度 + p3-edge-cases 缺数/超时边界与夜间皮抽验 + p3-v11 仅取座舱翼中段补密与实测 + main 基线 7587118（原 v12 删除顶部悬浮容器与对应开关 8→7、全形态静帧 11→9 张）+ 2026-12-15 v11 座舱翼中段补密（用户批准）+ 11 形态静帧复核（左缘连续性 / BAR 无墨 / 带外无墨 / 关键 α / 基线）+ 2026-12-15 v10.1 三项（AQI 比例段 α 0.76 / §7 第 32 条改底板口径）+ 2026-12-15 时间接力裁定（守 40px/帧红线，拉到 1840ms，代价 T0↔T1 ≈ 2.0s）+ 2026-12-15 v10 审美验收结论（R 档进度 α / §7 白名单 / 刻度层定性 / R 档文案定 A 组）+ 2026-12-15 v9 批准修订（卡框红线时长 / R 档副体 α0.28 在场 / 歌词字距裁决 / 电平柱 y / 微标签 α0.76）+ 用户方向确认（2026-12-15 v6 裁定：分级 / R 档按档位态重做 / 充电不设计 / 语音按可接接口出版式 / 接管与 OTA 不做）+ 2026-12-15 v8 审图意见（纯导航时右翼太空 → 补空调风量/温度与天气；模式标位置以 v6.8 左侧 404–604 为准；R 档提示语要有格调）+ 本库 fs-surge-film §5/§8、fs-layout-spec、fs-widgets、fs-pd-unbounded-a、hmi-traffic-light-render §4.2/§5",
       "status": "ready",
       "updated": "2026-12-17",
-      "chars": 108410,
+      "chars": 108711,
       "path": "content/entries/remote-screen/fs-info-layer.md",
       "url": "/content/entries/remote-screen/fs-info-layer.md"
     },
