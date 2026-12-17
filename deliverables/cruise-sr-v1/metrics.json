@@ -1,0 +1,32 @@
+{
+  "A": {
+    "laneX": 1250,
+    "laneY": 96,
+    "laneW": 404,
+    "laneH": 100,
+    "maxWhiteA": 0.745,
+    "row172Axis": 0,
+    "inkPx": 757,
+    "outInk": 0
+  },
+  "B": {
+    "laneX": 1250,
+    "laneY": 96,
+    "laneW": 404,
+    "laneH": 100,
+    "maxWhiteA": 0.639,
+    "row172Axis": 0,
+    "inkPx": 8840,
+    "outInk": 0
+  },
+  "C": {
+    "laneX": 1250,
+    "laneY": 96,
+    "laneW": 404,
+    "laneH": 100,
+    "maxWhiteA": 0.745,
+    "row172Axis": 0,
+    "inkPx": 27472,
+    "outInk": 0
+  }
+}
