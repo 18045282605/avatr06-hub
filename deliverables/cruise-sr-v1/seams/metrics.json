@@ -1,0 +1,226 @@
+[
+  {
+    "seam": "A",
+    "seamPx": 40,
+    "featherY": 24,
+    "tint": [
+      160,
+      153,
+      143
+    ],
+    "tintA": 0.04,
+    "border": false,
+    "borderInfo": null,
+    "laneX": 1250,
+    "laneY": 96,
+    "laneW": 404,
+    "laneH": 100,
+    "mapBox": [
+      1250,
+      100,
+      404,
+      68
+    ],
+    "greenRatio": 0,
+    "greenPx": 0,
+    "nPx": 27472,
+    "sMax": 0.7333,
+    "rbMax": 27,
+    "rbMean": 12.64,
+    "seamDeltaLumaMax": 2,
+    "seamDeltaLumaMean": 1.256,
+    "textContrastMin": 9.13,
+    "textContrast": [
+      {
+        "text": "地图 · 占位",
+        "contrast": 10.48,
+        "alpha": 0.75
+      },
+      {
+        "text": "推荐 · 主路 1.2 km",
+        "contrast": 10.24,
+        "alpha": 0.75
+      },
+      {
+        "text": "真机需百度地图 intent 或截屏权限",
+        "contrast": 9.13,
+        "alpha": 0.74
+      }
+    ],
+    "y172LayerAlpha": 0,
+    "outInk": 0,
+    "file": "sr-C-seamA-tintA"
+  },
+  {
+    "seam": "A",
+    "seamPx": 40,
+    "featherY": 24,
+    "tint": [
+      160,
+      153,
+      143
+    ],
+    "tintA": 0.06,
+    "border": false,
+    "borderInfo": null,
+    "laneX": 1250,
+    "laneY": 96,
+    "laneW": 404,
+    "laneH": 100,
+    "mapBox": [
+      1250,
+      100,
+      404,
+      68
+    ],
+    "greenRatio": 0,
+    "greenPx": 0,
+    "nPx": 27472,
+    "sMax": 0.7333,
+    "rbMax": 27,
+    "rbMean": 12.05,
+    "seamDeltaLumaMax": 2,
+    "seamDeltaLumaMean": 1.256,
+    "textContrastMin": 9.1,
+    "textContrast": [
+      {
+        "text": "地图 · 占位",
+        "contrast": 10.44,
+        "alpha": 0.75
+      },
+      {
+        "text": "推荐 · 主路 1.2 km",
+        "contrast": 10.19,
+        "alpha": 0.75
+      },
+      {
+        "text": "真机需百度地图 intent 或截屏权限",
+        "contrast": 9.1,
+        "alpha": 0.74
+      }
+    ],
+    "y172LayerAlpha": 0,
+    "outInk": 0,
+    "file": "sr-C-seamA-tintB"
+  },
+  {
+    "seam": "B",
+    "seamPx": 80,
+    "featherY": 28,
+    "tint": [
+      160,
+      153,
+      143
+    ],
+    "tintA": 0.04,
+    "border": true,
+    "borderInfo": {
+      "insetPx": 1,
+      "color": [
+        238,
+        232,
+        222
+      ],
+      "alpha": 0.16
+    },
+    "laneX": 1250,
+    "laneY": 96,
+    "laneW": 404,
+    "laneH": 100,
+    "mapBox": [
+      1250,
+      100,
+      404,
+      68
+    ],
+    "greenRatio": 0,
+    "greenPx": 0,
+    "nPx": 27472,
+    "sMax": 0.7333,
+    "rbMax": 26,
+    "rbMean": 13.12,
+    "seamDeltaLumaMax": 2,
+    "seamDeltaLumaMean": 1.256,
+    "textContrastMin": 9.15,
+    "textContrast": [
+      {
+        "text": "地图 · 占位",
+        "contrast": 10.55,
+        "alpha": 0.75
+      },
+      {
+        "text": "推荐 · 主路 1.2 km",
+        "contrast": 10.28,
+        "alpha": 0.75
+      },
+      {
+        "text": "真机需百度地图 intent 或截屏权限",
+        "contrast": 9.15,
+        "alpha": 0.74
+      }
+    ],
+    "y172LayerAlpha": 0,
+    "outInk": 0,
+    "file": "sr-C-seamB-tintA"
+  },
+  {
+    "seam": "B",
+    "seamPx": 80,
+    "featherY": 28,
+    "tint": [
+      160,
+      153,
+      143
+    ],
+    "tintA": 0.06,
+    "border": true,
+    "borderInfo": {
+      "insetPx": 1,
+      "color": [
+        238,
+        232,
+        222
+      ],
+      "alpha": 0.16
+    },
+    "laneX": 1250,
+    "laneY": 96,
+    "laneW": 404,
+    "laneH": 100,
+    "mapBox": [
+      1250,
+      100,
+      404,
+      68
+    ],
+    "greenRatio": 0,
+    "greenPx": 0,
+    "nPx": 27472,
+    "sMax": 0.7333,
+    "rbMax": 26,
+    "rbMean": 12.59,
+    "seamDeltaLumaMax": 2,
+    "seamDeltaLumaMean": 1.256,
+    "textContrastMin": 9.13,
+    "textContrast": [
+      {
+        "text": "地图 · 占位",
+        "contrast": 10.52,
+        "alpha": 0.75
+      },
+      {
+        "text": "推荐 · 主路 1.2 km",
+        "contrast": 10.24,
+        "alpha": 0.75
+      },
+      {
+        "text": "真机需百度地图 intent 或截屏权限",
+        "contrast": 9.13,
+        "alpha": 0.74
+      }
+    ],
+    "y172LayerAlpha": 0,
+    "outInk": 0,
+    "file": "sr-C-seamB-tintB"
+  }
+]
