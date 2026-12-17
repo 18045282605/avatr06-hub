@@ -46,7 +46,7 @@
     RING_GFX: {
       r: 36, w: 3.6, arcW: 4.5, gapDeg: 24, startDeg: -78, sweepDeg: 336,
       trackAlpha: 0.30, arcAlpha: 1.0, cap: 'butt', ss: 3, span: 128, labelDx: -132,
-      glow: { color: 'rgba(96,226,190,0.80)', blur: 42 },
+      glow: { color: 'rgba(96,226,190,0.80)', amber: 'rgba(255,204,120,0.80)', blur: 42 },
       number: { size: 36, wght: 500 }
     },
 
@@ -60,7 +60,6 @@
       edge: { dx: 34, lw: 2, alpha: 1.0, color: 'rgba(255,244,226,1)', glow: 'rgba(255,214,170,0)', blur: 0 },
       dash: { lw: 1.5, alpha: 0.56, color: 'rgba(200,220,255,0.56)', pattern: [10, 10] },
       outer: { inset: 12, lw: 1.3, alpha: 0.34, color: 'rgba(200,220,255,0.34)' },
-      car: { dx: -11.5, y: 64.5, tri: [[0, -13], [9.5, 9], [0, 4], [-9.5, 9]], glow: 'rgba(255,244,226,0)', blur: 0 },
       fadeX: [0, 0.012, 0.988, 1], fadeY: [0, 0.14, 0.78, 0.99]
     },
 
@@ -72,16 +71,25 @@
       turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 }
     },
 
-    /* 自车推荐车道：实心箭头前向流动（v17 重做：形状与流动一体；仅推荐车道，其它车道静态；无发光）
-     * 一枚实心短宽箭头沿车道方向朝远处（y 减小）推进，尾端淡出、前端渐显，同形箭头连续接力。
-     * speed=48 px/s = 0.8 px/帧 @60fps（≤1 px/帧，远低于 40px 红线）；spacing=21、span=42、count=2、
-     * tip 范围 y102–144、尾底最大 y164（均在车道槽 96–196 内）。直行 / 左转 / 右转各自弯折成三种实心形状。
-     * REDUCED_MOTION 时相位冻结为 0。全部尺寸集中在本配置，可调。 */
+    /* 自车推荐车道：单枚实心箭头沿路径流动 + 渐隐渐细拖尾（v18 重做）
+     * - 只保留 1 枚推荐箭头（count=1），无三角自车标；沿车道中心路径按弧长推进：
+     *   直行沿中线；左/右转沿本车道内竖段→圆角弯→横段路径，箭头自身随路径弯折（非旋转贴图）。
+     * - 尺寸约 1.3×：直行 24×26（原 18×20）、转向 31×26（原 24×20）；圆角内收后实测
+     *   全帧最大半宽 21px < 车道半宽 34px（不顶满）；y 范围 100–168，不越出车道槽 96–196、不压发丝线 y172。
+     * - speed=48 px/s = 0.8 px/帧 @60fps（沿路径弧长归一，转弯不加速；≤1px/帧）；
+     * - trail：同路径实体尾迹，长度 28px（车道高 100 的 28% ≈ 1/4–1/3），近箭头端宽 6.5px/α0.42，
+     *   远端收细到 1.2px/α0，弱于箭头（箭头 α1.0）；envelope fade=10px 线性两端归零，单帧 Δα≤0.10。
+     * - REDUCED_MOTION 时相位冻结在中间可见位置。 */
     LANE_FLOW: {
-      speed: 48, spacing: 21, span: 42, count: 2, bottomTip: 144,
-      straight: { w: 18, h: 20, headW: 18, headH: 9, stemW: 7, radius: 2.5 },
-      turn: { w: 24, h: 20, headW: 16, headH: 8, stemW: 6.5, bend: 4, radius: 2.5 },
-      tailAlpha: 0.18, headAlpha: 1.0, alpha: 1.0
+      speed: 48, count: 1,
+      path: { top: 100, bottom: 168, bendY: 116, bendR: 14 },
+      straight: { w: 24, h: 26, headW: 24, headH: 12, stemW: 9, radius: 3 },
+      turn: { w: 31, h: 26, headW: 21, headH: 10.5, stemW: 8.5, bend: 14, radius: 3 },
+      trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 14 },
+      envelope: { fade: 10 },
+      phaseOffset: 0.45,
+      color: [255, 246, 232],
+      alpha: 1.0
     },
 
     /* v15 沉浸式氛围层（仅 immersive=on；z1 子层，不新增 z 层；候选 C 转正） */

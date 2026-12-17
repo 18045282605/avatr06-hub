@@ -1086,13 +1086,13 @@
       ownHalo = Math.max(ownHalo, at2(cx + 4, y), at2(cx - 4, y));
       otherHalo = Math.max(otherHalo, at2(cx - 68 + 4, y), at2(cx - 68 - 4, y));
     }
-    /* v17 推荐车道实心箭头：straight/turn 最宽处 ≤28px（半宽 14）→ 外侧 x±20..22 必须为 0（blur 0，无柔光） */
+    /* v18 推荐车道实心箭头：直行 24×26 / 转向 31×26（含 1.5px 圆角描边半宽 ≤17px）→ 外侧 x±20..22 必须为 0 */
     let flowEdge = 0;
     for (let y = 92; y <= 172; y++) for (const dx of [-22, -21, -20, 20, 21, 22]) flowEdge = Math.max(flowEdge, at2(cx + dx, y));
     const flow = INFO.lane.FLOW || {};
-    return { edgeSpill, fillW, ownHalo, otherHalo, flowEdge, flowSpeed: flow.speed, flowCount: flow.count,
+    return { edgeSpill, fillW, ownHalo, otherHalo, flowEdge, flowSpeed: flow.speed, flowCount: flow.count !== undefined ? flow.count : 1,
       cfgW: INFO.CFG.LANE_GLOW.fill.w, cfgDx: INFO.CFG.LANE_GLOW.edge.dx,
-      edgeBlur: INFO.CFG.LANE_GLOW.edge.blur, carBlur: INFO.CFG.LANE_GLOW.car.blur };
+      edgeBlur: INFO.CFG.LANE_GLOW.edge.blur, carBlur: 0 };
   }
 
   function occlusionMetrics(form, region) {
@@ -1209,9 +1209,10 @@
   }
 
   function carMetrics() {
+    /* v18：三角自车标已删除；发丝线 y172 以下（y≥174）车道层不得再有核心墨（α>102） */
     const c = scratch(), g = c.getContext('2d');
-    INFO.lane.drawLaneGlow(g, { x0: 1250 }, 1, 1);
-    const m = alphaRegion(pixels(c), 1421, 160, 1470, 205, 102);
+    INFO.lane.drawLane(g, { x0: 1250, alpha: 1, alphaMul: 1, glowMul: 1, lanes: LANES5, t: 0 });
+    const m = alphaRegion(pixels(c), 1421, 174, 1470, 205, 102);
     return { bbox: m.bbox, corePx: m.n };
   }
 
@@ -1337,8 +1338,8 @@
       /* v16（v9 定稿）取代 v14 发光层墨量阈值：自车宽 68 / 边线·自车标柔光未恢复 / 仅推荐箭头发光 8 */
       laneWidth68: Math.abs(out.laneGlowTest.fillW - 68) <= 0.5 && out.laneGlowTest.cfgW === 68 && out.laneGlowTest.cfgDx === 34,
       laneEdgeCarGlowOff: out.laneGlowTest.edgeSpill === 0 && out.laneGlowTest.edgeBlur === 0 && out.laneGlowTest.carBlur === 0,
-      /* v17：推荐车道改为前向流动 ∧ 串（无发光 blur0；速度 48px/s = 0.8px/帧 ≤ 1px/帧） */
-      laneFlowContract: out.laneGlowTest.flowEdge === 0 && out.laneGlowTest.flowCount >= 2 && out.laneGlowTest.flowSpeed > 0 && out.laneGlowTest.flowSpeed / 60 <= 1,
+      /* v18：推荐车道单枚箭头沿路径流动（count=1、无发光 blur0、速度 48px/s = 0.8px/帧 ≤ 1px/帧） */
+      laneFlowContract: out.laneGlowTest.flowEdge === 0 && out.laneGlowTest.flowCount === 1 && Math.abs(out.laneGlowTest.flowSpeed / 60 - 0.8) < 1e-6,
       laneAlphaT2: Math.abs(frameLane('T2') - 1.0) < 1e-6,
       laneAlphaR: Math.abs(frameLane('R') - 0.28) < 1e-6,
       laneNavHidden: frameLane('T1-nav') === 0,
@@ -1353,7 +1354,7 @@
       /* v7d 起封面改走「无封面」半档：T2/T3/R 封面区与底板一致（不出封面、不出电平柱） */
       coverNone: ['T2', 'T3', 'R'].every(f => Math.abs(out.cover[f].withMean - out.cover[f].baseMean) < 0.05),
       maxSingle: out.t3.capInk > 0 && out.t3.bbox && out.t3.bbox[0] >= 2520 && out.t3.bbox[2] <= 2660,
-      carCoreBBox: out.car.bbox && out.car.bbox[1] >= 173 && out.car.bbox[3] <= 195 && out.car.bbox[0] >= 1431 && out.car.bbox[2] <= 1450,
+      carRemoved: out.car.corePx === 0,
       dayBandStep: Math.abs(out.dayRows.T0.top - out.dayRows.T0.bottom) <= 3 && Math.abs(out.dayRows.T1.top - out.dayRows.T1.bottom) <= 3,
       timeXfadeLinear: out.motion['T2>T0'].peakDelta <= 0.12,
       fadeMin140: Object.values(out.motion).every(m => m.minFade >= 140),

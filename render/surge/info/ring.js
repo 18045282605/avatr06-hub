@@ -56,7 +56,9 @@
         c.lineWidth = RG.arcW || 4.5;
         c.strokeStyle = color;
         /* 语义元素发光配额：灯环亮弧 4.5px + GO 柔光；SS=3 离屏上下文写 42（=14×SS，v16 §2.6② 原值） */
-        c.shadowColor = o.glowColor || RG.glow.color;
+        /* 黄灯辉光改暖黄（保留本地模型修正）：amber 用暖黄光晕，红/绿保持既有 glows */
+        const glowCol = o.glowColor || (o.colorKey === 'amber' && RG.glow.amber) || RG.glow.color;
+        c.shadowColor = glowCol;
         c.shadowBlur = (RG.glow.blur || 42) * (o.glowMul != null ? o.glowMul : 1);
         c.stroke();
         c.restore();

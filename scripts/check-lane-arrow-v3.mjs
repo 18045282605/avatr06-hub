@@ -1,0 +1,423 @@
+#!/usr/bin/env node
+/* 车道箭头 v18 门禁：A 级硬门禁（失败非零退出）+ B 级只报不拦。
+ * 用法：node scripts/check-lane-arrow-v3.mjs [--json out.json]
+ * 覆盖：红线冻结值 / 三角删净 / 单箭头 / 尺寸≈1.3× 与车道内边界 / 沿路径弧长 0.8px/帧 /
+ *       拖尾长度与弱于箭头 / 其它车道无三角 / 运动红线（Δα、位移、缓动、交叠）/ 自测结构项。
+ * B 级：墨量、bbox、明暗对比、自测全量结果，只输出不拦截。
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SERVE = path.join(ROOT, 'render');
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png' };
+const args = process.argv.slice(2);
+const opt = (name, def) => { const i = args.indexOf('--' + name); return i >= 0 ? args[i + 1] : def; };
+
+function findChrome() {
+  const cands = [process.env.CHROME_PATH, '/opt/google/chrome/chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean);
+  for (const c of cands) if (fs.existsSync(c)) return c;
+  throw new Error('找不到 Chrome/Chromium（可用 CHROME_PATH 指定）');
+}
+function serve(dir) {
+  return new Promise(resolve => {
+    const srv = http.createServer((req, res) => {
+      const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+      const file = path.join(dir, p);
+      if (!file.startsWith(dir) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end('nf'); return; }
+      res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
+      fs.createReadStream(file).pipe(res);
+    });
+    srv.listen(0, '127.0.0.1', () => resolve({ srv, port: srv.address().port }));
+  });
+}
+async function launchChrome() {
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'lane-gate-'));
+  const proc = spawn(findChrome(), [
+    '--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars',
+    '--force-device-scale-factor=1', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+    '--window-size=4032,400', 'about:blank'
+  ], { stdio: 'ignore' });
+  const portFile = path.join(profile, 'DevToolsActivePort');
+  for (let i = 0; i < 200 && !fs.existsSync(portFile); i++) await new Promise(r => setTimeout(r, 100));
+  if (!fs.existsSync(portFile)) { proc.kill(); throw new Error('Chrome 未启动'); }
+  await new Promise(r => setTimeout(r, 300));
+  return { proc, profile, port: parseInt(fs.readFileSync(portFile, 'utf8').split('\n')[0], 10) };
+}
+async function connect(port) {
+  const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+  const page = list.find(t => t.type === 'page');
+  const ws = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+  let id = 0; const pending = new Map();
+  ws.onmessage = ev => {
+    const msg = JSON.parse(ev.data);
+    if (!msg.id || !pending.has(msg.id)) return;
+    const p = pending.get(msg.id); pending.delete(msg.id);
+    if (msg.error) p.rej(new Error(msg.error.message)); else p.res(msg.result);
+  };
+  const send = (method, params = {}) => new Promise((res, rej) => {
+    const i = ++id; pending.set(i, { res, rej });
+    ws.send(JSON.stringify({ id: i, method, params }));
+  });
+  const evalJs = async (expression, awaitPromise = false) => {
+    const r = await send('Runtime.evaluate', { expression, awaitPromise, returnByValue: true });
+    if (r.exceptionDetails) throw new Error('页面异常：' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
+    return r.result.value;
+  };
+  return { send, evalJs, close: () => ws.close() };
+}
+
+const PAGE_METRICS_FN = `(function(){
+  const W = 4032, H = 284, x0 = 1250, cx = x0 + 202;
+  const F = INFO.lane.FLOW, CFG = INFO.CFG, LG = CFG.LANE_GLOW;
+  const LANES_S = [{dir:'left'},{dir:'straight'},{dir:'straight',recommended:true},{dir:'straight'},{dir:'right'}];
+  const LANES_L = [{dir:'straight'},{dir:'straight'},{dir:'left',recommended:true},{dir:'straight'},{dir:'right'}];
+  const LANES_R = [{dir:'straight'},{dir:'straight'},{dir:'right',recommended:true},{dir:'straight'},{dir:'left'}];
+  const OWN_S = [{dir:'straight',recommended:true}];
+  const OWN_L = [{dir:'left',recommended:true}];
+  const OWN_R = [{dir:'right',recommended:true}];
+  const RX = 1230, RY = 80, RW = 444, RH = 136;
+  function scratch(){ const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }
+  function regionAlpha(c){
+    const d = c.getContext('2d').getImageData(RX, RY, RW, RH).data;
+    const a = new Uint8Array(RW * RH);
+    for (let i = 0, j = 3; i < a.length; i++, j += 4) a[i] = d[j];
+    return a;
+  }
+  function regionRGBA(c){
+    return c.getContext('2d').getImageData(cx - 90, RY, 180, RH).data;
+  }
+  function stats(a, th, xMask){
+    let n = 0, max = 0, minX = 1e9, minY = 1e9, maxX = -1, maxY = -1, maxHalf = 0;
+    for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) {
+      const gx = RX + x; if (xMask && !xMask(gx)) continue;
+      const av = a[y * RW + x]; if (av > max) max = av;
+      if (av > th) { n++; const gy = RY + y; if (gx < minX) minX = gx; if (gx > maxX) maxX = gx; if (gy < minY) minY = gy; if (gy > maxY) maxY = gy; const hw = Math.abs(gx - cx); if (hw > maxHalf) maxHalf = hw; }
+    }
+    return { n, max, bbox: n ? [minX, minY, maxX, maxY] : null, maxHalf };
+  }
+  function comps(a, th, xMask){
+    const seen = new Uint8Array(RW * RH); let comps = 0, maxSize = 0;
+    const stack = new Int32Array(RW * RH);
+    for (let i = 0; i < a.length; i++) {
+      const gx = RX + (i % RW); if (a[i] <= th || seen[i] || (xMask && !xMask(gx))) continue;
+      comps++; let size = 0, sp = 0; stack[sp++] = i; seen[i] = 1;
+      while (sp) {
+        const k = stack[--sp]; size++;
+        const x = k % RW, y = (k - x) / RW;
+        if (x > 0 && !seen[k - 1] && a[k - 1] > th && (!xMask || xMask(RX + x - 1))) { seen[k - 1] = 1; stack[sp++] = k - 1; }
+        if (x < RW - 1 && !seen[k + 1] && a[k + 1] > th && (!xMask || xMask(RX + x + 1))) { seen[k + 1] = 1; stack[sp++] = k + 1; }
+        if (y > 0 && !seen[k - RW] && a[k - RW] > th && (!xMask || xMask(RX + x))) { seen[k - RW] = 1; stack[sp++] = k - RW; }
+        if (y < RH - 1 && !seen[k + RW] && a[k + RW] > th && (!xMask || xMask(RX + x))) { seen[k + RW] = 1; stack[sp++] = k + RW; }
+      }
+      if (size > maxSize) maxSize = size;
+    }
+    return { comps, maxSize };
+  }
+  function drawArrows(lanes, t, reduced){
+    const c = scratch(), g = c.getContext('2d');
+    INFO.lane.laneArrows(g, { x0, alpha: 1, lanes, t: t || 0, reducedMotion: !!reduced });
+    return c;
+  }
+  function drawLaneFull(lanes, t){
+    const c = scratch(), g = c.getContext('2d');
+    INFO.lane.drawLane(g, { x0, alpha: 1, alphaMul: 1, glowMul: 1, lanes, t: t || 0 });
+    return c;
+  }
+  const frames = [];
+  for (let i = 0; i < 40; i++) frames.push(i * 3 / 40);
+  const ownMask = gx => Math.abs(gx - cx) <= 34;
+  const out = { cfg: { W: CFG.W, H: CFG.H, FPS: CFG.FPS, hairline: CFG.HAIRLINE, laneH: CFG.LANE.h, flow: F, hasCarCfg: ('car' in LG), baseOther: (CFG.LANE_BASE && CFG.LANE_BASE.other) }, paths: {}, modes: {}, trail: {}, below: {}, motion: {} };
+  /* 路径几何 & 左右镜像 */
+  const pS = INFO.lane.lanePath(cx, 'straight', F);
+  const pL = INFO.lane.lanePath(cx, 'left', F);
+  const pR = INFO.lane.lanePath(cx, 'right', F);
+  function pathProbe(p) {
+    const pts = [];
+    for (let i = 0; i <= 200; i++) pts.push(INFO.lane.pathAt(p, p.len * i / 200));
+    let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    for (const q of pts) { minX = Math.min(minX, q.x); maxX = Math.max(maxX, q.x); minY = Math.min(minY, q.y); maxY = Math.max(maxY, q.y); }
+    let maxChord = 0;
+    for (let i = 0; i < 200; i++) {
+      const q0 = INFO.lane.pathAt(p, p.len * i / 200), q1 = INFO.lane.pathAt(p, p.len * (i + 1) / 200);
+      maxChord = Math.max(maxChord, Math.hypot(q1.x - q0.x, q1.y - q0.y));
+    }
+    return { len: +p.len.toFixed(3), minX: +minX.toFixed(3), maxX: +maxX.toFixed(3), minY: +minY.toFixed(3), maxY: +maxY.toFixed(3), maxChord: +maxChord.toFixed(3), xConst: Math.abs(minX - maxX) < 1e-6 };
+  }
+  out.paths.straight = pathProbe(pS);
+  out.paths.left = pathProbe(pL);
+  out.paths.right = pathProbe(pR);
+  out.paths.leftRightMirror = Math.abs((pL.minX - cx) + (pR.maxX - cx)) < 0.05 && Math.abs((pL.maxX - cx) + (pR.minX - cx)) < 0.05;
+  /* 多帧扫描：推荐车道单枚箭头（仅 own 车道），以及全 5 车道三角/发丝线检查 */
+  for (const [key, lanesAll, lanesOwn] of [['straight', LANES_S, OWN_S], ['left', LANES_L, OWN_L], ['right', LANES_R, OWN_R]]) {
+    let maxComps = 0, maxCoreComps = 0, maxHalf = 0, worstBBox = null, minY = 1e9, maxY = -1e9, maxAlpha = 0, outsideOwnLane = 0, maxOutside = 0;
+    let below172All = 0;
+    for (const t of frames) {
+      const aOwn = regionAlpha(drawArrows(lanesOwn, t, false));
+      const sInk = stats(aOwn, 8), sCore = stats(aOwn, 128), cc = comps(aOwn, 128), ccInk = comps(aOwn, 8);
+      maxComps = Math.max(maxComps, ccInk.comps);
+      maxCoreComps = Math.max(maxCoreComps, cc.comps);
+      maxHalf = Math.max(maxHalf, sInk.maxHalf);
+      maxAlpha = Math.max(maxAlpha, sInk.max);
+      if (sInk.bbox) {
+        if (!worstBBox) worstBBox = sInk.bbox.slice();
+        worstBBox[0] = Math.min(worstBBox[0], sInk.bbox[0]); worstBBox[1] = Math.min(worstBBox[1], sInk.bbox[1]);
+        worstBBox[2] = Math.max(worstBBox[2], sInk.bbox[2]); worstBBox[3] = Math.max(worstBBox[3], sInk.bbox[3]);
+        minY = Math.min(minY, sInk.bbox[1]); maxY = Math.max(maxY, sInk.bbox[3]);
+      }
+      for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) {
+        const av = aOwn[y * RW + x]; if (av <= 8) continue;
+        const gx = RX + x;
+        if (Math.abs(gx - cx) > 34) { outsideOwnLane++; if (av > maxOutside) maxOutside = av; }
+      }
+      /* 全 5 车道：发丝线以下 y>=172 不得落墨（任何车道） */
+      const aAll = regionAlpha(drawArrows(lanesAll, t, false));
+      for (let y = 0; y < RH; y++) { const gy = RY + y; if (gy < 172) continue; for (let x = 0; x < RW; x++) if (aAll[y * RW + x] > 8) below172All++; }
+    }
+    const aR = regionAlpha(drawArrows(lanesOwn, 0.5, true));
+    const sR = stats(aR, 128);
+    const aR2 = regionAlpha(drawArrows(lanesOwn, 1.5, true));
+    let diffRed = 0; for (let i = 0; i < aR.length; i++) diffRed = Math.max(diffRed, Math.abs(aR[i] - aR2[i]));
+    out.modes[key] = {
+      maxComps: maxComps, maxCoreComps: maxCoreComps, maxHalf: +maxHalf.toFixed(1), maxAlpha: maxAlpha,
+      minY: minY, maxY: maxY, below172All: below172All, outsideOwnLane: outsideOwnLane, maxOutside: maxOutside, worstBBox: worstBBox,
+      reducedBBox: sR.bbox, reducedCorePx: sR.n, reducedDiff: diffRed
+    };
+  }
+  /* 三角残影：整层 lane（含 glow）在发丝线以下 y174..195 / |x-cx|<=24 核心墨 α>102 应为 0 */
+  for (const [key, lanes] of [['straight', LANES_S], ['left', LANES_L]]) {
+    let coreBelow = 0, maxBelow = 0, inkBelow = 0;
+    for (let i = 0; i < 12; i++) {
+      const t = i * 0.25;
+      const c = drawLaneFull(lanes, t);
+      const d = c.getContext('2d').getImageData(cx - 24, 174, 48, 22).data;
+      for (let j = 3; j < d.length; j += 4) { const av = d[j]; if (av > maxBelow) maxBelow = av; if (av > 102) coreBelow++; if (av > 8) inkBelow++; }
+    }
+    out.below[key] = { corePx: coreBelow, maxAlpha: maxBelow, inkPx: inkBelow };
+  }
+  /* 拖尾测量：直行取 75% 相位（尾迹已长满）；箭头核心 α≥180；尾迹取箭头核心下沿以下的 α∈(6,140) */
+  function trailProbe(lanes, dir) {
+    const T = dir === 'straight' ? F.straight : F.turn;
+    const path = INFO.lane.lanePath(cx, dir, F);
+    const A = T.h || T.w || 26, shaftLen = A - (T.headH || 10), travel = path.len - shaftLen;
+    const off = F.phaseOffset != null ? F.phaseOffset : 0.45;
+    const per = travel / F.speed;
+    let t = ((0.75 * travel - travel * off) / F.speed) % per; if (t < 0) t += per;
+    const a = regionAlpha(drawArrows(lanes, t, false));
+    const sCore = stats(a, 180, ownMask), sInk = stats(a, 6, ownMask);
+    let maxTrail = 0, trailPx = 0, minTrailY = 1e9, maxTrailY = -1;
+    const coreBottom = sCore.bbox ? sCore.bbox[3] : -1;
+    for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) {
+      const gx = RX + x, gy = RY + y;
+      if (!ownMask(gx)) continue;
+      if (gy <= coreBottom + 1) continue;
+      const av = a[y * RW + x];
+      if (av > 6 && av < 145) {
+        trailPx++; if (av > maxTrail) maxTrail = av;
+        if (gy < minTrailY) minTrailY = gy; if (gy > maxTrailY) maxTrailY = gy;
+      }
+    }
+    const arrowMax = sCore.max || 255;
+    return { t: +t.toFixed(4), arrowMax, arrowBBox: sCore.bbox, inkBBox: sInk.bbox, trailPx, maxTrailAlpha: maxTrail, trailMinY: minTrailY, trailMaxY: maxTrailY, trailHeight: maxTrailY >= minTrailY ? maxTrailY - minTrailY + 1 : 0, trailAlphaRatio: +(maxTrail / arrowMax).toFixed(3) };
+  }
+  out.trail.straight = trailProbe(OWN_S, 'straight');
+  out.trail.left = trailProbe(OWN_L, 'left');
+  /* 暖黄灯辉光实测：环心 (1250,172) 画 amber / green，采样 r≈40 环外（亮弧中段方向）平均色 */
+  function glowSample(colorKey, css) {
+    const c = scratch(), g = c.getContext('2d');
+    INFO.ring.draw(g, { cx: 1250, cy: 172, r: 36, remainSec: 6, totalSec: 9, colorCss: css, colorKey, showNumber: false, labels: false }, 1);
+    const d = g.getImageData(1250 - 60, 172 - 60, 120, 120).data;
+    let r = 0, gg = 0, b = 0, n = 0, maxA = 0;
+    for (let y = 0; y < 120; y++) for (let x = 0; x < 120; x++) {
+      const dx = x - 60, dy = y - 60, rr = Math.hypot(dx, dy);
+      if (rr < 39 || rr > 44) continue;
+      if (dx < 0 && Math.abs(dy) < 8) continue; /* 避开 12 点缺口：采样右半/下半 */
+      if (dx > 0 && Math.abs(dy) < 4) continue;
+      const i = (y * 120 + x) * 4, av = d[i + 3];
+      if (av > 2) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; if (av > maxA) maxA = av; }
+    }
+    return { n, r: n ? +(r / n).toFixed(1) : 0, g: n ? +(gg / n).toFixed(1) : 0, b: n ? +(b / n).toFixed(1) : 0, maxA };
+  }
+  out.glow = { green: glowSample('green', 'rgb(96,226,190)'), amber: glowSample('amber', 'rgb(232,180,90)') };
+  /* 运动红线：自测数据 */
+  out.motion.overlaps = {
+    'T2>T0 lyrics/timeBig': INFO.motion.overlap('T2', 'T0', 'lyrics', 'timeBig', 0.01),
+    'T0>T2 lyrics/timeBig': INFO.motion.overlap('T0', 'T2', 'lyrics', 'timeBig', 0.01),
+    'T1>T2 music/cabin': INFO.motion.overlap('T1', 'T2', 'musicWing', 'cabinWing', 0.01),
+    'T1-nav>T1-cruise card/lane': INFO.motion.overlap('T1-nav', 'T1-cruise', 'navCard', 'lane', 0.01),
+    'T1>T0 lane/navCard': INFO.motion.overlap('T1', 'T0', 'lane', 'navCard', 0.01)
+  };
+  const probe = window.__probe();
+  out.motion.motion = probe.motion;
+  out.motion.checks = probe.checks;
+  out.motion.laneGlowTest = probe.laneGlowTest;
+  out.motion.lane = probe.lane;
+  out.motion.car = probe.car;
+  out.motion.formsOutside = Object.fromEntries(Object.entries(probe.forms).map(([k, v]) => [k, { outsideInk: v.outsideInk, barInk: v.barInk, speedZoneInk: v.speedZoneInk, inkPx: v.inkPx, inkSum: v.inkSum }]));
+  out.motion.ring = probe.ring;
+  return out;
+})()`;
+
+function check(name, ok, actual, expected) {
+  return { name, ok: !!ok, actual, expected };
+}
+
+async function main() {
+  const { srv, port } = await serve(SERVE);
+  const chrome = await launchChrome();
+  let cdp = null;
+  const results = { A: [], B: [] };
+  try {
+    cdp = await connect(chrome.port);
+    await cdp.send('Page.enable');
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/surge-info.html` });
+    for (let i = 0; i < 200; i++) {
+      if (await cdp.evalJs('typeof window.__init === "function" && typeof INFO !== "undefined"')) break;
+      await new Promise(r => setTimeout(r, 100));
+    }
+    const init = await cdp.evalJs('window.__init()', true);
+    const m = await cdp.evalJs(PAGE_METRICS_FN);
+    const core = JSON.parse(await cdp.evalJs('JSON.stringify({W:INFO.CFG.W,H:INFO.CFG.H,FPS:INFO.CFG.FPS,line:INFO.CFG.LINE,hair:INFO.CFG.HAIRLINE})'));
+    const coreSrc = fs.readFileSync(path.join(ROOT, 'render/surge/core.js'), 'utf8');
+    const stOk = ['wake: 0.30', 'aIn: 0.95', 'musicIn: 11.30', 'lyric: [11.45, 12.70, 13.95]', 'musicOut: 15.40', 'navIn: 15.70', 'lightIn: 16.40', 'navOut: 19.60', 'modeSport: 19.62', 'surge: 19.80', 'burstEnd: 26.90', 'modeEco: 29.50', 'modeSmart: 31.50', 'park: 31.95', 'eIn: 32.20', 'eOut: 33.25', 'fadeOut: 33.45'].filter(x => !coreSrc.includes(x));
+    const sdurM = coreSrc.match(/const SDUR = ([0-9.]+);/);
+    const sdur = sdurM ? parseFloat(sdurM[1]) : null;
+
+    /* ---------------- A 级硬门禁 ---------------- */
+    results.A.push(check('A1 冻结值：4032×284 / 60fps / 34.20s·2052 帧 / 发丝线 y=172',
+      core.W === 4032 && core.H === 284 && core.FPS === 60 && core.hair.y === 172 && core.hair.lw === 1 && sdur === 34.2 && Math.round(sdur * core.FPS) === 2052,
+      `W${core.W} H${core.H} FPS${core.FPS} hairline=${core.hair.y}/${core.hair.lw} SDUR=${sdur} frames=${sdur ? Math.round(sdur * core.FPS) : null}`,
+      '4032×284 / 60fps / 34.20s / 2052 帧 / y=172'));
+
+    results.A.push(check('A1b 冻结时间轴关键时间码未改（render/surge/core.js 常量逐字核对）',
+      stOk.length === 0,
+      stOk.length ? `缺失/改动: ${stOk.join('; ')}` : '11.30/15.70/16.40/19.60/19.62/19.80/26.90/29.50/31.50/31.95/33.45 及 lyric 三点全部原值',
+      '全部关键时间码与基线一致'));
+
+    results.A.push(check('A2 三角自车标删净：配置无 car / 发丝线以下无核心墨（y174–195, |x−cx|≤24）',
+      !m.cfg.hasCarCfg && m.below.straight.corePx === 0 && m.below.left.corePx === 0 && m.below.straight.maxAlpha <= 40 && m.below.left.maxAlpha <= 40,
+      `hasCarCfg=${m.cfg.hasCarCfg} straightCore=${m.below.straight.corePx}/maxα${m.below.straight.maxAlpha} leftCore=${m.below.left.corePx}/maxα${m.below.left.maxAlpha}`,
+      'car 配置不存在；y174–195 核心墨 0、最大 α≤40（仅车道填充）'));
+
+    results.A.push(check('A3 推荐车道只留 1 枚箭头元素（FLOW.count=1；推荐车道每帧核心连通域≤1）',
+      m.cfg.flow.count === 1 && m.modes.straight.maxCoreComps <= 1 && m.modes.left.maxCoreComps <= 1 && m.modes.right.maxCoreComps <= 1 && m.modes.straight.reducedCorePx > 0 && m.modes.left.reducedCorePx > 0,
+      `count=${m.cfg.flow.count}; coreComps S/L/R=${m.modes.straight.maxCoreComps}/${m.modes.left.maxCoreComps}/${m.modes.right.maxCoreComps}; reducedCorePx=${m.modes.straight.reducedCorePx}/${m.modes.left.reducedCorePx}/${m.modes.right.reducedCorePx}`,
+      'count=1；核心连通域≤1；冻结态箭头在场'));
+
+    const st = m.cfg.flow.straight, tn = m.cfg.flow.turn;
+    results.A.push(check('A4 箭头放大 ~1.3×：直行 18×20→24×26；转向 24×20→31×26；不顶满（≤车道宽 68）',
+      st.w === 24 && st.h === 26 && tn.w === 31 && tn.h === 26 && st.w <= 68 * 0.8 && tn.w <= 68 * 0.8,
+      `straight ${st.w}×${st.h} (${(st.w / 18).toFixed(2)}×/${(st.h / 20).toFixed(2)}×); turn ${tn.w}×${tn.h} (${(tn.w / 24).toFixed(2)}×/${(tn.h / 20).toFixed(2)}×); laneW=68`,
+      '24×26 / 31×26，≤0.8×车道宽'));
+
+    results.A.push(check('A5 不飞出车道 / 不压发丝线：40 帧扫描 y≥172 落墨 0；推荐车道 |x−cx|>34 落墨 0；最大半宽 ≤27',
+      m.modes.straight.below172All === 0 && m.modes.left.below172All === 0 && m.modes.right.below172All === 0 &&
+      m.modes.straight.outsideOwnLane === 0 && m.modes.left.outsideOwnLane === 0 && m.modes.right.outsideOwnLane === 0 &&
+      m.modes.straight.maxHalf <= 27 && m.modes.left.maxHalf <= 27 && m.modes.right.maxHalf <= 27 &&
+      m.modes.straight.minY >= 96 && m.modes.left.minY >= 96 && m.modes.right.minY >= 96,
+      `below172 S/L/R=${m.modes.straight.below172All}/${m.modes.left.below172All}/${m.modes.right.below172All}; outOwnLane=${m.modes.straight.outsideOwnLane}/${m.modes.left.outsideOwnLane}/${m.modes.right.outsideOwnLane}; maxHalf=${m.modes.straight.maxHalf}/${m.modes.left.maxHalf}/${m.modes.right.maxHalf}; minY=${m.modes.straight.minY}/${m.modes.left.minY}/${m.modes.right.minY}; bbox S=${JSON.stringify(m.modes.straight.worstBBox)} L=${JSON.stringify(m.modes.left.worstBBox)} R=${JSON.stringify(m.modes.right.worstBBox)}`,
+      'y∈[96,172)、|dx|≤27（车道半宽 34 的 80%，不顶满）、全帧带内'));
+
+    results.A.push(check('A6 路径流动：直行沿中线（x 恒定）；左/右转沿弯道且左右镜像；路径在车道内',
+      m.paths.straight.xConst && Math.abs(m.paths.straight.minX - (1250 + 202)) < 0.01 &&
+      Math.abs((m.paths.left.minX - 1452) + (m.paths.right.maxX - 1452)) < 0.05 && Math.abs((m.paths.left.maxX - 1452) + (m.paths.right.minX - 1452)) < 0.05 &&
+      m.paths.left.minX >= 1452 - 22 && m.paths.left.maxX <= 1452 + 22 &&
+      m.paths.left.minY >= 96 && m.paths.left.maxY <= 172 &&
+      m.paths.left.len > m.paths.straight.len,
+      `straight xConst=${m.paths.straight.xConst} len=${m.paths.straight.len}; left len=${m.paths.left.len} x[${m.paths.left.minX},${m.paths.left.maxX}] y[${m.paths.left.minY},${m.paths.left.maxY}]; right x[${m.paths.right.minX},${m.paths.right.maxX}]; mirror=${Math.abs((m.paths.left.minX - 1452) + (m.paths.right.maxX - 1452)) < 0.05 && Math.abs((m.paths.left.maxX - 1452) + (m.paths.right.minX - 1452)) < 0.05}`,
+      '直行 x=cx；左右镜像；路径在 cx±22 / y96–172'));
+
+    results.A.push(check('A7 弧长归一 0.8px/帧：speed=48px/s；60fps → 0.8px/帧；转弯路径同样按弧长（弦长≤0.8）',
+      m.cfg.flow.speed === 48 && Math.abs(m.cfg.flow.speed / 60 - 0.8) < 1e-9 && m.paths.straight.maxChord <= 0.8 + 1e-6 && m.paths.left.maxChord <= 0.8 + 1e-6 && m.paths.right.maxChord <= 0.8 + 1e-6,
+      `speed=${m.cfg.flow.speed}px/s = ${(m.cfg.flow.speed / 60).toFixed(3)}px/f; maxChord/200步 S/L/R=${m.paths.straight.maxChord}/${m.paths.left.maxChord}/${m.paths.right.maxChord}`,
+      '0.8px/帧，转弯不加速'));
+
+    results.A.push(check('A8 拖尾：长 28px（车道高 100 的 28%，1/4–1/3）；渐细渐隐；弱于箭头（α<0.6×箭头）',
+      m.cfg.flow.trail.len >= 25 && m.cfg.flow.trail.len <= 33.34 && m.cfg.flow.trail.alpha < 0.6 && m.cfg.flow.trail.baseW < st.stemW &&
+      m.trail.straight.arrowMax >= 240 && m.trail.straight.maxTrailAlpha > 0 && m.trail.straight.trailAlphaRatio <= 0.6 && m.trail.straight.trailHeight >= 20 && m.trail.straight.trailHeight <= 36 &&
+      m.trail.left.trailPx > 0 && m.trail.left.trailAlphaRatio <= 0.6,
+      `len=${m.cfg.flow.trail.len}px; alpha=${m.cfg.flow.trail.alpha}; baseW=${m.cfg.flow.trail.baseW}<stem ${st.stemW}; straight arrowMax=${m.trail.straight.arrowMax} trailαmax=${m.trail.straight.maxTrailAlpha} ratio=${m.trail.straight.trailAlphaRatio} height=${m.trail.straight.trailHeight}px; left ratio=${m.trail.left.trailAlphaRatio} px=${m.trail.left.trailPx}`,
+      'len 25–33.3，αmax<0.6×箭头，实体渐细'));
+
+    results.A.push(check('A9 其它车道低亮度静止箭头无小三角（全 5 车道箭层 y≥172 落墨 0）',
+      m.modes.straight.below172All === 0 && m.modes.left.below172All === 0 && m.modes.right.below172All === 0,
+      `arrow layer y≥172 ink S/L/R=${m.modes.straight.below172All}/${m.modes.left.below172All}/${m.modes.right.below172All}; BASE.other=${m.cfg.baseOther}`,
+      '无三角、无 y≥172 落墨'));
+
+    const mot = m.motion.motion || {};
+    const peakAlpha = Math.max(...Object.values(mot).map(x => x.peakDelta || 0));
+    const minFade = Math.min(...Object.values(mot).map(x => x.minFade || 1e9));
+    const ovs = m.motion.overlaps || {};
+    const ovVals = Object.values(ovs);
+    const minOverlap = ovVals.length ? Math.min(...ovVals) : 0;
+    results.A.push(check('A10 红线：单层 Δα≤0.12 / 淡变≥140ms / 交叠≥60ms（运动表未动）',
+      peakAlpha <= 0.12 + 1e-9 && minFade >= 140 && minOverlap >= 60,
+      `peakDelta=${peakAlpha.toFixed(4)} minFade=${minFade}ms overlaps=${JSON.stringify(ovs)}`,
+      '≤0.12 / ≥140ms / 交叠≥60ms'));
+
+    results.A.push(check('A11 主缓动 cubic-bezier(.40,0,.20,1) 保留（源码函数存在；位移硬门禁另由 check-redlines 规则 2 复核）',
+      fs.readFileSync(path.join(ROOT, 'render/surge/info/main.js'), 'utf8').includes('cubic-bezier(.40,0,.20,1)') && fs.readFileSync(path.join(ROOT, 'render/surge/info/main.js'), 'utf8').includes('bezierEase'),
+      'main.js bezierEase + cubic-bezier(.40,0,.20,1) 注释存在',
+      '主缓动曲线不变'));
+
+    results.A.push(check('A12 不靠旋转贴图：lane.js 无 rotate()/drawImage() 箭头实现；矢量路径构造',
+      (() => { const src = fs.readFileSync(path.join(ROOT, 'render/surge/info/lane.js'), 'utf8'); const flowSrc = src.slice(src.indexOf('function lanePath'), src.indexOf('function drawMorphLaneArrows')); return !/\brotate\s*\(/.test(flowSrc) && !/\bdrawImage\s*\(/.test(flowSrc); })(),
+      'lanePath/pathAt/arrowOutline/drawTrail 全程矢量多边形，无 rotate/drawImage',
+      '非旋转贴图'));
+
+    results.A.push(check('A13 自测结构项：carRemoved / laneFlowContract / laneWidth68 / 带外·BAR·车速区 0 ink',
+      (() => { const c = m.motion.checks || {}; return c.carRemoved && c.laneFlowContract && c.laneWidth68 && c.outsideInkZero && c.barInkZero && c.speedZoneInkZero; })(),
+      `carRemoved=${m.motion.checks?.carRemoved} laneFlowContract=${m.motion.checks?.laneFlowContract} laneWidth68=${m.motion.checks?.laneWidth68} outsideInk=${m.motion.checks?.outsideInkZero} bar=${m.motion.checks?.barInkZero} speed=${m.motion.checks?.speedZoneInkZero}`,
+      '全部 true'));
+
+    results.A.push(check('A14 黄灯辉光改暖黄：amber 环外辉光 R>G>B 暖色（绿/红保持原机制）',
+      m.glow.amber.n > 0 && m.glow.amber.r > m.glow.amber.g && m.glow.amber.g > m.glow.amber.b && (m.glow.amber.r - m.glow.amber.b) >= 20 && m.glow.green.g >= m.glow.green.r,
+      `amber glow rgb=(${m.glow.amber.r},${m.glow.amber.g},${m.glow.amber.b}) n=${m.glow.amber.n}; green glow rgb=(${m.glow.green.r},${m.glow.green.g},${m.glow.green.b})`,
+      'amber 辉光暖黄（R>G>B，R−B≥20）；green 保持 G≥R'));
+
+    /* ---------------- B 级只报不拦 ---------------- */
+    results.B.push({ name: 'B1 自测全量 checks', value: { pass: Object.values(m.motion.checks || {}).filter(Boolean).length, total: Object.keys(m.motion.checks || {}).length, failed: Object.entries(m.motion.checks || {}).filter(([, v]) => !v).map(([k]) => k) } });
+    results.B.push({ name: 'B2 推荐车道墨量（整层）', value: m.motion.lane });
+    results.B.push({ name: 'B3 箭头层多帧统计', value: m.modes });
+    results.B.push({ name: 'B4 拖尾实测', value: m.trail });
+    results.B.push({ name: 'B5 三角残影区域（发丝线下 y174–195）', value: m.below });
+    results.B.push({ name: 'B6 layout/结构自测片段', value: { laneGlowTest: m.motion.laneGlowTest, car: m.motion.car, ring: m.motion.ring } });
+    results.B.push({ name: 'B7 9 形态带外/BAR/车速区', value: m.motion.formsOutside });
+    results.B.push({ name: 'B8 初始 selfTest checks', value: init && init.checks ? { pass: Object.values(init.checks).filter(Boolean).length, total: Object.keys(init.checks).length } : null });
+    results.B.push({ name: 'B9 暖黄灯辉光实测/配置', value: { glow: m.glow, cfg: await cdp.evalJs('JSON.stringify(INFO.CFG.RING_GFX.glow)') } });
+    results.B.push({ name: 'B10 运动红线明细（peakDelta/overlap）', value: { overlaps: m.motion.overlaps, motion: m.motion.motion } });
+
+    let failed = 0;
+    console.log('车道箭头 v18 门禁（A 级硬门禁 / B 级只报不拦）');
+    console.log('='.repeat(72));
+    console.log('A 级（拦截项）');
+    for (const r of results.A) {
+      if (!r.ok) failed++;
+      console.log(`[${r.ok ? 'PASS' : 'FAIL'}] ${r.name}`);
+      console.log(`   实际: ${r.actual}`);
+      console.log(`   期望: ${r.expected}`);
+    }
+    console.log('-'.repeat(72));
+    console.log('B 级（只报不拦）');
+    for (const r of results.B) console.log(`· ${r.name}: ${typeof r.value === 'string' ? r.value : JSON.stringify(r.value)}`);
+    console.log('='.repeat(72));
+    const bp = results.B.length;
+    console.log(`结果: A 级 ${results.A.length - failed}/${results.A.length} PASS, ${failed} FAIL；B 级 ${bp} 项已报告（不参与退出码）`);
+    const jsonPath = opt('json', '');
+    if (jsonPath) fs.writeFileSync(path.resolve(ROOT, jsonPath), JSON.stringify({ A: results.A, B: results.B, exit: failed ? 1 : 0 }, null, 2));
+    process.exitCode = failed > 0 ? 1 : 0;
+  } finally {
+    try { cdp?.close(); } catch {}
+    try { chrome?.proc?.kill(); } catch {}
+    try { srv?.close(); } catch {}
+    await new Promise(r => setTimeout(r, 200));
+    try { fs.rmSync(chrome.profile, { recursive: true, force: true }); } catch {}
+  }
+}
+
+main().catch(err => { console.error(err); process.exit(1); });
