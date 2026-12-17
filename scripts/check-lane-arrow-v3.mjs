@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 车道箭头 v18 门禁：A 级硬门禁（失败非零退出）+ B 级只报不拦。
+/* 车道箭头 v22 门禁：A 级硬门禁（失败非零退出）+ B 级只报不拦。
  * 用法：node scripts/check-lane-arrow-v3.mjs [--json out.json]
  * 覆盖：红线冻结值 / 三角删净 / 单箭头 / 尺寸≈1.3× 与车道内边界 / 沿路径弧长 0.8px/帧 /
  *       拖尾长度与弱于箭头 / 其它车道无三角 / 运动红线（Δα、位移、缓动、交叠）/ 自测结构项。
@@ -333,7 +333,7 @@ const PAGE_METRICS_FN = `(function(){
     return m;
   }
   function inkBBox(a, th, xMask) { return stats(a, th, xMask).bbox; }
-  function laneMask(cx0) { return gx => Math.abs(gx - cx0) <= 34; }
+  function laneMask(cx0) { return gx => Math.abs(gx - cx0) <= 24; }
 
   const mL = laneMask(cx - 114), mR = laneMask(cx + 114), mSL = laneMask(cx - 68), mSR = laneMask(cx + 68), mC = laneMask(cx);
   const straightSteady = stats(alphaArr(OWN_S, 0.0333, null, false), 8, ownMask);
@@ -505,16 +505,20 @@ async function main() {
 
     const st = m.cfg.flow.straight, tn = m.cfg.flow.turn;
     const vars = m.cfg.flow.variants || {};
-    const vOk = ['A', 'B', 'C'].every(k => {
-      const v = vars[k] || {}, s = v.straight || {}, t = v.turn || {};
-      return s.h >= 38 && s.h <= 42 && t.h >= 38 && t.h <= 42 && s.headW <= 24 && t.headW <= 21 && s.w <= 68 && t.w <= 68;
-    });
+    const vs = vars.standard || {}, vn = vars.narrow || {};
+    const ss = vs.straight || {}, stn = vs.turn || {}, ns = vn.straight || {}, ntn = vn.turn || {};
+    const navOk = !vs.outline && !vn.outline && ss.h >= 38 && ss.h <= 42 && stn.h >= 38 && stn.h <= 42 && ns.h >= 38 && ns.h <= 42 && ntn.h >= 38 && ntn.h <= 42 &&
+      ss.headW >= 38 && ss.headW <= 42 && stn.headW >= 38 && stn.headW <= 42 && ns.headW >= 34 && ns.headW <= 37 && ntn.headW >= 34 && ntn.headW <= 37 &&
+      ss.stemW >= 10 && stn.stemW >= 10 && ns.stemW >= 9 && stn.stemW >= 9;
+    const headRatio = st.headW / 68;
     const szH = k => (m.modes[k].reducedBBox ? m.modes[k].reducedBBox[3] - m.modes[k].reducedBBox[1] + 1 : 0);
     const szW = k => (m.modes[k].reducedBBox ? m.modes[k].reducedBBox[2] - m.modes[k].reducedBBox[0] + 1 : 0);
-    results.A.push(check('A4 三版候选字形（A/B/C）长度 40（38–42）；头宽不增（≤24/≤21）；整体不超车道半宽 34',
-      st.h >= 38 && st.h <= 42 && tn.h >= 38 && tn.h <= 42 && st.headW <= 24 && tn.headW <= 21 && st.w === 24 && tn.w === 31 && vOk && Math.max(szH('straight'), szH('left')) <= 42,
-      `active A: straight ${st.w}×${st.h} headW=${st.headW} headH=${st.headH} stemW=${st.stemW}; turn ${tn.w}×${tn.h} headW=${tn.headW} headH=${tn.headH} stemW=${tn.stemW}; variants=${JSON.stringify(Object.fromEntries(['A','B','C'].map(k => [k, { s: [(vars[k]?.straight?.w||0), (vars[k]?.straight?.h||0), vars[k]?.straight?.headW, vars[k]?.straight?.headH, vars[k]?.straight?.stemW, vars[k]?.straight?.tailW], t: [(vars[k]?.turn?.w||0), (vars[k]?.turn?.h||0), vars[k]?.turn?.headW, vars[k]?.turn?.headH, vars[k]?.turn?.stemW, vars[k]?.turn?.tailW] }])))}; 实测 bbox straight ${szW('straight')}×${szH('straight')} / left ${szW('left')}×${szH('left')}`,
-      '三版均 h∈[38,42]，headW≤24/21，整体≤车道宽；A 为当前激活版'));
+    results.A.push(check('A4 导航风实心字形：宽头短杆（标准头宽 40≈车道 59% / 稍窄 36）、长度 38–40px、杆宽≥10、无描边/细线',
+      navOk && st.h >= 38 && st.h <= 42 && tn.h >= 38 && tn.h <= 42 && st.headW >= 38 && st.headW <= 42 && tn.headW >= 38 && tn.headW <= 42 &&
+      st.stemW >= 10 && tn.stemW >= 10 && headRatio >= 0.55 && headRatio <= 0.62 && !m.cfg.flow.variants.standard.outline &&
+      Math.max(szH('straight'), szH('left')) <= 42,
+      `active=${m.cfg.flow.glyph}: straight ${st.w}×${st.h} headW=${st.headW}(${(headRatio * 100).toFixed(1)}%车道) headH=${st.headH} stemW=${st.stemW} tailW=${st.tailW} r=${st.radius}; turn ${tn.w}×${tn.h} headW=${tn.headW} headH=${tn.headH} stemW=${tn.stemW} r=${tn.radius}; narrow s=${ns.w}×${ns.h} headW=${ns.headW} stemW=${ns.stemW} / t=${ntn.w}×${ntn.h} headW=${ntn.headW} stemW=${ntn.stemW}; variants=${Object.keys(vars).join('/')}; 实测 bbox straight ${szW('straight')}×${szH('straight')} / left ${szW('left')}×${szH('left')}`,
+      '实心填充、宽头短杆、小圆角；两版 standard/narrow；头宽≈车道六成；长度 40；杆宽 13/11'));
 
     results.A.push(check('A5 不飞出车道 / 不压发丝线：40 帧扫描 y≥172 落墨 0；推荐车道 |x−cx|>34 落墨 0；最大半宽 ≤27',
       m.modes.straight.below172All === 0 && m.modes.left.below172All === 0 && m.modes.right.below172All === 0 &&
@@ -600,13 +604,13 @@ async function main() {
     const al = m.alpha || {}, tl = m.turnLoad || {}, slk = m.signalLink || {}, smap = m.signalMap || {};
     const inStatic = v => v >= 0.60 * 255 - 4 && v <= 0.68 * 255 + 4;
     const inLoad = v => v >= 0.60 * 255 - 4 && v <= 0.75 * 255 + 4;
-    results.A.push(check('A17 箭头半透明：常驻静态 0.60–0.68（实测 0.64）；直行主箭头 0.68；loading 0.64→0.75',
+    results.A.push(check('A17 箭头半透明：常驻静态/主箭头 α=0.68（0.60–0.68）；loading 0.68→0.75',
       al.cfg.alpha >= 0.60 && al.cfg.alpha <= 0.68 && al.cfg.staticAlpha >= 0.60 && al.cfg.staticAlpha <= 0.68 &&
       al.cfg.loading.base >= 0.60 && al.cfg.loading.base <= 0.68 && al.cfg.loading.peak <= 0.75 &&
       inStatic(al.straightSteadyMax) && inStatic(al.staticStraightMax) && inStatic(al.staticTurnMax) && inStatic(al.staticTurnRightMax) &&
       inLoad(al.turnLoadingFrameMaxMin) && inLoad(al.turnLoadingFrameMaxMax) && al.turnLoadingFrameMaxMax > al.turnLoadingFrameMaxMin + 8,
       `cfg alpha=${al.cfg.alpha}, staticAlpha=${al.cfg.staticAlpha}, loading=${JSON.stringify(al.cfg.loading)}; measured straightSteady=${al.straightSteadyMax} (${(al.straightSteadyMax / 255).toFixed(3)}), staticStraight=${al.staticStraightMax}, staticTurn L/R=${al.staticTurnMax}/${al.staticTurnRightMax}, loading frameMax=${al.turnLoadingFrameMaxMin}..${al.turnLoadingFrameMaxMax} (${(al.turnLoadingFrameMaxMin / 255).toFixed(3)}..${(al.turnLoadingFrameMaxMax / 255).toFixed(3)})`,
-      '静态/主箭头 α∈[0.60,0.68]×255；loading 0.64–0.75；非全实心非 50%'));
+      '静态/主箭头 α≈0.68×255；loading 0.68–0.75；非全实心非 50%'));
 
     results.A.push(check('A18 转向箭头原地 loading（不位移）：推荐转向道常亮扫光；非推荐转向道信号关静止/开后扫光；REDUCED 冻结',
       tl.pinned && tl.recTurnLoadingDiff >= 8 && tl.nonRecTurnOffDiff === 0 && tl.nonRecTurnOnDiff >= 8 && tl.reducedDiff === 0 && tl.onCoreComps === 1 && tl.offCoreComps === 1 && tl.offInk > 0 && tl.recTurnInk > 0,
@@ -635,7 +639,7 @@ async function main() {
     results.A.push(check('A20 全车道常驻静态箭头（0.60–0.68）：5 车道全有墨、信号关时外侧 4 道逐帧静止、仅推荐直行道平移',
       ps.allInk && ps.outerStatic && ps.centerMoving && ps.staticInRange && Array.isArray(ps.max) && ps.max.length === 5 && ps.max.every(inStatic),
       `ink=${JSON.stringify(ps.ink)} max=${JSON.stringify(ps.max)} diff=${JSON.stringify(ps.diff)} allInk=${ps.allInk} outerStatic=${ps.outerStatic} centerMoving=${ps.centerMoving} staticInRange=${ps.staticInRange}`,
-      '5 车道常驻；非推荐 4 道静止；推荐直行平移；静态 α 在 0.60–0.68'));
+      '5 车道常驻；非推荐 4 道静止；推荐直行平移；静态 α=0.68'));
 
     /* ---------------- B 级只报不拦 ---------------- */
     results.B.push({ name: 'B1 自测全量 checks', value: { pass: Object.values(m.motion.checks || {}).filter(Boolean).length, total: Object.keys(m.motion.checks || {}).length, failed: Object.entries(m.motion.checks || {}).filter(([, v]) => !v).map(([k]) => k) } });
@@ -653,7 +657,7 @@ async function main() {
     results.B.push({ name: 'B13 半透明/原地 loading/转向灯联动', value: { alpha: m.alpha, turnLoad: m.turnLoad, signalLink: m.signalLink, signalMap: m.signalMap, persist: m.persist } });
 
     let failed = 0;
-    console.log('车道箭头 v18 门禁（A 级硬门禁 / B 级只报不拦）');
+    console.log('车道箭头 v22 门禁（A 级硬门禁 / B 级只报不拦）');
     console.log('='.repeat(72));
     console.log('A 级（拦截项）');
     for (const r of results.A) {

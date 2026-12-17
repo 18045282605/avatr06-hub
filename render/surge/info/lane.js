@@ -17,13 +17,13 @@
   const LG = C.LANE_GLOW || {};
   const CFG_LANE = C.LANE || { x: 1250, y: 96, w: 404, h: 100, unit: 52, gap: 12, step: 64 };
   const BASE = C.LANE_BASE || { arrowW: 34, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1, step: 64, own: 1.0, other: 0.24, outerDim: 0.80, turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 } };
-  const FLOW = C.LANE_FLOW || { speed: 48, count: 1, path: { top: 98, bottom: 170, bendY: 130, samples: 64 }, glyph: 'A', straight: { w: 24, h: 40, headW: 24, headH: 10, stemW: 4.5, tailW: 4.5, radius: 1.5 }, turn: { w: 31, h: 40, headW: 20, headH: 9, stemW: 4.2, tailW: 4.2, radius: 1.5 }, variants: {}, trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 }, envelope: { fade: 8 }, phaseOffset: 0.45, color: [255, 246, 232], alpha: 0.68, staticAlpha: 0.64, loading: { base: 0.64, peak: 0.75, cycleMs: 1200, band: 0.30, fade: 0.12 } };
+  const FLOW = C.LANE_FLOW || { speed: 48, count: 1, path: { top: 98, bottom: 170, bendY: 130, samples: 64 }, glyph: 'standard', straight: { w: 40, h: 40, headW: 40, headH: 15, stemW: 13, tailW: 13, radius: 4 }, turn: { w: 40, h: 40, headW: 40, headH: 15, stemW: 12, tailW: 12, radius: 4 }, variants: {}, trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 }, envelope: { fade: 8 }, phaseOffset: 0.45, color: [255, 246, 232], alpha: 0.68, staticAlpha: 0.68, loading: { base: 0.68, peak: 0.75, cycleMs: 1200, band: 0.30, fade: 0.12 } };
   function glyphCfg(F) {
     const G = F || FLOW;
-    const key = G.glyph && G.variants && G.variants[G.glyph] ? G.glyph : 'A';
+    const key = G.glyph && G.variants && G.variants[G.glyph] ? G.glyph : 'standard';
     const V = (G.variants && G.variants[key]) || {};
-    const baseS = G.straight || { w: 24, h: 40, headW: 24, headH: 10, stemW: 4.5, tailW: 4.5, radius: 1.5 };
-    const baseT = G.turn || { w: 31, h: 40, headW: 20, headH: 9, stemW: 4.2, tailW: 4.2, radius: 1.5 };
+    const baseS = G.straight || { w: 40, h: 40, headW: 40, headH: 15, stemW: 13, tailW: 13, radius: 4 };
+    const baseT = G.turn || { w: 40, h: 40, headW: 40, headH: 15, stemW: 12, tailW: 12, radius: 4 };
     return {
       key, name: V.name || key, outline: !!V.outline, lineWidth: V.lineWidth != null ? V.lineWidth : 1.5,
       straight: Object.assign({}, baseS, V.straight || {}),
@@ -281,7 +281,7 @@
       }
       path = { type: 'bezier', p0, c, p2, N, tab, len: L, dir: d };
     } else {
-      const headH = T.headH || 10;
+      const headH = T.headH || 15;
       const y1 = top + headH;
       path = { type: 'line', x: cx, y0: bot, y1, len: Math.max(1e-6, bot - y1), dir: d };
     }
@@ -334,10 +334,10 @@
   function arrowOutline(path, tailS, baseS, dir) {
     const GC = glyphCfg(FLOW);
     const T = (dir === 'left' || dir === 'right') ? GC.turn : GC.straight;
-    const sw = T.stemW || 4.5;
+    const sw = T.stemW || 13;
     const tailW = T.tailW != null ? T.tailW : sw;
-    const headW = T.headW || T.w || 22;
-    const headH = T.headH || 10;
+    const headW = T.headW || T.w || 40;
+    const headH = T.headH || 15;
     const left = [], right = [];
     const n = 12;
     for (let i = 0; i <= n; i++) {
@@ -426,12 +426,12 @@
   function drawOwnFlow(ctx, cx, alphaBase, tSec, reduced, dir) {
     const F = FLOW;
     const GC = glyphCfg(F);
-    const T = GC.straight || { h: 40, headH: 10, radius: 1.5 };
+    const T = GC.straight || { h: 40, headH: 15, radius: 4 };
     const speed = F.speed != null ? F.speed : 48;
     const d = dir === 'left' ? 'left' : dir === 'right' ? 'right' : 'straight';
     const path = lanePath(cx, d, F);
     const A = T.h || 40;
-    const headH = T.headH || 10;
+    const headH = T.headH || 15;
     const shaftLen = Math.max(1, A - headH);
     const travel = Math.max(1, path.len - shaftLen);
     const fade = Math.max(0.001, Math.min(travel * 0.45, (F.envelope && F.envelope.fade != null) ? F.envelope.fade : 8));
@@ -459,7 +459,7 @@
   /* 转向箭头静态字形：钉在转向车道内（不随 t 位移），取 turn 弯道后段构造弯折箭头，尖端指向转向侧 */
   function turnGlyph(cx, dir, F) {
     const GC = glyphCfg(F);
-    const T = GC.turn || { h: 40, headH: 9, radius: 1.5 };
+    const T = GC.turn || { h: 40, headH: 15, radius: 4 };
     const key = `T|${GC.key}|${cx.toFixed(2)}|${dir}|${F.path && F.path.bendY}|${T.w}|${T.h}|${T.headH}|${T.stemW}|${T.tailW}`;
     const hit = glyphCache.get(key);
     if (hit) return hit;
@@ -482,7 +482,7 @@
   /* 静态直行字形：居中钉在车道内（常驻静态箭头） */
   function straightGlyph(cx, F) {
     const GC = glyphCfg(F);
-    const T = GC.straight || { h: 40, headH: 10, radius: 1.5 };
+    const T = GC.straight || { h: 40, headH: 15, radius: 4 };
     const key = `S|${GC.key}|${cx.toFixed(2)}|${T.w}|${T.h}|${T.headH}|${T.stemW}|${T.tailW}`;
     const hit = straightCache.get(key);
     if (hit) return hit;
@@ -505,7 +505,7 @@
     const G = straightGlyph(cx, F);
     const scale = Math.min(1, alphaBase != null ? alphaBase : 1);
     if (!(scale > 0.002)) return;
-    const a = Math.min(1, scale * (F.staticAlpha != null ? F.staticAlpha : 0.64));
+    const a = Math.min(1, scale * (F.staticAlpha != null ? F.staticAlpha : 0.68));
     ctx.save();
     ctx.globalAlpha = 1;
     drawGlyphPoly(ctx, G, rgbaCss(F.color, a), F);
@@ -516,10 +516,10 @@
    * 激活时亮带峰值 0.75（其余仍 0.64）；推荐/高亮转向车道始终激活，其余由对应转向灯激活。REDUCED 冻结相位 0.5。 */
   function drawTurnLoading(ctx, cx, dir, tSec, reduced, alphaBase, active, F) {
     const G = turnGlyph(cx, dir, F);
-    const Ld = F.loading || { base: 0.64, peak: 0.75, cycleMs: 1200, band: 0.30, fade: 0.12 };
-    const base = Ld.base != null ? Ld.base : 0.64;
+    const Ld = F.loading || { base: 0.68, peak: 0.75, cycleMs: 1200, band: 0.30, fade: 0.12 };
+    const base = Ld.base != null ? Ld.base : 0.68;
     const peak = Ld.peak != null ? Ld.peak : 0.75;
-    const staticA = F.staticAlpha != null ? F.staticAlpha : 0.64;
+    const staticA = F.staticAlpha != null ? F.staticAlpha : 0.68;
     const scale = Math.min(1, alphaBase != null ? alphaBase : 1);
     if (!(scale > 0.002)) return;
     let style;

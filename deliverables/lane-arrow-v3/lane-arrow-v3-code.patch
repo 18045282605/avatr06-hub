@@ -1,5 +1,5 @@
 diff --git a/render/surge/info/config.js b/render/surge/info/config.js
-index 559499e..aea4285 100644
+index 559499e..b181ede 100644
 --- a/render/surge/info/config.js
 +++ b/render/surge/info/config.js
 @@ -46,7 +46,7 @@
@@ -19,7 +19,7 @@ index 559499e..aea4285 100644
        fadeX: [0, 0.012, 0.988, 1], fadeY: [0, 0.14, 0.78, 0.99]
      },
  
-@@ -72,16 +71,45 @@
+@@ -72,16 +71,40 @@
        turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 }
      },
  
@@ -44,24 +44,19 @@ index 559499e..aea4285 100644
 -      tailAlpha: 0.18, headAlpha: 1.0, alpha: 1.0
 +      speed: 48, count: 1,
 +      path: { top: 98, bottom: 170, bendY: 130, samples: 64 },
-+      glyph: 'A',
-+      straight: { w: 24, h: 40, headW: 24, headH: 10, stemW: 4.5, tailW: 4.5, radius: 1.5 },
-+      turn: { w: 31, h: 40, headW: 20, headH: 9, stemW: 4.2, tailW: 4.2, bend: 14, radius: 1.5 },
++      glyph: 'standard',
++      straight: { w: 40, h: 40, headW: 40, headH: 15, stemW: 13, tailW: 13, radius: 4 },
++      turn: { w: 40, h: 40, headW: 40, headH: 15, stemW: 12, tailW: 12, bend: 14, radius: 4 },
 +      variants: {
-+        A: {
-+          name: '极简导航箭头',
-+          straight: { w: 24, h: 40, headW: 24, headH: 10, stemW: 4.5, tailW: 4.5, radius: 1.5 },
-+          turn: { w: 31, h: 40, headW: 20, headH: 9, stemW: 4.2, tailW: 4.2, radius: 1.5 }
++        standard: {
++          name: '标准宽头导航箭头',
++          straight: { w: 40, h: 40, headW: 40, headH: 15, stemW: 13, tailW: 13, radius: 4 },
++          turn: { w: 40, h: 40, headW: 40, headH: 15, stemW: 12, tailW: 12, radius: 4 }
 +        },
-+        B: {
-+          name: '镂空描边箭头', outline: true, lineWidth: 1.5,
-+          straight: { w: 24, h: 40, headW: 24, headH: 10, stemW: 4.5, tailW: 4.5, radius: 1.5 },
-+          turn: { w: 31, h: 40, headW: 20, headH: 9, stemW: 4.2, tailW: 4.2, radius: 1.5 }
-+        },
-+        C: {
-+          name: '流线渐细箭头',
-+          straight: { w: 24, h: 40, headW: 24, headH: 9, stemW: 10, tailW: 2, radius: 2 },
-+          turn: { w: 31, h: 40, headW: 21, headH: 8.5, stemW: 9, tailW: 2, radius: 2 }
++        narrow: {
++          name: '稍窄一档导航箭头',
++          straight: { w: 36, h: 40, headW: 36, headH: 14, stemW: 11, tailW: 11, radius: 4 },
++          turn: { w: 36, h: 40, headW: 36, headH: 14, stemW: 10.5, tailW: 10.5, radius: 4 }
 +        }
 +      },
 +      trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 },
@@ -69,13 +64,13 @@ index 559499e..aea4285 100644
 +      phaseOffset: 0.45,
 +      color: [255, 246, 232],
 +      alpha: 0.68,
-+      staticAlpha: 0.64,
-+      loading: { base: 0.64, peak: 0.75, cycleMs: 1200, band: 0.30, fade: 0.12 }
++      staticAlpha: 0.68,
++      loading: { base: 0.68, peak: 0.75, cycleMs: 1200, band: 0.30, fade: 0.12 }
      },
  
      /* v15 沉浸式氛围层（仅 immersive=on；z1 子层，不新增 z 层；候选 C 转正） */
 diff --git a/render/surge/info/lane.js b/render/surge/info/lane.js
-index 110729a..7b05d50 100644
+index 110729a..93522e9 100644
 --- a/render/surge/info/lane.js
 +++ b/render/surge/info/lane.js
 @@ -7,7 +7,7 @@
@@ -93,13 +88,13 @@ index 110729a..7b05d50 100644
    const BASE = C.LANE_BASE || { arrowW: 34, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1, step: 64, own: 1.0, other: 0.24, outerDim: 0.80, turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 } };
 -  const FLOW = C.LANE_FLOW || { speed: 48, spacing: 21, span: 42, count: 2, bottomTip: 144, straight: { w: 18, h: 20, headW: 18, headH: 9, stemW: 7, radius: 2.5 }, turn: { w: 24, h: 20, headW: 16, headH: 8, stemW: 6.5, bend: 4, radius: 2.5 }, tailAlpha: 0.18, headAlpha: 1.0, alpha: 1.0 };
 -  const smooth01 = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
-+  const FLOW = C.LANE_FLOW || { speed: 48, count: 1, path: { top: 98, bottom: 170, bendY: 130, samples: 64 }, glyph: 'A', straight: { w: 24, h: 40, headW: 24, headH: 10, stemW: 4.5, tailW: 4.5, radius: 1.5 }, turn: { w: 31, h: 40, headW: 20, headH: 9, stemW: 4.2, tailW: 4.2, radius: 1.5 }, variants: {}, trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 }, envelope: { fade: 8 }, phaseOffset: 0.45, color: [255, 246, 232], alpha: 0.68, staticAlpha: 0.64, loading: { base: 0.64, peak: 0.75, cycleMs: 1200, band: 0.30, fade: 0.12 } };
++  const FLOW = C.LANE_FLOW || { speed: 48, count: 1, path: { top: 98, bottom: 170, bendY: 130, samples: 64 }, glyph: 'standard', straight: { w: 40, h: 40, headW: 40, headH: 15, stemW: 13, tailW: 13, radius: 4 }, turn: { w: 40, h: 40, headW: 40, headH: 15, stemW: 12, tailW: 12, radius: 4 }, variants: {}, trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 }, envelope: { fade: 8 }, phaseOffset: 0.45, color: [255, 246, 232], alpha: 0.68, staticAlpha: 0.68, loading: { base: 0.68, peak: 0.75, cycleMs: 1200, band: 0.30, fade: 0.12 } };
 +  function glyphCfg(F) {
 +    const G = F || FLOW;
-+    const key = G.glyph && G.variants && G.variants[G.glyph] ? G.glyph : 'A';
++    const key = G.glyph && G.variants && G.variants[G.glyph] ? G.glyph : 'standard';
 +    const V = (G.variants && G.variants[key]) || {};
-+    const baseS = G.straight || { w: 24, h: 40, headW: 24, headH: 10, stemW: 4.5, tailW: 4.5, radius: 1.5 };
-+    const baseT = G.turn || { w: 31, h: 40, headW: 20, headH: 9, stemW: 4.2, tailW: 4.2, radius: 1.5 };
++    const baseS = G.straight || { w: 40, h: 40, headW: 40, headH: 15, stemW: 13, tailW: 13, radius: 4 };
++    const baseT = G.turn || { w: 40, h: 40, headW: 40, headH: 15, stemW: 12, tailW: 12, radius: 4 };
 +    return {
 +      key, name: V.name || key, outline: !!V.outline, lineWidth: V.lineWidth != null ? V.lineWidth : 1.5,
 +      straight: Object.assign({}, baseS, V.straight || {}),
@@ -163,7 +158,7 @@ index 110729a..7b05d50 100644
 +      }
 +      path = { type: 'bezier', p0, c, p2, N, tab, len: L, dir: d };
 +    } else {
-+      const headH = T.headH || 10;
++      const headH = T.headH || 15;
 +      const y1 = top + headH;
 +      path = { type: 'line', x: cx, y0: bot, y1, len: Math.max(1e-6, bot - y1), dir: d };
 +    }
@@ -219,10 +214,10 @@ index 110729a..7b05d50 100644
 +  function arrowOutline(path, tailS, baseS, dir) {
 +    const GC = glyphCfg(FLOW);
 +    const T = (dir === 'left' || dir === 'right') ? GC.turn : GC.straight;
-+    const sw = T.stemW || 4.5;
++    const sw = T.stemW || 13;
 +    const tailW = T.tailW != null ? T.tailW : sw;
-+    const headW = T.headW || T.w || 22;
-+    const headH = T.headH || 10;
++    const headW = T.headW || T.w || 40;
++    const headH = T.headH || 15;
 +    const left = [], right = [];
 +    const n = 12;
 +    for (let i = 0; i <= n; i++) {
@@ -324,12 +319,12 @@ index 110729a..7b05d50 100644
 +  function drawOwnFlow(ctx, cx, alphaBase, tSec, reduced, dir) {
 +    const F = FLOW;
 +    const GC = glyphCfg(F);
-+    const T = GC.straight || { h: 40, headH: 10, radius: 1.5 };
++    const T = GC.straight || { h: 40, headH: 15, radius: 4 };
 +    const speed = F.speed != null ? F.speed : 48;
 +    const d = dir === 'left' ? 'left' : dir === 'right' ? 'right' : 'straight';
 +    const path = lanePath(cx, d, F);
 +    const A = T.h || 40;
-+    const headH = T.headH || 10;
++    const headH = T.headH || 15;
 +    const shaftLen = Math.max(1, A - headH);
 +    const travel = Math.max(1, path.len - shaftLen);
 +    const fade = Math.max(0.001, Math.min(travel * 0.45, (F.envelope && F.envelope.fade != null) ? F.envelope.fade : 8));
@@ -367,7 +362,7 @@ index 110729a..7b05d50 100644
 +  /* 转向箭头静态字形：钉在转向车道内（不随 t 位移），取 turn 弯道后段构造弯折箭头，尖端指向转向侧 */
 +  function turnGlyph(cx, dir, F) {
 +    const GC = glyphCfg(F);
-+    const T = GC.turn || { h: 40, headH: 9, radius: 1.5 };
++    const T = GC.turn || { h: 40, headH: 15, radius: 4 };
 +    const key = `T|${GC.key}|${cx.toFixed(2)}|${dir}|${F.path && F.path.bendY}|${T.w}|${T.h}|${T.headH}|${T.stemW}|${T.tailW}`;
 +    const hit = glyphCache.get(key);
 +    if (hit) return hit;
@@ -390,7 +385,7 @@ index 110729a..7b05d50 100644
 +  /* 静态直行字形：居中钉在车道内（常驻静态箭头） */
 +  function straightGlyph(cx, F) {
 +    const GC = glyphCfg(F);
-+    const T = GC.straight || { h: 40, headH: 10, radius: 1.5 };
++    const T = GC.straight || { h: 40, headH: 15, radius: 4 };
 +    const key = `S|${GC.key}|${cx.toFixed(2)}|${T.w}|${T.h}|${T.headH}|${T.stemW}|${T.tailW}`;
 +    const hit = straightCache.get(key);
 +    if (hit) return hit;
@@ -413,7 +408,7 @@ index 110729a..7b05d50 100644
 +    const G = straightGlyph(cx, F);
 +    const scale = Math.min(1, alphaBase != null ? alphaBase : 1);
 +    if (!(scale > 0.002)) return;
-+    const a = Math.min(1, scale * (F.staticAlpha != null ? F.staticAlpha : 0.64));
++    const a = Math.min(1, scale * (F.staticAlpha != null ? F.staticAlpha : 0.68));
      ctx.save();
 -    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
 -    ctx.strokeStyle = style; ctx.fillStyle = style;
@@ -471,10 +466,10 @@ index 110729a..7b05d50 100644
 +   * 激活时亮带峰值 0.75（其余仍 0.64）；推荐/高亮转向车道始终激活，其余由对应转向灯激活。REDUCED 冻结相位 0.5。 */
 +  function drawTurnLoading(ctx, cx, dir, tSec, reduced, alphaBase, active, F) {
 +    const G = turnGlyph(cx, dir, F);
-+    const Ld = F.loading || { base: 0.64, peak: 0.75, cycleMs: 1200, band: 0.30, fade: 0.12 };
-+    const base = Ld.base != null ? Ld.base : 0.64;
++    const Ld = F.loading || { base: 0.68, peak: 0.75, cycleMs: 1200, band: 0.30, fade: 0.12 };
++    const base = Ld.base != null ? Ld.base : 0.68;
 +    const peak = Ld.peak != null ? Ld.peak : 0.75;
-+    const staticA = F.staticAlpha != null ? F.staticAlpha : 0.64;
++    const staticA = F.staticAlpha != null ? F.staticAlpha : 0.68;
 +    const scale = Math.min(1, alphaBase != null ? alphaBase : 1);
 +    if (!(scale > 0.002)) return;
 +    let style;
@@ -830,12 +825,12 @@ index 4bd2c28..cea1fd8 100644
      };
 diff --git a/scripts/capture-lane-v3.mjs b/scripts/capture-lane-v3.mjs
 new file mode 100644
-index 0000000..fb5b640
+index 0000000..811d6db
 --- /dev/null
 +++ b/scripts/capture-lane-v3.mjs
-@@ -0,0 +1,212 @@
+@@ -0,0 +1,210 @@
 +#!/usr/bin/env node
-+/* 车道箭头 v21：三版候选字形静帧（A/B/C，3× 车道局部带标注）+ A 版「常驻+亮起才动+一次车道切换」3 秒样片/静帧。
++/* 车道箭头 v22：两版导航风微调静帧（标准宽头 / 稍窄，3× 车道局部带标注）+ 标准宽头版「常驻+亮起才动+一次车道切换」3 秒样片/静帧。
 + * 用法：
 + *   node scripts/capture-lane-v3.mjs --mode glyphs --out deliverables/lane-arrow-v3
 + *   node scripts/capture-lane-v3.mjs --mode both   --out deliverables/lane-arrow-v3
@@ -863,11 +858,9 @@ index 0000000..fb5b640
 +const SWITCH_AT = 1.4, SIGNAL_AT = 0.6;
 +const STILL_TIMES = [0.10, 0.70, 1.55, 2.70];
 +const GLYPHS = [
-+  { key: 'A', file: 'glyph-A-minimal-3x.png', name: 'A · 极简导航箭头', dims: '直行 24×40 · 转向 31×40', extra: '细直杆 + 短斜头 · 小圆角' },
-+  { key: 'B', file: 'glyph-B-outline-3x.png', name: 'B · 镂空描边箭头', dims: '直行 24×40 · 转向 31×40', extra: '1.5px 边线 · 内部透明' },
-+  { key: 'C', file: 'glyph-C-streamline-3x.png', name: 'C · 流线渐细箭头', dims: '直行 24×40 · 转向 31×40', extra: '尾部收细 2px → 头部短而宽' }
++  { key: 'standard', file: 'nav-standard-3x.png', name: '标准宽头 · 导航推荐箭头（选定渲样片）', dims: '直行 40×40 · 转向 40×40', extra: '实心填充 · 头宽 40（车道 68 的 59%）· 杆宽 13/12 · 小圆角 4' },
++  { key: 'narrow', file: 'nav-narrow-3x.png', name: '稍窄一档 · 导航箭头', dims: '直行 36×40 · 转向 36×40', extra: '实心填充 · 头宽 36（车道 68 的 53%）· 杆宽 11/10.5 · 小圆角 4' }
 +];
-+
 +function findChrome() {
 +  const cands = [process.env.CHROME_PATH, '/opt/google/chrome/chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean);
 +  for (const c of cands) if (fs.existsSync(c)) return c;
@@ -1000,8 +993,8 @@ index 0000000..fb5b640
 +        if (data === 'ERR') throw new Error('页面未就绪');
 +        const tmp = path.join(os.tmpdir(), `glyph-${g.key}-full.png`);
 +        savePng(data, tmp);
-+        const line1 = `${g.name} ｜ ${g.dims} ｜ 静态 α 0.64（0.60–0.68）· 主箭头 α 0.68 · loading 0.64–0.75`;
-+        const line2 = `${g.extra} ｜ 长度 40px · 半透明 · 3× 车道局部（x1230..1674 / y80..216）`;
++        const line1 = `${g.name} ｜ ${g.dims} ｜ 实心填充 · 半透明 α 0.68 · loading 0.68–0.75`;
++        const line2 = `${g.extra} ｜ 长度 40px · 常驻静态/亮起才动 · 3× 车道局部（x1230..1674 / y80..216）`;
 +        cropAnnotated(tmp, path.join(OUT, g.file), line1, line2);
 +        fs.rmSync(tmp, { force: true });
 +      }
@@ -1010,9 +1003,9 @@ index 0000000..fb5b640
 +
 +    if (MODE === 'stills' || MODE === 'both') {
 +      for (const t of STILL_TIMES) {
-+        const data = await cdp.evalJs(frameExpr('persist', t, 'A'));
++        const data = await cdp.evalJs(frameExpr('persist', t, 'standard'));
 +        if (data === 'ERR') throw new Error('页面未就绪');
-+        const name = `still-A-persist-t${t.toFixed(2).replace('.', '_')}.png`;
++        const name = `still-nav-standard-t${t.toFixed(2).replace('.', '_')}.png`;
 +        const p = path.join(OUT, name);
 +        savePng(data, p);
 +        cropCloseup(p, p.replace(/\.png$/, '-closeup3x.png'));
@@ -1025,12 +1018,12 @@ index 0000000..fb5b640
 +      const t0 = Date.now();
 +      for (let i = 0; i < NFRAMES; i++) {
 +        const t = i / FPS;
-+        const data = await cdp.evalJs(frameExpr('persist', t, 'A'));
++        const data = await cdp.evalJs(frameExpr('persist', t, 'standard'));
 +        if (data === 'ERR') throw new Error('页面未就绪');
 +        savePng(data, path.join(dir, `frame_${String(i).padStart(4, '0')}.png`));
 +        if ((i + 1) % 60 === 0) console.log(`persist ${i + 1}/${NFRAMES} ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 +      }
-+      const mp4 = path.join(OUT, 'lane-A-persist-switch-3s.mp4');
++      const mp4 = path.join(OUT, 'lane-nav-standard-3s.mp4');
 +      run('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(dir, 'frame_%04d.png'),
 +        '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4]);
 +      fs.rmSync(dir, { recursive: true, force: true });
@@ -1048,12 +1041,12 @@ index 0000000..fb5b640
 +main().catch(err => { console.error(err); process.exit(1); });
 diff --git a/scripts/check-lane-arrow-v3.mjs b/scripts/check-lane-arrow-v3.mjs
 new file mode 100644
-index 0000000..b9f06dd
+index 0000000..2331c0e
 --- /dev/null
 +++ b/scripts/check-lane-arrow-v3.mjs
-@@ -0,0 +1,683 @@
+@@ -0,0 +1,687 @@
 +#!/usr/bin/env node
-+/* 车道箭头 v18 门禁：A 级硬门禁（失败非零退出）+ B 级只报不拦。
++/* 车道箭头 v22 门禁：A 级硬门禁（失败非零退出）+ B 级只报不拦。
 + * 用法：node scripts/check-lane-arrow-v3.mjs [--json out.json]
 + * 覆盖：红线冻结值 / 三角删净 / 单箭头 / 尺寸≈1.3× 与车道内边界 / 沿路径弧长 0.8px/帧 /
 + *       拖尾长度与弱于箭头 / 其它车道无三角 / 运动红线（Δα、位移、缓动、交叠）/ 自测结构项。
@@ -1387,7 +1380,7 @@ index 0000000..b9f06dd
 +    return m;
 +  }
 +  function inkBBox(a, th, xMask) { return stats(a, th, xMask).bbox; }
-+  function laneMask(cx0) { return gx => Math.abs(gx - cx0) <= 34; }
++  function laneMask(cx0) { return gx => Math.abs(gx - cx0) <= 24; }
 +
 +  const mL = laneMask(cx - 114), mR = laneMask(cx + 114), mSL = laneMask(cx - 68), mSR = laneMask(cx + 68), mC = laneMask(cx);
 +  const straightSteady = stats(alphaArr(OWN_S, 0.0333, null, false), 8, ownMask);
@@ -1559,16 +1552,20 @@ index 0000000..b9f06dd
 +
 +    const st = m.cfg.flow.straight, tn = m.cfg.flow.turn;
 +    const vars = m.cfg.flow.variants || {};
-+    const vOk = ['A', 'B', 'C'].every(k => {
-+      const v = vars[k] || {}, s = v.straight || {}, t = v.turn || {};
-+      return s.h >= 38 && s.h <= 42 && t.h >= 38 && t.h <= 42 && s.headW <= 24 && t.headW <= 21 && s.w <= 68 && t.w <= 68;
-+    });
++    const vs = vars.standard || {}, vn = vars.narrow || {};
++    const ss = vs.straight || {}, stn = vs.turn || {}, ns = vn.straight || {}, ntn = vn.turn || {};
++    const navOk = !vs.outline && !vn.outline && ss.h >= 38 && ss.h <= 42 && stn.h >= 38 && stn.h <= 42 && ns.h >= 38 && ns.h <= 42 && ntn.h >= 38 && ntn.h <= 42 &&
++      ss.headW >= 38 && ss.headW <= 42 && stn.headW >= 38 && stn.headW <= 42 && ns.headW >= 34 && ns.headW <= 37 && ntn.headW >= 34 && ntn.headW <= 37 &&
++      ss.stemW >= 10 && stn.stemW >= 10 && ns.stemW >= 9 && stn.stemW >= 9;
++    const headRatio = st.headW / 68;
 +    const szH = k => (m.modes[k].reducedBBox ? m.modes[k].reducedBBox[3] - m.modes[k].reducedBBox[1] + 1 : 0);
 +    const szW = k => (m.modes[k].reducedBBox ? m.modes[k].reducedBBox[2] - m.modes[k].reducedBBox[0] + 1 : 0);
-+    results.A.push(check('A4 三版候选字形（A/B/C）长度 40（38–42）；头宽不增（≤24/≤21）；整体不超车道半宽 34',
-+      st.h >= 38 && st.h <= 42 && tn.h >= 38 && tn.h <= 42 && st.headW <= 24 && tn.headW <= 21 && st.w === 24 && tn.w === 31 && vOk && Math.max(szH('straight'), szH('left')) <= 42,
-+      `active A: straight ${st.w}×${st.h} headW=${st.headW} headH=${st.headH} stemW=${st.stemW}; turn ${tn.w}×${tn.h} headW=${tn.headW} headH=${tn.headH} stemW=${tn.stemW}; variants=${JSON.stringify(Object.fromEntries(['A','B','C'].map(k => [k, { s: [(vars[k]?.straight?.w||0), (vars[k]?.straight?.h||0), vars[k]?.straight?.headW, vars[k]?.straight?.headH, vars[k]?.straight?.stemW, vars[k]?.straight?.tailW], t: [(vars[k]?.turn?.w||0), (vars[k]?.turn?.h||0), vars[k]?.turn?.headW, vars[k]?.turn?.headH, vars[k]?.turn?.stemW, vars[k]?.turn?.tailW] }])))}; 实测 bbox straight ${szW('straight')}×${szH('straight')} / left ${szW('left')}×${szH('left')}`,
-+      '三版均 h∈[38,42]，headW≤24/21，整体≤车道宽；A 为当前激活版'));
++    results.A.push(check('A4 导航风实心字形：宽头短杆（标准头宽 40≈车道 59% / 稍窄 36）、长度 38–40px、杆宽≥10、无描边/细线',
++      navOk && st.h >= 38 && st.h <= 42 && tn.h >= 38 && tn.h <= 42 && st.headW >= 38 && st.headW <= 42 && tn.headW >= 38 && tn.headW <= 42 &&
++      st.stemW >= 10 && tn.stemW >= 10 && headRatio >= 0.55 && headRatio <= 0.62 && !m.cfg.flow.variants.standard.outline &&
++      Math.max(szH('straight'), szH('left')) <= 42,
++      `active=${m.cfg.flow.glyph}: straight ${st.w}×${st.h} headW=${st.headW}(${(headRatio * 100).toFixed(1)}%车道) headH=${st.headH} stemW=${st.stemW} tailW=${st.tailW} r=${st.radius}; turn ${tn.w}×${tn.h} headW=${tn.headW} headH=${tn.headH} stemW=${tn.stemW} r=${tn.radius}; narrow s=${ns.w}×${ns.h} headW=${ns.headW} stemW=${ns.stemW} / t=${ntn.w}×${ntn.h} headW=${ntn.headW} stemW=${ntn.stemW}; variants=${Object.keys(vars).join('/')}; 实测 bbox straight ${szW('straight')}×${szH('straight')} / left ${szW('left')}×${szH('left')}`,
++      '实心填充、宽头短杆、小圆角；两版 standard/narrow；头宽≈车道六成；长度 40；杆宽 13/11'));
 +
 +    results.A.push(check('A5 不飞出车道 / 不压发丝线：40 帧扫描 y≥172 落墨 0；推荐车道 |x−cx|>34 落墨 0；最大半宽 ≤27',
 +      m.modes.straight.below172All === 0 && m.modes.left.below172All === 0 && m.modes.right.below172All === 0 &&
@@ -1654,13 +1651,13 @@ index 0000000..b9f06dd
 +    const al = m.alpha || {}, tl = m.turnLoad || {}, slk = m.signalLink || {}, smap = m.signalMap || {};
 +    const inStatic = v => v >= 0.60 * 255 - 4 && v <= 0.68 * 255 + 4;
 +    const inLoad = v => v >= 0.60 * 255 - 4 && v <= 0.75 * 255 + 4;
-+    results.A.push(check('A17 箭头半透明：常驻静态 0.60–0.68（实测 0.64）；直行主箭头 0.68；loading 0.64→0.75',
++    results.A.push(check('A17 箭头半透明：常驻静态/主箭头 α=0.68（0.60–0.68）；loading 0.68→0.75',
 +      al.cfg.alpha >= 0.60 && al.cfg.alpha <= 0.68 && al.cfg.staticAlpha >= 0.60 && al.cfg.staticAlpha <= 0.68 &&
 +      al.cfg.loading.base >= 0.60 && al.cfg.loading.base <= 0.68 && al.cfg.loading.peak <= 0.75 &&
 +      inStatic(al.straightSteadyMax) && inStatic(al.staticStraightMax) && inStatic(al.staticTurnMax) && inStatic(al.staticTurnRightMax) &&
 +      inLoad(al.turnLoadingFrameMaxMin) && inLoad(al.turnLoadingFrameMaxMax) && al.turnLoadingFrameMaxMax > al.turnLoadingFrameMaxMin + 8,
 +      `cfg alpha=${al.cfg.alpha}, staticAlpha=${al.cfg.staticAlpha}, loading=${JSON.stringify(al.cfg.loading)}; measured straightSteady=${al.straightSteadyMax} (${(al.straightSteadyMax / 255).toFixed(3)}), staticStraight=${al.staticStraightMax}, staticTurn L/R=${al.staticTurnMax}/${al.staticTurnRightMax}, loading frameMax=${al.turnLoadingFrameMaxMin}..${al.turnLoadingFrameMaxMax} (${(al.turnLoadingFrameMaxMin / 255).toFixed(3)}..${(al.turnLoadingFrameMaxMax / 255).toFixed(3)})`,
-+      '静态/主箭头 α∈[0.60,0.68]×255；loading 0.64–0.75；非全实心非 50%'));
++      '静态/主箭头 α≈0.68×255；loading 0.68–0.75；非全实心非 50%'));
 +
 +    results.A.push(check('A18 转向箭头原地 loading（不位移）：推荐转向道常亮扫光；非推荐转向道信号关静止/开后扫光；REDUCED 冻结',
 +      tl.pinned && tl.recTurnLoadingDiff >= 8 && tl.nonRecTurnOffDiff === 0 && tl.nonRecTurnOnDiff >= 8 && tl.reducedDiff === 0 && tl.onCoreComps === 1 && tl.offCoreComps === 1 && tl.offInk > 0 && tl.recTurnInk > 0,
@@ -1689,7 +1686,7 @@ index 0000000..b9f06dd
 +    results.A.push(check('A20 全车道常驻静态箭头（0.60–0.68）：5 车道全有墨、信号关时外侧 4 道逐帧静止、仅推荐直行道平移',
 +      ps.allInk && ps.outerStatic && ps.centerMoving && ps.staticInRange && Array.isArray(ps.max) && ps.max.length === 5 && ps.max.every(inStatic),
 +      `ink=${JSON.stringify(ps.ink)} max=${JSON.stringify(ps.max)} diff=${JSON.stringify(ps.diff)} allInk=${ps.allInk} outerStatic=${ps.outerStatic} centerMoving=${ps.centerMoving} staticInRange=${ps.staticInRange}`,
-+      '5 车道常驻；非推荐 4 道静止；推荐直行平移；静态 α 在 0.60–0.68'));
++      '5 车道常驻；非推荐 4 道静止；推荐直行平移；静态 α=0.68'));
 +
 +    /* ---------------- B 级只报不拦 ---------------- */
 +    results.B.push({ name: 'B1 自测全量 checks', value: { pass: Object.values(m.motion.checks || {}).filter(Boolean).length, total: Object.keys(m.motion.checks || {}).length, failed: Object.entries(m.motion.checks || {}).filter(([, v]) => !v).map(([k]) => k) } });
@@ -1707,7 +1704,7 @@ index 0000000..b9f06dd
 +    results.B.push({ name: 'B13 半透明/原地 loading/转向灯联动', value: { alpha: m.alpha, turnLoad: m.turnLoad, signalLink: m.signalLink, signalMap: m.signalMap, persist: m.persist } });
 +
 +    let failed = 0;
-+    console.log('车道箭头 v18 门禁（A 级硬门禁 / B 级只报不拦）');
++    console.log('车道箭头 v22 门禁（A 级硬门禁 / B 级只报不拦）');
 +    console.log('='.repeat(72));
 +    console.log('A 级（拦截项）');
 +    for (const r of results.A) {

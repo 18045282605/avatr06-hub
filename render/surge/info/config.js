@@ -83,24 +83,19 @@
     LANE_FLOW: {
       speed: 48, count: 1,
       path: { top: 98, bottom: 170, bendY: 130, samples: 64 },
-      glyph: 'A',
-      straight: { w: 24, h: 40, headW: 24, headH: 10, stemW: 4.5, tailW: 4.5, radius: 1.5 },
-      turn: { w: 31, h: 40, headW: 20, headH: 9, stemW: 4.2, tailW: 4.2, bend: 14, radius: 1.5 },
+      glyph: 'standard',
+      straight: { w: 40, h: 40, headW: 40, headH: 15, stemW: 13, tailW: 13, radius: 4 },
+      turn: { w: 40, h: 40, headW: 40, headH: 15, stemW: 12, tailW: 12, bend: 14, radius: 4 },
       variants: {
-        A: {
-          name: '极简导航箭头',
-          straight: { w: 24, h: 40, headW: 24, headH: 10, stemW: 4.5, tailW: 4.5, radius: 1.5 },
-          turn: { w: 31, h: 40, headW: 20, headH: 9, stemW: 4.2, tailW: 4.2, radius: 1.5 }
+        standard: {
+          name: '标准宽头导航箭头',
+          straight: { w: 40, h: 40, headW: 40, headH: 15, stemW: 13, tailW: 13, radius: 4 },
+          turn: { w: 40, h: 40, headW: 40, headH: 15, stemW: 12, tailW: 12, radius: 4 }
         },
-        B: {
-          name: '镂空描边箭头', outline: true, lineWidth: 1.5,
-          straight: { w: 24, h: 40, headW: 24, headH: 10, stemW: 4.5, tailW: 4.5, radius: 1.5 },
-          turn: { w: 31, h: 40, headW: 20, headH: 9, stemW: 4.2, tailW: 4.2, radius: 1.5 }
-        },
-        C: {
-          name: '流线渐细箭头',
-          straight: { w: 24, h: 40, headW: 24, headH: 9, stemW: 10, tailW: 2, radius: 2 },
-          turn: { w: 31, h: 40, headW: 21, headH: 8.5, stemW: 9, tailW: 2, radius: 2 }
+        narrow: {
+          name: '稍窄一档导航箭头',
+          straight: { w: 36, h: 40, headW: 36, headH: 14, stemW: 11, tailW: 11, radius: 4 },
+          turn: { w: 36, h: 40, headW: 36, headH: 14, stemW: 10.5, tailW: 10.5, radius: 4 }
         }
       },
       trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 },
@@ -108,8 +103,8 @@
       phaseOffset: 0.45,
       color: [255, 246, 232],
       alpha: 0.68,
-      staticAlpha: 0.64,
-      loading: { base: 0.64, peak: 0.75, cycleMs: 1200, band: 0.30, fade: 0.12 }
+      staticAlpha: 0.68,
+      loading: { base: 0.68, peak: 0.75, cycleMs: 1200, band: 0.30, fade: 0.12 }
     },
 
     /* v15 沉浸式氛围层（仅 immersive=on；z1 子层，不新增 z 层；候选 C 转正） */
