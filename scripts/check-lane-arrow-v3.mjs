@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 车道箭头 v25 门禁：A 级硬门禁（失败非零退出）+ B 级只报不拦。
+/* 车道箭头 v26 门禁：A 级硬门禁（失败非零退出）+ B 级只报不拦。
  * 用法：node scripts/check-lane-arrow-v3.mjs [--json out.json]
  * 覆盖：红线冻结值 / 三角删净 / 单箭头 / 尺寸≈1.3× 与车道内边界 / 沿路径弧长 0.8px/帧 /
  *       拖尾长度与弱于箭头 / 其它车道无三角 / 运动红线（Δα、位移、缓动、交叠）/ 自测结构项。
@@ -257,12 +257,60 @@ const PAGE_METRICS_FN = `(function(){
       }
       const xc = Math.round(cx - RX);
       for (let y = by0 + 8; y <= by1 - 2; y++) if (a[y * RW + xc] <= 4) centerOpen++;
-      return { bbox, maxA, headA, tailA, centerOpen, outsideGlow };
+      let jagSpikes = 0;
+      for (let y = 1; y < RH - 1; y++) for (let x = 1; x < RW - 1; x++) {
+        const gx = RX + x; if (!mask(gx)) continue;
+        const i = y * RW + x; if (a[i] < 100) continue;
+        let nb = 0;
+        for (const k of [i - 1, i + 1, i - RW, i + RW, i - RW - 1, i - RW + 1, i + RW - 1, i + RW + 1]) if (a[k] >= 24) nb++;
+        if (nb <= 1) jagSpikes++;
+      }
+      return { bbox, maxA, headA, tailA, centerOpen, outsideGlow, jagSpikes };
     }
     return { active: probeOne(aActive, gx => Math.abs(gx - cx) <= 24), dim: probeOne(off, gx => Math.abs(gx - (cx - 68)) <= 24) };
   }
   out.cursorVariants = { A: probeCursorVariant('A'), B: probeCursorVariant('B') };
   out.layout = { baselineY: F.baselineY, arrowW: F.straight.width, arrowH: F.straight.height, laneW: (CFG.LANE_GLOW && CFG.LANE_GLOW.fill && CFG.LANE_GLOW.fill.w) || 68, hairlineY: CFG.HAIRLINE && CFG.HAIRLINE.y, hairlineLw: CFG.HAIRLINE && CFG.HAIRLINE.lw };
+  function fadeProbe(key) {
+    const old = F.glyph; F.glyph = key;
+    const c = scratch(), g = c.getContext('2d');
+    const mask = gx => Math.abs(gx - (cx - 114)) <= 24;
+    let arrs = [], recs = [];
+    function render(t, on) {
+      g.clearRect(0, 0, W, H);
+      INFO.lane.laneArrows(g, { x0, alpha: 1, lanes: L5SIG, t, turnSignal: { left: on, right: false } });
+      const a = regionAlpha(c);
+      let maxA = 0, sum = 0;
+      const arr = new Uint8Array(RW * RH);
+      for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) {
+        const gx = RX + x; if (!mask(gx)) continue;
+        const av = a[y * RW + x]; arr[y * RW + x] = av; if (av > maxA) maxA = av; sum += av;
+      }
+      arrs.push(arr); recs.push({ t, on, maxA, sum });
+    }
+    render(-1, false);
+    arrs = []; recs = [];
+    for (let i = 0; i < 96; i++) { const t = i / 60; render(t, t >= 0.5 && t < 1.0); }
+    let maxStepAlpha = 0;
+    for (let i = 1; i < recs.length; i++) {
+      let md = 0; const a0 = arrs[i - 1], a1 = arrs[i];
+      for (let k = 0; k < a0.length; k++) { const d = Math.abs(a1[k] - a0[k]); if (d > md) md = d; }
+      if (md / 255 > maxStepAlpha) maxStepAlpha = md / 255;
+    }
+    const dimSum = recs[20].sum;
+    let onMaxSum = 0; for (const r of recs) if (r.on && r.t >= 0.75 && r.t < 0.95 && r.sum > onMaxSum) onMaxSum = r.sum;
+    const range = Math.max(1, onMaxSum - dimSum);
+    const findStart = (t0, dir) => { for (let i = 0; i < recs.length; i++) { const r = recs[i]; if (r.t < t0) continue; const f = (r.sum - dimSum) / range; if (dir > 0 ? f > 0.05 : f < 0.95) return i; } return -1; };
+    const findEnd = (t0, dir) => { for (let i = 0; i < recs.length; i++) { const r = recs[i]; if (r.t < t0) continue; const f = (r.sum - dimSum) / range; if (dir > 0 ? f >= 0.95 : f <= 0.05) return i; } return -1; };
+    const iIn0 = findStart(0.5, 1), iIn1 = findEnd(0.5, 1), iOut0 = findStart(1.0, -1), iOut1 = findEnd(1.0, -1);
+    const durIn = (iIn0 >= 0 && iIn1 >= 0) ? +(((iIn1 - iIn0) / 60) * 1000).toFixed(1) : -1;
+    const durOut = (iOut0 >= 0 && iOut1 >= 0) ? +(((iOut1 - iOut0) / 60) * 1000).toFixed(1) : -1;
+    let peak = 0; for (const r of recs) if (r.maxA > peak) peak = r.maxA;
+    render(-1, false);
+    F.glyph = old;
+    return { durIn, durOut, maxStepAlpha: +maxStepAlpha.toFixed(4), peak, dimMax: recs[20].maxA };
+  }
+  out.fade = { A: fadeProbe('A'), B: fadeProbe('B') };
   /* 暖黄灯辉光实测：环心 (1250,172) 画 amber / green，采样 r≈40 环外（亮弧中段方向）平均色 */
   function glowSample(colorKey, css) {
     const c = scratch(), g = c.getContext('2d');
@@ -715,6 +763,21 @@ async function main() {
       `outsideGlow A/B active=${vA.active?.outsideGlow}/${vB.active?.outsideGlow} dim=${vA.dim?.outsideGlow}/${vB.dim?.outsideGlow}; bbox A=${JSON.stringify(vA.active?.bbox)} B=${JSON.stringify(vB.active?.bbox)}; shadowBlur=0（cursor 绘制）`,
       '包围盒外无 α>4 光晕；B 描边不扩外框；无 shadow/glow'));
 
+    const fd = m.fade || {}, fA = fd.A || {}, fB = fd.B || {};
+    const fadeOk = x => x.durIn >= 160 && x.durIn <= 200 && x.durOut >= 160 && x.durOut <= 200 &&
+      x.maxStepAlpha <= 0.12 && x.peak <= Math.round(0.92 * 255) + 3 && x.peak >= Math.round(0.76 * 255) - 6;
+    results.A.push(check('A23 亮起过渡：非推荐 40 档 ↔ 亮起 160–200ms 淡入/淡出（配置 180ms），逐帧像素 Δα≤0.12；loading 峰值≤0.92',
+      F2.turnFadeMs >= 160 && F2.turnFadeMs <= 200 && fadeOk(fA) && fadeOk(fB),
+      `cfg turnFadeMs=${F2.turnFadeMs}; A 淡入/淡出=${fA.durIn}/${fA.durOut}ms 逐帧maxΔα=${fA.maxStepAlpha} 峰值=${fA.peak} (${(fA.peak / 255).toFixed(3)}) 静止=${fA.dimMax}; B 淡入/淡出=${fB.durIn}/${fB.durOut}ms 逐帧maxΔα=${fB.maxStepAlpha} 峰值=${fB.peak} (${(fB.peak / 255).toFixed(3)}) 静止=${fB.dimMax}`,
+      '淡入/淡出 160–200ms（60fps 实测 166.7ms）；逐帧像素 Δα≤0.12；loading 峰值≤0.92'));
+
+    results.A.push(check('A24 细节收口：A 1px 负形缝两端 0.5px 圆角收口；四角 2/3/2 在 1× 无单像素锯齿毛刺；底边几何 y=172 不越基线',
+      F2.variants.A.slitCapR === 0.5 && vA.active.jagSpikes === 0 && vA.dim.jagSpikes === 0 && vB.active.jagSpikes === 0 && vB.dim.jagSpikes === 0 &&
+      F2.baselineY === 172 && vA.active.bbox && vA.dim.bbox && vB.active.bbox && vB.dim.bbox &&
+      vA.active.bbox[3] <= 172 && vA.dim.bbox[3] <= 172 && vB.active.bbox[3] <= 172 && vB.dim.bbox[3] <= 172,
+      `slitCapR=${F2.variants.A.slitCapR}; 1× 毛刺 jagSpikes A/B active=${vA.active.jagSpikes}/${vB.active.jagSpikes} dim=${vA.dim.jagSpikes}/${vB.dim.jagSpikes}; baselineY=${F2.baselineY}; bboxBottom active=${vA.active.bbox[3]}/${vB.active.bbox[3]} dim=${vA.dim.bbox[3]}/${vB.dim.bbox[3]}`,
+      '负形缝上下端 0.5px 收口；1× 四角无锯齿；底边底墨≤172 不越发丝线'));
+
     /* ---------------- B 级只报不拦 ---------------- */
     results.B.push({ name: 'B1 自测全量 checks', value: { pass: Object.values(m.motion.checks || {}).filter(Boolean).length, total: Object.keys(m.motion.checks || {}).length, failed: Object.entries(m.motion.checks || {}).filter(([, v]) => !v).map(([k]) => k) } });
     results.B.push({ name: 'B2 推荐车道墨量（整层）', value: m.motion.lane });
@@ -728,10 +791,10 @@ async function main() {
     results.B.push({ name: 'B11 D-18 接口兼容/性能', value: m.iface });
     results.B.push({ name: 'B10 运动红线明细（peakDelta/overlap）', value: { overlaps: m.motion.overlaps, motion: m.motion.motion } });
     results.B.push({ name: 'B12 车道切换/高亮箭头核对', value: m.swap });
-    results.B.push({ name: 'B13 半透明/原地 loading/转向灯联动', value: { alpha: m.alpha, turnLoad: m.turnLoad, signalLink: m.signalLink, signalMap: m.signalMap, persist: m.persist, cursorVariants: m.cursorVariants, layout: m.layout } });
+    results.B.push({ name: 'B13 半透明/原地 loading/转向灯联动', value: { alpha: m.alpha, turnLoad: m.turnLoad, signalLink: m.signalLink, signalMap: m.signalMap, persist: m.persist, cursorVariants: m.cursorVariants, layout: m.layout, fade: m.fade } });
 
     let failed = 0;
-    console.log('车道箭头 v25 门禁（A 级硬门禁 / B 级只报不拦）');
+    console.log('车道箭头 v26 门禁（A 级硬门禁 / B 级只报不拦）');
     console.log('='.repeat(72));
     console.log('A 级（拦截项）');
     for (const r of results.A) {

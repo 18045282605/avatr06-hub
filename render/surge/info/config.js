@@ -91,6 +91,7 @@
       activeHead: 0.88,
       peakAlpha: 0.92,
       dimAlpha: 0.40,
+      turnFadeMs: 180,
       straight: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2 },
       turn: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2 },
       variants: {
@@ -100,6 +101,7 @@
           render: 'slit',
           slitW: 1,
           slitTopY: 14,
+          slitCapR: 0.5,
           activeTail: 0.76, activeHead: 0.88, peakAlpha: 0.92, loadBoost: 0.04, dimAlpha: 0.40,
           straight: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2 },
           turn: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2 }

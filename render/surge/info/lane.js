@@ -17,7 +17,7 @@
   const LG = C.LANE_GLOW || {};
   const CFG_LANE = C.LANE || { x: 1250, y: 96, w: 404, h: 100, unit: 52, gap: 12, step: 64 };
   const BASE = C.LANE_BASE || { arrowW: 34, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1, step: 64, own: 1.0, other: 0.24, outerDim: 0.80, turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 } };
-  const FLOW = C.LANE_FLOW || { speed: 48, count: 1, path: { top: 100, bottom: 172, bendY: 130, samples: 64 }, baselineY: 172, glyph: 'A', shape: 'cursor', grid: 40, activeTail: 0.76, activeHead: 0.88, peakAlpha: 0.92, dimAlpha: 0.40, straight: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2 }, turn: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2 }, variants: {}, trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35, cursorBaseW: 3.6 }, envelope: { fade: 8 }, phaseOffset: 0.45, color: [255, 255, 255], alpha: 0.68, staticAlpha: 0.68, loading: { base: 0.76, peak: 0.88, boost: 0.04, cap: 0.92, cycleMs: 1200, band: 0.30, fade: 0.12 } };
+  const FLOW = C.LANE_FLOW || { speed: 48, count: 1, path: { top: 100, bottom: 172, bendY: 130, samples: 64 }, baselineY: 172, glyph: 'A', shape: 'cursor', grid: 40, activeTail: 0.76, activeHead: 0.88, peakAlpha: 0.92, dimAlpha: 0.40, turnFadeMs: 180, straight: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2 }, turn: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2 }, variants: {}, trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35, cursorBaseW: 3.6 }, envelope: { fade: 8 }, phaseOffset: 0.45, color: [255, 255, 255], alpha: 0.68, staticAlpha: 0.68, loading: { base: 0.76, peak: 0.88, boost: 0.04, cap: 0.92, cycleMs: 1200, band: 0.30, fade: 0.12 } };
   function glyphCfg(F) {
     const G = F || FLOW;
     const key = G.glyph && G.variants && G.variants[G.glyph] ? G.glyph : 'A';
@@ -32,6 +32,7 @@
       edgeAlpha: num(V.edgeAlpha, G.edgeAlpha, 0.50),
       slitW: num(V.slitW, G.slitW, 1),
       slitTopY: num(V.slitTopY, G.slitTopY, 14),
+      slitCapR: num(V.slitCapR, G.slitCapR, 0.5),
       outlineWidth: num(V.outlineWidth, G.outlineWidth, 1),
       fillAlpha: num(V.fillAlpha, G.fillAlpha, 0.40),
       activeTail: num(V.activeTail, G.activeTail, 0.76),
@@ -506,13 +507,15 @@
       const xL = nx, xR = nx + slitW;
       const tR = slitW / Math.max(1e-6, brx - nx), yR = ny + tR * (bry - ny);
       const topY = GC.slitTopY != null ? GC.slitTopY : 14;
+      const capR = GC.slitCapR != null ? GC.slitCapR : 0.5;
+      /* 负形缝两端均按 0.5px 收口（上端圆头 + 下端与内凹衔接处圆角），避免断头 */
       corners = [
         { x: T.apex[0], y: T.apex[1], r: rTop },
         { x: brx, y: bry, r: rBot },
-        { x: xR, y: yR, r: 0.5 },
-        { x: xR, y: topY, r: 0.5 },
-        { x: xL, y: topY, r: 0.5 },
-        { x: xL, y: ny, r: 0.5 },
+        { x: xR, y: yR, r: capR },
+        { x: xR, y: topY, r: capR },
+        { x: xL, y: topY, r: capR },
+        { x: xL, y: ny, r: capR },
         { x: blx, y: bly, r: rBot }
       ];
     } else {
@@ -600,54 +603,55 @@
     }
   }
 
-  /* 光标绘制：
-   * - A(slit)：负形缝已包含在多边形内；静止 40 档 α0.40；亮起为尾0.76→头0.88 渐变，loading 亮带 +0.04 封顶0.92。
-   * - B(outline)：1px 发丝线内描边（clip 到外轮廓内，不向外扩） + 低填充 40 档；静止仅 1px 描边 α0.40；
-   *   亮起描边尾0.72→头0.84（叠在低填充上合成约0.83–0.90），loading 亮带 +0.06 封顶0.86（合成≤0.92）。 */
-  function drawCursorGlyph(ctx, G, GC, col, scale, active, boost, F) {
+  /* 光标绘制（带亮起过渡 level∈[0,1]，160–200ms 线性淡入淡出）：
+   * - A(slit)：level 0 → 40 档 α0.40；level 1 → 尾0.76→头0.88 渐变，loading 亮带 +0.04 封顶0.92；
+   *   中间 level 线性插值（dim→active），保证逐帧 Δα≤0.12。
+   * - B(outline)：1px 发丝线内描边（clip 内收不向外扩）+ 低填充 40 档；level 0 → 描边 α0.40 无填充；
+   *   level 1 → 描边尾0.72→头0.84（叠低填充合成≤0.92）；中间按 level 线性插值。 */
+  function drawCursorGlyph(ctx, G, GC, col, scale, level, boost, F) {
     if (!(scale > 0.002)) return;
+    const lv = Math.max(0, Math.min(1, level == null ? 0 : level));
+    const dimA = GC.dimAlpha != null ? GC.dimAlpha : 0.40;
     ctx.save();
     ctx.globalAlpha = 1;
     ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0;
     if (GC.render === 'outline') {
       const lw = Math.max(0.5, GC.outlineWidth != null ? GC.outlineWidth : 1);
-      if (active) {
+      const fillA = Math.min(1, (GC.fillAlpha != null ? GC.fillAlpha : 0.40) * scale * lv);
+      if (fillA > 0.001) {
         traceCursorPath(ctx, G);
-        ctx.fillStyle = rgbaCss(col, Math.min(1, (GC.fillAlpha != null ? GC.fillAlpha : 0.40) * scale));
+        ctx.fillStyle = rgbaCss(col, fillA);
         ctx.fill();
-        ctx.save();
-        traceCursorPath(ctx, G);
-        ctx.clip();
-        const grad = cursorGradient(ctx, G, col, scale,
-          GC.outlineTail != null ? GC.outlineTail : 0.72,
-          GC.outlineHead != null ? GC.outlineHead : 0.84,
-          GC.outlinePeak != null ? GC.outlinePeak : 0.86,
-          boost, GC.outlineBoost != null ? GC.outlineBoost : 0.06);
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = lw * 2;
-        ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-        ctx.stroke();
-        ctx.restore();
-      } else {
-        ctx.save();
-        traceCursorPath(ctx, G);
-        ctx.clip();
-        ctx.strokeStyle = rgbaCss(col, Math.min(1, (GC.dimAlpha != null ? GC.dimAlpha : 0.40) * scale));
-        ctx.lineWidth = lw * 2;
-        ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-        ctx.stroke();
-        ctx.restore();
       }
+      ctx.save();
+      traceCursorPath(ctx, G);
+      ctx.clip();
+      const oTail = GC.outlineTail != null ? GC.outlineTail : 0.72;
+      const oHead = GC.outlineHead != null ? GC.outlineHead : 0.84;
+      const oPeak = GC.outlinePeak != null ? GC.outlinePeak : 0.86;
+      const grad = cursorGradient(ctx, G, col, scale,
+        dimA + (oTail - dimA) * lv,
+        dimA + (oHead - dimA) * lv,
+        dimA + (oPeak - dimA) * lv,
+        boost, (GC.outlineBoost != null ? GC.outlineBoost : 0.06) * lv);
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = lw * 2;
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.restore();
     } else {
       traceCursorPath(ctx, G);
-      if (active) {
-        ctx.fillStyle = cursorGradient(ctx, G, col, scale,
-          GC.activeTail != null ? GC.activeTail : 0.76,
-          GC.activeHead != null ? GC.activeHead : 0.88,
-          GC.peakAlpha != null ? GC.peakAlpha : 0.92,
-          boost, GC.loadBoost != null ? GC.loadBoost : 0.04);
+      if (lv <= 0.001 && !boost) {
+        ctx.fillStyle = rgbaCss(col, Math.min(1, dimA * scale));
       } else {
-        ctx.fillStyle = rgbaCss(col, Math.min(1, (GC.dimAlpha != null ? GC.dimAlpha : 0.40) * scale));
+        const aTail = GC.activeTail != null ? GC.activeTail : 0.76;
+        const aHead = GC.activeHead != null ? GC.activeHead : 0.88;
+        const aPeak = GC.peakAlpha != null ? GC.peakAlpha : 0.92;
+        ctx.fillStyle = cursorGradient(ctx, G, col, scale,
+          dimA + (aTail - dimA) * lv,
+          dimA + (aHead - dimA) * lv,
+          dimA + (aPeak - dimA) * lv,
+          boost, (GC.loadBoost != null ? GC.loadBoost : 0.04) * lv);
       }
       ctx.fill();
     }
@@ -762,7 +766,7 @@
     const col = F.color || [255, 255, 255];
     if (isCursor) {
       const G = cursorStraightGlyph(cx, tailS, F);
-      drawCursorGlyph(ctx, G, GC, col, Math.min(1, alphaBase * env), true, null, F);
+      drawCursorGlyph(ctx, G, GC, col, Math.min(1, alphaBase * env), 1, null, F);
       return;
     }
     let G;
@@ -784,6 +788,30 @@
   function turnActive(ts, dir) {
     if (!ts) return false;
     return dir === 'left' ? !!ts.left : dir === 'right' ? !!ts.right : false;
+  }
+
+  /* 转向灯亮起/熄灭过渡：180ms 线性淡入淡出（160–200ms），逐帧 Δα≤0.12。
+   * 顺序播放（60fps）时按时间步进；时间回退或跳变 >0.5s（随机取帧/切镜）时直接对齐目标，避免残留。 */
+  const TURN_FADE = { lastT: null, left: 0, right: 0 };
+  function turnFadeLevels(ts, tSec, F) {
+    const fadeSec = Math.max(0.001, ((F && F.turnFadeMs != null ? F.turnFadeMs : 180)) / 1000);
+    const t = Number.isFinite(tSec) ? tSec : 0;
+    const tl = !!(ts && ts.left), tr = !!(ts && ts.right);
+    if (TURN_FADE.lastT == null || t < TURN_FADE.lastT - 1e-4 || t - TURN_FADE.lastT > 0.5) {
+      TURN_FADE.left = tl ? 1 : 0;
+      TURN_FADE.right = tr ? 1 : 0;
+    } else {
+      const dt = Math.max(0, t - TURN_FADE.lastT);
+      const step = dt / fadeSec;
+      TURN_FADE.left += Math.max(-step, Math.min(step, (tl ? 1 : 0) - TURN_FADE.left));
+      TURN_FADE.right += Math.max(-step, Math.min(step, (tr ? 1 : 0) - TURN_FADE.right));
+    }
+    TURN_FADE.lastT = t;
+    return { left: TURN_FADE.left, right: TURN_FADE.right };
+  }
+  function turnLevel(levels, dir) {
+    if (!levels) return 0;
+    return dir === 'left' ? (levels.left || 0) : dir === 'right' ? (levels.right || 0) : 0;
   }
 
   const glyphCache = new Map();
@@ -862,7 +890,7 @@
     const staticA = F.staticAlpha != null ? F.staticAlpha : 0.68;
     const col = F.color || [255, 255, 255];
     if (GC.shape === 'cursor') {
-      drawCursorGlyph(ctx, G, GC, col, scale, false, null, F);
+      drawCursorGlyph(ctx, G, GC, col, scale, 0, null, F);
       return;
     }
     const coreA = Math.min(1, scale * staticA);
@@ -884,15 +912,16 @@
     if (!(scale > 0.002)) return;
     const col = F.color || [255, 255, 255];
     if (GC.shape === 'cursor') {
+      const lvl = Math.max(0, Math.min(1, typeof active === 'number' ? active : (active ? 1 : 0)));
       let boost = null;
-      if (active) {
+      if (lvl > 0.002) {
         const cycle = (Ld.cycleMs || 1200) / 1000;
         const p = reduced ? 0.5 : ((((tSec || 0) / cycle) % 1) + 1) % 1;
         const fade = Ld.fade != null ? Ld.fade : 0.12;
         const env = Math.max(0, Math.min(1, p / fade, (1 - p) / fade));
         boost = { p, env, band: Ld.band != null ? Ld.band : 0.30 };
       }
-      drawCursorGlyph(ctx, G, GC, col, scale, !!active, boost, F);
+      drawCursorGlyph(ctx, G, GC, col, scale, lvl, boost, F);
       return;
     }
     const staticA = F.staticAlpha != null ? F.staticAlpha : 0.68;
@@ -936,7 +965,7 @@
 
   /* 车道数切换时的箭头 morph：中心推荐车道箭头恒落在高亮车道；外侧箭头随车道连续收拢/展开；
    * 所有车道箭头常驻（静态 0.64），仅推荐/信号激活车道动。 */
-  function drawMorphLaneArrows(ctx, G, g, m, tArg, turnSignal) {
+  function drawMorphLaneArrows(ctx, G, g, m, tArg, tsLevels) {
     const a = g.alpha;
     const tSec = g.t != null ? g.t : (tArg != null ? tArg : 0);
     const reduced = !!g.reducedMotion;
@@ -947,13 +976,13 @@
       const laneCx = G.cx + dx;
       const d = dir || 'straight';
       if (d === 'left' || d === 'right') {
-        drawTurnLoading(ctx, laneCx, d, tSec, reduced, Math.min(1, a * alpha), turnActive(turnSignal, d), FLOW);
+        drawTurnLoading(ctx, laneCx, d, tSec, reduced, Math.min(1, a * alpha), turnLevel(tsLevels, d), FLOW);
       } else {
         drawStaticStraight(ctx, laneCx, Math.min(1, a * alpha), FLOW);
       }
     };
     const recCur = m.cur.src[m.cur.rec] || {};
-    drawLaneArrowDispatch(ctx, G.cx, recCur.dir || 'straight', tSec, reduced, Math.min(1, a * (BASE.own || 1)), turnSignal);
+    drawLaneArrowDispatch(ctx, G.cx, recCur.dir || 'straight', tSec, reduced, Math.min(1, a * (BASE.own || 1)), tsLevels);
     for (const side of [-1, 1]) {
       const iP = side < 0 ? 0 : m.prev.n - 1;
       const iC = side < 0 ? 0 : m.cur.n - 1;
@@ -978,13 +1007,14 @@
     const reduced = !!g.reducedMotion;
     const turnSignal = g.turnSignal || null;
     if (!(a > 0.003)) return;
+    const tsLevels = turnFadeLevels(turnSignal, tSec, FLOW);
     const G = laneGeom(g);
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.lineWidth = 2;
     const m = countMorph(g);
-    if (m) { drawMorphLaneArrows(ctx, G, g, m, tSec, turnSignal); ctx.restore(); return; }
+    if (m) { drawMorphLaneArrows(ctx, G, g, m, tSec, tsLevels); ctx.restore(); return; }
     /* 同条数集合切换（含推荐/高亮车道方向变化）：推荐道箭头只画 1 枚并随高亮道转移；
      * 其余车道保持常驻静态箭头（转向前仅信号激活时 loading）。 */
     const curSet = laneSetOf(g.lanes);
@@ -1004,7 +1034,7 @@
           const laneCx = G.cx + laneOffset(k);
           const dir = l.dir || 'straight';
           if (dir === 'left' || dir === 'right') {
-            drawTurnLoading(ctx, laneCx, dir, tSec, reduced, Math.min(1, a * alpha), turnActive(turnSignal, dir), FLOW);
+            drawTurnLoading(ctx, laneCx, dir, tSec, reduced, Math.min(1, a * alpha), turnLevel(tsLevels, dir), FLOW);
           } else {
             drawStaticStraight(ctx, laneCx, Math.min(1, a * alpha), FLOW);
           }
@@ -1030,7 +1060,7 @@
           continue;
         }
         if (dir === 'left' || dir === 'right') {
-          drawTurnLoading(ctx, laneCx, dir, tSec, reduced, Math.min(1, a * s.alpha), turnActive(turnSignal, dir), FLOW);
+          drawTurnLoading(ctx, laneCx, dir, tSec, reduced, Math.min(1, a * s.alpha), turnLevel(tsLevels, dir), FLOW);
         } else {
           drawStaticStraight(ctx, laneCx, Math.min(1, a * s.alpha), FLOW);
         }

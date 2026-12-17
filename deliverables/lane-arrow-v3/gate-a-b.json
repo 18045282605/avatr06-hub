@@ -105,7 +105,7 @@
     {
       "name": "A17 墨阶层次（v16 四档灰阶）：亮起光标最亮处 α∈[0.76,0.92]（≤主文字1.0、≥次级0.76）；非推荐常驻 40 档 α=0.40（装饰）；A 中心负形缝透明、B 为 1px 描边+低填充",
       "ok": true,
-      "actual": "cfg active 0.76→0.88 peak=0.92 dim=0.4 loading={\"base\":0.76,\"peak\":0.88,\"boost\":0.04,\"cap\":0.92,\"cycleMs\":1200,\"band\":0.3,\"fade\":0.12}; measured A 亮起 max=220 (0.863) 静止 dim=102 (0.400) slit透明行=15; B 亮起 max=224 (0.878) 静止 dim=98 slit透明行=0; turn loading frameMax=220..230 (0.863..0.902)",
+      "actual": "cfg active 0.76→0.88 peak=0.92 dim=0.4 loading={\"base\":0.76,\"peak\":0.88,\"boost\":0.04,\"cap\":0.92,\"cycleMs\":1200,\"band\":0.3,\"fade\":0.12}; measured A 亮起 max=220 (0.863) 静止 dim=102 (0.400) slit透明行=15; B 亮起 max=224 (0.878) 静止 dim=99 slit透明行=0; turn loading frameMax=220..230 (0.863..0.902)",
       "expected": "亮起 α∈[0.76,0.92]×255；非推荐=40档 α0.40；A 负形缝敞开到背景；B 1px 描边+低填充"
     },
     {
@@ -137,6 +137,18 @@
       "ok": true,
       "actual": "outsideGlow A/B active=0/0 dim=0/0; bbox A=[1440,127,1463,165] B=[1440,127,1463,165]; shadowBlur=0（cursor 绘制）",
       "expected": "包围盒外无 α>4 光晕；B 描边不扩外框；无 shadow/glow"
+    },
+    {
+      "name": "A23 亮起过渡：非推荐 40 档 ↔ 亮起 160–200ms 淡入/淡出（配置 180ms），逐帧像素 Δα≤0.12；loading 峰值≤0.92",
+      "ok": true,
+      "actual": "cfg turnFadeMs=180; A 淡入/淡出=166.7/166.7ms 逐帧maxΔα=0.051 峰值=229 (0.898) 静止=102; B 淡入/淡出=166.7/166.7ms 逐帧maxΔα=0.0588 峰值=218 (0.855) 静止=102",
+      "expected": "淡入/淡出 160–200ms（60fps 实测 166.7ms）；逐帧像素 Δα≤0.12；loading 峰值≤0.92"
+    },
+    {
+      "name": "A24 细节收口：A 1px 负形缝两端 0.5px 圆角收口；四角 2/3/2 在 1× 无单像素锯齿毛刺；底边几何 y=172 不越基线",
+      "ok": true,
+      "actual": "slitCapR=0.5; 1× 毛刺 jagSpikes A/B active=0/0 dim=0/0; baselineY=172; bboxBottom active=165/165 dim=169/168",
+      "expected": "负形缝上下端 0.5px 收口；1× 四角无锯齿；底边底墨≤172 不越发丝线"
     }
   ],
   "B": [
@@ -158,8 +170,8 @@
             1578,
             220
           ],
-          "inkPx": 7672,
-          "sumAlpha": 1630.1
+          "inkPx": 7677,
+          "sumAlpha": 1756.9
         },
         "T1-cruise-glow": {
           "bbox": [
@@ -178,8 +190,8 @@
             1518,
             220
           ],
-          "inkPx": 7672,
-          "sumAlpha": 1630.1
+          "inkPx": 7677,
+          "sumAlpha": 1756.9
         },
         "R": {
           "bbox": [
@@ -188,8 +200,8 @@
             1518,
             218
           ],
-          "inkPx": 4994,
-          "sumAlpha": 413.5
+          "inkPx": 5001,
+          "sumAlpha": 448.8
         },
         "T1-nav": {
           "inkPx": 0,
@@ -538,8 +550,8 @@
         },
         "thirdArgDiff": 0,
         "drawLaneThirdOk": true,
-        "perf_straight": 0.0427,
-        "perf_left": 0.021
+        "perf_straight": 0.0392,
+        "perf_left": 0.0208
       }
     },
     {
@@ -872,7 +884,8 @@
               "headA": 220,
               "tailA": 31,
               "centerOpen": 15,
-              "outsideGlow": 0
+              "outsideGlow": 0,
+              "jagSpikes": 0
             },
             "dim": {
               "bbox": [
@@ -885,7 +898,8 @@
               "headA": 102,
               "tailA": 102,
               "centerOpen": 3,
-              "outsideGlow": 0
+              "outsideGlow": 0,
+              "jagSpikes": 0
             }
           },
           "B": {
@@ -900,7 +914,8 @@
               "headA": 224,
               "tailA": 31,
               "centerOpen": 0,
-              "outsideGlow": 0
+              "outsideGlow": 0,
+              "jagSpikes": 0
             },
             "dim": {
               "bbox": [
@@ -909,11 +924,12 @@
                 1395,
                 168
               ],
-              "maxA": 98,
-              "headA": 98,
+              "maxA": 99,
+              "headA": 99,
               "tailA": 94,
               "centerOpen": 2,
-              "outsideGlow": 0
+              "outsideGlow": 0,
+              "jagSpikes": 0
             }
           }
         },
@@ -924,6 +940,22 @@
           "laneW": 68,
           "hairlineY": 172,
           "hairlineLw": 1
+        },
+        "fade": {
+          "A": {
+            "durIn": 166.7,
+            "durOut": 166.7,
+            "maxStepAlpha": 0.051,
+            "peak": 229,
+            "dimMax": 102
+          },
+          "B": {
+            "durIn": 166.7,
+            "durOut": 166.7,
+            "maxStepAlpha": 0.0588,
+            "peak": 218,
+            "dimMax": 102
+          }
         }
       }
     }

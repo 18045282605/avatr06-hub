@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 车道箭头 v25：两版风格化光标（A 负形缝 / B 发丝线勾边+低填充）合成到真实 T1-cruise 实帧 + 选定版 3 秒样片。
+/* 车道箭头 v26：A/B 风格化光标（负形缝0.5px收口/发丝线勾边）+ 180ms 亮起过渡合成到真实 T1-cruise 实帧 + A 版 3 秒样片。
  * 用法：
  *   node scripts/capture-lane-v3.mjs --mode glyphs --out deliverables/lane-arrow-v3
  *   node scripts/capture-lane-v3.mjs --mode both   --out deliverables/lane-arrow-v3
@@ -24,11 +24,11 @@ const CJK_FONT = '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc';
 
 const LANES5 = [{ dir: 'left' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'straight' }, { dir: 'right' }];
 const PERSIST_AFTER = [{ dir: 'straight' }, { dir: 'left', recommended: true }, { dir: 'right' }];
-const SWITCH_AT = 1.4, SIGNAL_AT = 0.6;
-const STILL_TIMES = [0.10, 0.70, 1.55, 2.70];
+const SWITCH_AT = 1.4, SIGNAL_ON = 0.55, SIGNAL_OFF = 1.20;
+const STILL_TIMES = [0.10, 0.95, 1.30, 1.60, 2.70];
 const GLYPHS = [
-  { key: 'A', file: 'cursor-A', name: 'A 负形缝光标', spec: '宽 28 × 高 32 · 40×40 网格 · 底边基线 y=172', extra: '1px 负形缝（与发丝线同宽，y14→底边开口）· 亮起尾 0.76→头 0.88（loading≤0.92）· 静止 40 档 α0.40 · 无发光/无外扩/无阴影' },
-  { key: 'B', file: 'cursor-B', name: 'B 发丝线勾边 + 低填充', spec: '宽 28 × 高 32 · 40×40 网格 · 底边基线 y=172', extra: '1px 内描边（clip 内收，不向外扩）+ 40 档低填充 · 亮起描边 0.72→0.84（合成≤0.92）· 静止描边 α0.40 · 无发光/无阴影' }
+  { key: 'A', file: 'cursor-A', name: 'A 负形缝光标', spec: '宽 28 × 高 32 · 40×40 网格 · 底边基线 y=172', extra: '1px 负形缝（同发丝线宽，y14→底边，两端 0.5px 圆角收口）· 亮起 0.76→0.88（loading≤0.92，180ms 淡入淡出）· 静止 40 档 α0.40 · 无发光/无外扩/无阴影' },
+  { key: 'B', file: 'cursor-B', name: 'B 发丝线勾边 + 低填充', spec: '宽 28 × 高 32 · 40×40 网格 · 底边基线 y=172', extra: '1px 内描边（clip 内收，不向外扩）+ 40 档低填充 · 亮起描边 0.72→0.84（合成≤0.92，180ms 淡入淡出）· 静止描边 α0.40 · 无发光/无阴影' }
 ];
 const SELECTED = 'A';
 function findChrome() {
@@ -85,7 +85,7 @@ async function connect(port) {
   return { send, evalJs, close: () => ws.close() };
 }
 
-function frameExpr(sample, t, glyph) {
+function frameExpr(sample, t, glyph, returnData = true) {
   const before = JSON.stringify(LANES5), after = JSON.stringify(PERSIST_AFTER);
   const stateCode = sample === 'persist' ? `
     const lk = INFO_PREVIEW.laneSwap;
@@ -97,7 +97,7 @@ function frameExpr(sample, t, glyph) {
       const cur = tt >= ${SWITCH_AT} ? ${after} : ${before};
       sw = INFO_PREVIEW.resolveLanes(cur, tt * 1000);
     }
-    const ts = t >= ${SIGNAL_AT} ? { left: true, right: false } : { left: false, right: false };
+    const ts = (t >= ${SIGNAL_ON} && t < ${SIGNAL_OFF}) ? { left: true, right: false } : { left: false, right: false };
   ` : `
     const sw = { lanes: ${before}, lanesPrev: null, mix: 1, progress: 1 };
     const ts = { left: false, right: false };
@@ -115,7 +115,7 @@ function frameExpr(sample, t, glyph) {
     sig.turnSignal = ts;
     const pos = INFO.layoutFor(null, 0, 'T1-cruise');
     INFO.renderInfoFrame(ctx, { form: 'T1-cruise', signal: sig, gate: 1, t, now: t * 1000, clockMs: t * 1000, laneState: sw, microMode: false, reducedMotion: false, pos });
-    return cv.toDataURL('image/png');
+    return ${returnData ? 'cv.toDataURL("image/png")' : '"OK"'};
   })()`;
 }
 
@@ -182,6 +182,14 @@ async function main() {
 
     if (MODE === 'stills' || MODE === 'both') {
       for (const t of STILL_TIMES) {
+        /* 先按 60fps 预卷 0.30s，保证亮起过渡（180ms）在静帧中处于正确相位 */
+        const start = Math.max(0, t - 0.30);
+        const preN = Math.ceil((t - start) * FPS);
+        for (let i = 0; i < preN; i++) {
+          const tt = Math.min(t, start + i / FPS);
+          const pre = await cdp.evalJs(frameExpr('persist', tt, SELECTED, false));
+          if (pre === 'ERR') throw new Error('页面未就绪');
+        }
         const data = await cdp.evalJs(frameExpr('persist', t, SELECTED));
         if (data === 'ERR') throw new Error('页面未就绪');
         const name = `still-cursor-${SELECTED}-t${t.toFixed(2).replace('.', '_')}.png`;
