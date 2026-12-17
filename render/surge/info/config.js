@@ -82,49 +82,49 @@
      *   C 流线渐细箭头：尾部收细（2px）向头部渐宽（10/9px），头部短而宽（头高 9/8.5）。 */
     LANE_FLOW: {
       speed: 48, count: 1,
-      path: { top: 100, bottom: 172, bendY: 130, samples: 64 },
+      path: { top: 98, bottom: 172, bendY: 130, samples: 64 },
       baselineY: 172,
       glyph: 'A',
       shape: 'cursor',
       grid: 40,
       activeBase: 0.76,
-      peakAlpha: 0.92,
+      peakAlpha: 0.91,
       dimAlpha: 0.40,
       turnFadeMs: 180,
       chase: { headPx: 6, tailPx: 18 },
-      straight: { shape: 'cursor', gridW: 32, gridH: 44, w: 32, h: 52, width: 32, height: 44, headW: 32, stemW: 16, stemH: 18, headH: 26, concave: 4, apex: [16, 0], baseL: [8, 44], baseR: [24, 44], notch: [16, 40], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[16, 0, 2], [32, 26, 2], [24, 26, 1.5], [24, 44, 3], [16, 40, 2], [8, 44, 3], [8, 26, 1.5], [0, 26, 2]] },
-      turn: { shape: 'cursor', gridW: 32, gridH: 44, w: 32, h: 52, width: 32, height: 44, headW: 32, stemW: 16, stemH: 18, headH: 26, concave: 4, apex: [16, 0], baseL: [8, 44], baseR: [24, 44], notch: [16, 40], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[16, 0, 2], [32, 26, 2], [24, 26, 1.5], [24, 44, 3], [16, 40, 2], [8, 44, 3], [8, 26, 1.5], [0, 26, 2]] },
+      straight: { shape: 'cursor', gridW: 24, gridH: 50, w: 24, h: 52, width: 24, height: 50, headW: 24, stemW: 12, stemH: 20, headH: 30, concave: 4, apex: [12, 0], baseL: [6, 50], baseR: [18, 50], notch: [12, 46], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[12, 0, 2], [24, 30, 2], [18, 30, 1.5], [18, 50, 3], [12, 46, 2], [6, 50, 3], [6, 30, 1.5], [0, 30, 2]] },
+      turn: { shape: 'cursor', gridW: 24, gridH: 50, w: 24, h: 52, width: 24, height: 50, headW: 24, stemW: 12, stemH: 20, headH: 30, concave: 4, apex: [12, 0], baseL: [6, 50], baseR: [18, 50], notch: [12, 46], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[12, 0, 2], [24, 30, 2], [18, 30, 1.5], [18, 50, 3], [12, 46, 2], [6, 50, 3], [6, 30, 1.5], [0, 30, 2]] },
       variants: {
         A: {
-          name: '单道追光（一颗光头 tail→head）',
+          name: '主版 24×50 细长箭头（头宽24/杆宽12）',
           shape: 'cursor',
           render: 'slit',
           chaseMode: 'single',
           cycleMs: 1000,
           slitW: 1, slitTopY: 10, slitCapR: 0.5,
-          activeBase: 0.76, peakAlpha: 0.92, dimAlpha: 0.40,
-          straight: { shape: 'cursor', gridW: 32, gridH: 44, w: 32, h: 52, width: 32, height: 44, headW: 32, stemW: 16, stemH: 18, headH: 26, concave: 4, apex: [16, 0], baseL: [8, 44], baseR: [24, 44], notch: [16, 40], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[16, 0, 2], [32, 26, 2], [24, 26, 1.5], [24, 44, 3], [16, 40, 2], [8, 44, 3], [8, 26, 1.5], [0, 26, 2]] },
-          turn: { shape: 'cursor', gridW: 32, gridH: 44, w: 32, h: 52, width: 32, height: 44, headW: 32, stemW: 16, stemH: 18, headH: 26, concave: 4, apex: [16, 0], baseL: [8, 44], baseR: [24, 44], notch: [16, 40], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[16, 0, 2], [32, 26, 2], [24, 26, 1.5], [24, 44, 3], [16, 40, 2], [8, 44, 3], [8, 26, 1.5], [0, 26, 2]] }
+          activeBase: 0.76, peakAlpha: 0.91, dimAlpha: 0.40,
+          straight: { shape: 'cursor', gridW: 24, gridH: 50, w: 24, h: 52, width: 24, height: 50, headW: 24, stemW: 12, stemH: 20, headH: 30, concave: 4, apex: [12, 0], baseL: [6, 50], baseR: [18, 50], notch: [12, 46], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[12, 0, 2], [24, 30, 2], [18, 30, 1.5], [18, 50, 3], [12, 46, 2], [6, 50, 3], [6, 30, 1.5], [0, 30, 2]] },
+          turn: { shape: 'cursor', gridW: 24, gridH: 50, w: 24, h: 52, width: 24, height: 50, headW: 24, stemW: 12, stemH: 20, headH: 30, concave: 4, apex: [12, 0], baseL: [6, 50], baseR: [18, 50], notch: [12, 46], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[12, 0, 2], [24, 30, 2], [18, 30, 1.5], [18, 50, 3], [12, 46, 2], [6, 50, 3], [6, 30, 1.5], [0, 30, 2]] }
         },
         B: {
-          name: '双向流光（尾进头出、头再进尾）',
+          name: '备选 22×52 更细长（头宽22/杆宽11）',
           shape: 'cursor',
           render: 'slit',
-          chaseMode: 'bidirectional',
-          cycleMs: 1200,
+          chaseMode: 'single',
+          cycleMs: 1000,
           slitW: 1, slitTopY: 10, slitCapR: 0.5,
-          activeBase: 0.76, peakAlpha: 0.92, dimAlpha: 0.40,
-          straight: { shape: 'cursor', gridW: 32, gridH: 44, w: 32, h: 52, width: 32, height: 44, headW: 32, stemW: 16, stemH: 18, headH: 26, concave: 4, apex: [16, 0], baseL: [8, 44], baseR: [24, 44], notch: [16, 40], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[16, 0, 2], [32, 26, 2], [24, 26, 1.5], [24, 44, 3], [16, 40, 2], [8, 44, 3], [8, 26, 1.5], [0, 26, 2]] },
-          turn: { shape: 'cursor', gridW: 32, gridH: 44, w: 32, h: 52, width: 32, height: 44, headW: 32, stemW: 16, stemH: 18, headH: 26, concave: 4, apex: [16, 0], baseL: [8, 44], baseR: [24, 44], notch: [16, 40], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[16, 0, 2], [32, 26, 2], [24, 26, 1.5], [24, 44, 3], [16, 40, 2], [8, 44, 3], [8, 26, 1.5], [0, 26, 2]] }
+          activeBase: 0.76, peakAlpha: 0.91, dimAlpha: 0.40,
+          straight: { shape: 'cursor', gridW: 22, gridH: 52, w: 22, h: 52, width: 22, height: 52, headW: 22, stemW: 11, stemH: 22, headH: 30, concave: 4, apex: [11, 0], baseL: [5.5, 52], baseR: [16.5, 52], notch: [11, 48], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[11, 0, 2], [22, 30, 2], [16.5, 30, 1.5], [16.5, 52, 3], [11, 48, 2], [5.5, 52, 3], [5.5, 30, 1.5], [0, 30, 2]] },
+          turn: { shape: 'cursor', gridW: 22, gridH: 52, w: 22, h: 52, width: 22, height: 52, headW: 22, stemW: 11, stemH: 22, headH: 30, concave: 4, apex: [11, 0], baseL: [5.5, 52], baseR: [16.5, 52], notch: [11, 48], radiusTop: 2, radiusHead: 2, radiusInner: 1.5, radiusBottom: 3, radiusNotch: 2, outline: [[11, 0, 2], [22, 30, 2], [16.5, 30, 1.5], [16.5, 52, 3], [11, 48, 2], [5.5, 52, 3], [5.5, 30, 1.5], [0, 30, 2]] }
         }
       },
-      trail: { len: 28, alpha: 0.46, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 0.55, cursorBaseW: 3.6 },
+      trail: { len: 28, alpha: 0.46, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 0.30, cursorBaseW: 3.6 },
       envelope: { fade: 4 },
       phaseOffset: 0.45,
       color: [255, 255, 255],
       alpha: 0.68,
       staticAlpha: 0.68,
-      loading: { base: 0.76, peak: 0.92, boost: 0.16, cap: 0.92, cycleMs: 1000, band: 0.30, fade: 0.12 }
+      loading: { base: 0.76, peak: 0.91, boost: 0.15, cap: 0.92, cycleMs: 1000, band: 0.30, fade: 0.12 }
     },
 
     /* v15 沉浸式氛围层（仅 immersive=on；z1 子层，不新增 z 层；候选 C 转正） */

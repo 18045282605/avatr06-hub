@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 车道箭头 v27：32×44 追光流光箭头（A 单道追光 / B 双向流光），合成真实 T1-cruise 实帧 + 选定版 3 秒样片。
+/* 车道箭头 v28：细长追光箭头（A 24×50 / B 22×52），合成真实 T1-cruise 实帧 + 选定版 3 秒样片。
  * 用法：
  *   node scripts/capture-lane-v3.mjs --mode glyphs --out deliverables/lane-arrow-v3
  *   node scripts/capture-lane-v3.mjs --mode both   --out deliverables/lane-arrow-v3
@@ -27,8 +27,8 @@ const PERSIST_AFTER = [{ dir: 'straight' }, { dir: 'left', recommended: true }, 
 const SWITCH_AT = 1.4, SIGNAL_ON = 0.55, SIGNAL_OFF = 1.20;
 const STILL_TIMES = [0.10, 0.40, 0.95, 1.30, 1.60, 2.70];
 const GLYPHS = [
-  { key: 'A', file: 'chase-single', name: 'A 单道追光（一颗光头 tail→head）', t: 0.40, spec: '32×44 箭头形 · 头宽32 / 杆宽16（2:1）· 头高26 / 杆高18 · 底内凹4 · 基线y=172', extra: '1px 负形缝沿中轴自底穿到头（y10，两端0.5px收口）· 追光 6px亮头+18px渐隐尾·周期1000ms·循环无缝·基础α0.76/峰值≤0.92·未亮起整枚0.40不跑光·无发光/外扩/阴影' },
-  { key: 'B', file: 'chase-bi', name: 'B 双向流光（尾进头出→头再进尾）', t: 0.90, spec: '32×44 箭头形 · 头宽32 / 杆宽16（2:1）· 头高26 / 杆高18 · 底内凹4 · 基线y=172', extra: '1px 负形缝沿中轴自底穿到头（y10，两端0.5px收口）· 双向追光 6px亮头+18px渐隐尾·整周期1200ms（单程600ms）·基础α0.76/峰值≤0.92·未亮起整枚0.40不跑光·无发光/外扩/阴影' }
+  { key: 'A', file: 'chase-24x50', name: 'A 24×50 细长箭头（主版）', t: 0.40, spec: '24×50 箭头形 · 头宽24 / 杆宽12（2:1）· 头高30 / 杆高20 · 底内凹4 · 基线y=172', extra: '1px 负形缝沿中轴自底穿到头（y10，两端0.5px收口）· 追光 6px亮头+18px渐隐尾·周期1000ms·循环无缝·基础α0.76/峰值≤0.92·未亮起整枚0.40不跑光·无发光/外扩/阴影' },
+  { key: 'B', file: 'chase-22x52', name: 'B 22×52 备选（更细长）', t: 0.40, spec: '22×52 箭头形 · 头宽22 / 杆宽11（2:1）· 头高30 / 杆高22 · 底内凹4 · 基线y=172', extra: '1px 负形缝沿中轴自底穿到头（y10，两端0.5px收口）· 追光 6px亮头+18px渐隐尾·周期1000ms·循环无缝·基础α0.76/峰值≤0.92·未亮起整枚0.40不跑光·无发光/外扩/阴影' }
 ];
 const SELECTED = 'A';
 function findChrome() {

@@ -1,13 +1,13 @@
-# 车道箭头 v27（32×44 追光流光箭头 · A 单道追光 / B 双向流光） · 行为与转向灯联动映射
+# 车道箭头 v28（细长追光箭头 A 24×50 / B 22×52） · 行为与转向灯联动映射
 
 ## 1. 目录
 
-- `chase-single-t1cruise-full.png` / `chase-bi-t1cruise-full.png`：A 单道追光 / B 双向流光合成到真实 T1-cruise 实帧（1× 全幅，含模式标、文字、发丝线）
-- `chase-single-leftcluster-3x.png` / `chase-bi-leftcluster-3x.png`：3× 左簇（模式标+绿灯+文字+车道+发丝线）
-- `chase-single-lane-3x.png` / `chase-bi-lane-3x.png`：3× 车道局部（标注几何/追光/墨阶）
-- `lane-chase-single-3s.mp4`：选定 A 版「常驻 + 亮起追光 + 5→3」3 秒样片
-- `still-chase-single-t*.png` / `*-closeup3x.png`：A 版 1× 全幅静帧（t=0.10 / 0.40 / 0.95 / 1.30 / 1.60 / 2.70）及 3× 局部
-- `glyph-candidates.md`：四硬规则、32×44 几何、追光参数、两版对照与选型实测
+- `chase-24x50-t1cruise-full.png` / `chase-22x52-t1cruise-full.png`：A 24×50 / B 22×52 合成到真实 T1-cruise 实帧（1× 全幅，含模式标、文字、发丝线）
+- `chase-24x50-leftcluster-3x.png` / `chase-22x52-leftcluster-3x.png`：3× 左簇
+- `chase-24x50-lane-3x.png` / `chase-22x52-lane-3x.png`：3× 车道局部（标注几何/追光/墨阶）
+- `lane-chase-24x50-3s.mp4`：选定 A 版「常驻 + 亮起追光 + 5→3」3 秒样片
+- `still-chase-24x50-t*.png` / `*-closeup3x.png`：A 版 1× 全幅静帧（t=0.10 / 0.40 / 0.95 / 1.30 / 1.60 / 2.70）及 3× 局部
+- `glyph-candidates.md`：四硬规则、24×50/22×52 几何、追光参数、选型实测
 
 ## 2. 常驻与追光规则
 
@@ -18,7 +18,7 @@
 | 非推荐转向车道 | 整枚 α0.40 静止，不跑光 | 对应转向灯激活时 180ms 淡入亮起并原地追光；熄灭 180ms 淡出回 0.40 |
 | 非推荐直行车道 | 整枚 α0.40 静止 | 不随转向灯变化；底边基线 y=172 |
 
-- 追光：约 6px 亮头 + 18px 渐隐尾；A 单道 tail→head 周期 1000ms；B 双向（尾进头出→头再进尾）整周期 1200ms；循环首尾像素差 0（无缝）；`REDUCED_MOTION` 冻结相位。
+- 追光：约 6px 亮头 + 18px 渐隐尾；A/B 均为单道 tail→head，周期 1000ms；循环首尾像素差 0（无缝）；`REDUCED_MOTION` 冻结相位。
 - 1px 负形缝沿中轴自底穿到头（y10），上下端 0.5px 圆角收口；仅亮度梯度，无发光/外扩/阴影。
 
 ## 3. 转向灯信号映射
@@ -48,7 +48,7 @@
 
 **优先级**：App `turnSignal` 存在时（含显式关闭 `{left:false,right:false}` / `'off'`）覆盖 `nav.turn`；缺省/null 才回退 `nav.turn`。
 
-## 4. 单道追光 A 样片时间线（`lane-chase-single-3s.mp4`；含 180ms 淡入/淡出与追光）
+## 4. 细长追光 A 样片时间线（`lane-chase-24x50-3s.mp4`；含 180ms 淡入/淡出与追光）
 
 - 0.00–0.55s：5 车道常驻（非推荐 40 档），推荐直行平移 + 追光；
 - 0.55–1.20s：左灯亮，左转箭头 180ms 淡入并原地追光；1.20s 左灯灭，180ms 淡出回 40 档；
