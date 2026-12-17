@@ -82,35 +82,46 @@
      *   C 流线渐细箭头：尾部收细（2px）向头部渐宽（10/9px），头部短而宽（头高 9/8.5）。 */
     LANE_FLOW: {
       speed: 48, count: 1,
-      path: { top: 98, bottom: 170, bendY: 130, samples: 64 },
+      path: { top: 100, bottom: 172, bendY: 130, samples: 64 },
+      baselineY: 172,
       glyph: 'A',
       shape: 'cursor',
       grid: 40,
-      tailAlpha: 0.58,
-      headAlpha: 0.78,
-      straight: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2, tailAlpha: 0.58, headAlpha: 0.78 },
-      turn: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2, tailAlpha: 0.58, headAlpha: 0.78 },
+      activeTail: 0.76,
+      activeHead: 0.88,
+      peakAlpha: 0.92,
+      dimAlpha: 0.40,
+      straight: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2 },
+      turn: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2 },
       variants: {
         A: {
-          name: '一体式导航光标 A（宽28）',
+          name: 'A 负形缝光标',
           shape: 'cursor',
-          straight: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2, tailAlpha: 0.58, headAlpha: 0.78 },
-          turn: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2, tailAlpha: 0.58, headAlpha: 0.78 }
+          render: 'slit',
+          slitW: 1,
+          slitTopY: 14,
+          activeTail: 0.76, activeHead: 0.88, peakAlpha: 0.92, loadBoost: 0.04, dimAlpha: 0.40,
+          straight: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2 },
+          turn: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2 }
         },
         B: {
-          name: '一体式导航光标 B（宽24，清瘦）',
+          name: 'B 发丝线勾边+低填充',
           shape: 'cursor',
-          straight: { shape: 'cursor', grid: 40, w: 24, h: 40, width: 24, height: 32, apex: [20, 4], baseL: [8, 36], baseR: [32, 36], notch: [20, 31], radiusTop: 2, radiusBottom: 3, radiusNotch: 2, tailAlpha: 0.58, headAlpha: 0.78 },
-          turn: { shape: 'cursor', grid: 40, w: 24, h: 40, width: 24, height: 32, apex: [20, 4], baseL: [8, 36], baseR: [32, 36], notch: [20, 31], radiusTop: 2, radiusBottom: 3, radiusNotch: 2, tailAlpha: 0.58, headAlpha: 0.78 }
+          render: 'outline',
+          outlineWidth: 1,
+          fillAlpha: 0.40,
+          outlineTail: 0.72, outlineHead: 0.84, outlinePeak: 0.86, outlineBoost: 0.06, dimAlpha: 0.40,
+          straight: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2 },
+          turn: { shape: 'cursor', grid: 40, w: 28, h: 40, width: 28, height: 32, apex: [20, 4], baseL: [6, 36], baseR: [34, 36], notch: [20, 29], radiusTop: 2, radiusBottom: 3, radiusNotch: 2 }
         }
       },
-      trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35 },
+      trail: { len: 28, alpha: 0.42, baseW: 6.5, tipW: 1.2, slices: 16, fadePow: 1.35, cursorBaseW: 3.6 },
       envelope: { fade: 8 },
       phaseOffset: 0.45,
-      color: [255, 246, 232],
+      color: [255, 255, 255],
       alpha: 0.68,
       staticAlpha: 0.68,
-      loading: { base: 0.58, peak: 0.78, boost: 0.10, cycleMs: 1200, band: 0.30, fade: 0.12 }
+      loading: { base: 0.76, peak: 0.88, boost: 0.04, cap: 0.92, cycleMs: 1200, band: 0.30, fade: 0.12 }
     },
 
     /* v15 沉浸式氛围层（仅 immersive=on；z1 子层，不新增 z 层；候选 C 转正） */

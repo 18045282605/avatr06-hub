@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 车道箭头 v24：两版一体式导航光标静帧（A 宽28 / B 宽24，3× 车道局部带标注）+ 选定版「常驻+亮起才动+一次车道切换」3 秒样片/静帧。
+/* 车道箭头 v25：两版风格化光标（A 负形缝 / B 发丝线勾边+低填充）合成到真实 T1-cruise 实帧 + 选定版 3 秒样片。
  * 用法：
  *   node scripts/capture-lane-v3.mjs --mode glyphs --out deliverables/lane-arrow-v3
  *   node scripts/capture-lane-v3.mjs --mode both   --out deliverables/lane-arrow-v3
@@ -27,8 +27,8 @@ const PERSIST_AFTER = [{ dir: 'straight' }, { dir: 'left', recommended: true }, 
 const SWITCH_AT = 1.4, SIGNAL_AT = 0.6;
 const STILL_TIMES = [0.10, 0.70, 1.55, 2.70];
 const GLYPHS = [
-  { key: 'A', file: 'cursor-A-3x.png', name: 'A 一体式导航光标（宽 28，选定渲样片）', dims: '40×40 网格 · 宽 28 × 高 32', extra: '顶点 (20,4) 底角 (6,36)/(34,36) 内凹 (20,29) · 圆角 2/3/2 · 无描边' },
-  { key: 'B', file: 'cursor-B-3x.png', name: 'B 一体式导航光标（宽 24，清瘦）', dims: '40×40 网格 · 宽 24 × 高 32', extra: '顶点 (20,4) 底角 (8,36)/(32,36) 内凹 (20,31) · 圆角 2/3/2 · 无描边' }
+  { key: 'A', file: 'cursor-A', name: 'A 负形缝光标', spec: '宽 28 × 高 32 · 40×40 网格 · 底边基线 y=172', extra: '1px 负形缝（与发丝线同宽，y14→底边开口）· 亮起尾 0.76→头 0.88（loading≤0.92）· 静止 40 档 α0.40 · 无发光/无外扩/无阴影' },
+  { key: 'B', file: 'cursor-B', name: 'B 发丝线勾边 + 低填充', spec: '宽 28 × 高 32 · 40×40 网格 · 底边基线 y=172', extra: '1px 内描边（clip 内收，不向外扩）+ 40 档低填充 · 亮起描边 0.72→0.84（合成≤0.92）· 静止描边 α0.40 · 无发光/无阴影' }
 ];
 const SELECTED = 'A';
 function findChrome() {
@@ -129,18 +129,18 @@ function cropCloseup(src, dst) {
     '-vf', 'crop=444:136:1230:80,scale=1332:408:flags=neighbor', dst]);
 }
 
-function cropAnnotated(src, dst, title, line2) {
+function cropAnnotated2(src, dst, o) {
   const esc = s => s.replace(/\\/g, '\\\\').replace(/:/g, '\\:').replace(/'/g, "\\'").replace(/,/g, '\\,');
+  const sw = o.cw * o.scale, sh = o.ch * o.scale, th = sh + o.bar;
   const vf = [
-    'crop=444:136:1230:80',
-    'scale=1332:408:flags=neighbor',
-    'pad=1332:468:0:60:color=0x07090f',
-    `drawtext=fontfile=${CJK_FONT}:text='${esc(title)}':x=14:y=10:fontsize=21:fontcolor=0xf4f7ff`,
-    `drawtext=fontfile=${CJK_FONT}:text='${esc(line2)}':x=14:y=36:fontsize=15:fontcolor=0xaab6c8`
+    `crop=${o.cw}:${o.ch}:${o.cx}:${o.cy}`,
+    `scale=${sw}:${sh}:flags=neighbor`,
+    `pad=${sw}:${th}:0:${o.bar}:color=0x07090f`,
+    `drawtext=fontfile=${CJK_FONT}:text='${esc(o.title)}':x=16:y=${o.y1 != null ? o.y1 : 10}:fontsize=${o.fs1 || 21}:fontcolor=0xf4f7ff`,
+    `drawtext=fontfile=${CJK_FONT}:text='${esc(o.line2)}':x=16:y=${o.y2 != null ? o.y2 : 38}:fontsize=${o.fs2 || 15}:fontcolor=0xaab6c8`
   ].join(',');
   run('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-vf', vf, dst]);
 }
-
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const { srv, port: httpPort } = await serve(SERVE);
@@ -159,13 +159,22 @@ async function main() {
 
     if (MODE === 'glyphs' || MODE === 'both') {
       for (const g of GLYPHS) {
-        const data = await cdp.evalJs(frameExpr('glyph', 0.15, g.key));
+        const data = await cdp.evalJs(frameExpr('glyph', 0.10, g.key));
         if (data === 'ERR') throw new Error('页面未就绪');
+        const full = path.join(OUT, `${g.file}-t1cruise-full.png`);
+        savePng(data, full);
         const tmp = path.join(os.tmpdir(), `glyph-${g.key}-full.png`);
         savePng(data, tmp);
-        const line1 = `${g.name} ｜ ${g.dims} ｜ 半透明渐变 尾 α 0.58 → 头 α 0.78 · 无描边`;
-        const line2 = `${g.extra} ｜ 常驻静态/亮起才动 · 3× 车道局部（x1230..1674 / y80..216）`;
-        cropAnnotated(tmp, path.join(OUT, g.file), line1, line2);
+        cropAnnotated2(tmp, path.join(OUT, `${g.file}-lane-3x.png`), {
+          cw: 444, ch: 136, cx: 1230, cy: 80, scale: 3, bar: 66, fs1: 21, fs2: 15,
+          title: `${g.name} ｜ ${g.spec} ｜ 真实 T1-cruise 帧 · 3× 车道局部`,
+          line2: `${g.extra} · 常驻/亮起才动`
+        });
+        cropAnnotated2(tmp, path.join(OUT, `${g.file}-leftcluster-3x.png`), {
+          cw: 1300, ch: 196, cx: 400, cy: 40, scale: 3, bar: 96, fs1: 30, fs2: 19, y1: 12, y2: 52,
+          title: `${g.name} ｜ ${g.spec} ｜ 真实 T1-cruise 实帧（模式标 + 文字 + 发丝线）3×`,
+          line2: `${g.extra}`
+        });
         fs.rmSync(tmp, { force: true });
       }
       console.log('GLYPHS ' + GLYPHS.map(g => g.file).join(', ') + ' -> ' + OUT);

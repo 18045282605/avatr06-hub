@@ -21,25 +21,25 @@
     {
       "name": "A3 推荐车道只留 1 枚箭头元素（FLOW.count=1；推荐车道每帧核心连通域≤1）",
       "ok": true,
-      "actual": "count=1; coreComps S/L/R=1/1/1; reducedCorePx=307/307/307",
+      "actual": "count=1; coreComps S/L/R=1/1/1; reducedCorePx=303/304/304",
       "expected": "count=1；核心连通域≤1；冻结态箭头在场"
     },
     {
-      "name": "A4 一体式导航光标 A/B：40×40 网格；A 宽28×高32（顶点(20,4) 底角(6,36)/(34,36) 内凹(20,29)），B 宽24×高32（底角(8,36)/(32,36) 内凹(20,31)）；圆角 2/3/2；无描边",
+      "name": "A4 风格化光标两版：同轮廓 40×40 网格宽28×高32（顶点(20,4) 底角(6,36)/(34,36) 内凹(20,29) 圆角2/3/2）；A 负形缝 1px（y14→底边），B 发丝线 1px 内描边+40 档低填充",
       "ok": true,
-      "actual": "active=A; A s=28×32 apex=[20,4] baseL/R=[6,36]/[34,36] notch=[20,29] r=2/3/2; B s=24×32 baseL/R=[8,36]/[32,36] notch=[20,31]; tail/head α=0.58/0.78; variants=A/B; 实测 bbox straight 22×26 / left 26×22",
-      "expected": "A 宽28/B 宽24、高32、网格40；顶点/底角/内凹坐标与圆角 2/3/2 逐项一致；无 outline；实测 bbox ≤30"
+      "actual": "active=A; A render=slit slitW=1 slitTopY=14 geom=28×32 apex=[20,4] base=[6,36]/[34,36] notch=[20,29] r=2/3/2; B render=outline outlineWidth=1 fillAlpha=0.4 geom=28×32; baselineY=172; 实测 bbox straight 22×26 / left 26×22",
+      "expected": "A=slit 1px/y14，B=outline 1px+fill0.40；同轮廓 28×32、圆角 2/3/2、基线 172；无 outline 线框属性"
     },
     {
       "name": "A5 不飞出车道 / 不压发丝线：40 帧扫描 y≥172 落墨 0；推荐车道 |x−cx|>34 落墨 0；最大半宽 ≤27",
       "ok": true,
-      "actual": "below172 S/L/R=0/0/0; outOwnLane=0/0/0; maxHalf=12/13/14; minY=107/122/122; bbox S=[1440,107,1463,165] L=[1439,122,1464,145] R=[1438,122,1464,145]",
+      "actual": "below172 S/L/R=0/0/0; outOwnLane=0/0/0; maxHalf=12/13/14; minY=113/146/146; bbox S=[1440,113,1463,168] L=[1439,146,1465,169] R=[1438,146,1464,169]",
       "expected": "y∈[96,172)、|dx|≤27（车道半宽 34 的 80%，不顶满）、全帧带内"
     },
     {
       "name": "A6 路径构造：直行沿车道中线纯直线（x 恒定）；左/右转静态字形路径左右镜像且车道内（不再沿弯道位移）",
       "ok": true,
-      "actual": "straight xConst=true len=72; left glyphPath len=72 x[1452,1452] y[98,170]; right x[1452,1452]; mirror=true",
+      "actual": "straight xConst=true len=72; left glyphPath len=72 x[1452,1452] y[100,172]; right x[1452,1452]; mirror=true",
       "expected": "直行 x=cx 直线；左右镜像；字形路径在 cx±22 / y96–172"
     },
     {
@@ -51,7 +51,7 @@
     {
       "name": "A8 拖尾（直行平移保留）：长 28px（车道高 28%，1/4–1/3）；渐细渐隐；弱于箭头（α<0.6×箭头）",
       "ok": true,
-      "actual": "len=28px; alpha=0.42; baseW=6.5; straight arrowMax=192 trailαmax=58 ratio=0.302 height=19px（转向 loading 原地无位移拖尾）",
+      "actual": "len=28px; alpha=0.42; baseW=6.5; straight arrowMax=220 trailαmax=58 ratio=0.264 height=19px（转向 loading 原地无位移拖尾）",
       "expected": "len 25–33.3，αmax<0.6×箭头，实体渐细"
     },
     {
@@ -93,38 +93,50 @@
     {
       "name": "A15 D-18 接口/常量兼容（不移植 layoutFor）：x0=840/1190/1250 可用、第三参 t 等价、无越界",
       "ok": true,
-      "actual": "x840 ink=362 xmin/max=1029/1054; x1190 ink=362; x1250 ink=362; thirdArgDiff=0; drawLaneThirdOk=true",
+      "actual": "x840 ink=351 xmin/max=1029/1055; x1190 ink=351; x1250 ink=351; thirdArgDiff=0; drawLaneThirdOk=true",
       "expected": "三档 x0 均正常（840=巡航 A 版），第三参 t 与 g.t 像素差 0"
     },
     {
       "name": "A16 车道高亮/推荐切换（含 5↔3）：动箭头唯一且落在当前高亮/推荐车道（与当前推荐方向参考单箭头一致）",
       "ok": true,
-      "actual": "count5to3Mid: comps=1/1 refDiff=0 corePx=306 bbox=[1439,122,1464,145] outLane=723 | count3to5Mid: comps=1/1 refDiff=0 corePx=306 bbox=[1440,116,1463,160] outLane=920 | sameCountHighlight: comps=1/1 refDiff=0 corePx=306 bbox=[1439,122,1464,145] outLane=1694",
+      "actual": "count5to3Mid: comps=1/1 refDiff=0 corePx=304 bbox=[1439,146,1465,169] outLane=689 | count3to5Mid: comps=1/1 refDiff=0 corePx=300 bbox=[1440,122,1463,164] outLane=690 | sameCountHighlight: comps=1/1 refDiff=0 corePx=304 bbox=[1439,146,1465,169] outLane=1609",
       "expected": "5→3 / 3→5 / 同条数高亮换向：核心连通域 1、与当前推荐方向单箭头参考像素差 0、在推荐车道内"
     },
     {
-      "name": "A17 光标填充渐变：尾 α 0.58 → 头 α 0.78，无描边；loading 叠加亮带（+0.10，封顶≤0.90）",
+      "name": "A17 墨阶层次（v16 四档灰阶）：亮起光标最亮处 α∈[0.76,0.92]（≤主文字1.0、≥次级0.76）；非推荐常驻 40 档 α=0.40（装饰）；A 中心负形缝透明、B 为 1px 描边+低填充",
       "ok": true,
-      "actual": "cfg tailAlpha=0.58, headAlpha=0.78, loading={\"base\":0.58,\"peak\":0.78,\"boost\":0.1,\"cycleMs\":1200,\"band\":0.3,\"fade\":0.12}; 实测静态直行 tailA=162 (0.635) → headA=192 (0.753), maxA=192 bboxY=121..146; straightSteadyMax=192; loading frameMax=192..215 (0.753..0.843)",
-      "expected": "填充竖向渐变尾0.58→头0.78；实测尾部≈0.58、头区≈0.74–0.78；loading 亮带峰值≤0.90；无描边"
+      "actual": "cfg active 0.76→0.88 peak=0.92 dim=0.4 loading={\"base\":0.76,\"peak\":0.88,\"boost\":0.04,\"cap\":0.92,\"cycleMs\":1200,\"band\":0.3,\"fade\":0.12}; measured A 亮起 max=220 (0.863) 静止 dim=102 (0.400) slit透明行=15; B 亮起 max=224 (0.878) 静止 dim=98 slit透明行=0; turn loading frameMax=220..230 (0.863..0.902)",
+      "expected": "亮起 α∈[0.76,0.92]×255；非推荐=40档 α0.40；A 负形缝敞开到背景；B 1px 描边+低填充"
     },
     {
       "name": "A18 转向箭头原地 loading（不位移）：推荐转向道常亮扫光；非推荐转向道信号关静止/开后扫光；REDUCED 冻结",
       "ok": true,
-      "actual": "pinned=true bboxOn1=[1439,122,1464,145] bboxOn2=[1439,122,1464,145]; recTurnDiff=26; nonRec off/on diff=0/26; reducedDiff=0; coreComps=1/1; ink=362/362",
+      "actual": "pinned=true bboxOn1=[1439,146,1465,169] bboxOn2=[1439,146,1465,169]; recTurnDiff=10; nonRec off/on diff=0/10; reducedDiff=0; coreComps=1/1; ink=344/351",
       "expected": "箭头 bbox 逐帧不变；推荐道 loading 常亮；非推荐道跟随信号；REDUCED 冻结"
     },
     {
       "name": "A19 转向灯联动与映射：左灯开只启左车道 loading / 右灯开只启右 / 关全静；App turnSignal 与影片 nav.turn 映射正确",
       "ok": true,
-      "actual": "off L/R diff=0/0; leftOn=26/0; rightOn=0/26; both=26/26; map={\"appStringLeft\":{\"left\":true,\"right\":false},\"appObjRight\":{\"left\":false,\"right\":true},\"appOff\":{\"left\":false,\"right\":false},\"appNeither\":null,\"cases\":{\"appOverridesNav\":{\"left\":true,\"right\":false,\"source\":\"app\"},\"appOffOverridesNav\":{\"left\":false,\"right\":false,\"source\":\"app\"},\"navLeft\":{\"left\":true,\"right\":false,\"source\":\"nav\",\"turn\":\"left\"},\"navRightObj\":{\"left\":false,\"right\":true,\"source\":\"nav\",\"turn\":\"right\"},\"navStraight\":{\"left\":false,\"right\":false,\"source\":\"nav\",\"turn\":\"straight\"},\"navNone\":{\"left\":false,\"right\":false,\"source\":\"nav\",\"turn\":null}},\"intNav\":{\"left\":true,\"right\":false,\"source\":\"nav\",\"turn\":\"left\"},\"intApp\":{\"left\":false,\"right\":true,\"source\":\"app\"}}",
+      "actual": "off L/R diff=0/0; leftOn=10/0; rightOn=0/10; both=10/10; map={\"appStringLeft\":{\"left\":true,\"right\":false},\"appObjRight\":{\"left\":false,\"right\":true},\"appOff\":{\"left\":false,\"right\":false},\"appNeither\":null,\"cases\":{\"appOverridesNav\":{\"left\":true,\"right\":false,\"source\":\"app\"},\"appOffOverridesNav\":{\"left\":false,\"right\":false,\"source\":\"app\"},\"navLeft\":{\"left\":true,\"right\":false,\"source\":\"nav\",\"turn\":\"left\"},\"navRightObj\":{\"left\":false,\"right\":true,\"source\":\"nav\",\"turn\":\"right\"},\"navStraight\":{\"left\":false,\"right\":false,\"source\":\"nav\",\"turn\":\"straight\"},\"navNone\":{\"left\":false,\"right\":false,\"source\":\"nav\",\"turn\":null}},\"intNav\":{\"left\":true,\"right\":false,\"source\":\"nav\",\"turn\":\"left\"},\"intApp\":{\"left\":false,\"right\":true,\"source\":\"app\"}}",
       "expected": "左/右车道分别由对应信号驱动；App {left,right}/字符串与影片 nav.turn 映射及优先级正确"
     },
     {
-      "name": "A20 全车道常驻光标（尾0.58→头0.78）：5 车道全有墨、信号关时外侧 4 道逐帧静止、仅推荐直行道平移",
+      "name": "A20 全车道常驻：5 车道全有墨；信号关时外侧 4 道静止在 40 档 α0.40；仅推荐直行道平移且亮起（α 0.76–0.92）",
       "ok": true,
-      "actual": "ink=[362,360,426,360,363] max=[192,192,192,192,192] diff=[0,0,192,0,0] allInk=true outerStatic=true centerMoving=true staticInRange=true",
-      "expected": "5 车道常驻；非推荐 4 道静止；推荐直行平移；各道头区 α 0.72–0.78"
+      "actual": "ink=[344,344,414,344,345] max=[102,102,220,102,102] diff=[0,0,221,0,0] allInk=true outerStatic=true centerMoving=true outerMax=[102,102,102,102] centerMax=220 staticInRange=true",
+      "expected": "5 车道常驻；非推荐 4 道静止 α0.40；推荐直行平移亮起 α∈[0.76,0.92]"
+    },
+    {
+      "name": "A21 比例对齐与基线：宽 28 ≤30（车道 68 的 41%）、高 32 在 40×40 网格；底边基线 y=172 与发丝线/模式标基线一致",
+      "ok": true,
+      "actual": "baselineY=172 hairline=172/1px arrow=28×32 laneW=68 ratio=41.2% modeTag=200px gap=16px staticBBoxBottom=169（墨框阈值8；几何底边172）",
+      "expected": "底边 y=172 与发丝线/模式标基线对齐；宽/车道≈41%、≤30；高32；线宽1与发丝线同源"
+    },
+    {
+      "name": "A22 无发光/无外扩/无阴影：光标层包围盒外 2px 环带无墨（α≤4）；A/B 外轮廓同尺寸、B 描边 clip 内收不扩边",
+      "ok": true,
+      "actual": "outsideGlow A/B active=0/0 dim=0/0; bbox A=[1440,127,1463,165] B=[1440,127,1463,165]; shadowBlur=0（cursor 绘制）",
+      "expected": "包围盒外无 α>4 光晕；B 描边不扩外框；无 shadow/glow"
     }
   ],
   "B": [
@@ -146,8 +158,8 @@
             1578,
             220
           ],
-          "inkPx": 7796,
-          "sumAlpha": 1964.2
+          "inkPx": 7672,
+          "sumAlpha": 1630.1
         },
         "T1-cruise-glow": {
           "bbox": [
@@ -166,18 +178,18 @@
             1518,
             220
           ],
-          "inkPx": 7796,
-          "sumAlpha": 1964.2
+          "inkPx": 7672,
+          "sumAlpha": 1630.1
         },
         "R": {
           "bbox": [
             1265,
-            121,
+            123,
             1518,
             218
           ],
-          "inkPx": 5102,
-          "sumAlpha": 502.5
+          "inkPx": 4994,
+          "sumAlpha": 413.5
         },
         "T1-nav": {
           "inkPx": 0,
@@ -193,75 +205,75 @@
           "maxComps": 2,
           "maxCoreComps": 1,
           "maxHalf": 12,
-          "maxAlpha": 193,
-          "minY": 107,
-          "maxY": 165,
+          "maxAlpha": 221,
+          "minY": 113,
+          "maxY": 168,
           "below172All": 0,
           "outsideOwnLane": 0,
           "maxOutside": 0,
           "worstBBox": [
             1440,
-            107,
+            113,
             1463,
-            165
+            168
           ],
           "reducedBBox": [
             1441,
-            121,
+            127,
             1462,
-            146
+            152
           ],
-          "reducedCorePx": 307,
+          "reducedCorePx": 303,
           "reducedDiff": 0
         },
         "left": {
           "maxComps": 1,
           "maxCoreComps": 1,
           "maxHalf": 13,
-          "maxAlpha": 215,
-          "minY": 122,
-          "maxY": 145,
+          "maxAlpha": 230,
+          "minY": 146,
+          "maxY": 169,
           "below172All": 0,
           "outsideOwnLane": 0,
           "maxOutside": 0,
           "worstBBox": [
             1439,
-            122,
-            1464,
-            145
+            146,
+            1465,
+            169
           ],
           "reducedBBox": [
             1439,
-            123,
+            147,
             1464,
-            144
+            168
           ],
-          "reducedCorePx": 307,
+          "reducedCorePx": 304,
           "reducedDiff": 0
         },
         "right": {
           "maxComps": 1,
           "maxCoreComps": 1,
           "maxHalf": 14,
-          "maxAlpha": 215,
-          "minY": 122,
-          "maxY": 145,
+          "maxAlpha": 230,
+          "minY": 146,
+          "maxY": 169,
           "below172All": 0,
           "outsideOwnLane": 0,
           "maxOutside": 0,
           "worstBBox": [
             1438,
-            122,
+            146,
             1464,
-            145
+            169
           ],
           "reducedBBox": [
             1439,
-            123,
+            147,
             1464,
-            144
+            168
           ],
-          "reducedCorePx": 307,
+          "reducedCorePx": 304,
           "reducedDiff": 0
         }
       }
@@ -271,40 +283,40 @@
       "value": {
         "straight": {
           "t": 0.2,
-          "arrowMax": 192,
+          "arrowMax": 220,
           "arrowBBox": [
             1441,
-            113,
+            119,
             1462,
-            138
-          ],
-          "inkBBox": [
-            1440,
-            113,
-            1463,
-            156
-          ],
-          "trailPx": 56,
-          "maxTrailAlpha": 58,
-          "trailMinY": 140,
-          "trailMaxY": 158,
-          "trailHeight": 19,
-          "trailAlphaRatio": 0.302
-        },
-        "left": {
-          "t": 0.2,
-          "arrowMax": 192,
-          "arrowBBox": [
-            1439,
-            123,
-            1464,
             144
           ],
           "inkBBox": [
+            1440,
+            119,
+            1463,
+            162
+          ],
+          "trailPx": 56,
+          "maxTrailAlpha": 58,
+          "trailMinY": 146,
+          "trailMaxY": 164,
+          "trailHeight": 19,
+          "trailAlphaRatio": 0.264
+        },
+        "left": {
+          "t": 0.2,
+          "arrowMax": 220,
+          "arrowBBox": [
             1439,
-            122,
+            147,
             1464,
-            145
+            168
+          ],
+          "inkBBox": [
+            1439,
+            146,
+            1465,
+            169
           ],
           "trailPx": 0,
           "maxTrailAlpha": 0,
@@ -336,8 +348,8 @@
         "laneGlowTest": {
           "edgeSpill": 0,
           "fillW": 68,
-          "ownHalo": 178,
-          "otherHalo": 176,
+          "ownHalo": 215,
+          "otherHalo": 102,
           "flowEdge": 0,
           "flowSpeed": 48,
           "flowCount": 1,
@@ -402,29 +414,29 @@
           "outsideInk": 0,
           "barInk": 0,
           "speedZoneInk": 0,
-          "inkPx": 23160,
-          "inkSum": 1739410
+          "inkPx": 23025,
+          "inkSum": 1696174
         },
         "T2": {
           "outsideInk": 0,
           "barInk": 0,
           "speedZoneInk": 0,
-          "inkPx": 45751,
-          "inkSum": 3992544
+          "inkPx": 45621,
+          "inkSum": 3949191
         },
         "T3": {
           "outsideInk": 0,
           "barInk": 0,
           "speedZoneInk": 0,
-          "inkPx": 39987,
-          "inkSum": 1422423
+          "inkPx": 39875,
+          "inkSum": 1410532
         },
         "R": {
           "outsideInk": 0,
           "barInk": 0,
           "speedZoneInk": 0,
-          "inkPx": 20578,
-          "inkSum": 960944
+          "inkPx": 20466,
+          "inkSum": 949053
         },
         "CHG": {
           "outsideInk": 0,
@@ -489,11 +501,11 @@
       "name": "B11 D-18 接口兼容/性能",
       "value": {
         "x840": {
-          "ink": 362,
+          "ink": 351,
           "below": 0,
           "outside": 0,
           "minX": 1029,
-          "maxX": 1054,
+          "maxX": 1055,
           "lane": [
             840,
             1244
@@ -501,11 +513,11 @@
           "cx": 1042
         },
         "x1190": {
-          "ink": 362,
+          "ink": 351,
           "below": 0,
           "outside": 0,
           "minX": 1379,
-          "maxX": 1404,
+          "maxX": 1405,
           "lane": [
             1190,
             1594
@@ -513,11 +525,11 @@
           "cx": 1392
         },
         "x1250": {
-          "ink": 362,
+          "ink": 351,
           "below": 0,
           "outside": 0,
           "minX": 1439,
-          "maxX": 1464,
+          "maxX": 1465,
           "lane": [
             1250,
             1654
@@ -526,8 +538,8 @@
         },
         "thirdArgDiff": 0,
         "drawLaneThirdOk": true,
-        "perf_straight": 0.0398,
-        "perf_left": 0.0218
+        "perf_straight": 0.0427,
+        "perf_left": 0.021
       }
     },
     {
@@ -611,58 +623,58 @@
           "expectDir": "left",
           "coreComps": 1,
           "inkComps": 1,
-          "ink": 362,
-          "corePx": 306,
+          "ink": 351,
+          "corePx": 304,
           "bbox": [
             1439,
-            122,
-            1464,
-            145
+            146,
+            1465,
+            169
           ],
           "laneBox": [
             1418,
             1486
           ],
           "refDiff": 0,
-          "outLane": 723
+          "outLane": 689
         },
         "count3to5Mid": {
           "expectDir": "straight",
           "coreComps": 1,
           "inkComps": 1,
-          "ink": 430,
-          "corePx": 306,
+          "ink": 414,
+          "corePx": 300,
           "bbox": [
             1440,
-            116,
+            122,
             1463,
-            160
+            164
           ],
           "laneBox": [
             1418,
             1486
           ],
           "refDiff": 0,
-          "outLane": 920
+          "outLane": 690
         },
         "sameCountHighlight": {
           "expectDir": "left",
           "coreComps": 1,
           "inkComps": 1,
-          "ink": 362,
-          "corePx": 306,
+          "ink": 351,
+          "corePx": 304,
           "bbox": [
             1439,
-            122,
-            1464,
-            145
+            146,
+            1465,
+            169
           ],
           "laneBox": [
             1418,
             1486
           ],
           "refDiff": 0,
-          "outLane": 1694
+          "outLane": 1609
         }
       }
     },
@@ -674,89 +686,88 @@
             "alpha": 0.68,
             "staticAlpha": 0.68,
             "loading": {
-              "base": 0.58,
-              "peak": 0.78,
-              "boost": 0.1,
+              "base": 0.76,
+              "peak": 0.88,
+              "boost": 0.04,
+              "cap": 0.92,
               "cycleMs": 1200,
               "band": 0.3,
               "fade": 0.12
-            },
-            "tailAlpha": 0.58,
-            "headAlpha": 0.78
+            }
           },
           "grad": {
-            "minY": 121,
-            "maxY": 146,
-            "headA": 192,
-            "tailA": 162,
-            "maxA": 192
+            "minY": 143,
+            "maxY": 169,
+            "headA": 102,
+            "tailA": 102,
+            "maxA": 102
           },
-          "straightSteadyMax": 192,
-          "staticStraightMax": 192,
-          "staticTurnMax": 192,
-          "staticTurnRightMax": 192,
-          "turnStaticMax": 192,
-          "turnLoadingFrameMaxMin": 192,
-          "turnLoadingFrameMaxMax": 215,
-          "recommendedTurnMax": 192
+          "straightSteadyMax": 220,
+          "staticStraightMax": 102,
+          "staticTurnMax": 102,
+          "staticTurnRightMax": 102,
+          "turnStaticMax": 102,
+          "turnLoadingFrameMaxMin": 220,
+          "turnLoadingFrameMaxMax": 230,
+          "recommendedTurnMax": 220
         },
         "turnLoad": {
           "bboxOn1": [
             1439,
-            122,
-            1464,
-            145
+            146,
+            1465,
+            169
           ],
           "bboxOn2": [
             1439,
-            122,
-            1464,
-            145
+            146,
+            1465,
+            169
           ],
           "pinned": true,
-          "recTurnLoadingDiff": 26,
+          "recTurnLoadingDiff": 10,
           "nonRecTurnOffDiff": 0,
-          "nonRecTurnOnDiff": 26,
-          "loadingDiff": 26,
+          "nonRecTurnOnDiff": 10,
+          "loadingDiff": 10,
           "offDiff": 0,
           "reducedDiff": 0,
           "onCoreComps": 1,
           "offCoreComps": 1,
-          "offInk": 362,
-          "recTurnInk": 362
+          "offInk": 344,
+          "recTurnInk": 351
         },
         "signalLink": {
           "off": {
             "leftDiff": 0,
             "rightDiff": 0,
-            "leftInk": 362,
-            "rightInk": 363,
-            "leftMax": 192,
-            "rightMax": 192
+            "leftInk": 344,
+            "rightInk": 345,
+            "leftMax": 102,
+            "rightMax": 102
           },
           "leftOn": {
-            "leftDiff": 26,
+            "leftDiff": 10,
             "rightDiff": 0,
-            "leftInk": 362,
-            "rightInk": 363,
-            "leftMax": 192,
-            "rightMax": 192
+            "leftInk": 351,
+            "rightInk": 345,
+            "leftMax": 220,
+            "rightMax": 102
           },
           "rightOn": {
             "leftDiff": 0,
-            "rightDiff": 26,
-            "leftInk": 362,
-            "rightInk": 364,
-            "leftMax": 192,
-            "rightMax": 192
+            "rightDiff": 10,
+            "leftInk": 344,
+            "rightInk": 351,
+            "leftMax": 102,
+            "rightMax": 220
           },
           "bothOn": {
-            "leftDiff": 26,
-            "rightDiff": 26,
-            "leftInk": 362,
-            "rightInk": 364,
-            "leftMax": 192,
-            "rightMax": 192
+            "leftDiff": 10,
+            "rightDiff": 10,
+            "leftInk": 351,
+            "rightInk": 351,
+            "leftMax": 220,
+            "rightMax": 220
           }
         },
         "signalMap": {
@@ -823,23 +834,23 @@
         },
         "persist": {
           "ink": [
-            362,
-            360,
-            426,
-            360,
-            363
+            344,
+            344,
+            414,
+            344,
+            345
           ],
           "max": [
-            192,
-            192,
-            192,
-            192,
-            192
+            102,
+            102,
+            220,
+            102,
+            102
           ],
           "diff": [
             0,
             0,
-            192,
+            221,
             0,
             0
           ],
@@ -847,6 +858,72 @@
           "outerStatic": true,
           "centerMoving": true,
           "staticInRange": true
+        },
+        "cursorVariants": {
+          "A": {
+            "active": {
+              "bbox": [
+                1440,
+                127,
+                1463,
+                165
+              ],
+              "maxA": 220,
+              "headA": 220,
+              "tailA": 31,
+              "centerOpen": 15,
+              "outsideGlow": 0
+            },
+            "dim": {
+              "bbox": [
+                1372,
+                143,
+                1395,
+                169
+              ],
+              "maxA": 102,
+              "headA": 102,
+              "tailA": 102,
+              "centerOpen": 3,
+              "outsideGlow": 0
+            }
+          },
+          "B": {
+            "active": {
+              "bbox": [
+                1440,
+                127,
+                1463,
+                165
+              ],
+              "maxA": 224,
+              "headA": 224,
+              "tailA": 31,
+              "centerOpen": 0,
+              "outsideGlow": 0
+            },
+            "dim": {
+              "bbox": [
+                1372,
+                143,
+                1395,
+                168
+              ],
+              "maxA": 98,
+              "headA": 98,
+              "tailA": 94,
+              "centerOpen": 2,
+              "outsideGlow": 0
+            }
+          }
+        },
+        "layout": {
+          "baselineY": 172,
+          "arrowW": 28,
+          "arrowH": 32,
+          "laneW": 68,
+          "hairlineY": 172,
+          "hairlineLw": 1
         }
       }
     }
