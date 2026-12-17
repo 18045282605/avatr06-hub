@@ -142,5 +142,22 @@
     ctx.restore();
   }
 
-  INFO.sprites = { init, get, draw, drawRight, drawHL, drawRightHL, highlightEnv, HL_BOOST, INK_ALPHA, inkBox, define, cache, dist: distSprite };
+  /* 6.1 变化格提亮：只提升该格自身墨阶（76 档/INK_ALPHA 0.82 → 100 档 1.0），不叠加多一层、不动同排其他字 */
+  const CELL_BASE = INK_ALPHA;
+  function cellAlpha(alpha, hl) {
+    const k = Math.max(0, Math.min(1, hl || 0));
+    return alpha * (CELL_BASE + (1 - CELL_BASE) * k);
+  }
+  function drawCell(ctx, key, cx, baseY, alpha, hl) {
+    const sp = get(key);
+    if (!sp) return;
+    drawSprite(ctx, sp, cx, baseY, cellAlpha(alpha, hl));
+  }
+  function drawCellRight(ctx, key, rightX, baseY, alpha, hl) {
+    const sp = get(key);
+    if (!sp) return;
+    drawSprite(ctx, sp, rightX - sp.visW / 2, baseY, cellAlpha(alpha, hl));
+  }
+
+  INFO.sprites = { init, get, draw, drawRight, drawHL, drawRightHL, drawCell, drawCellRight, highlightEnv, HL_BOOST, INK_ALPHA, inkBox, define, cache, dist: distSprite };
 })(typeof window !== 'undefined' ? window : globalThis);

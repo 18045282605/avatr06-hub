@@ -239,11 +239,13 @@
     if (!K) return;
     const vals = levelValues(music || {});
     const active = (music || {}).playing !== false && !REDUCED_MOTION();
+    const rt = INFO.runtime;
+    const loopT = rt ? rt.loopTime(t) : t;   // 10.1 L2：电平循环停在冻结帧
     c.save();
     c.beginPath(); c.rect(3480, 180, 220, 56); c.clip(); // 内容带下沿 y=236：微光也不得出带
     for (let i = 0; i < K.n; i++) {
       const phi = i * K.phaseStep;
-      const s = active ? Math.sin(2 * Math.PI * t / K.period + phi) : 0;
+      const s = active ? Math.sin(2 * Math.PI * loopT / K.period + phi) : 0;
       const h = active
         ? K.hMin + 14 * vals[i] * (0.65 + 0.35 * s)
         : K.hMin + 14 * vals[i];
@@ -262,21 +264,31 @@
     c.restore();
   }
 
-  function drawFanBars(c, a, t, cabin) {
+  function drawFanBars(c, a, t, cabin, wing) {
     const K = (C.CABIN || {}).fan;
     if (!K) return;
     const level = Math.max(1, Math.min(5, Math.round(Number((cabin || {}).fanLevel) || 3)));
-    /* 一屏一个呼吸：量柱固定静态（原风量柱各自的呼吸撤掉），不再发光 */
+    /* 一屏一个呼吸：量柱固定静态（原风量柱各自的呼吸撤掉），不再发光。
+     * 1.2 余风散场：wing.barMix[i] 逐档 1→0（140ms/档），随后整簇由 clusterAlpha 淡出。 */
+    const mix = wing && wing.active && Array.isArray(wing.barMix) ? wing.barMix : null;
     for (let i = 0; i < K.n; i++) {
-      const lit = i < level;
+      const litK = mix ? mix[i] : (i < level ? 1 : 0);
       const h = K.h[i];
-      const ai = 1;
       const x = K.x0 + i * K.pitch, y = K.bottom - h;
       c.save();
-      if (lit) {
+      if (mix) {
+        const topR = lerp(255, 255, litK), topG = lerp(244, 236, litK), topB = lerp(226, 210, litK);
+        const botR = lerp(255, 255, litK), botG = lerp(244, 244, litK), botB = lerp(226, 226, litK);
+        const topA = lerp(K.dim, K.gradTopA, litK) * a;
+        const botA = lerp(K.dim, K.gradBotA, litK) * a;
         const g = c.createLinearGradient(0, y, 0, K.bottom);
-        g.addColorStop(0, `rgba(${K.gradTop.join(',')},${K.gradTopA * ai * a})`);
-        g.addColorStop(1, `rgba(${K.gradBot.join(',')},${K.gradBotA * ai * a})`);
+        g.addColorStop(0, `rgba(${Math.round(topR)},${Math.round(topG)},${Math.round(topB)},${topA})`);
+        g.addColorStop(1, `rgba(${Math.round(botR)},${Math.round(botG)},${Math.round(botB)},${botA})`);
+        c.fillStyle = g;
+      } else if (litK >= 0.999) {
+        const g = c.createLinearGradient(0, y, 0, K.bottom);
+        g.addColorStop(0, `rgba(${K.gradTop.join(',')},${K.gradTopA * a})`);
+        g.addColorStop(1, `rgba(${K.gradBot.join(',')},${K.gradBotA * a})`);
         c.fillStyle = g;
       } else {
         c.fillStyle = `rgba(255,244,226,${K.dim * a})`;
@@ -331,12 +343,7 @@
     c.restore();
   }
 
-  function drawWeatherIcon(c, x, y, s, a) {
-    c.save();
-    c.globalAlpha = clamp01(a);
-    c.strokeStyle = 'rgba(255,255,255,0.92)';
-    c.lineWidth = 2;
-    c.lineCap = 'round';
+  function strokeWeatherIcon(c, x, y, s) {
     c.beginPath();
     c.arc(x + s * 0.34, y + s * 0.42, s * 0.18, Math.PI * 1.05, Math.PI * 1.9);
     c.arc(x + s * 0.56, y + s * 0.36, s * 0.24, Math.PI * 1.15, Math.PI * 2.0);
@@ -346,30 +353,70 @@
     for (let i = 0; i < 3; i++) {
       c.beginPath(); c.moveTo(x + s * (0.32 + i * 0.2), y + s * 0.72); c.lineTo(x + s * (0.26 + i * 0.2), y + s * 0.92); c.stroke();
     }
+  }
+  function drawWeatherIcon(c, x, y, s, a, redraw) {
+    c.save();
+    c.globalAlpha = clamp01(a);
+    c.strokeStyle = 'rgba(255,255,255,0.92)';
+    c.lineWidth = 2;
+    c.lineCap = 'round';
+    strokeWeatherIcon(c, x, y, s);
+    if (redraw > 0.002) {
+      /* 6.1 天况变化：180ms 描边重绘一次（同路径叠加一层短暂描边，不动几何） */
+      c.globalCompositeOperation = 'lighter';
+      c.globalAlpha = clamp01(a) * 0.42 * clamp01(redraw);
+      c.lineWidth = 2.4;
+      strokeWeatherIcon(c, x, y, s);
+    }
     c.restore();
   }
 
-  function drawCabinWing(c, a, t, cabin, hlWeather) {
+  /* 6.1 变化格动态文案：样式与 sprites.js init 的默认精灵逐项一致；只改发生变化的格 */
+  const CABIN_CELL_OPTS = {
+    weather: { size: 36, wght: 500, cjkWght: 500, track: 0.20, color: 'rgb(255,255,255)' },
+    outdoor: { size: 20, wght: 400, cjkWght: 400, track: 0.10, color: 'rgb(255,255,255)', tabular: true },
+    range: { size: 20, wght: 400, cjkWght: 400, track: 0.10, color: 'rgb(255,255,255)', tabular: true },
+    aqi: { size: 20, wght: 400, cjkWght: 400, track: 0.02, color: 'rgb(255,255,255)', tabular: true },
+    acTemp: { size: 36, wght: 500, track: 0.10, color: 'rgb(255,255,255)', tabular: true },
+    acFan: { size: 20, wght: 400, cjkWght: 400, track: 0.10, color: 'rgb(255,255,255)' }
+  };
+  const cellShown = Object.create(null);
+  function syncCell(key, text) {
+    if (!text) return;
+    if (cellShown[key] === text && INFO.sprites.cache && INFO.sprites.cache[key]) return;
+    INFO.sprites.define(key, text, CABIN_CELL_OPTS[key]);
+    cellShown[key] = text;
+  }
+
+  function drawCabinWing(c, a, t, cabin, hlWeather, wing, hlCells, iconEnv, hvac) {
     if (!(a > 0.003)) return;
     const hlW = hlWeather || 0;
+    const cellHl = hlCells || {};
     const K = C.CABIN || { rows: { a: 116, b: 148, track: 182, c: 210 } };
     const rows = K.rows;
+    const cells = (INFO.signal && INFO.signal.cabinCells) ? INFO.signal.cabinCells(cabin) : {};
+    for (const key of Object.keys(cells)) syncCell(key, cells[key]);
+    const spW = key => { const sp = INFO.sprites.get(key); return sp ? sp.visW : 0; };
     c.save();
     const icon = K.icon || { x: 3120, y: 86, s: 36 };
-    drawWeatherIcon(c, icon.x, icon.y, icon.s, a);
-    INFO.sprites.drawHL(c, 'weather', 3168 + INFO.sprites.get('weather').visW / 2, rows.a, a, hlW);
+    drawWeatherIcon(c, icon.x, icon.y, icon.s, a, iconEnv || 0);
+    INFO.sprites.drawCell(c, 'weather', 3168 + spW('weather') / 2, rows.a, a, cellHl.weather || hlW);
     /* 天气副行与主行同字号层级（20 三级），不再各自压 α */
-    INFO.sprites.drawRightHL(c, 'outdoor', 3680, rows.a, a, hlW);
-    INFO.sprites.drawHL(c, 'range', 3120 + INFO.sprites.get('range').visW / 2, rows.b, a, hlW);
-    INFO.sprites.drawRightHL(c, 'aqi', 3680, rows.b, a, hlW);
+    INFO.sprites.drawCellRight(c, 'outdoor', 3680, rows.a, a, cellHl.outdoor || hlW);
+    INFO.sprites.drawCell(c, 'range', 3120 + spW('range') / 2, rows.b, a, cellHl.range || hlW);
+    INFO.sprites.drawCellRight(c, 'aqi', 3680, rows.b, a, cellHl.aqi || hlW);
     /* AQI：比例段与轨底不叠画，y182 不动 */
     const ratio = Math.round(560 * Math.min(1, 42 / 300));
     c.fillStyle = `rgba(255,255,255,${0.76 * a})`; c.fillRect(3120, rows.track, ratio, 1);
     c.fillStyle = `rgba(255,255,255,${0.12 * a})`; c.fillRect(3120 + ratio, rows.track, 560 - ratio, 1);
-    /* 空调卡 3720–3868 */
-    INFO.sprites.drawHL(c, 'acTemp', 3720 + INFO.sprites.get('acTemp').visW / 2, rows.a, a, hlW);
-    INFO.sprites.drawHL(c, 'acFan', 3720 + INFO.sprites.get('acFan').visW / 2, rows.b, a, hlW);
-    drawFanBars(c, a, t, cabin);
+    /* 空调卡 3720–3868：风量 0 / 空调关时整卡不出（1.2 余风散场动画期间保留到整簇淡出） */
+    const acOff = !!(hvac && (hvac.acOn === false || hvac.fanLevel === 0));
+    const acShow = !(acOff && !(wing && wing.active && (wing.clusterAlpha || 0) > 0.003));
+    if (acShow) {
+      INFO.sprites.drawCell(c, 'acTemp', 3720 + spW('acTemp') / 2, rows.a, a, cellHl.acTemp || hlW);
+      INFO.sprites.drawCell(c, 'acFan', 3720 + spW('acFan') / 2, rows.b, a, cellHl.acFan || hlW);
+      drawFanBars(c, a, t, cabin, wing);
+    }
     c.restore();
   }
 
@@ -698,8 +745,21 @@
     const brRing = 1 + 0.03 * Math.sin(2 * Math.PI * (t - 1.7) / 5.0);
     const brTime = 1 + 0.03 * Math.sin(2 * Math.PI * (t - 3.3) / 5.0);
     /* z3 右翼（座舱 / 音乐互斥） */
-    const cabinA = A('cabinWing'), musicA = A('musicWing');
-    if (cabinA > 0.004) drawCabinWing(c, cabinA, t, frame.data.cabin || {}, HL.weather || 0);
+    const rt = INFO.runtime;
+    const rclock = opts.runtimeClockMs != null ? opts.runtimeClockMs : Math.round(t * 1000);
+    if (rt) rt.observe(frame, rclock);
+    const wing = rt ? rt.cabinWing(frame, rclock) : null;
+    const cellHl = rt ? {
+      weather: rt.cellHighlight('weather', rclock),
+      outdoor: rt.cellHighlight('outdoor', rclock),
+      range: rt.cellHighlight('range', rclock),
+      aqi: rt.cellHighlight('aqi', rclock),
+      acTemp: rt.cellHighlight('acTemp', rclock),
+      acFan: rt.cellHighlight('acFan', rclock)
+    } : {};
+    const iconEnv = rt ? rt.iconHighlight(rclock) : 0;
+    const cabinA = A('cabinWing') * (wing ? wing.clusterAlpha : 1), musicA = A('musicWing');
+    if (cabinA > 0.004) drawCabinWing(c, cabinA, t, frame.data.cabin || {}, HL.weather || 0, wing, cellHl, iconEnv, frame.data.hvac || null);
     if (musicA > 0.004) {
       /* 仅 T2 出现歌词时封面整体 ×0.72；T2 纯音乐（lyrics off）回 1.0；T3/R 由 musicWing 自身 0.28 副体倍率控制 */
       const t2Lyric = frame.state === 'T2' && !!(frame.visibility && frame.visibility.lyrics);
@@ -843,22 +903,41 @@
   function evalInfoFrame(ops) {
     ops = ops || {};
     const targetForm = ops.form || 'T0';
+    const now = ops.now != null ? ops.now : (typeof performance !== 'undefined' ? performance.now() : 0);
     const sig = ops.signal || signalFor(targetForm, ops.caseName || 'default');
-    const frame = INFO.signal.normalize(sig, ops.now != null ? ops.now : (typeof performance !== 'undefined' ? performance.now() : 0));
+    const frame = INFO.signal.normalize(sig, now);
     const pair = ops.from ? mkey(ops.from) + '>' + mkey(ops.to || targetForm) : null;
     const ms = ops.ms != null ? ops.ms : 0;
     const plan = ops.from ? INFO.motion.evaluate(ops.from, ops.to || targetForm, ms) : null;
+    const srcFrame = ops.from ? INFO.signal.normalize(ops.srcSignal || signalFor(ops.from, ops.caseName || 'default'), now) : null;
     const gate = ops.gate != null ? clamp01(ops.gate) : 1;
     const A = name => {
       let v;
       if (ops.alpha && Object.prototype.hasOwnProperty.call(ops.alpha, name)) v = clamp01(ops.alpha[name]);
+      else if (srcFrame && plan) {
+        /* 8.2 L2 回神：源态 α → 目标态「应有倍率」（来自目标帧，已叠加开关状态），按轨道进度线性回升；
+         * 无专属轨道的元素共用 infoDim 轨道（T3>*：0.28→1 起 80 / 280ms）。位置走 layoutFor，不重排。 */
+        const va = clamp01(srcFrame.alpha[name] || 0);
+        const vb = clamp01(frame.alpha[name] || 0);
+        const trk = plan.tracks && plan.tracks[name];
+        let u;
+        if (trk && Math.abs(trk.to - trk.from) > 1e-6) {
+          u = clamp01((INFO.motion.sample(trk, ms) - trk.from) / (trk.to - trk.from));
+        } else if (plan.tracks && plan.tracks.infoDim) {
+          const it = plan.tracks.infoDim;
+          u = clamp01((INFO.motion.sample(it, ms) - it.from) / (it.to - it.from));
+        } else {
+          u = clamp01(ms / Math.max(1, plan.duration || 660));
+        }
+        v = clamp01(va + (vb - va) * u);
+      }
       else if (plan && Object.prototype.hasOwnProperty.call(plan.alpha, name)) v = clamp01(plan.alpha[name]);
       else v = clamp01(frame.alpha[name] || 0);
       return clamp01(v * gate);
     };
     const pos = ops.pos || layoutFor(pair, ms, targetForm);
     const microMode = ops.microMode != null ? ops.microMode : (targetForm === 'T2' || targetForm === 'IMM' || targetForm === 'T3' || targetForm === 'R');
-    return { frame, pos, A, targetForm, microMode, pair, ms, plan, gate };
+    return { frame, srcFrame, pos, A, targetForm, microMode, pair, ms, plan, gate };
   }
 
   function renderInfoFrame(c, ops) {
@@ -913,6 +992,10 @@
       const dur = plan && plan.duration ? plan.duration : 660;
       let u;
       if (trk && Math.abs(trk.to - trk.from) > 1e-6) u = clamp01((INFO.motion.sample(trk, ms) - trk.from) / (trk.to - trk.from));
+      else if (plan && plan.tracks && plan.tracks.infoDim) {
+        const it = plan.tracks.infoDim;
+        u = clamp01((INFO.motion.sample(it, ms) - it.from) / (it.to - it.from));
+      }
       else u = clamp01(ms / dur);
       return clamp01(va + (vb - va) * u);
     };
@@ -920,9 +1003,11 @@
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
+    const rt = INFO.runtime;
+    const bgT = rt ? rt.backgroundTime(t) : t;
     /* v15 静帧合成：opts.plate 给定外部底板（影片 t=13.000s 关闭信息层的干净底板，自带发丝线）时不画替身光场 */
     const plate = opts.plate || null;
-    if (plate) ctx.drawImage(plate, 0, 0, W, H); else drawBackdrop(ctx, t, state.skin);
+    if (plate) ctx.drawImage(plate, 0, 0, W, H); else drawBackdrop(ctx, bgT, state.skin);
     /* 信息层发丝线：锁死常量；任何形态都绘制，与信息层开关无关（有/无信息层差集里自消） */
     drawHairline(ctx);
     /* z0 光场底（连同发丝线）亮度倍率：CHG 稳态 0.35；过渡按 baseLight 轨道线性，不再一帧跳变 */
@@ -953,11 +1038,11 @@
     else if (!srcImm && dstImm) ambFade = INFO.ambient ? INFO.ambient.fadeInAt(ms) : 1;
     else if (srcImm && !dstImm) ambFade = INFO.ambient ? INFO.ambient.fadeOutAt(ms) : Math.max(0, 1 - ms / 240);
     if (ambFade > 0.0001 && !opts.noAmbient && state.ambient !== 'off' && INFO.ambient) {
-      INFO.ambient.draw(ctx, t, {
+      INFO.ambient.draw(ctx, bgT, {
         fade: ambFade,
         eLow: opts.eLow,
         reducedMotion: opts.reducedMotion,
-        frozen: opts.frozen
+        frozen: opts.frozen != null ? opts.frozen : (rt ? rt.frozenBackground() : false)
       });
     }
 

@@ -1,0 +1,324 @@
+/* 信息层运行态 · 灵感 P0 四条（2026-12-17）
+ * 1.2 余风散场：P 档 + 主驾门开（无门信号时只用挂 P）+ 空调关或风量 0 → 风量柱逐档回落（140ms/档）
+ *     后整簇 240ms 线性淡出；风量 key 不刷新时用 AC 关直接整簇 240ms 淡出；拿不到风量档只淡出。
+ * 6.1 变化格提亮：仅值变化的格 200ms 升到 100 档 → 保持 800ms → 200ms 落回 76 档；天况图标描边 180ms 重绘。
+ * 8.2 L2 回神：走 motion.js 的 T3>* 轨道（0.28→应有倍率 280ms 线性，起 80ms；位移 0，不重播入场）。
+ * 10.1 降级阶梯：applyToDrawMs p95>14ms 持续 2s 或连续掉帧≥3 → L1 冻背景光场/粒子漂移 → L2 冻风量/电平循环；
+ *     文字永不冻结、不改坐标/透明度；恢复带滞回（p95≤12ms 持续 3s 逐级回退）。
+ * 状态只由显式 observe/recordFrame 驱动，离线成片默认 level=0、无变化格，输出与基线逐像素一致。 */
+(function (root) {
+  const INFO = (root.INFO = root.INFO || {});
+  const C = INFO.CFG || {};
+  const R = C.RUNTIME || {};
+  const AB = R.afterbreeze || { stepMs: 140, fadeMs: 240, fanMax: 5 };
+  const WP = R.weatherPulse || { riseMs: 200, holdMs: 800, fallMs: 200, iconMs: 180 };
+  const DG = R.degrade || {
+    frameBudgetMs: 14, p95WindowMs: 2000, overBudgetHoldMs: 2000,
+    dropStreakTrigger: 3, recoverP95Ms: 12, recoverHoldMs: 3000
+  };
+
+  const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
+  const MAX_LOGS = 48;
+
+  /* ---------- 1.2 余风散场状态 ---------- */
+  const vehicle = {
+    trigger: false, active: false, startMs: 0, startLevel: null, lastFanLevel: null,
+    lastFanKnown: false, lastDoorKnown: false, lastAcOff: false
+  };
+
+  /* ---------- 6.1 变化格提亮状态 ---------- */
+  const cells = { last: Object.create(null), changedAt: Object.create(null), iconChangedAt: null };
+
+  /* ---------- 10.1 降级阶梯状态 ---------- */
+  const perf = {
+    level: 0, bgFreezeT: null, loopFreezeT: null,
+    overSince: null, okSince: null, dropStreak: 0, samples: [], p95: 0, lastT: null,
+    logs: [], lastReason: null, lastChangeAt: null
+  };
+
+  function log(msg) {
+    perf.logs.push(msg);
+    if (perf.logs.length > MAX_LOGS) perf.logs.shift();
+  }
+
+  function resetVehicle() {
+    vehicle.trigger = false; vehicle.active = false; vehicle.startMs = 0; vehicle.startLevel = null;
+    vehicle.lastFanLevel = null; vehicle.lastFanKnown = false; vehicle.lastDoorKnown = false; vehicle.lastAcOff = false;
+  }
+  function resetCells() {
+    cells.last = Object.create(null); cells.changedAt = Object.create(null); cells.iconChangedAt = null;
+  }
+  function resetPerf() {
+    perf.level = 0; perf.bgFreezeT = null; perf.loopFreezeT = null;
+    perf.overSince = null; perf.okSince = null; perf.dropStreak = 0; perf.samples = [];
+    perf.p95 = 0; perf.lastT = null; perf.logs = []; perf.lastReason = null; perf.lastChangeAt = null;
+  }
+  function reset() {
+    resetVehicle(); resetCells(); resetPerf();
+  }
+
+  function hvacOfFrame(frame) {
+    if (frame && frame.data && frame.data.hvac) return frame.data.hvac;
+    // 未经 signal.js 归一化的原始帧兜底（仅取显式字段）
+    const raw = frame || {};
+    const cabin = raw.cabin && typeof raw.cabin === 'object' ? raw.cabin : null;
+    const hvac = raw.hvac && typeof raw.hvac === 'object' ? raw.hvac : null;
+    const pick = (...vals) => { for (const v of vals) if (typeof v === 'boolean') return v; return null; };
+    const fanRaw = [cabin && cabin.fanLevel, hvac && hvac.fanLevel, raw.fanLevel].find(v => typeof v === 'number' && isFinite(v));
+    const fanKnown = !(hvac && hvac.fanKnown === false) && fanRaw !== undefined;
+    return {
+      fanKnown,
+      fanLevel: fanKnown ? Math.max(0, Math.min(5, Math.round(fanRaw))) : null,
+      acOn: pick(cabin && cabin.acOn, cabin && cabin.ac, hvac && hvac.acOn, hvac && hvac.ac, raw.hvacAc, raw.acOn)
+    };
+  }
+
+  function doorOfFrame(frame) {
+    if (frame && frame.data && frame.data.door) return frame.data.door;
+    const raw = frame || {};
+    const v = raw.door;
+    if (v === true) return { known: true, open: true };
+    if (v === false) return { known: true, open: false };
+    if (typeof v === 'string') {
+      const s = v.trim().toLowerCase();
+      if (s === 'open' || s === 'opened' || s === '1' || s === 'true') return { known: true, open: true };
+      if (s === 'closed' || s === 'close' || s === '0' || s === 'false') return { known: true, open: false };
+    }
+    if (v && typeof v === 'object') {
+      for (const k of ['row1Left', 'driver', 'driverDoorOpen', 'open', 'left']) {
+        if (typeof v[k] === 'boolean') return { known: true, open: v[k] };
+      }
+    }
+    if (typeof raw.doorRow1Left === 'boolean') return { known: true, open: raw.doorRow1Left };
+    if (typeof raw.driverDoorOpen === 'boolean') return { known: true, open: raw.driverDoorOpen };
+    if (raw.doors && typeof raw.doors.row1Left === 'boolean') return { known: true, open: raw.doors.row1Left };
+    return { known: false, open: false };
+  }
+
+  function cellsOfFrame(frame) {
+    if (frame && frame.data && frame.data.cabinCells) return frame.data.cabinCells;
+    if (INFO.signal && typeof INFO.signal.cabinCells === 'function') {
+      return INFO.signal.cabinCells(frame && frame.data ? frame.data.cabin : null);
+    }
+    return {};
+  }
+
+  /* 每帧观察：先更新 1.2 车辆触发，再更新 6.1 格值变化（首次观察只建立基线，不误触发） */
+  function observe(frame, clockMs) {
+    const clock = Number.isFinite(clockMs) ? clockMs : 0;
+
+    /* ---- 1.2 ---- */
+    const data = (frame && frame.data) || {};
+    const gear = typeof data.gear === 'string' ? data.gear : null;
+    const door = doorOfFrame(frame);
+    const hvac = hvacOfFrame(frame);
+    const cabin = data.cabin && typeof data.cabin === 'object' ? data.cabin : null;
+    let fanLevel = hvac.fanLevel;
+    if (fanLevel == null && cabin && typeof cabin.fanLevel === 'number' && isFinite(cabin.fanLevel)) {
+      fanLevel = Math.max(0, Math.min(5, Math.round(cabin.fanLevel)));
+    }
+    if (fanLevel != null && fanLevel > 0) vehicle.lastFanLevel = fanLevel;
+    const fanZero = fanLevel === 0;
+    const acOff = hvac.acOn === false;
+    const doorOk = door.known ? door.open : true;          // 无门信号时只用挂 P
+    const trig = gear === 'P' && doorOk && (acOff || fanZero);
+    if (trig && !vehicle.trigger) {
+      let startLevel = null;
+      if (fanLevel != null && fanLevel >= 1) startLevel = fanLevel;
+      else if (vehicle.lastFanLevel != null && vehicle.lastFanLevel >= 1) startLevel = vehicle.lastFanLevel;
+      vehicle.trigger = true; vehicle.active = true;
+      vehicle.startMs = clock; vehicle.startLevel = startLevel;
+      log(`afterbreeze start fan=${startLevel != null ? startLevel : 'unknown'}${acOff ? ' ac=off' : ''}${fanZero ? ' fan=0' : ''}${door.known ? '' : ' no-door'}`);
+    } else if (trig && vehicle.trigger) {
+      // 持续触发：保持动画；若时钟回退（重绘/跳转）不前进
+    } else if (!trig && vehicle.trigger) {
+      resetVehicle();
+      log('afterbreeze reset');
+    }
+    vehicle.lastDoorKnown = door.known;
+    vehicle.lastAcOff = acOff;
+
+    /* ---- 6.1 ---- */
+    const nowCells = cellsOfFrame(frame);
+    for (const key of Object.keys(nowCells)) {
+      const val = nowCells[key];
+      if (val == null || val === '') continue;
+      if (!(key in cells.last)) { cells.last[key] = val; continue; }
+      if (cells.last[key] !== val) {
+        cells.last[key] = val;
+        cells.changedAt[key] = clock;
+        if (key === 'weather') cells.iconChangedAt = clock;
+        log(`cell change ${key} → ${val}`);
+      }
+    }
+  }
+
+  function cabinWing(frame, clockMs) {
+    const clock = Number.isFinite(clockMs) ? clockMs : 0;
+    const hvac = hvacOfFrame(frame);
+    const data = (frame && frame.data) || {};
+    const cabin = data.cabin && typeof data.cabin === 'object' ? data.cabin : null;
+    let fallbackLevel = hvac.fanLevel;
+    if (fallbackLevel == null && cabin && typeof cabin.fanLevel === 'number' && isFinite(cabin.fanLevel)) {
+      fallbackLevel = Math.max(0, Math.min(5, Math.round(cabin.fanLevel)));
+    }
+    if (!vehicle.active) {
+      return { active: false, clusterAlpha: 1, fanLevel: fallbackLevel, startLevel: null, barMix: null, elapsedMs: 0 };
+    }
+    const elapsed = Math.max(0, clock - vehicle.startMs);
+    const stepMs = AB.stepMs || 140, fadeMs = AB.fadeMs || 240;
+    const startLevel = vehicle.startLevel;
+    if (startLevel == null) {
+      /* 拿不到风量档 / 风量 key 不刷新：只整簇淡出，不走阶梯 */
+      const clusterAlpha = clamp01(1 - elapsed / fadeMs);
+      const lvl = vehicle.lastFanLevel != null ? vehicle.lastFanLevel : (fallbackLevel != null ? fallbackLevel : 3);
+      return { active: true, clusterAlpha, fanLevel: lvl, startLevel: null, barMix: null, elapsedMs: elapsed, fadeStart: 0, fadeEnd: fadeMs };
+    }
+    const bars = AB.fanMax || 5;
+    const steps = Math.max(0, startLevel - 1);
+    const stepTotal = steps * stepMs;
+    const mix = new Array(bars).fill(0);
+    for (let i = 0; i < bars; i++) {
+      if (i === 0) mix[i] = startLevel >= 1 ? 1 : 0;
+      else if (i < startLevel) {
+        const offStart = (startLevel - 1 - i) * stepMs;
+        mix[i] = 1 - clamp01((elapsed - offStart) / stepMs);
+      } else mix[i] = 0;
+    }
+    const clusterAlpha = elapsed <= stepTotal ? 1 : clamp01(1 - (elapsed - stepTotal) / fadeMs);
+    return {
+      active: true, clusterAlpha, fanLevel: startLevel, startLevel, barMix: mix, elapsedMs: elapsed,
+      stepTotal, fadeStart: stepTotal, fadeEnd: stepTotal + fadeMs
+    };
+  }
+
+  function cellHighlight(cell, clockMs) {
+    if (!cell || !(cell in cells.changedAt)) return 0;
+    const age = (Number.isFinite(clockMs) ? clockMs : 0) - cells.changedAt[cell];
+    if (age <= 0) return 0;
+    const rise = WP.riseMs || 200, hold = WP.holdMs || 800, fall = WP.fallMs || 200;
+    if (age < rise) return age / rise;
+    if (age < rise + hold) return 1;
+    if (age < rise + hold + fall) return 1 - (age - rise - hold) / fall;
+    return 0;
+  }
+  function iconHighlight(clockMs) {
+    if (cells.iconChangedAt == null) return 0;
+    const age = (Number.isFinite(clockMs) ? clockMs : 0) - cells.iconChangedAt;
+    const dur = WP.iconMs || 180;
+    if (age <= 0 || age >= dur) return 0;
+    return Math.sin(Math.PI * age / dur);
+  }
+
+  /* ---------- 10.1 降级阶梯 ---------- */
+  function percentile95(arr) {
+    if (!arr.length) return 0;
+    const s = arr.slice().sort((a, b) => a - b);
+    const idx = Math.min(s.length - 1, Math.max(0, Math.ceil(0.95 * s.length) - 1));
+    return s[idx];
+  }
+  function escalate(reason, sceneT, tMs) {
+    if (perf.level >= 2) { perf.lastReason = reason; return false; }
+    perf.level += 1;
+    if (perf.level === 1) {
+      perf.bgFreezeT = Number.isFinite(sceneT) ? sceneT : (Number.isFinite(tMs) ? tMs / 1000 : 0);
+    }
+    if (perf.level === 2) {
+      perf.loopFreezeT = Number.isFinite(sceneT) ? sceneT : (Number.isFinite(tMs) ? tMs / 1000 : 0);
+    }
+    perf.lastReason = reason; perf.lastChangeAt = tMs;
+    log(`degrade → L${perf.level} (${reason})`);
+    return true;
+  }
+  function recoverStep(tMs) {
+    if (perf.level <= 0) return false;
+    perf.level -= 1;
+    if (perf.level < 2) perf.loopFreezeT = null;
+    if (perf.level < 1) perf.bgFreezeT = null;
+    perf.lastChangeAt = tMs;
+    log(`degrade → L${perf.level} (recover)`);
+    return true;
+  }
+  /* sample: { tMs, applyToDrawMs, dropped, sceneT } */
+  function recordFrame(sample) {
+    const s = sample || {};
+    const tMs = Number.isFinite(s.tMs) ? s.tMs : (perf.lastT != null ? perf.lastT + 1000 / 60 : 0);
+    const applyMs = Number.isFinite(s.applyToDrawMs) ? s.applyToDrawMs : 0;
+    const sceneT = Number.isFinite(s.sceneT) ? s.sceneT : tMs / 1000;
+    const dropped = s.dropped === true || (typeof s.dropped === 'number' && s.dropped > 0);
+    perf.lastT = tMs;
+    if (dropped || perf.dropStreak > 0) perf.dropStreak = dropped ? perf.dropStreak + 1 : 0;
+    perf.samples.push({ t: tMs, ms: applyMs });
+    const keepFrom = tMs - (DG.p95WindowMs || 2000) * 2;
+    while (perf.samples.length && perf.samples[0].t < keepFrom) perf.samples.shift();
+    const win = perf.samples.filter(x => x.t >= tMs - (DG.p95WindowMs || 2000));
+    const p95 = percentile95(win.map(x => x.ms));
+    perf.p95 = +p95.toFixed(3);
+
+    let reason = null;
+    if (perf.dropStreak >= (DG.dropStreakTrigger || 3)) {
+      reason = 'drops';
+      perf.dropStreak = 0;
+    }
+    if (p95 > (DG.frameBudgetMs || 14)) {
+      if (perf.overSince == null) perf.overSince = tMs;
+      if (tMs - perf.overSince >= (DG.overBudgetHoldMs || 2000)) {
+        if (!reason) reason = 'p95';
+        perf.overSince = tMs;
+      }
+    } else {
+      perf.overSince = null;
+    }
+    if (reason) escalate(reason, sceneT, tMs);
+
+    /* 恢复：p95 回到 ≤12ms 且无掉帧，持续 3s 逐级回退 */
+    if (perf.level > 0) {
+      if (p95 <= (DG.recoverP95Ms || 12) && !dropped) {
+        if (perf.okSince == null) perf.okSince = tMs;
+        if (tMs - perf.okSince >= (DG.recoverHoldMs || 3000)) {
+          recoverStep(tMs);
+          perf.okSince = tMs;
+        }
+      } else perf.okSince = null;
+    } else perf.okSince = null;
+
+    return getPerfState();
+  }
+
+  function backgroundTime(t) {
+    return perf.level >= 1 && perf.bgFreezeT != null ? perf.bgFreezeT : t;
+  }
+  function loopTime(t) {
+    return perf.level >= 2 && perf.loopFreezeT != null ? perf.loopFreezeT : t;
+  }
+  function frozenBackground() { return perf.level >= 1; }
+  function frozenLoops() { return perf.level >= 2; }
+  function getPerfState() {
+    return {
+      level: perf.level, bgFrozen: perf.level >= 1, loopsFrozen: perf.level >= 2,
+      bgFreezeT: perf.bgFreezeT, loopFreezeT: perf.loopFreezeT,
+      p95: perf.p95, dropStreak: perf.dropStreak,
+      overSince: perf.overSince, okSince: perf.okSince,
+      reason: perf.lastReason, changedAt: perf.lastChangeAt,
+      logs: perf.logs.slice()
+    };
+  }
+
+  INFO.runtime = {
+    observe, reset,
+    cabinWing, cellHighlight, iconHighlight,
+    recordFrame, backgroundTime, loopTime, frozenBackground, frozenLoops,
+    getPerfState,
+    getState() {
+      return {
+        vehicle: {
+          trigger: vehicle.trigger, active: vehicle.active, startMs: vehicle.startMs,
+          startLevel: vehicle.startLevel, lastFanLevel: vehicle.lastFanLevel
+        },
+        cells: { last: Object.assign({}, cells.last), changedAt: Object.assign({}, cells.changedAt), iconChangedAt: cells.iconChangedAt },
+        perf: getPerfState()
+      };
+    },
+    CFG: { afterbreeze: AB, weatherPulse: WP, degrade: DG }
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

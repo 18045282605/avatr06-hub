@@ -390,6 +390,10 @@ function drawClusterMock(m, t, S) {
 
 function renderFrame(t, overlay, infoOn = true) {
   const S = surgeState(t), hy = SHZ;   // 地平线/发丝线锁死 y=172（不再随车身俯仰上下漂移）
+  /* 10.1 降级 L1：运行时只冻结 z0–z1 背景光场与粒子漂移（正常状态 bgT===t，离线成片逐像素不变） */
+  const RT = (typeof INFO !== 'undefined' && INFO.runtime) ? INFO.runtime : null;
+  const bgT = RT ? RT.backgroundTime(t) : t;
+  const SB = bgT === t ? S : surgeState(bgT);
   const info = infoOn ? filmInfoState(t, S) : null;
   const A = info ? info.A : (() => 0);
   const pos = info ? info.pos : { cardX: 1696, laneX: 1250, ringCx: 1153 };
@@ -402,14 +406,14 @@ function renderFrame(t, overlay, infoOn = true) {
   const gaps = info ? makeInfoGaps(A, pos) : [];
 
   g.clearRect(0, 0, W, H);
-  drawSky(g, t, S, hy);
-  drawAurora(g, t, S, hy);
-  drawHorizonGlow(g, t, S, hy, ienv);
-  drawGlints(g, t, S, hy, ienv);
+  drawSky(g, bgT, SB, hy);
+  drawAurora(g, bgT, SB, hy);
+  drawHorizonGlow(g, bgT, SB, hy, ienv);
+  drawGlints(g, bgT, SB, hy, ienv);
   /* 大数字/歌词底下的水平刻度尺按用户裁定移除：不再调用 drawRuler（g / m 两侧都不画） */
-  drawFlow(g, t, S, hy, -1, env);
-  drawBolts(g, t, hy);
-  drawStreaks(g, t, S);
+  drawFlow(g, bgT, SB, hy, -1, env);
+  drawBolts(g, bgT, hy);
+  drawStreaks(g, bgT, SB);
 
   /* 信息层画进透明 tx：既有 INFO 全套；湿地面只反射背景底 bg，不反射 tx */
   x.clearRect(0, 0, W, H);
@@ -423,15 +427,15 @@ function renderFrame(t, overlay, infoOn = true) {
 
   m.clearRect(0, 0, W, H);
   m.drawImage(bg, 0, 0);
-  drawGround(m, bg, tx, t, S, hy);
-  drawFlow(m, t, S, hy, 1, env);
-  bloom(m, S);
+  drawGround(m, bg, tx, bgT, SB, hy);
+  drawFlow(m, bgT, SB, hy, 1, env);
+  bloom(m, SB);
   /* 信息层彻底不发光：不再给信息锚点叠水面柔光池，高光只保留地平线 y=172 的 1px 发丝线 */
   const G = { gaps, env: ienv };
-  drawReadyRing(m, t, S, hy);
+  drawReadyRing(m, bgT, SB, hy);
   /* 模式涟漪恢复并修正：环心 (504,172)、r 上限 520、两圈间隔 160ms（v9 曾整条撤掉） */
-  drawModeRipple(m, t, S, hy);
-  finish(m, t, S, Math.round(t * FPS));
+  drawModeRipple(m, bgT, SB, hy);
+  finish(m, bgT, SB, Math.round(bgT * FPS));
   /* 发丝线：影片只保留 INFO 锁定线（y=172 / 1px / rgba(255,255,255,.12) / shadowBlur=0），
    * 不再叠 field 的高亮动态线（原会随俯仰上下漂移、带脉冲柔光，导致行均 luma 超 60、FWHM>1）。
    * 画线前把 y=172 这一行的底图按比例归一到目标亮度（保留横向明暗与色相），

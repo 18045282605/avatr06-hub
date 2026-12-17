@@ -1,0 +1,76 @@
+红线门禁检查
+============================================================
+[PASS] 1. 冻结值一致性
+  位置: 见下方通过项
+  实际值: 4032×284 / 60fps / 34.20s·2052 帧 / NOCTURNE 14.00s·840 帧 / 发丝线 y=172 / 主角位 x=2016 / BAR 40–404 × y≥218
+  期望值: 与冻结基线逐项一致
+  · content/entries/remote-screen/fs-surge-film.md:164 画幅 = 画幅 | 4032×284
+  · content/entries/remote-screen/fs-surge-film.md:165 帧率/时长/帧数 = 60fps / 34.20s / 2052 帧
+  · content/entries/remote-screen/fs-surge-film.md:145 冻结字号 100 = 主角数字（时间） | Saira Variable wdth 125，100 / 500
+  · content/entries/remote-screen/fs-surge-film.md:146 冻结字号 56 = READY | Saira wdth 125，56 / 500
+  · content/entries/remote-screen/fs-surge-film.md:147 冻结字号 60 = 挂档 D | Saira wdth 125，60 / 500
+  · content/entries/remote-screen/fs-surge-film.md:156 地平线与主角位 = 地平线 y=172：上方 124px 是天空，下方 64px 是湿地面。主角坑位固定在 x=2016
+  · content/entries/remote-screen/fs-nocturne-film.md:59 画幅 = 画幅 | 4032×284
+  · content/entries/remote-screen/fs-nocturne-film.md:60 帧率/时长/帧数 = 60fps / 14.00s / 840 帧
+  · content/entries/remote-screen/fs-info-layer.md:1133 冻结值总表与基线一致
+  · render/surge/core.js SDUR = 34.2
+  · render/surge/core.js SHZ = 172
+  · render/surge/core.js BAR = 40–404 × y≥218
+  · render/surge-film.html canvas = 4032×284
+  · render/nocturne/core.js = 4032×284 / 14s / 60fps（840 帧）
+  · render/nocturne-film.html canvas = 4032×284
+
+[PASS] 2. 迁移峰值 ≤40px/帧
+  位置: 见下方通过项
+  实际值: 所有位移行峰值均 ≤ 40 px/帧
+  期望值: 每行 位移 ÷ 时长 × 16.667 × 2.7346 ≤ 40 px/帧
+  · content/entries/remote-screen/fs-info-layer.md:797（T0 → T1 · 导航卡框（nav 分支））：28.79 px/帧（位移 240 px / 380 ms）
+  · content/entries/remote-screen/fs-info-layer.md:798（T0 → T1 · 车道示意（cruise 分支））：28.79 px/帧（位移 240 px / 380 ms）
+  · content/entries/remote-screen/fs-info-layer.md:799（T0 → T1 · 灯环 + 两枚标签）：28.79 px/帧（位移 240 px / 380 ms）
+  · content/entries/remote-screen/fs-info-layer.md:808（T1 → T2 · 导航卡框）：39.26 px/帧（位移 1292 px / 1500 ms）
+  · content/entries/remote-screen/fs-info-layer.md:809（T1 → T2 · 灯环 + 两枚标签（nav 分支））：5.88 px/帧（位移 49 px / 380 ms）
+  · content/entries/remote-screen/fs-info-layer.md:810（T1 → T2 · 灯环 + 两枚标签（cruise 分支））：5.88 px/帧（位移 49 px / 380 ms）
+  · content/entries/remote-screen/fs-info-layer.md:812（T1 → T2 · 车道示意（T1-cruise））：7.20 px/帧（位移 60 px / 380 ms）
+  · content/entries/remote-screen/fs-info-layer.md:815（T1 → T2 · 歌词主句）：1.01 px/帧（位移 8 px / 360 ms）
+  · content/entries/remote-screen/fs-info-layer.md:818（T1 → T2 · 曲名 + 歌手）：2.14 px/帧（位移 16 px / 340 ms）
+  · content/entries/remote-screen/fs-info-layer.md:843（T2 → T1 · 导航卡框）：39.26 px/帧（位移 1292 px / 1500 ms）
+  · content/entries/remote-screen/fs-info-layer.md:844（T2 → T1 · 灯环 + 两枚标签）：5.88 px/帧（位移 49 px / 380 ms）
+  · content/entries/remote-screen/fs-info-layer.md:848（T2 → T1 · 车道示意（cruise 分支））：7.20 px/帧（位移 60 px / 380 ms）
+  · content/entries/remote-screen/fs-info-layer.md:856（T1 → T0 · 导航组）：36.46 px/帧（位移 240 px / 300 ms）
+  · content/entries/remote-screen/fs-info-layer.md:881（T2 → T0 · 导航组）：39.07 px/帧（位移 240 px / 280 ms）
+  · content/entries/remote-screen/fs-info-layer.md:897（T0 → T2 直达 · 导航组（直接落驾驶位））：28.79 px/帧（位移 240 px / 380 ms）
+
+[PASS] 3. 字号白名单
+  位置: 见下方通过项
+  实际值: 白名单 16 / 20 / 25 / 28 / 30 / 34 / 36 / 42 / 60 / 66 / 88 / 96 / 100（R 档位字 60 例外）
+  期望值: 规格表格中的字号只出现白名单档位
+  · content/entries/remote-screen/fs-info-layer.md:1075 字号白名单 = 16 / 20 / 25 / 28 / 30 / 34 / 36 / 42 / 60 / 66 / 88 / 96 / 100
+  · content/entries/remote-screen/fs-info-layer.md §4 各「字号 / 字重」表格均落在白名单（含 R 档位字 60 例外）
+
+[PASS] 4. 生成物纪律
+  位置: 见下方通过项
+  实际值: 生成物齐全、已提交、统计与内容源一致，未混入手写文件
+  期望值: data/ 与 llms.txt 均由 scripts/build.mjs 生成并保持同步
+  · generated_at 一致：2026-12-17T15:10:41.518Z
+  · llms.txt 生成时间与 manifest 一致
+  · 条目 78 / 附件 92（160806662 字节）/ 标签 275；data/*.json、data/entries.jsonl、llms.txt 与内容目录一致且已跟踪
+
+[PASS] 5. 左右禁区条款存在性
+  位置: 见下方通过项
+  实际值: 左侧 BAR + 车速覆盖区、右侧 3944/4008 与分区禁驾驶类条款均在
+  期望值: 左右禁区条款与验收判据完整存在
+  · content/entries/remote-screen/fs-info-layer.md:110 左侧 BAR 让位窗条款
+  · content/entries/remote-screen/fs-info-layer.md:111 左侧车速覆盖区禁区条款
+  · content/entries/remote-screen/fs-info-layer.md:1072 左侧让位验收判据
+  · content/entries/remote-screen/fs-info-layer.md:169 左侧 BAR 渲染常量
+  · content/entries/remote-screen/fs-info-layer.md:167 车速覆盖区渲染常量
+  · render/surge/core.js BAR 与左侧禁区条款一致
+  · content/entries/remote-screen/fs-info-layer.md:103 右侧文字安全边条款
+  · content/entries/remote-screen/fs-info-layer.md:104 右侧图形安全边条款
+  · content/entries/remote-screen/fs-info-layer.md:1073 右侧边缘验收判据
+  · content/entries/remote-screen/fs-info-layer.md:106 右侧分区禁区条款
+  · content/entries/remote-screen/fs-info-layer.md:164 右侧文字安全边常量
+  · content/entries/remote-screen/fs-info-layer.md:165 右侧图形安全边常量
+
+============================================================
+结果: 5 PASS / 0 FAIL

@@ -1,0 +1,885 @@
+{
+  "A": [
+    {
+      "name": "1.2-A1 触发后 5 根风量柱 5→4→3→2→1 逐档回落（每档 140ms）",
+      "ok": true,
+      "actual": "lit序列(0.20/0.44/0.58/0.72/0.86)=5/4/3/2/1, 触发时刻0.30 active=true startLevel=5",
+      "expected": "5→4→3→2→1；0.30s（P+门开+AC关）触发 startLevel=5"
+    },
+    {
+      "name": "1.2-A2 随后整簇 240ms 线性淡出至 0（0.86→1.10）",
+      "ok": true,
+      "actual": "cluster(0.86)=1, (0.98)=0.5, (1.10)=0, (1.50)=0",
+      "expected": "0.86=1 → 0.98 中间值 → 1.10=0 → 1.50=0"
+    },
+    {
+      "name": "1.2-A3 逐档单帧 Δα≤0.12（顶格柱 1.0→0.18 用 140ms 线性）",
+      "ok": true,
+      "actual": "bar4 αmax 252→56，maxStep=25/255=0.098，理论 0.0976",
+      "expected": "≤0.12/帧；140ms 线性"
+    },
+    {
+      "name": "1.2-A4 其他层不动：同 t=0.60 触发/未触发，舱翼区外像素 Δ0",
+      "ok": true,
+      "actual": "outsideCabinDiff=0, insideCabinDiff=1734",
+      "expected": "舱翼区外 0 px；舱翼区内 >0"
+    },
+    {
+      "name": "1.2-A5 降级：无门信号只用挂 P；门信号已知关闭不触发；非 P 不触发；风量档缺失只 240ms 整簇淡出；风量 0 用上次档位",
+      "ok": true,
+      "actual": "{\"noDoor\":{\"active\":true,\"startLevel\":4},\"doorClosed\":{\"active\":false},\"notP\":{\"active\":false},\"fanMissing\":{\"active\":true,\"barMix\":null,\"cluster0\":1,\"clusterHalf\":0.5,\"clusterEnd\":0},\"fanZeroAfter5\":{\"active\":true,\"startLevel\":5}}",
+      "expected": "无门→P 触发；门关/非 P→不触发；缺风量档→barMix=null, 120ms=0.5, 240ms=0；风量0→沿用上次 5"
+    },
+    {
+      "name": "6.1-A1 变化格 200ms 升到 100 档 → 保持 800ms → 200ms 线性落回 76 档",
+      "ok": true,
+      "actual": "env outdoor @0.50/0.60/0.70/1.49/1.60/1.70 = 0/0.5/1/1/0.5/0",
+      "expected": "0 / 0.5 / 1 / 1 / 0.5 / 0（升 200 / 持 800 / 落 200ms）"
+    },
+    {
+      "name": "6.1-A2 峰值实测提亮（76→100 档）：变化格像素 α 抬升、回落复原",
+      "ok": true,
+      "actual": "outdoor 像素 max α：基值 200 → 峰值 245（+45）→ 回落 200；配置层 0.82→1.00",
+      "expected": "峰值明显高于基值，回落至基值 ±8"
+    },
+    {
+      "name": "6.1-A3 同排其他字不动：室外温度提亮期间 weather / acTemp 像素 Δ0",
+      "ok": true,
+      "actual": "weatherDiffPx=0, acTempDiffPx=0",
+      "expected": "均为 0 像素"
+    },
+    {
+      "name": "6.1-A4 weather 变化：天气格同步提亮 + 天况图标 180ms 描边重绘（峰值在 90ms），其余格不动",
+      "ok": true,
+      "actual": "{\"envWeather210\":1,\"icon199\":1,\"icon228\":0,\"iconBase\":235,\"iconPeak\":255,\"outdoorDiff\":0}",
+      "expected": "weather env=1；icon 0→>0.9(90ms)→0(180ms) 且峰值墨提亮；outdoor 像素 Δ0"
+    },
+    {
+      "name": "8.2-A1 解除后副体从 0.28 平滑回升到各自应有倍率：280ms 线性、起 80ms、判据偏差 ≤1e-3",
+      "ok": true,
+      "actual": "起升首采样=85ms（80ms 内恒 0.28），满分=360ms，线性最大偏差=0，peakΔα/帧=0.0429",
+      "expected": "0–80ms 恒 0.28；80–360ms 线性 0.28→1.0；偏差 ≤1e-3；Δα≤0.12"
+    },
+    {
+      "name": "8.2-A2 不位移：释放全程 pos 全部字段恒定（Δ0）",
+      "ok": true,
+      "actual": "positionChanges=0，pos={\"cardX\":404,\"laneX\":1190,\"ringCx\":1104,\"modeX\":423.7211785888672,\"modeY\":71,\"modeMix\":1}",
+      "expected": "0 个位置字段变化"
+    },
+    {
+      "name": "8.2-A3 不重播入场：从 0.28 起升（无 0 谷），歌词/副体墨框原位不变",
+      "ok": true,
+      "actual": "alpha 起点 lane/lyrics=0.28/0.28；歌词墨框 t0=[1639,76,2392,159] t360=[1639,76,2392,159]",
+      "expected": "起点 0.28；无 <0.28；墨框前后同一坐标"
+    },
+    {
+      "name": "8.2-A4 目标为\"该态应有倍率\"并叠加开关：music-wing=off 时右翼回 0、其余回 1.0；MAX 160ms 淡出",
+      "ok": true,
+      "actual": "{\"switchOffEnd\":{\"musicWing\":0,\"lane\":1,\"ring\":1,\"lyrics\":1},\"musicMid220\":0.14,\"maxFade\":{\"at0\":1,\"at160\":0,\"at200\":0}}",
+      "expected": "musicWing off→0（中点 0.14）；lane/ring/lyrics→1；MAX 1→0@160ms"
+    },
+    {
+      "name": "10.1-A1 p95>14ms 持续 2s → 先 L1 冻背景，再持续 2s → L2 冻循环（逐级）",
+      "ok": true,
+      "actual": "{\"transitions\":[{\"t\":3083.3,\"from\":0,\"to\":1,\"reason\":\"p95\",\"bgT\":3.0833333333333277,\"loopT\":null},{\"t\":5083.3,\"from\":1,\"to\":2,\"reason\":\"p95\",\"bgT\":3.0833333333333277,\"loopT\":5.083333333333337}],\"final\":{\"level\":2,\"bgT\":3.0833333333333277,\"loopT\":5.083333333333337}}",
+      "expected": "L1 与 L2 各由 p95 触发，间隔 ≥1900ms；L1 只冻 bg、L2 再冻 loops"
+    },
+    {
+      "name": "10.1-A2 连续掉帧≥3 立即降级（2 帧不触发，3 帧→L1，再 3 帧→L2）",
+      "ok": true,
+      "actual": "{\"after2\":0,\"after3\":{\"level\":1,\"bgFrozen\":true,\"loopsFrozen\":false,\"bgT\":2},\"bgAt\":2,\"loopAt\":2.5,\"after6\":{\"level\":2,\"bgT\":2,\"loopT\":2.2}}",
+      "expected": "2帧=0；3帧=L1(bgFreezeT=2.0，loopTime 仍实时 2.5)；再3帧=L2(loopFreezeT=2.2)"
+    },
+    {
+      "name": "10.1-A3 恢复带滞回：p95≤12ms 持续 3s 逐级回退（不回弹抖动）",
+      "ok": true,
+      "actual": "{\"start\":2,\"events\":[{\"at\":\"2.8s\",\"level\":2},{\"at\":\"L1\",\"t\":3133},{\"at\":\"L0\",\"t\":6133}],\"final\":0}",
+      "expected": "3s 内保持 L2；之后 L2→L1→L0"
+    },
+    {
+      "name": "10.1-A4 L1 冻背景光场/粒子漂移：正常两时刻背景有差异，L1 后逐像素一致",
+      "ok": true,
+      "actual": "film field 12.3 vs 12.8：normalDiff=477838px，L1 frozenDiff=0px",
+      "expected": "normal >1000px；L1 = 0px"
+    },
+    {
+      "name": "10.1-A5 文字不冻结、不慢半拍：L1 下歌词/信息层仍随真实时间推进",
+      "ok": true,
+      "actual": "L1 下 film 12.3 vs 12.8：lyricDiff=18684px, fullDiff=27853px",
+      "expected": "歌词区 >0 px（背景冻结但文字保持实时）"
+    },
+    {
+      "name": "10.1-A6 L2 冻风量/电平循环：电平柱正常两时刻有变化、L2 后为 0；同 t 文字像素与正常态 Δ0",
+      "ok": true,
+      "actual": "{\"bars\":{\"normalBarsDiff\":1184,\"frozenBarsDiff\":0,\"barsRegionSameTDiff\":1244,\"lyricRegionSameTDiff\":0,\"outsideBarsSameTDiff\":0,\"totalSameTNormalVsFrozen\":1244},\"textAdvanceUnderL2\":6479}",
+      "expected": "normal 电平区 >100px；L2 frozen=0；同 t 除电平区外 Δ0（文字区 Δ0）；L2 下文字仍随 t 推进（>0px）"
+    },
+    {
+      "name": "10.1-A7 冻结值未动：4032×284 / 60fps / 34.20s·2052 帧",
+      "ok": true,
+      "actual": "{\"info\":{\"W\":4032,\"H\":284,\"FPS\":60,\"LINE\":172,\"HERO\":2016},\"film\":{\"SDUR\":34.2,\"W\":4032,\"H\":284,\"FPS\":60,\"frames\":2052}}",
+      "expected": "4032×284 / 60fps / SDUR 34.2 / 2052 帧"
+    }
+  ],
+  "B": [
+    {
+      "name": "1.2-B 时间线实测",
+      "value": [
+        {
+          "t": 0.2,
+          "lit": 5,
+          "barMax": [
+            250,
+            252,
+            250,
+            251,
+            252
+          ],
+          "cluster": 1,
+          "active": false,
+          "startLevel": null,
+          "elapsedMs": 0
+        },
+        {
+          "t": 0.3,
+          "lit": 5,
+          "barMax": [
+            250,
+            252,
+            250,
+            251,
+            252
+          ],
+          "cluster": 1,
+          "active": true,
+          "startLevel": 5,
+          "elapsedMs": 0
+        },
+        {
+          "t": 0.44,
+          "lit": 4,
+          "barMax": [
+            250,
+            252,
+            250,
+            251,
+            46
+          ],
+          "cluster": 1,
+          "active": true,
+          "startLevel": 5,
+          "elapsedMs": 140
+        },
+        {
+          "t": 0.58,
+          "lit": 3,
+          "barMax": [
+            250,
+            252,
+            250,
+            46,
+            46
+          ],
+          "cluster": 1,
+          "active": true,
+          "startLevel": 5,
+          "elapsedMs": 280
+        },
+        {
+          "t": 0.72,
+          "lit": 2,
+          "barMax": [
+            250,
+            252,
+            46,
+            46,
+            46
+          ],
+          "cluster": 1,
+          "active": true,
+          "startLevel": 5,
+          "elapsedMs": 420
+        },
+        {
+          "t": 0.86,
+          "lit": 1,
+          "barMax": [
+            250,
+            46,
+            46,
+            46,
+            46
+          ],
+          "cluster": 1,
+          "active": true,
+          "startLevel": 5,
+          "elapsedMs": 560
+        },
+        {
+          "t": 0.9,
+          "lit": 1,
+          "barMax": [
+            208,
+            38,
+            38,
+            38,
+            38
+          ],
+          "cluster": 0.8333,
+          "active": true,
+          "startLevel": 5,
+          "elapsedMs": 600
+        },
+        {
+          "t": 0.98,
+          "lit": 1,
+          "barMax": [
+            125,
+            23,
+            23,
+            23,
+            23
+          ],
+          "cluster": 0.5,
+          "active": true,
+          "startLevel": 5,
+          "elapsedMs": 680
+        },
+        {
+          "t": 1.1,
+          "lit": 0,
+          "barMax": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "cluster": 0,
+          "active": true,
+          "startLevel": 5,
+          "elapsedMs": 800
+        },
+        {
+          "t": 1.5,
+          "lit": 0,
+          "barMax": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "cluster": 0,
+          "active": true,
+          "startLevel": 5,
+          "elapsedMs": 1200
+        }
+      ]
+    },
+    {
+      "name": "6.1-B 时间线实测",
+      "value": [
+        {
+          "t": 0.2,
+          "envOutdoor": 0,
+          "envWeather": 0,
+          "icon": 0,
+          "outdoor": {
+            "max": 200,
+            "ink": 835,
+            "mean": 17.33
+          },
+          "weather": {
+            "max": 235,
+            "ink": 1084,
+            "mean": 21.08
+          },
+          "acTemp": {
+            "max": 209,
+            "ink": 826,
+            "mean": 17.46
+          },
+          "range": {
+            "max": 204,
+            "ink": 1125,
+            "mean": 6.26
+          },
+          "iconReg": {
+            "max": 235,
+            "ink": 355,
+            "mean": 21.72
+          }
+        },
+        {
+          "t": 0.35,
+          "envOutdoor": 0,
+          "envWeather": 0,
+          "icon": 0,
+          "outdoor": {
+            "max": 200,
+            "ink": 835,
+            "mean": 17.33
+          },
+          "weather": {
+            "max": 235,
+            "ink": 1084,
+            "mean": 21.08
+          },
+          "acTemp": {
+            "max": 209,
+            "ink": 826,
+            "mean": 17.46
+          },
+          "range": {
+            "max": 204,
+            "ink": 1125,
+            "mean": 6.26
+          },
+          "iconReg": {
+            "max": 235,
+            "ink": 355,
+            "mean": 21.72
+          }
+        },
+        {
+          "t": 0.5,
+          "envOutdoor": 0,
+          "envWeather": 0,
+          "icon": 0,
+          "outdoor": {
+            "max": 200,
+            "ink": 828,
+            "mean": 17.05
+          },
+          "weather": {
+            "max": 235,
+            "ink": 1084,
+            "mean": 21.08
+          },
+          "acTemp": {
+            "max": 209,
+            "ink": 826,
+            "mean": 17.46
+          },
+          "range": {
+            "max": 204,
+            "ink": 1125,
+            "mean": 6.26
+          },
+          "iconReg": {
+            "max": 235,
+            "ink": 355,
+            "mean": 21.72
+          }
+        },
+        {
+          "t": 0.6,
+          "envOutdoor": 0.5,
+          "envWeather": 0,
+          "icon": 0,
+          "outdoor": {
+            "max": 222,
+            "ink": 828,
+            "mean": 18.93
+          },
+          "weather": {
+            "max": 235,
+            "ink": 1084,
+            "mean": 21.08
+          },
+          "acTemp": {
+            "max": 209,
+            "ink": 826,
+            "mean": 17.46
+          },
+          "range": {
+            "max": 204,
+            "ink": 1125,
+            "mean": 6.26
+          },
+          "iconReg": {
+            "max": 235,
+            "ink": 355,
+            "mean": 21.72
+          }
+        },
+        {
+          "t": 0.7,
+          "envOutdoor": 1,
+          "envWeather": 0,
+          "icon": 0,
+          "outdoor": {
+            "max": 245,
+            "ink": 834,
+            "mean": 20.91
+          },
+          "weather": {
+            "max": 235,
+            "ink": 1084,
+            "mean": 21.08
+          },
+          "acTemp": {
+            "max": 209,
+            "ink": 826,
+            "mean": 17.46
+          },
+          "range": {
+            "max": 204,
+            "ink": 1125,
+            "mean": 6.26
+          },
+          "iconReg": {
+            "max": 235,
+            "ink": 355,
+            "mean": 21.72
+          }
+        },
+        {
+          "t": 1.49,
+          "envOutdoor": 1,
+          "envWeather": 0,
+          "icon": 0,
+          "outdoor": {
+            "max": 245,
+            "ink": 834,
+            "mean": 20.91
+          },
+          "weather": {
+            "max": 235,
+            "ink": 1084,
+            "mean": 21.08
+          },
+          "acTemp": {
+            "max": 209,
+            "ink": 826,
+            "mean": 17.46
+          },
+          "range": {
+            "max": 204,
+            "ink": 1125,
+            "mean": 6.26
+          },
+          "iconReg": {
+            "max": 235,
+            "ink": 355,
+            "mean": 21.72
+          }
+        },
+        {
+          "t": 1.6,
+          "envOutdoor": 0.5,
+          "envWeather": 0,
+          "icon": 0,
+          "outdoor": {
+            "max": 222,
+            "ink": 828,
+            "mean": 18.93
+          },
+          "weather": {
+            "max": 235,
+            "ink": 1084,
+            "mean": 21.08
+          },
+          "acTemp": {
+            "max": 209,
+            "ink": 826,
+            "mean": 17.46
+          },
+          "range": {
+            "max": 204,
+            "ink": 1125,
+            "mean": 6.26
+          },
+          "iconReg": {
+            "max": 235,
+            "ink": 355,
+            "mean": 21.72
+          }
+        },
+        {
+          "t": 1.7,
+          "envOutdoor": 0,
+          "envWeather": 0,
+          "icon": 0,
+          "outdoor": {
+            "max": 200,
+            "ink": 828,
+            "mean": 17.05
+          },
+          "weather": {
+            "max": 235,
+            "ink": 1084,
+            "mean": 21.08
+          },
+          "acTemp": {
+            "max": 209,
+            "ink": 826,
+            "mean": 17.46
+          },
+          "range": {
+            "max": 204,
+            "ink": 1125,
+            "mean": 6.26
+          },
+          "iconReg": {
+            "max": 235,
+            "ink": 355,
+            "mean": 21.72
+          }
+        },
+        {
+          "t": 1.8,
+          "envOutdoor": 0,
+          "envWeather": 0,
+          "icon": 0,
+          "outdoor": {
+            "max": 200,
+            "ink": 828,
+            "mean": 17.05
+          },
+          "weather": {
+            "max": 235,
+            "ink": 1084,
+            "mean": 21.08
+          },
+          "acTemp": {
+            "max": 209,
+            "ink": 826,
+            "mean": 17.46
+          },
+          "range": {
+            "max": 204,
+            "ink": 1125,
+            "mean": 6.26
+          },
+          "iconReg": {
+            "max": 235,
+            "ink": 355,
+            "mean": 21.72
+          }
+        },
+        {
+          "t": 1.9,
+          "envOutdoor": 0,
+          "envWeather": 0,
+          "icon": 0,
+          "outdoor": {
+            "max": 200,
+            "ink": 828,
+            "mean": 17.05
+          },
+          "weather": {
+            "max": 235,
+            "ink": 1175,
+            "mean": 23.87
+          },
+          "acTemp": {
+            "max": 209,
+            "ink": 826,
+            "mean": 17.46
+          },
+          "range": {
+            "max": 204,
+            "ink": 1125,
+            "mean": 6.26
+          },
+          "iconReg": {
+            "max": 235,
+            "ink": 355,
+            "mean": 21.72
+          }
+        },
+        {
+          "t": 1.99,
+          "envOutdoor": 0,
+          "envWeather": 0.45,
+          "icon": 1,
+          "outdoor": {
+            "max": 200,
+            "ink": 828,
+            "mean": 17.05
+          },
+          "weather": {
+            "max": 255,
+            "ink": 1179,
+            "mean": 26.42
+          },
+          "acTemp": {
+            "max": 209,
+            "ink": 826,
+            "mean": 17.46
+          },
+          "range": {
+            "max": 204,
+            "ink": 1125,
+            "mean": 6.26
+          },
+          "iconReg": {
+            "max": 255,
+            "ink": 391,
+            "mean": 27.97
+          }
+        },
+        {
+          "t": 2.1,
+          "envOutdoor": 0,
+          "envWeather": 1,
+          "icon": 0,
+          "outdoor": {
+            "max": 200,
+            "ink": 828,
+            "mean": 17.05
+          },
+          "weather": {
+            "max": 255,
+            "ink": 1178,
+            "mean": 29.04
+          },
+          "acTemp": {
+            "max": 209,
+            "ink": 826,
+            "mean": 17.46
+          },
+          "range": {
+            "max": 204,
+            "ink": 1125,
+            "mean": 6.26
+          },
+          "iconReg": {
+            "max": 235,
+            "ink": 355,
+            "mean": 21.72
+          }
+        },
+        {
+          "t": 2.28,
+          "envOutdoor": 0,
+          "envWeather": 1,
+          "icon": 0,
+          "outdoor": {
+            "max": 200,
+            "ink": 828,
+            "mean": 17.05
+          },
+          "weather": {
+            "max": 255,
+            "ink": 1178,
+            "mean": 29.04
+          },
+          "acTemp": {
+            "max": 209,
+            "ink": 826,
+            "mean": 17.46
+          },
+          "range": {
+            "max": 204,
+            "ink": 1125,
+            "mean": 6.26
+          },
+          "iconReg": {
+            "max": 235,
+            "ink": 355,
+            "mean": 21.72
+          }
+        },
+        {
+          "t": 2.6,
+          "envOutdoor": 0,
+          "envWeather": 1,
+          "icon": 0,
+          "outdoor": {
+            "max": 200,
+            "ink": 828,
+            "mean": 17.05
+          },
+          "weather": {
+            "max": 255,
+            "ink": 1178,
+            "mean": 29.04
+          },
+          "acTemp": {
+            "max": 209,
+            "ink": 826,
+            "mean": 17.46
+          },
+          "range": {
+            "max": 204,
+            "ink": 1125,
+            "mean": 6.26
+          },
+          "iconReg": {
+            "max": 235,
+            "ink": 355,
+            "mean": 21.72
+          }
+        }
+      ]
+    },
+    {
+      "name": "8.2-B 释放轨迹采样",
+      "value": {
+        "start": {
+          "ms": 0,
+          "pos": {
+            "cardX": 404,
+            "laneX": 1190,
+            "ringCx": 1104,
+            "modeX": 423.7211785888672,
+            "modeY": 71,
+            "modeMix": 1
+          },
+          "lane": 0.28,
+          "navCard": 0.28,
+          "ring": 0.28,
+          "modeTag": 0.28,
+          "musicWing": 0.28,
+          "lyrics": 0.28,
+          "nextLyric": 0.28,
+          "max": 1
+        },
+        "mid220": {
+          "ms": 220,
+          "pos": {
+            "cardX": 404,
+            "laneX": 1190,
+            "ringCx": 1104,
+            "modeX": 423.7211785888672,
+            "modeY": 71,
+            "modeMix": 1
+          },
+          "lane": 0.64,
+          "navCard": 0.64,
+          "ring": 0.64,
+          "modeTag": 0.64,
+          "musicWing": 0.64,
+          "lyrics": 0.64,
+          "nextLyric": 0.64,
+          "max": 0
+        },
+        "end": {
+          "ms": 360,
+          "pos": {
+            "cardX": 404,
+            "laneX": 1190,
+            "ringCx": 1104,
+            "modeX": 423.7211785888672,
+            "modeY": 71,
+            "modeMix": 1
+          },
+          "lane": 1,
+          "navCard": 1,
+          "ring": 1,
+          "modeTag": 1,
+          "musicWing": 1,
+          "lyrics": 1,
+          "nextLyric": 1,
+          "max": 0
+        }
+      }
+    },
+    {
+      "name": "10.1-B 降级状态机实测",
+      "value": {
+        "p95Path": {
+          "initial": 0,
+          "trans": [
+            {
+              "t": 3083.3,
+              "from": 0,
+              "to": 1,
+              "reason": "p95",
+              "bgT": 3.0833333333333277,
+              "loopT": null
+            },
+            {
+              "t": 5083.3,
+              "from": 1,
+              "to": 2,
+              "reason": "p95",
+              "bgT": 3.0833333333333277,
+              "loopT": 5.083333333333337
+            }
+          ],
+          "final": {
+            "level": 2,
+            "bgFrozen": true,
+            "loopsFrozen": true,
+            "bgFreezeT": 3.0833333333333277,
+            "loopFreezeT": 5.083333333333337,
+            "p95": 16,
+            "dropStreak": 0,
+            "overSince": 7083.333333333373,
+            "okSince": null,
+            "reason": "p95",
+            "changedAt": 5083.333333333337,
+            "logs": [
+              "degrade → L1 (p95)",
+              "degrade → L2 (p95)"
+            ]
+          },
+          "bgTimeAt": 3.0833333333333277,
+          "loopTimeAt": 5.083333333333337
+        },
+        "dropsPath": {
+          "after2": 0,
+          "after3": {
+            "level": 1,
+            "bgFrozen": true,
+            "loopsFrozen": false,
+            "bgT": 2
+          },
+          "bgAt": 2,
+          "loopAt": 2.5,
+          "after6": {
+            "level": 2,
+            "bgT": 2,
+            "loopT": 2.2
+          }
+        },
+        "recovery": {
+          "start": 2,
+          "events": [
+            {
+              "at": "2.8s",
+              "level": 2
+            },
+            {
+              "at": "L1",
+              "t": 3133
+            },
+            {
+              "at": "L0",
+              "t": 6133
+            }
+          ],
+          "final": 0
+        },
+        "bars": {
+          "normalBarsDiff": 1184,
+          "frozenBarsDiff": 0,
+          "barsRegionSameTDiff": 1244,
+          "lyricRegionSameTDiff": 0,
+          "outsideBarsSameTDiff": 0,
+          "totalSameTNormalVsFrozen": 1244
+        },
+        "l1Field": {
+          "normalDiff": 477838,
+          "frozenDiff": 0
+        },
+        "l1InfoAdvances": {
+          "fullDiff": 27853,
+          "lyricDiff": 18684
+        },
+        "l2SameT": {
+          "fieldDiffSameT": 508682
+        }
+      }
+    }
+  ],
+  "summary": {
+    "pass": 20,
+    "total": 20,
+    "fail": 0
+  }
+}

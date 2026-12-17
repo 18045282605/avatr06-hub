@@ -194,6 +194,16 @@
       xfade: 360
     },
 
+    /* 运行态（灵感 P0）：余风散场 / 变化格提亮 / 降级阶梯；不改冻结值与离线成片 */
+    RUNTIME: {
+      afterbreeze: { stepMs: 140, fadeMs: 240, fanMax: 5 },
+      weatherPulse: { riseMs: 200, holdMs: 800, fallMs: 200, iconMs: 180 },
+      degrade: {
+        frameBudgetMs: 14, p95WindowMs: 2000, overBudgetHoldMs: 2000,
+        dropStreakTrigger: 3, recoverP95Ms: 12, recoverHoldMs: 3000
+      }
+    },
+
     /* 时序（ms，全部线性） */
     MOTION: {
       T01: 660, T10: 660, T20: 660, T02: 660, RT0: 660, RT2: 440,

@@ -22,6 +22,89 @@
   const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
   const str = v => (typeof v === 'string' && v.trim() ? v.trim() : null);
   const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
+  const firstBool = (...vals) => { for (const v of vals) if (typeof v === 'boolean') return v; return null; };
+  const fmtTemp = v => String(Math.round(v * 10) / 10);
+  function aqiGrade(n) {
+    if (n <= 50) return '优';
+    if (n <= 100) return '良';
+    if (n <= 150) return '轻度污染';
+    if (n <= 200) return '中度污染';
+    if (n <= 300) return '重度污染';
+    return '严重污染';
+  }
+
+  /* 主驾门：支持 DOOR_DOOR_OPEN_STATUS_ROW1_LEFT 归一后的布尔 / 'open' / {row1Left} */
+  function doorOf(raw) {
+    const v = raw && raw.door;
+    if (v === true) return { known: true, open: true };
+    if (v === false) return { known: true, open: false };
+    if (typeof v === 'string') {
+      const s = v.trim().toLowerCase();
+      if (s === 'open' || s === 'opened' || s === '1' || s === 'true') return { known: true, open: true };
+      if (s === 'closed' || s === 'close' || s === '0' || s === 'false') return { known: true, open: false };
+    }
+    if (v && typeof v === 'object') {
+      const b = firstBool(v.row1Left, v.driver, v.driverDoorOpen, v.open, v.left);
+      if (b !== null) return { known: true, open: b };
+    }
+    const b2 = firstBool(
+      raw && raw.doorRow1Left,
+      raw && raw.driverDoorOpen,
+      raw && raw.doors && raw.doors.row1Left,
+      raw && raw.doorOpen
+    );
+    if (b2 !== null) return { known: true, open: b2 };
+    return { known: false, open: false };
+  }
+
+  /* AC / 风量：优先 cabin.fanLevel / cabin.acOn，其次 raw.hvac（HVAC_FAN_SPEED_STATUS / HVAC_AC_SWITCH_STATUS） */
+  function hvacOf(raw, cabin) {
+    const h = raw && raw.hvac && typeof raw.hvac === 'object' ? raw.hvac : null;
+    const fanArr = [cabin && cabin.fanLevel, h && h.fanLevel, raw && raw.fanLevel];
+    let fanRaw = null, fanFound = false;
+    for (const v of fanArr) if (typeof v === 'number' && Number.isFinite(v)) { fanRaw = v; fanFound = true; break; }
+    const fanKnown = fanFound && !(h && h.fanKnown === false);
+    const acOn = firstBool(
+      cabin && cabin.acOn, cabin && cabin.ac,
+      h && h.acOn, h && h.ac,
+      raw && raw.hvacAc, raw && raw.acOn
+    );
+    return {
+      fanKnown,
+      fanLevel: fanKnown ? Math.max(0, Math.min(5, Math.round(fanRaw))) : null,
+      acOn
+    };
+  }
+
+  /* 座舱翼可读格：把信号字段格式化成屏幕文案；缺字段不产出（缺数铁律：整格不出，不占位） */
+  function cabinCells(cabin) {
+    if (!cabin || typeof cabin !== 'object') return {};
+    const out = {};
+    const weather = str(cabin.weather);
+    if (weather) out.weather = weather;
+    const outdoor = str(cabin.outdoor) || (typeof cabin.outdoorC === 'number' && Number.isFinite(cabin.outdoorC)
+      ? `室外 ${fmtTemp(cabin.outdoorC)}°C` : null);
+    if (outdoor) out.outdoor = outdoor;
+    let range = str(cabin.range);
+    if (!range && typeof cabin.tempMin === 'number' && typeof cabin.tempMax === 'number') {
+      range = `今日 ${fmtTemp(cabin.tempMin)}°–${fmtTemp(cabin.tempMax)}°`;
+    }
+    if (range) out.range = range;
+    let aqi = str(cabin.aqiText);
+    if (!aqi) {
+      if (typeof cabin.aqi === 'number' && Number.isFinite(cabin.aqi)) {
+        aqi = `AQI ${Math.round(cabin.aqi)} · ${str(cabin.aqiLabel) || aqiGrade(cabin.aqi)}`;
+      } else if (typeof cabin.aqi === 'string' && cabin.aqi.trim()) aqi = cabin.aqi.trim();
+    }
+    if (aqi) out.aqi = aqi;
+    const acTemp = str(cabin.acTempText) || (typeof cabin.acTemp === 'number' && Number.isFinite(cabin.acTemp)
+      ? `${fmtTemp(cabin.acTemp)}°` : null);
+    if (acTemp) out.acTemp = acTemp;
+    const fan = str(cabin.acFan) || (typeof cabin.fanLevel === 'number' && Number.isFinite(cabin.fanLevel)
+      ? `风量 ${Math.round(cabin.fanLevel)}` : null);
+    if (fan) out.acFan = fan;
+    return out;
+  }
 
   function switchesOf(raw) {
     const s = Object.assign({}, SWITCH_DEFAULTS);
@@ -130,7 +213,10 @@
     const event = str(raw.event);
     const voice = raw.voice && typeof raw.voice === 'object' ? raw.voice : null;
     const cabin = raw.cabin && typeof raw.cabin === 'object' ? raw.cabin : null;
+    const cabinCellsNorm = cabinCells(cabin);
     const cabinReady = !!(cabin && (str(cabin.weather) || typeof cabin.outdoorC === 'number' || typeof cabin.aqi === 'number'));
+    const door = doorOf(raw);
+    const hvac = hvacOf(raw, cabin);
 
     /* ---- 形态判定：CHG > R > T3 > IMM > T2 > T1 > T0 ---- */
     let state = 'T0', variant = null;
@@ -150,7 +236,7 @@
     frame.source = frame.source === 'guideState' && !masterVisible ? 'hidden' : frame.source;
     frame.data = {
       clock: clockText, guideState: guide, showTurn: guide === 'navigating', nav, navFieldsReady, lanes, light: light.known ? light : null, turnSignal: turnSignalOf(raw),
-      music: musicPlaying ? music : null, lyricText, nextText, gear, charging, event, voice, cabin, switches: sw,
+      music: musicPlaying ? music : null, lyricText, nextText, gear, charging, event, voice, cabin, cabinCells: cabinCellsNorm, door, hvac, switches: sw,
       mode: str(raw.mode) || '舒适'
     };
 
@@ -229,5 +315,5 @@
     frame.timeFade = { big: 0, small: 0 };
   }
 
-  INFO.signal = { normalize, LIGHT_COLORS, SWITCH_KEYS, SWITCH_DEFAULTS, logs, STALE };
+  INFO.signal = { normalize, LIGHT_COLORS, SWITCH_KEYS, SWITCH_DEFAULTS, logs, STALE, cabinCells };
 })(typeof window !== 'undefined' ? window : globalThis);
