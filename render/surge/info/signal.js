@@ -97,7 +97,10 @@
     const clock = raw.clock && typeof raw.clock === 'object' ? raw.clock : null;
     const clockText = clock && clock.valid !== false && /^\d{1,2}:\d{2}$/.test(String(clock.text || '')) ? String(clock.text) : null;
     const nav = raw.nav && typeof raw.nav === 'object' ? raw.nav : null;
-    const navFieldsReady = !!(nav && str(nav.turn) && typeof nav.distanceM === 'number' && Number.isFinite(nav.distanceM));
+    const navDistReady = !!(nav && typeof nav.distanceM === 'number' && Number.isFinite(nav.distanceM));
+    const navTurnReady = !!(nav && str(nav.turn));
+    /* 巡航没有转向指令：转弯箭头只在 navigating 出；巡航卡只要求距离，距离也缺则整卡不出（不留空框） */
+    const navFieldsReady = guide === 'cruise' ? navDistReady : (navTurnReady && navDistReady);
     const lanes = lanesOf(raw);
     const light = lightOf(raw);
     const music = raw.music && typeof raw.music === 'object' ? raw.music : null;
@@ -129,7 +132,7 @@
     frame.form = state === 'T1' ? 'T1-' + variant : (imm ? 'IMM' : state);
     frame.source = frame.source === 'guideState' && !masterVisible ? 'hidden' : frame.source;
     frame.data = {
-      clock: clockText, guideState: guide, nav, navFieldsReady, lanes, light: light.known ? light : null,
+      clock: clockText, guideState: guide, showTurn: guide === 'navigating', nav, navFieldsReady, lanes, light: light.known ? light : null,
       music: musicPlaying ? music : null, lyricText, nextText, gear, charging, event, voice, cabin, switches: sw,
       mode: str(raw.mode) || '舒适'
     };

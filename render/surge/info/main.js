@@ -494,7 +494,7 @@
       else { txt('modeZh', 504, 172); txt('modeEn', 504, 204); }
     }
     if (A('navCard') > 0.01) {
-      /* 卡内四件按实测墨迹收框，不再用 640×152 版式大框 */
+      /* 卡内字段按实测墨迹收框；巡航无转弯箭头，箭头框也不参与物后轻压 */
       const nd = frame.data.nav || {};
       const distM = Math.max(0, Math.round(Number(nd.distanceM || 0)));
       const mix = navCompactMix(pair, ms || 0, targetForm);
@@ -506,7 +506,7 @@
         if (dsp) txt(key, left + dsp.visW / 2, 152);
         if (unit) txt(unitKey, left + (dsp ? dsp.visW : 0) + 8 + unit.visW / 2, 152);
       }
-      add(pos.cardX + 16, 85, pos.cardX + 105, 159);
+      if (frame.data.showTurn !== false) add(pos.cardX + 16, 85, pos.cardX + 105, 159);
     }
     if (A('map') > 0.01) add(pos.cardX - 441, 80, pos.cardX - 47, 202);
     if (A('lane') > 0.01) add(pos.laneX, 122, pos.laneX + 404, 220);
@@ -726,7 +726,7 @@
     const drawNavGroup = () => {
       if (cardA > 0.004) {
         const cm = navCompactMix(o.pair, o.ms || 0, targetForm);
-        INFO.nav.drawNavCard(c, { alpha: cardA, cardX: pos.cardX, compactMix: cm, data: frame.data.nav || {}, hlDist: HL.dist || 0, hlTurn: HL.light || 0, arrowX: pos.arrowX });
+        INFO.nav.drawNavCard(c, { alpha: cardA, cardX: pos.cardX, compactMix: cm, data: frame.data.nav || {}, hlDist: HL.dist || 0, hlTurn: HL.light || 0, arrowX: pos.arrowX, showTurn: frame.data.showTurn !== false });
       }
       if (mapA > 0.004) INFO.nav.drawMiniMap(c, { x: pos.mapX != null ? pos.mapX : pos.cardX - 447, y: 74 }, mapA);
     };
@@ -741,7 +741,7 @@
     if (laneA > 0.004) {
       const curLanes = (frame.data.lanes && frame.data.lanes.length) ? frame.data.lanes : LANES5;
       const sw = opts.laneState ? opts.laneState : resolveLanes(curLanes, opts.clockMs);
-      INFO.lane.drawLane(c, { x0: pos.laneX, alpha: laneA, alphaMul: laneA, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0, lanes: sw.lanes, lanesPrev: sw.lanesPrev, mix: sw.mix });
+      INFO.lane.drawLane(c, { x0: pos.laneX, alpha: laneA, alphaMul: laneA, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0, lanes: sw.lanes, lanesPrev: sw.lanesPrev, mix: sw.mix, t, reducedMotion: (typeof REDUCED_MOTION === 'function' && REDUCED_MOTION()) || !!(opts && opts.reducedMotion) });
     } else if (!opts.laneState && laneSwap.key != null) {
       /* 车道层不可见：复位，重新出现时不从旧集合淡入 */
       laneSwap.key = null; laneSwap.cur = null; laneSwap.prev = null; laneSwap.pending = null;
@@ -1076,7 +1076,7 @@
     for (let x = cx + 28; x <= cx + 40; x++) { const av = edgeW(d[(160 * W + x) * 4 + 3]); rw += av; rx += av * x; }
     const fillW = lw > 0 && rw > 0 ? rx / rw - lx / lw : 0;
     const c2 = scratch(), g2 = c2.getContext('2d');
-    INFO.lane.laneArrows(g2, { x0: 1250, alpha: 1, lanes: LANES5 });
+    INFO.lane.laneArrows(g2, { x0: 1250, alpha: 1, lanes: LANES5, t: 0 });
     const d2 = pixels(c2);
     const at2 = (x, y) => d2[(y * W + x) * 4 + 3];
     let ownHalo = 0, otherHalo = 0;
@@ -1084,7 +1084,11 @@
       ownHalo = Math.max(ownHalo, at2(cx + 4, y), at2(cx - 4, y));
       otherHalo = Math.max(otherHalo, at2(cx - 68 + 4, y), at2(cx - 68 - 4, y));
     }
-    return { edgeSpill, fillW, ownHalo, otherHalo,
+    /* v17 推荐车道前向流动：∧ 半宽 7 + 线宽 2 → 外侧 x±10..12 必须为 0（blur 0，无柔光） */
+    let flowEdge = 0;
+    for (let y = 100; y <= 175; y++) for (const dx of [-12, -11, -10, 10, 11, 12]) flowEdge = Math.max(flowEdge, at2(cx + dx, y));
+    const flow = INFO.lane.FLOW || {};
+    return { edgeSpill, fillW, ownHalo, otherHalo, flowEdge, flowSpeed: flow.speed, flowCount: flow.count,
       cfgW: INFO.CFG.LANE_GLOW.fill.w, cfgDx: INFO.CFG.LANE_GLOW.edge.dx,
       edgeBlur: INFO.CFG.LANE_GLOW.edge.blur, carBlur: INFO.CFG.LANE_GLOW.car.blur };
   }
@@ -1331,7 +1335,8 @@
       /* v16（v9 定稿）取代 v14 发光层墨量阈值：自车宽 68 / 边线·自车标柔光未恢复 / 仅推荐箭头发光 8 */
       laneWidth68: Math.abs(out.laneGlowTest.fillW - 68) <= 0.5 && out.laneGlowTest.cfgW === 68 && out.laneGlowTest.cfgDx === 34,
       laneEdgeCarGlowOff: out.laneGlowTest.edgeSpill === 0 && out.laneGlowTest.edgeBlur === 0 && out.laneGlowTest.carBlur === 0,
-      laneArrowGlow8: out.laneGlowTest.ownHalo >= 8 && out.laneGlowTest.otherHalo <= 1,
+      /* v17：推荐车道改为前向流动 ∧ 串（无发光 blur0；速度 48px/s = 0.8px/帧 ≤ 1px/帧） */
+      laneFlowContract: out.laneGlowTest.flowEdge === 0 && out.laneGlowTest.flowCount === 3 && out.laneGlowTest.flowSpeed > 0 && out.laneGlowTest.flowSpeed / 60 <= 1,
       laneAlphaT2: Math.abs(frameLane('T2') - 1.0) < 1e-6,
       laneAlphaR: Math.abs(frameLane('R') - 0.28) < 1e-6,
       laneNavHidden: frameLane('T1-nav') === 0,

@@ -72,6 +72,15 @@
       turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 }
     },
 
+    /* 自车推荐车道：前向流动箭头串（v17 新增；仅推荐车道，其它车道静态；无发光）
+     * speed=48 px/s = 0.8 px/帧 @60fps（≤1 px/帧，远低于 40px 红线）；
+     * 3 枚「∧」沿车道方向朝远处（y 减小）流动，间距 spacing=15、行程 span=45、覆盖 y113–164；
+     * 尾端（近/y 大）淡入、前端（远/y 小）淡出，模 spacing 无缝循环。REDUCED_MOTION 时相位冻结为 0。 */
+    LANE_FLOW: {
+      speed: 48, spacing: 15, span: 45, count: 3,
+      bottom: 158, chevW: 14, chevH: 8, lw: 2, alpha: 1.0
+    },
+
     /* v15 沉浸式氛围层（仅 immersive=on；z1 子层，不新增 z 层；候选 C 转正） */
     IMM_ATMO: {
       zone: [1216, 2816],

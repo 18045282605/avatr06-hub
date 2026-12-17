@@ -17,6 +17,8 @@
   const LG = C.LANE_GLOW || {};
   const CFG_LANE = C.LANE || { x: 1250, y: 96, w: 404, h: 100, unit: 52, gap: 12, step: 64 };
   const BASE = C.LANE_BASE || { arrowW: 34, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1, step: 64, own: 1.0, other: 0.24, outerDim: 0.80, turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 } };
+  const FLOW = C.LANE_FLOW || { speed: 48, spacing: 15, span: 45, count: 3, bottom: 158, chevW: 14, chevH: 8, lw: 2, alpha: 1.0 };
+  const smooth01 = (a, b, x) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
   const GAIN = LG.gain || 1;
   const DEFAULT5 = [
     { dir: 'straight' }, { dir: 'straight' }, { dir: 'straight', recommended: true }, { dir: 'straight' }, { dir: 'straight' }
@@ -162,6 +164,35 @@
     ctx.restore();
   }
 
+  /* 自车推荐车道：前向流动箭头串（∧ 形，仅推荐车道；无发光；REDUCED_MOTION 冻结相位） */
+  function drawOwnFlow(ctx, cx, alphaBase, tSec, reduced) {
+    const speed = FLOW.speed != null ? FLOW.speed : 48;
+    const spacing = FLOW.spacing || 15, span = FLOW.span || 45;
+    const count = FLOW.count || 3, bottom = FLOW.bottom != null ? FLOW.bottom : 158;
+    const hw = (FLOW.chevW || 14) / 2, hh = FLOW.chevH || 8;
+    const phase = reduced ? 0 : ((((tSec || 0) * speed) % spacing) + spacing) % spacing;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = FLOW.lw || 2;
+    ctx.strokeStyle = 'rgba(255,246,232,1)';
+    ctx.shadowColor = 'rgba(0,0,0,0)';
+    ctx.shadowBlur = 0;
+    for (let i = 0; i < count; i++) {
+      const y = bottom - ((((phase + i * spacing) % span) + span) % span);
+      const u = (bottom - y) / span;              // 0 = 近端/尾，1 = 远端/前
+      const env = smooth01(0.04, 0.48, u) * (1 - smooth01(0.80, 1.0, u));
+      if (env <= 0.002) continue;
+      ctx.globalAlpha = Math.min(1, alphaBase * (FLOW.alpha != null ? FLOW.alpha : 1) * env);
+      ctx.beginPath();
+      ctx.moveTo(cx - hw, y + hh);
+      ctx.lineTo(cx, y);
+      ctx.lineTo(cx + hw, y + hh);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function laneArrows(ctx, g) {
     const a = g.alpha;
     if (!(a > 0.003)) return;
@@ -180,13 +211,17 @@
         if (Math.abs(k) > G.maxOff) continue;
         const l = set.src[i] || {};
         const own = !!l.recommended;
+        if (own) {
+          /* 推荐车道：前向流动串，不静画、不发光；其它车道保持静态箭头 */
+          drawOwnFlow(ctx, G.cx, Math.min(1, a * s.alpha * (BASE.own || 1)), g.t, !!g.reducedMotion);
+          continue;
+        }
         const ax = G.cx + laneOffset(k) - aw / 2;
-        /* v16 ④：非推荐箭头 0.24；最外侧 |k|=2 再乘 outerDim 做空气透视 */
+        /* 非推荐箭头 0.24；最外侧 |k|=2 再乘 outerDim 做空气透视；不发光 */
         const air = Math.abs(k) >= 2 ? (BASE.outerDim != null ? BASE.outerDim : 0.80) : 1;
-        ctx.globalAlpha = Math.min(1, a * s.alpha * (own ? (BASE.own || 1) : (BASE.other || 0.24) * air));
-        ctx.strokeStyle = own ? 'rgba(255,246,232,1)' : 'rgba(220,232,255,0.92)';
-        /* 语义元素发光配额：自车推荐箭头恢复 shadowBlur 8（v6.1 / v16 §2.6② 原值），其余箭头 0 */
-        if (own) { ctx.shadowColor = 'rgba(255,214,170,0.55)'; ctx.shadowBlur = 8; } else ctx.shadowBlur = 0;
+        ctx.globalAlpha = Math.min(1, a * s.alpha * ((BASE.other || 0.24) * air));
+        ctx.strokeStyle = 'rgba(220,232,255,0.92)';
+        ctx.shadowColor = 'rgba(31,51,72,0)'; ctx.shadowBlur = 0;
         arrowPath(ctx, ax, ay, aw, ah, l.dir || 'straight');
       }
     }
@@ -286,5 +321,5 @@
     laneArrows(ctx, g);
   }
 
-  INFO.lane = { drawLane, drawLaneBase, drawLaneGlow, laneDashes, laneArrows, laneSetOf, laneLines, laneGeom, laneOffset, mixSets };
+  INFO.lane = { drawLane, drawLaneBase, drawLaneGlow, laneDashes, laneArrows, laneSetOf, laneLines, laneGeom, laneOffset, mixSets, FLOW };
 })(typeof window !== 'undefined' ? window : globalThis);
