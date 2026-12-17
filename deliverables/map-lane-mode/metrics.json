@@ -1,0 +1,264 @@
+{
+  "canvas": [
+    4032,
+    284
+  ],
+  "band_y": [
+    48,
+    236
+  ],
+  "bg": "#0A0C10",
+  "mode_switch": {
+    "name": "MAP_LANE_MODE",
+    "values": [
+      "off",
+      "on"
+    ],
+    "default": "off",
+    "ui": "TBD (config only)"
+  },
+  "slot": {
+    "T1-cruise": {
+      "x": [
+        840,
+        1244
+      ],
+      "y": [
+        48,
+        236
+      ],
+      "size": [
+        404,
+        188
+      ]
+    },
+    "T2": {
+      "x": [
+        1190,
+        1594
+      ],
+      "y": [
+        48,
+        236
+      ],
+      "size": [
+        404,
+        188
+      ]
+    },
+    "feather_px": 40
+  },
+  "coords_unchanged": {
+    "time": [
+      404,
+      74
+    ],
+    "mode": [
+      504,
+      172
+    ],
+    "ring_cx": 754,
+    "ring_cy": 172,
+    "light_labels_cx": 754,
+    "lane_orig": [
+      840,
+      1244,
+      96,
+      196
+    ],
+    "wing": [
+      3120,
+      3868,
+      56,
+      232
+    ],
+    "hairline": [
+      336,
+      3944,
+      172
+    ]
+  },
+  "transition": {
+    "duration_ms": 300,
+    "easing": "linear",
+    "fps": 60,
+    "frames": 18,
+    "delta_alpha_per_frame": 0.0556,
+    "threshold": 0.12,
+    "mid_frame_t_ms": 150,
+    "mid_u": 0.5
+  },
+  "metrics": {
+    "green_px": {
+      "count": 1634,
+      "pct_content_band": 0.2156,
+      "pct_full_frame": 0.1427,
+      "gate_pct": 5.0,
+      "pass": true
+    },
+    "saturation": {
+      "clean_bg_patch": {
+        "rgb": [
+          10,
+          12,
+          16
+        ],
+        "hsl_s": 23.08,
+        "abs_r_minus_b": 6
+      },
+      "b5_bg_region": {
+        "off": {
+          "s": 23.04,
+          "abs_r_minus_b": 6.0
+        },
+        "on_straight": {
+          "s": 22.97,
+          "abs_r_minus_b": 7.96
+        },
+        "on_curve": {
+          "s": 22.89,
+          "abs_r_minus_b": 7.89
+        },
+        "limits": {
+          "s_max": 30,
+          "abs_r_minus_b_max": 20
+        }
+      },
+      "mode_tag": {
+        "h": 187.5,
+        "s": 23.19,
+        "target_h": 188,
+        "tol_h": 6,
+        "min_s": 15
+      },
+      "map_hsl_s": {
+        "straight": {
+          "median": 25.0,
+          "mean": 24.44,
+          "p90": 28.89,
+          "max": 31.58
+        },
+        "curve": {
+          "median": 25.0,
+          "mean": 24.41,
+          "p90": 28.89,
+          "max": 31.82
+        }
+      }
+    },
+    "contrast": {
+      "white_primary": 19.57,
+      "white_secondary_76": 11.23,
+      "mode_fixed": 10.85,
+      "ring_GO": 12.23,
+      "light_label_GO_a92": 10.31,
+      "thresholds": {
+        "primary": 12.99,
+        "secondary": 8.9
+      }
+    },
+    "seams_delta_luma": {
+      "on_straight": {
+        "left": {
+          "mean": 0.017,
+          "max": 1.0
+        },
+        "right": {
+          "mean": 0.204,
+          "max": 1.0
+        },
+        "top_in_band": {
+          "mean": 0.217,
+          "max": 1.0
+        },
+        "bottom_in_band": {
+          "mean": 0.523,
+          "max": 4.072
+        },
+        "band_edge_top": 12.073,
+        "band_edge_bottom": 11.909
+      },
+      "on_curve": {
+        "left": {
+          "mean": 0.011,
+          "max": 1.0
+        },
+        "right": {
+          "mean": 0.231,
+          "max": 1.0
+        },
+        "top_in_band": {
+          "mean": 0.217,
+          "max": 1.0
+        },
+        "bottom_in_band": {
+          "mean": 0.514,
+          "max": 5.0
+        },
+        "band_edge_top": 12.073,
+        "band_edge_bottom": 11.922
+      },
+      "transition_mid": {
+        "left": {
+          "mean": 0.017,
+          "max": 1.0
+        },
+        "right": {
+          "mean": 0.204,
+          "max": 1.0
+        },
+        "top_in_band": {
+          "mean": 0.217,
+          "max": 1.0
+        },
+        "bottom_in_band": {
+          "mean": 0.485,
+          "max": 2.072
+        },
+        "band_edge_top": 12.073,
+        "band_edge_bottom": 11.901
+      }
+    },
+    "hairline": {
+      "on_straight": {
+        "y171": 24.93,
+        "y172": 50.72,
+        "y173": 22.84,
+        "lift": 26.83
+      },
+      "on_curve": {
+        "y171": 23.8,
+        "y172": 51.41,
+        "y173": 25.45,
+        "lift": 26.78
+      },
+      "transition_mid": {
+        "y171": 18.72,
+        "y172": 45.95,
+        "y173": 17.55,
+        "lift": 27.82
+      }
+    },
+    "map_area": {
+      "nominal_px": 75952,
+      "pct_full": 6.63,
+      "pct_band": 10.02,
+      "nonbg_px": {
+        "straight": 71136,
+        "curve": 71004
+      },
+      "nonbg_pct": {
+        "straight": 93.7,
+        "curve": 93.5
+      }
+    },
+    "outside_band_max_luma": 0
+  },
+  "files": [
+    "off-lane-4032x284.png",
+    "on-straight-4032x284.png",
+    "on-curve-4032x284.png",
+    "transition-mid-4032x284.png",
+    "transition-strip-5frames.png"
+  ]
+}
