@@ -14,6 +14,7 @@
 (function (root) {
   const INFO = (root.INFO = root.INFO || {});
   const C = INFO.CFG || {};
+  const D = C.DAY || {};
   const LG = C.LANE_GLOW || {};
   const CFG_LANE = C.LANE || { x: 1250, y: 96, w: 404, h: 100, unit: 52, gap: 12, step: 64 };
   const BASE = C.LANE_BASE || { arrowW: 34, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1, step: 64, own: 1.0, other: 0.24, outerDim: 0.80, turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 } };
@@ -199,7 +200,7 @@
     const y = g.y != null ? g.y : CFG_LANE.y;
     const h = CFG_LANE.h;
     ctx.save();
-    ctx.strokeStyle = `rgba(255,255,255,${BASE.dashAlpha != null ? BASE.dashAlpha : 0.12})`;
+    ctx.strokeStyle = INFO.skin === 'day' ? (D.laneDash || '#4A6078') : `rgba(255,255,255,${BASE.dashAlpha != null ? BASE.dashAlpha : 0.12})`;
     ctx.lineWidth = BASE.dashLw || 1;
     ctx.setLineDash([10, 10]);
     const ownHalf = (LG.edge && LG.edge.dx != null) ? LG.edge.dx : G.step / 2;
@@ -239,8 +240,9 @@
     const gr = ctx.createLinearGradient(x0, y0, x1, y1);
     const ta = FLOW.tailAlpha != null ? FLOW.tailAlpha : 0.18;
     const ha = FLOW.headAlpha != null ? FLOW.headAlpha : 1.0;
-    gr.addColorStop(0, `rgba(255,246,232,${ta})`);
-    gr.addColorStop(1, `rgba(255,246,232,${ha})`);
+    const rgb = INFO.skin === 'day' ? '31,51,72' : '255,246,232';
+    gr.addColorStop(0, `rgba(${rgb},${ta})`);
+    gr.addColorStop(1, `rgba(${rgb},${ha})`);
     return gr;
   }
 
@@ -341,7 +343,7 @@
       if (!(alpha > 0.003)) return;
       ctx.save();
       ctx.globalAlpha = Math.min(1, a * alpha);
-      ctx.strokeStyle = 'rgba(220,232,255,0.92)';
+      ctx.strokeStyle = INFO.skin === 'day' ? (D.laneDash || '#4A6078') : 'rgba(220,232,255,0.92)';
       ctx.shadowColor = 'rgba(31,51,72,0)'; ctx.shadowBlur = 0;
       arrowPath(ctx, G.cx + dx - aw / 2, ay, aw, ah, dir || 'straight');
       ctx.restore();
@@ -397,7 +399,7 @@
         /* 非推荐箭头 0.24；最外侧 |k|=2 再乘 outerDim 做空气透视；不发光 */
         const air = Math.abs(k) >= 2 ? (BASE.outerDim != null ? BASE.outerDim : 0.80) : 1;
         ctx.globalAlpha = Math.min(1, a * s.alpha * ((BASE.other || 0.24) * air));
-        ctx.strokeStyle = 'rgba(220,232,255,0.92)';
+        ctx.strokeStyle = INFO.skin === 'day' ? (D.laneDash || '#4A6078') : 'rgba(220,232,255,0.92)';
         ctx.shadowColor = 'rgba(31,51,72,0)'; ctx.shadowBlur = 0;
         arrowPath(ctx, ax, ay, aw, ah, l.dir || 'straight');
       }
@@ -417,15 +419,20 @@
     const cx = w / 2;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, w, h);
-    /* 自车车道填充：宽 72，纵向 3 档 */
+    const day = INFO.skin === 'day';
+    /* 自车车道填充：宽 72，纵向 3 档；日间改低饱和冷墨浅填 */
     const fill = LG.fill || { w: 72, stops: [[0, 0], [0.5, 0.11], [1, 0.03]], color: '255,244,226' };
     const grad = c.createLinearGradient(0, 0, 0, h);
-    for (const [p, a] of fill.stops) grad.addColorStop(p, `rgba(${fill.color},${Math.min(1, a * GAIN)})`);
+    if (day) {
+      for (const [p, a] of [[0, 0.045], [0.5, 0.055], [1, 0.020]]) grad.addColorStop(p, `rgba(31,51,72,${a})`);
+    } else {
+      for (const [p, a] of fill.stops) grad.addColorStop(p, `rgba(${fill.color},${Math.min(1, a * GAIN)})`);
+    }
     c.fillStyle = grad;
     c.fillRect(cx - fill.w / 2, 0, fill.w, h);
     /* 自车车道两侧边界 2px/α0.90 + shadowBlur9（不变量：自车车道恒在 cx） */
     const edge = LG.edge || { dx: 36, lw: 2, color: 'rgba(255,244,226,0.90)', glow: 'rgba(255,214,170,0.75)', blur: 9 };
-    c.strokeStyle = scl(edge.color);
+    c.strokeStyle = day ? (D.laneEdge || '#1F3348') : scl(edge.color);
     c.lineWidth = edge.lw;
     c.shadowBlur = 0;   // 信息层不发光
     c.beginPath();
@@ -436,18 +443,20 @@
     /* 相邻分隔 1.5px/α0.56 实 10 空 10、道路外缘 1.3px/α0.34：位置按车道集合推导，可两组交叉淡化 */
     const dash = LG.dash || { lw: 1.5, color: 'rgba(200,220,255,0.56)', pattern: [10, 10] };
     const outer = LG.outer || { inset: 12, lw: 1.3, color: 'rgba(200,220,255,0.34)' };
+    const dashColor = day ? (D.laneDash || '#4A6078') : scl(dash.color);
+    const outerColor = day ? (D.laneOuter || '#5B6F85') : scl(outer.color);
     const G = { step: NEAR_STEP, half: w / 2, cx };
     const m = countMorph(g);
     if (m) {
       const lines = morphLinesAll(m.prev, m.cur, G, m.mix, m.p);
-      c.strokeStyle = scl(dash.color); c.lineWidth = dash.lw; c.setLineDash(dash.pattern);
+      c.strokeStyle = dashColor; c.lineWidth = dash.lw; c.setLineDash(dash.pattern);
       for (const ln of lines) {
         if (ln.kind !== 'dash' || !(ln.alpha > 0.002)) continue;
         c.globalAlpha = ln.alpha;
         c.beginPath(); c.moveTo(cx + ln.dx, 0); c.lineTo(cx + ln.dx, h); c.stroke();
       }
       c.setLineDash([]);
-      c.strokeStyle = scl(outer.color); c.lineWidth = outer.lw;
+      c.strokeStyle = outerColor; c.lineWidth = outer.lw;
       for (const ln of lines) {
         if (ln.kind !== 'outer' || !(ln.alpha > 0.002)) continue;
         c.globalAlpha = ln.alpha;
@@ -458,14 +467,14 @@
       if (!(s.alpha > 0.003)) continue;
       const L = laneLines(laneSetOf(s.lanes), G, true);
       c.globalAlpha = s.alpha;
-      c.strokeStyle = scl(dash.color);
+      c.strokeStyle = dashColor;
       c.lineWidth = dash.lw;
       c.setLineDash(dash.pattern);
       c.beginPath();
       for (const dx of L.dash) { c.moveTo(cx + dx, 0); c.lineTo(cx + dx, h); }
       c.stroke();
       c.setLineDash([]);
-      c.strokeStyle = scl(outer.color);
+      c.strokeStyle = outerColor;
       c.lineWidth = outer.lw;
       c.beginPath();
       for (const dx of L.outer) { c.moveTo(cx + dx, 0); c.lineTo(cx + dx, h); }
@@ -476,7 +485,7 @@
     const car = LG.car || { dx: -11.5, y: 64.5, tri: [[0, -13], [9.5, 9], [0, 4], [-9.5, 9]], glow: 'rgba(255,244,226,0.90)', blur: 12 };
     c.save();
     c.translate(cx + car.dx, car.y);
-    c.fillStyle = '#ffffff';
+    c.fillStyle = day ? (D.laneCar || '#14202E') : '#ffffff';
     c.shadowBlur = 0;   // 信息层不发光
     c.beginPath();
     c.moveTo(car.tri[0][0], car.tri[0][1]);

@@ -146,7 +146,7 @@ function makeTextSprite(text, o) {
   cv.width = Math.ceil(visW + pad * 2);
   cv.height = Math.ceil(size * 1.5 + pad * 2);
   const x = cv.getContext('2d');
-  const baseY = pad + size * 1.08;
+  const baseY = pad + (o.integerBaseline ? Math.ceil(size * 1.08) : size * 1.08);
   const paint = () => {
     let cx = pad;
     x.textBaseline = 'alphabetic';
@@ -173,7 +173,7 @@ function makeTextSprite(text, o) {
   x.shadowBlur = 0;
   x.fillStyle = o.color;
   paint();
-  const sp = { cv, w: cv.width, h: cv.height, baseY, visW };
+  const sp = { cv, w: cv.width, h: cv.height, baseY, visW, crisp: !!o.integerBaseline };
   spriteCache.set(key, sp);
   return sp;
 }
@@ -181,7 +181,8 @@ function makeTextSprite(text, o) {
 let blurTmp = null;
 function drawSprite(ctx, sp, cx, baseY, alpha, blur = 0, sx = 1) {
   if (alpha <= 0.004) return;
-  const dx = cx - sp.w / 2, dy = baseY - sp.baseY;
+  const dx = sp.crisp ? Math.round(cx - sp.w / 2) : cx - sp.w / 2;
+  const dy = sp.crisp ? Math.round(baseY - sp.baseY) : baseY - sp.baseY;
   ctx.save();
   ctx.globalAlpha = clamp(alpha);
   if (sx !== 1) { ctx.translate(cx, 0); ctx.scale(sx, 1); ctx.translate(-cx, 0); }

@@ -8,17 +8,59 @@
   const T = C.TEXT || {};
   const GO = 'rgba(96,226,190,';
   const cache = Object.create(null);
+  const dayCache = Object.create(null);
+  const defs = Object.create(null);
+  let activeSkin = 'night';
   let ready = false;
 
+  const D = C.DAY || {};
+  const DAY_COLORS = {
+    timeBig: D.inkPrimary || '#0B1220', timeSmall: D.inkSecondary || '#1E1C18',
+    avatr: D.inkSecondary || '#1E1C18', greeting: D.inkSecondary || '#1E1C18',
+    modeZh: D.inkMain || '#181613', modeEn: D.inkSecondary || '#1E1C18', modeMicro: D.inkMain || '#181613',
+    unit: D.inkSecondary || '#1E1C18', unitT2: D.inkSecondary || '#1E1C18',
+    goLabel: D.go || '#0A6F5C', 'goLabel:green': D.go || '#0A6F5C',
+    'goLabel:red': D.red || '#A32626', 'goLabel:amber': D.amber || '#8A5A00',
+    title: D.inkPrimary || '#0B1220', artist: D.inkSecondary || '#1E1C18', timecode: D.inkSecondary || '#1E1C18',
+    lyric: D.inkPrimary || '#0B1220', nextLyric: D.inkSecondary || '#1E1C18', imm: D.inkPrimary || '#0B1220',
+    weather: D.inkPrimary || '#0B1220', range: D.inkSecondary || '#1E1C18', outdoor: D.inkSecondary || '#1E1C18',
+    metrics: D.inkSecondary || '#1E1C18', aqi: D.inkSecondary || '#1E1C18',
+    acTemp: D.inkPrimary || '#0B1220', acFan: D.inkSecondary || '#1E1C18',
+    R: D.inkPrimary || '#0B1220', hint: D.inkSecondary || '#1E1C18',
+    max: D.inkSecondary || '#1E1C18', voice: D.inkSecondary || '#1E1C18'
+  };
+  function dayColor(key) {
+    if (Object.prototype.hasOwnProperty.call(DAY_COLORS, key)) return DAY_COLORS[key];
+    if (typeof key === 'string' && (key.startsWith('dist:') || key.startsWith('distT2:') || key.startsWith('light:'))) return D.inkPrimary || '#0B1220';
+    if (typeof key === 'string' && key.startsWith('fmodeZh')) return D.inkMain || '#181613';
+    if (typeof key === 'string' && key.startsWith('fmode')) return D.inkSecondary || '#1E1C18';
+    return D.inkSecondary || '#1E1C18';
+  }
+  function dayOpts(key, o) {
+    /* 日间深墨细字：整像素基线/落点，避免半像素重采样把 16 号次级字洗成灰阶（夜间不带此标记） */
+    return Object.assign({}, o, { color: dayColor(key), integerBaseline: true });
+  }
+  function buildDayCache() {
+    for (const key of Object.keys(defs)) {
+      if (dayCache[key]) continue;
+      const d = defs[key];
+      if (!d || !d.text) continue;
+      dayCache[key] = makeTextSprite(String(d.text), dayOpts(key, d.o));
+    }
+  }
   function mk(key, text, o) {
     if (!text) return null;
+    defs[key] = { text, o };
     cache[key] = makeTextSprite(String(text), o);
+    if (activeSkin === 'day') dayCache[key] = makeTextSprite(String(text), dayOpts(key, o));
     return cache[key];
   }
   function distSprite(n, compact) {
     const key = (compact ? 'distT2:' : 'dist:') + n;
-    if (!cache[key]) cache[key] = makeTextSprite(String(n), { size: 60, wght: 500, track: 0.02, color: '#ffffff', tabular: true });
-    return cache[key];
+    const day = activeSkin === 'day';
+    const c = day ? dayCache : cache;
+    if (!c[key]) c[key] = makeTextSprite(String(n), { size: 60, wght: 500, track: 0.02, color: day ? (D.inkPrimary || '#0B1220') : '#ffffff', tabular: true });
+    return c[key];
   }
 
   /* v9 尺寸分层：层级靠字号（96 主 / 60·36 次 / 20·16 三级），全部字色不透明、无 glow/shade；
@@ -69,8 +111,20 @@
     if (key === 'dist') return distSprite(266);
     if (typeof key === 'string' && key.startsWith('distT2:')) return distSprite(key.slice(7), true);
     if (typeof key === 'string' && key.startsWith('dist:')) return distSprite(key.slice(5));
+    if (activeSkin === 'day') {
+      if (!dayCache[key] && defs[key] && defs[key].text) dayCache[key] = makeTextSprite(String(defs[key].text), dayOpts(key, defs[key].o));
+      return dayCache[key];
+    }
     return cache[key];
   }
+
+  /* 日间皮切换：只切文字精灵缓存（夜/日独立调色板，夜间像素不变） */
+  function setSkin(skin) {
+    activeSkin = skin === 'day' ? 'day' : 'night';
+    if (activeSkin === 'day') buildDayCache();
+    return activeSkin;
+  }
+  function skin() { return activeSkin; }
 
   /* 精灵核心墨迹（α≥0.5，排除柔光），用于物后压板收框；画布 padding = blur×2.6+18 ≥ glowBlur */
   function coreOf(sp) {
@@ -100,17 +154,18 @@
   }
 
   const INK_ALPHA = 0.82;   // 统一投射感：文字让背景透出 18%（15–25% 区间），不做逐层压 α
+  const alphaOf = alpha => alpha * (activeSkin === 'day' ? 1.0 : INK_ALPHA);
   function draw(ctx, key, cx, baseY, alpha) {
     const sp = get(key);
     if (!sp) return;
-    drawSprite(ctx, sp, cx, baseY, alpha * INK_ALPHA);
+    drawSprite(ctx, sp, cx, baseY, alphaOf(alpha));
   }
 
   /* 右对齐绘制：cx 是右缘 */
   function drawRight(ctx, key, rightX, baseY, alpha) {
     const sp = get(key);
     if (!sp) return;
-    drawSprite(ctx, sp, rightX - sp.visW / 2, baseY, alpha * INK_ALPHA);
+    drawSprite(ctx, sp, rightX - sp.visW / 2, baseY, alphaOf(alpha));
   }
 
   /* 次级文字「按需提亮」：值变化时叠加一层同字形 add 光，α 增量 0.144×hl（200ms 线性升降 → 单帧 Δα≈0.012） */
@@ -126,7 +181,7 @@
   function drawHL(ctx, key, cx, baseY, alpha, hl) {
     draw(ctx, key, cx, baseY, alpha);
     const sp = get(key);
-    if (!sp || !(hl > 0.002)) return;
+    if (!sp || !(hl > 0.002) || activeSkin === 'day') return;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     drawSprite(ctx, sp, cx, baseY, alpha * INK_ALPHA * HL_BOOST * Math.max(0, Math.min(1, hl)));
@@ -135,12 +190,12 @@
   function drawRightHL(ctx, key, rightX, baseY, alpha, hl) {
     drawRight(ctx, key, rightX, baseY, alpha);
     const sp = get(key);
-    if (!sp || !(hl > 0.002)) return;
+    if (!sp || !(hl > 0.002) || activeSkin === 'day') return;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     drawSprite(ctx, sp, rightX - sp.visW / 2, baseY, alpha * INK_ALPHA * HL_BOOST * Math.max(0, Math.min(1, hl)));
     ctx.restore();
   }
 
-  INFO.sprites = { init, get, draw, drawRight, drawHL, drawRightHL, highlightEnv, HL_BOOST, INK_ALPHA, inkBox, define, cache, dist: distSprite };
+  INFO.sprites = { init, get, draw, drawRight, drawHL, drawRightHL, highlightEnv, HL_BOOST, INK_ALPHA, inkBox, define, cache, dist: distSprite, setSkin, skin };
 })(typeof window !== 'undefined' ? window : globalThis);

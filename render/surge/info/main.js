@@ -17,6 +17,8 @@
   };
 
   let cv = null, ctx = null, coverCv = null;
+  let dayPlateImg = null;
+  const D = C.DAY || {};
 
   /* ---------- 演示信号（接口接管前的真值） ---------- */
   const LANES5 = [
@@ -109,8 +111,23 @@
     return s;
   }
 
+  /* ---------- 底板：日间皮 A 版大气弥散（D-22，render/surge/day-bg-A.png） ---------- */
+  function loadDayPlate() {
+    return new Promise(resolve => {
+      if (typeof Image === 'undefined') { resolve(null); return; }
+      const img = new Image();
+      img.onload = () => { dayPlateImg = img; resolve(img); };
+      img.onerror = () => resolve(null);
+      img.src = D.bgPlate || 'surge/day-bg-A.png';
+    });
+  }
+
   /* ---------- 底板（轻量光场替身；只为信息层提供压暗参照） ---------- */
   function drawBackdrop(c, t, skin) {
+    if (skin === 'day' && dayPlateImg) {
+      c.drawImage(dayPlateImg, 0, 0, W, H);
+      return;
+    }
     const day = skin === 'day';
     const sky = day ? [[16, 22, 38], [26, 35, 55], [38, 50, 74]] : [[1, 2, 5], [4, 7, 15], [9, 14, 27]];
     const gnd = day ? [[30, 38, 58], [20, 27, 43], [15, 20, 33]] : [[8, 11, 19], [4, 6, 11], [1, 2, 4]];
@@ -155,7 +172,7 @@
     c.shadowBlur = 0;
     c.shadowColor = 'transparent';
     c.globalAlpha = 1;
-    c.fillStyle = HL.rgba;
+    c.fillStyle = INFO.skin === 'day' ? (D.hair || '#070C14') : HL.rgba;
     c.fillRect(HL.x0, HL.y, HL.x1 - HL.x0, HL.lw || 1);
     c.restore();
   }
@@ -250,8 +267,13 @@
       const ai = active ? 0.88 + 0.12 * s : 1.0;
       const x = K.x0 + i * K.pitch, y = K.bottom - h;
       const g = c.createLinearGradient(0, y, 0, K.bottom);
-      g.addColorStop(0, `rgba(${K.gradTop.join(',')},${K.gradTopA * ai * a})`);
-      g.addColorStop(1, `rgba(${K.gradBot.join(',')},${K.gradBotA * ai * a})`);
+      if (INFO.skin === 'day') {
+        g.addColorStop(0, `rgba(31,51,72,${(0.86 * ai * a).toFixed(4)})`);
+        g.addColorStop(1, `rgba(31,51,72,${(0.48 * ai * a).toFixed(4)})`);
+      } else {
+        g.addColorStop(0, `rgba(${K.gradTop.join(',')},${K.gradTopA * ai * a})`);
+        g.addColorStop(1, `rgba(${K.gradBot.join(',')},${K.gradBotA * ai * a})`);
+      }
       c.save();
       c.shadowBlur = 0;
       c.fillStyle = g;
@@ -266,6 +288,7 @@
     const K = (C.CABIN || {}).fan;
     if (!K) return;
     const level = Math.max(1, Math.min(5, Math.round(Number((cabin || {}).fanLevel) || 3)));
+    const day = INFO.skin === 'day';
     /* 一屏一个呼吸：量柱固定静态（原风量柱各自的呼吸撤掉），不再发光 */
     for (let i = 0; i < K.n; i++) {
       const lit = i < level;
@@ -275,11 +298,16 @@
       c.save();
       if (lit) {
         const g = c.createLinearGradient(0, y, 0, K.bottom);
-        g.addColorStop(0, `rgba(${K.gradTop.join(',')},${K.gradTopA * ai * a})`);
-        g.addColorStop(1, `rgba(${K.gradBot.join(',')},${K.gradBotA * ai * a})`);
+        if (day) {
+          g.addColorStop(0, `rgba(31,51,72,${(0.86 * a).toFixed(4)})`);
+          g.addColorStop(1, `rgba(31,51,72,${(0.52 * a).toFixed(4)})`);
+        } else {
+          g.addColorStop(0, `rgba(${K.gradTop.join(',')},${K.gradTopA * ai * a})`);
+          g.addColorStop(1, `rgba(${K.gradBot.join(',')},${K.gradBotA * ai * a})`);
+        }
         c.fillStyle = g;
       } else {
-        c.fillStyle = `rgba(255,244,226,${K.dim * a})`;
+        c.fillStyle = day ? `rgba(91,111,133,${(0.42 * a).toFixed(4)})` : `rgba(255,244,226,${K.dim * a})`;
       }
       capsule(c, x, y, K.w, h, K.r[i]);
       c.fill();
@@ -317,11 +345,19 @@
       : ((typeof mu.elapsed === 'number' && typeof mu.duration === 'number' && mu.duration > 0) ? mu.elapsed / mu.duration : 0.42);
     const prog = clamp01(progRaw);
     const played = Math.round(560 * prog);
-    c.fillStyle = `rgba(255,255,255,${0.76 * a})`;
-    c.fillRect(M.l, rows.track, played, 1);
-    c.fillStyle = `rgba(255,255,255,${0.14 * a})`;
-    c.fillRect(M.l + played, rows.track, 560 - played, 1);
-    c.fillStyle = `rgba(255,255,255,${a})`;
+    if (INFO.skin === 'day') {
+      c.fillStyle = `rgba(31,51,72,${0.72 * a})`;
+      c.fillRect(M.l, rows.track, played, 1);
+      c.fillStyle = `rgba(91,111,133,${0.34 * a})`;
+      c.fillRect(M.l + played, rows.track, 560 - played, 1);
+      c.fillStyle = `rgba(31,51,72,${a})`;
+    } else {
+      c.fillStyle = `rgba(255,255,255,${0.76 * a})`;
+      c.fillRect(M.l, rows.track, played, 1);
+      c.fillStyle = `rgba(255,255,255,${0.14 * a})`;
+      c.fillRect(M.l + played, rows.track, 560 - played, 1);
+      c.fillStyle = `rgba(255,255,255,${a})`;
+    }
     c.beginPath();
     c.arc(M.l + played + 0.5, rows.track + 0.5, 1.5, 0, Math.PI * 2);
     c.fill();
@@ -334,7 +370,7 @@
   function drawWeatherIcon(c, x, y, s, a) {
     c.save();
     c.globalAlpha = clamp01(a);
-    c.strokeStyle = 'rgba(255,255,255,0.92)';
+    c.strokeStyle = INFO.skin === 'day' ? (D.inkSecondary || '#1E1C18') : 'rgba(255,255,255,0.92)';
     c.lineWidth = 2;
     c.lineCap = 'round';
     c.beginPath();
@@ -364,8 +400,13 @@
     INFO.sprites.drawRightHL(c, 'aqi', 3680, rows.b, a, hlW);
     /* AQI：比例段与轨底不叠画，y182 不动 */
     const ratio = Math.round(560 * Math.min(1, 42 / 300));
-    c.fillStyle = `rgba(255,255,255,${0.76 * a})`; c.fillRect(3120, rows.track, ratio, 1);
-    c.fillStyle = `rgba(255,255,255,${0.12 * a})`; c.fillRect(3120 + ratio, rows.track, 560 - ratio, 1);
+    if (INFO.skin === 'day') {
+      c.fillStyle = `rgba(31,51,72,${0.72 * a})`; c.fillRect(3120, rows.track, ratio, 1);
+      c.fillStyle = `rgba(91,111,133,${0.34 * a})`; c.fillRect(3120 + ratio, rows.track, 560 - ratio, 1);
+    } else {
+      c.fillStyle = `rgba(255,255,255,${0.76 * a})`; c.fillRect(3120, rows.track, ratio, 1);
+      c.fillStyle = `rgba(255,255,255,${0.12 * a})`; c.fillRect(3120 + ratio, rows.track, 560 - ratio, 1);
+    }
     /* 空调卡 3720–3868 */
     INFO.sprites.drawHL(c, 'acTemp', 3720 + INFO.sprites.get('acTemp').visW / 2, rows.a, a, hlW);
     INFO.sprites.drawHL(c, 'acFan', 3720 + INFO.sprites.get('acFan').visW / 2, rows.b, a, hlW);
@@ -715,7 +756,7 @@
       INFO.sprites.draw(c, 'voice', 2016, 74, voiceA);
       for (let i = 0; i < 4; i++) {
         const hgt = 6 + 14 * (0.5 + 0.5 * Math.sin(t * 6 + i));
-        c.fillStyle = `rgba(255,255,255,${0.76 * voiceA})`;
+        c.fillStyle = INFO.skin === 'day' ? `rgba(31,51,72,${0.76 * voiceA})` : `rgba(255,255,255,${0.76 * voiceA})`;
         c.fillRect(2016 - sp.visW / 2 - 36 + i * 8, 74 - 4 - hgt, 3, hgt);
       }
     }
@@ -814,7 +855,7 @@
     if (maxA > 0.004) {
       /* 单枚 MAX @ 左 2548 / 基线 128；端帽 12×12 @ 2524,166 */
       INFO.sprites.draw(c, 'max', 2548 + INFO.sprites.get('max').visW / 2, 128, maxA);
-      c.fillStyle = `rgba(255,246,224,${maxA})`;
+      c.fillStyle = INFO.skin === 'day' ? `rgba(30,28,24,${maxA})` : `rgba(255,246,224,${maxA})`;
       c.fillRect(2524, 166, 12, 12);
     }
   }
@@ -849,8 +890,13 @@
   }
 
   /* ---------- 场景渲染 ---------- */
+  function applySkin(skin) {
+    INFO.skin = skin === 'day' ? 'day' : 'night';
+    if (INFO.sprites && INFO.sprites.setSkin) INFO.sprites.setSkin(INFO.skin);
+  }
   function renderScene(t, opts) {
     opts = opts || {};
+    applySkin(state.skin);
     const infoOn = opts.info !== false;
     const tr = state.transition;
     const targetForm = tr ? tr.to : state.form;
@@ -922,7 +968,7 @@
       return frame;
     }
     const boxes = occlusionBoxes(pos, A, microMode, drawForm, drawFrame, drawPair, drawMs);
-    drawOcclusion(ctx, boxes);
+    if (state.skin !== 'day') drawOcclusion(ctx, boxes);
 
     /* v15 沉浸式氛围层：z1 内子层，底板之后、96 号歌词之前；仅 immersive=on 且未被 R/CHG/L3 顶掉时存在。
      * 进出按 §4.9：进入 120ms 起线性升到 1（360ms，至 480ms）；退出 0–240ms 线性降到 0。 */
@@ -1224,6 +1270,7 @@
     for (let y = 0; y < 48; y++) for (let x = 0; x < W; x++) { top += lumaAt(d, (y * W + x) * 4); nt++; }
     for (let y = 236; y < H; y++) for (let x = 0; x < W; x++) { bot += lumaAt(d, (y * W + x) * 4); nb++; }
     state.form = saved.form; state.caseName = saved.caseName; state.skin = saved.skin; state.transition = saved.transition;
+    applySkin(saved.skin);
     return { top: +(top / nt).toFixed(1), bottom: +(bot / nb).toFixed(1) };
   }
 
@@ -1238,12 +1285,16 @@
     renderScene(0, { info: false });
     const baseCv = scratch(); baseCv.getContext('2d').drawImage(cv, 0, 0);
     state.form = old.form; state.caseName = old.caseName; state.skin = old.skin; state.transition = old.transition;
+    applySkin(old.skin);
     return { withCv, baseCv };
   }
 
   function selfTest() {
     const saved = { form: state.form, caseName: state.caseName, skin: state.skin, transition: state.transition };
-    const out = { size: [W, H], skin: state.skin, forms: {}, cases: {}, lane: {}, ring: {}, arrow: null, time: null, motion: {}, checks: {} };
+    /* 自测基线固定夜间皮（含灯环柔光/墨量口径）；日间 query 不污染自测 */
+    state.skin = 'night';
+    applySkin('night');
+    const out = { size: [W, H], skin: saved.skin, forms: {}, cases: {}, lane: {}, ring: {}, arrow: null, time: null, motion: {}, checks: {} };
     /* 9 形态：带外 / BAR / 车速覆盖区 / 信息层墨框 */
     for (const form of formList()) {
       const { withCv, baseCv } = renderToPath(form, 'default', 'night');
@@ -1374,6 +1425,7 @@
       return INFO.signal.normalize(signalFor(form, 'default'), 1e6).alpha.lane;
     }
     state.form = saved.form; state.caseName = saved.caseName; state.skin = saved.skin; state.transition = saved.transition;
+    applySkin(saved.skin);
     return out;
   }
 
@@ -1397,7 +1449,7 @@
   }
 
   async function init() {
-    await loadFonts();
+    await Promise.all([loadFonts(), loadDayPlate()]);
     INFO.sprites.init();
     buildCover();
     state.ready = true;
