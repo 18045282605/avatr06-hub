@@ -75,14 +75,14 @@ function computeNavLayout() {
   keys.forEach((k,i)=>{ pos[k] = x; x += widths[k] + g; });
   pos.gap = g; pos.sum = sum; return pos;
 }
-/* 歌词+导航共存最坏：12 全角字 @104；Step 1 已执行（收起发丝线下 air 排，右端簇 360→空调块 120）
- * 主行 6 块 = 模式115 / 能耗261 / 导航500 / 歌词W / 天气293 / 空调120；均匀档=(3023-sum)/5 */
+/* 歌词+导航共存最坏：12 全角字 @104；Step 1 已执行（收起发丝线下 air 排，右端簇 360→空调块 170）
+ * 主行 6 块 = 模式115 / 能耗261 / 导航500 / 歌词W / 天气293 / 空调170；均匀档=(3023-sum)/5 */
 const LYR_LONG = '我把夜色折成一条星河慢走'; // 12 个全角字
 function computeCoexLayout() {
   ctx.save(); font(300, 104, SANS); setLS(10.4);
   const lyricW = Math.ceil(ctx.measureText(LYR_LONG).width);
   setLS(0); ctx.restore();
-  const widths = { mode:115, energy:261, nav:500, lyric:lyricW, weather:293, climate:120 };
+  const widths = { mode:115, energy:261, nav:500, lyric:lyricW, weather:293, climate:170 };
   const keys = ['mode','energy','nav','lyric','weather','climate'];
   const sum = keys.reduce((a,k)=>a+widths[k],0);
   const g = (SPAN_X1 - SPAN_X0 - sum) / (keys.length - 1);
@@ -260,27 +260,41 @@ function drawAirIcon(kind, cx, cy, col, isDay) {
 }
 
 function drawCabinCluster(xCluster, showAir, isDay) {
-  const clusterW = showAir ? 360 : 120;
+  const BLOCK_W = 170;
+  const clusterW = showAir ? 360 : BLOCK_W;
   // 夜间发丝线穿过右端簇（air 图标骑线）；日间由 gaps 补线流程绘制
   if (!isDay) {
     ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1; ctx.shadowBlur = 0;
     ctx.beginPath(); ctx.moveTo(xCluster, 172.5); ctx.lineTo(xCluster + clusterW, 172.5); ctx.stroke(); ctx.restore();
   }
-  // 空调块 120 宽（只留 设定温度 + 风量；无风量柱）
+  // 空调块 170 宽：设定 21° + 风量 3 + 5 根风量小柱（v16 样式，前 3 亮后 2 暗）
   ctx.save();
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.shadowBlur = 0; setLS(0);
   font(400, 20, SANS); const wSet = ctx.measureText('设定').width;
   font(500, 34, SAIRA); const wVal = ctx.measureText('21°').width;
-  const totalW = wSet + 6 + wVal;
-  // showAir：在 360 簇内居中；共存（air 收起）：120 块右对齐到簇右缘（守右端 ~89 留白）
-  const cX = showAir ? xCluster + (clusterW - totalW) / 2 : xCluster + 120 - totalW;
+  const topW = wSet + 6 + wVal;
+  font(400, 20, SANS); const wFeng = ctx.measureText('风量 3').width;
+  const BAR_W = 11, BAR_GAP = 6, BAR_N = 5, BAR_H = [12, 19, 26, 33, 40];
+  const barsW = BAR_N * BAR_W + (BAR_N - 1) * BAR_GAP; // 79
+  const bottomW = wFeng + 12 + barsW;
+  const contentW = Math.max(topW, bottomW);
+  // showAir：内容在 360 簇内居中；共存（air 收起）：170 块右对齐到簇右缘（守右端 ~89 留白）
+  const cX = showAir ? xCluster + (clusterW - contentW) / 2 : xCluster + BLOCK_W - contentW;
   const cMain = isDay ? '#0A111E' : '#ffffff';
   const cSec  = isDay ? '#232F40' : alphaWhite(.76);
   // 设定 21°
   font(400, 20, SANS); ctx.fillStyle = cSec; ctx.fillText('设定', cX, 116);
   font(500, 34, SAIRA); ctx.fillStyle = cMain; ctx.fillText('21°', cX + wSet + 6, 116);
-  // 风量 3
+  // 风量 3 + 5 柱
   font(400, 20, SANS); ctx.fillStyle = cSec; ctx.fillText('风量 3', cX, 148);
+  const bx0 = cX + wFeng + 12, by = 154;
+  for (let i = 0; i < BAR_N; i++) {
+    const h = BAR_H[i], bx = bx0 + i * (BAR_W + BAR_GAP);
+    ctx.fillStyle = i < 3 ? (isDay ? '#0A111E' : 'rgba(255,255,255,.92)') : (isDay ? 'rgba(35,47,64,.38)' : 'rgba(255,255,255,.30)');
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(bx, by - h, BAR_W, h, 1.5); else ctx.rect(bx, by - h, BAR_W, h);
+    ctx.fill();
+  }
   ctx.restore();
 
   if (!showAir) return;
