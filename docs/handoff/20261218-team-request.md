@@ -78,9 +78,14 @@
 
 ## 8. 未决事项（需人裁，按阻塞度排序）
 
+> **已裁（2026-12-18）：联动基线冻结** —— surge PR#1 **不关也不合**、hub `feat/linkage-sync`（PR#5）**不合**。
+> 冻结原因：等 **r3 实车原始证据**（`probe/evidence/pending-oncar-20261218.md` A 组 8 项）到齐后再裁基线，避免凭二手结论选边。
+> 解冻条件：r3 8 项原始件全部入库并复核通过 → 再裁"联动基线以哪侧为准"，并决定 PR#1 关闭/合并与 PR#5 合并方式。
+> 冻结期间不执行合并单 H5/H12/S6/S7；其余步骤不受影响。详见 `docs/plan/20261218-merge-order.md` 顶部裁决块。
+
 1. **H1 门禁**：合 `spec/d32-sr-overlay` 会把 `check-redlines` 从 5 条扩到 11 条并带入 3 条既有 FAIL（第 7/9/11 条）。接受 known-fail 还是先修？
-2. **PR#5 基线**：`feat/linkage-sync@bf6f332` 还是 `review/pr5-linkage-fix@a361b27`？（10 文件冲突，建议前者 + 补丁）
-3. **surge S7**：`feat/lean-linkage` 与 `feat/linkage-sync` 15 文件冲突，代码以谁为准？
+2. **PR#5 基线（⛔ 冻结，暂不裁）**：`feat/linkage-sync@b17bdad` 还是 `review/pr5-linkage-fix@157f990`？（10 文件冲突，解冻后建议前者 + 补丁）
+3. **surge S7（⛔ 冻结，暂不裁）**：`feat/lean-linkage@1def5cd` 与 `feat/linkage-sync@65caf75` 15 文件冲突，代码以谁为准？
 4. **`render/film-lanes`** 是否已被 `render/film-info-unify` 覆盖？
 5. **`trae/infolayer-settings` / `trae/door-speedlimit-switch`** 是否已被 lean-ui / lean-linkage 收敛？
 6. **`ci/redlines-gate-v2`**（机器 token 移 sidecar）是否采纳？它与 main 冲突 6 文件（含 `check-redlines.mjs` add/add）。
