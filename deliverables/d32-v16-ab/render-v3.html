@@ -137,12 +137,15 @@ function drawShiftedPlate(plate) {
   ctx.drawImage(plate, C.bgShift || 0, 0, W, H);
 }
 function drawMaskedSR(img, x0, x1, sw) {
+  // 实拍 SR 帧 1042×284 按 1:1 贴回 [0,0,1042,284]；x<900 全透，900–940 渐隐，x≥940 透明
   const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H;
   const tc = tmp.getContext('2d'); tc.drawImage(img, 0, 0, sw, H);
-  const g = tc.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0,'rgba(0,0,0,1)'); g.addColorStop(1,'rgba(0,0,0,0)');
-  tc.globalCompositeOperation = 'destination-in';
-  tc.fillStyle = '#000'; tc.fillRect(0, 0, x0, H);
+  tc.globalCompositeOperation = 'destination-out';
+  const g = tc.createLinearGradient(x0, 0, x1, 0);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(0,0,0,1)');
   tc.fillStyle = g; tc.fillRect(x0, 0, x1 - x0, H);
+  tc.fillStyle = '#000'; tc.fillRect(x1, 0, W - x1, H);
   ctx.drawImage(tmp, 0, 0);
 }
 
@@ -320,7 +323,7 @@ function drawNight(images) {
 function drawDay(images) {
   ctx.fillStyle = '#E8EAEE'; ctx.fillRect(0, 0, W, H);
   const day = images.dayRef;
-  drawMaskedSR(day, SEAM0, SEAM1, 1042);
+  drawMaskedSR(images.srDay, SEAM0, SEAM1, 1042); // 实拍日 D SR 帧 1042×284 1:1
   if (NO_UI) return;
   const patches = [
     [2320, 0, 745, 284, -26],     // 时间 2353→2327
@@ -355,6 +358,7 @@ async function main() {
     plate: await loadImage('assets/plate-v13-t13-4032x284.png'),
     srOld: await loadImage('assets/sr-placeholder-old-1042x284.png'),
     d32: await loadImage('assets/d32-ref-v5-nav-4032x284.png'),
+    srDay: await loadImage('assets/sr-day-D-real-1042x284.png'),
     dayRef: await loadImage('assets/day-ref-v7-nav-4032x284.png'),
   };
   if (C.kind === 'day') drawDay(images); else drawNight(images);

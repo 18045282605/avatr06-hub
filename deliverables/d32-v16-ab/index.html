@@ -89,7 +89,43 @@
   <b>结论：</b>夜导航 7 块（模式 115 / 能耗 261 / <span class="em">合并导航 500</span> / 时间 368 / 天气 293 / 气候 202 / 空气 222）在 920–3943 间按<b>同一间隙 177px</b> 铺满，右端只留 <b>89px</b>；歌词最坏情况（12 字，墨宽 1354）＋导航共存时，按固定降级顺序执行 <b>Step 1：减空气组整组</b>（原 x3721–3943 宽 222 + 间距 64 = <b>腾 286px</b>），保留天气 + 气候，剩余 6 块均匀平铺，名义间隙 <b>59.6px</b>（墨框实测 56–71），右端仍留 89px。日间同布局、v7 色值。
 </div>
 
-<h2>1 · 三张样张（4032×284，点击看原图）</h2>
+<h2>1 · 实拍 SR 帧 1:1 叠加合成（纯合成 / 标注版）</h2>
+<p class="small" style="margin:0 0 10px 0">把实拍 SR 帧按 <b>1:1 贴回 [0,0,1042,284]</b> 作底，上面叠当前 A++ v3 叠层：x&lt;900 全透（SR 1:1 可见）→ 900–940 渐隐 → 940–1042 由底板覆盖旧暗边。纯合成图无任何标注；标注版在顶部画标尺（x=803 / 900 / 940 / 1042），用细框圈出灯环墨框 [759,50,802,117] 与模式标墨框（左缘 920），并注明各自压了多少 SR 像素。</p>
+<div class="grid3">
+  <div class="shot">
+    <div class="hd"><b>夜 · 导航 + 实拍 SR（纯合成）</b><span><a href="composite-night-nav-pure-4032x284.png">原图</a> · <a href="composite-night-nav-annotated-4032x284.png">标注版</a></span></div>
+    <div class="thumb"><a href="composite-night-nav-pure-4032x284.png"><img src="composite-night-nav-pure-4032x284.png" alt="夜导航实拍合成纯图"></a></div>
+    <div class="cap">SR 帧：夜 D 实拍 1042×284；右端留白 89；均匀档 177。</div>
+  </div>
+  <div class="shot">
+    <div class="hd"><b>夜 · 歌词共存 + 实拍 SR（纯合成）</b><span><a href="composite-night-coex-pure-4032x284.png">原图</a> · <a href="composite-night-coex-annotated-4032x284.png">标注版</a></span></div>
+    <div class="thumb"><a href="composite-night-coex-pure-4032x284.png"><img src="composite-night-coex-pure-4032x284.png" alt="夜共存实拍合成纯图"></a></div>
+    <div class="cap">同夜 D SR 帧；最坏 12 字歌词；空气组让位（Step 1）。</div>
+  </div>
+  <div class="shot">
+    <div class="hd"><b>日 · 导航 + 实拍 SR（纯合成）</b><span><a href="composite-day-nav-pure-4032x284.png">原图</a> · <a href="composite-day-nav-annotated-4032x284.png">标注版</a></span></div>
+    <div class="thumb"><a href="composite-day-nav-pure-4032x284.png"><img src="composite-day-nav-pure-4032x284.png" alt="日导航实拍合成纯图"></a></div>
+    <div class="cap">SR 帧：日 D baseline 原图左槽 1042×284；1:1 无缩放。</div>
+  </div>
+</div>
+<h3>标注版（标尺 + 墨框 + 压叠 SR 像素数）</h3>
+<div style="overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#000"><a href="composite-night-nav-annotated-4032x284.png"><img src="composite-night-nav-annotated-4032x284.png" alt="夜导航合成标注版" style="display:block;width:100%;height:auto"></a></div>
+<div style="overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#000;margin-top:12px"><a href="composite-night-coex-annotated-4032x284.png"><img src="composite-night-coex-annotated-4032x284.png" alt="夜共存合成标注版" style="display:block;width:100%;height:auto"></a></div>
+<div style="overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#000;margin-top:12px"><a href="composite-day-nav-annotated-4032x284.png"><img src="composite-day-nav-annotated-4032x284.png" alt="日导航合成标注版" style="display:block;width:100%;height:auto"></a></div>
+
+<table style="margin-top:14px">
+  <thead><tr><th style="width:110px">项</th><th>夜 D 实拍帧</th><th>日 D 实拍帧</th></tr></thead>
+  <tbody>
+    <tr><td><b>使用帧</b></td><td><code>sr-overlay-v5-review/samples/night-A-triple-v5-nav-4032x284.png</code> 的 [0,0,1042,284] 左槽（源图 4032×284，未缩放）。说明：共享盘<b>没有纯原厂夜 D 单帧</b>；该帧为实车 SR 画面 + 旧 D-32 导引/红绿灯叠层，旧红灯 1012 已被 940–1042 底板覆盖，原导引 313–812 仍在 SR 可见区。</td><td><code>sr-day-baseline/day-D-baseline-d1.png</code> 的 [0,0,1042,284] 左槽（原图 4032×284，未缩放）；纯原厂日 D baseline，无旧叠层。</td></tr>
+    <tr><td><b>分辨率 / 缩放</b></td><td>裁剪后 <b>1042×284</b>；<code>drawImage(img,0,0,1042,284)</code> 贴在 (0,0)，<b>1:1 无缩放、无重采样</b>；画布 4032×284。</td><td>裁剪后 <b>1042×284</b>；同样 1:1 贴 (0,0)，<b>无缩放</b>；画布 4032×284。</td></tr>
+    <tr><td><b>可见性</b></td><td>x&lt;900 全透显示 SR；900–940 线性渐隐（40px）；940–1042 由底板覆盖旧暗边。</td><td>同左；日 D 的 x900–1041 在原帧里已是近底色区，覆盖后无内容损失。</td></tr>
+    <tr><td><b>灯环墨框</b></td><td>[759,50,802,117]（[759..802] 全在 x≤803）；<b>压 SR 1,114 px</b>（核心墨层，100% 直接叠在 SR 车景上；透明环，框内未覆盖像素仍透出）。</td><td>[759,50,802,117] 细框（日间矢量实际墨 758–803×50–118）；<b>压 SR 1,460 px</b>（核心墨层；透明环）。</td></tr>
+    <tr><td><b>模式标墨框</b></td><td>[920,140,1035,203]（左缘 920 入 900–940 接缝带）；墨层约 <b>1,439 px</b>：x920–939 在接缝带 <b>71 px</b>（叠 SR），x940–1034 在已铺底板 <b>1,368 px</b>（底板覆盖 SR）。</td><td>[920,140,1035,203]；墨层约 <b>1,501 px</b>：x920–939 接缝带 <b>88 px</b>（叠 SR），x940–1035 在已铺底板 <b>1,413 px</b>。</td></tr>
+    <tr><td><b>环对底对比</b><br><span class="small">按实拍 SR 底重算</span></td><td>#60E2BE vs 环下夜 D SR 底（均值 RGB≈19.8,22.7,25.8；luma P10/中位/P90=12.7/19.0/41.3）：<b>中位 11.64:1 / P10 9.13:1 / min 5.72:1</b>。</td><td>#0A6F5C vs 环下日 D SR 底（≈RGB 199,205,215；luma 中位 206）：<b>中位 3.82:1 / P10 3.45 / min 3.35</b>（图形 ≥3 通过）。</td></tr>
+  </tbody>
+</table>
+
+<h2>2 · 三张样张（4032×284，点击看原图）</h2>
 <div class="grid3">
   <div class="shot">
     <div class="hd"><b>夜导航 A++ v3</b><span><a href="night-nav-Aplusplus-4032x284.png">原图</a></span></div>
@@ -104,7 +140,7 @@
   <div class="shot">
     <div class="hd"><b>日间 A++ v3 · v7 色值</b><span><a href="day-nav-Aplusplus-4032x284.png">原图</a></span></div>
     <div class="thumb"><a href="day-nav-Aplusplus-4032x284.png"><img src="day-nav-Aplusplus-4032x284.png" alt="日间 v3"></a></div>
-    <div class="cap">同布局/同间隙/同接缝；<code>#E8EAEE</code> 亮底，环 <code>#0A6F5C</code> 对底 5.07:1；右留白 89。</div>
+    <div class="cap">同布局/同间隙/同接缝；<code>#E8EAEE</code> 亮底，环 <code>#0A6F5C</code> 对实拍日 D SR 底 3.82:1；右留白 89。</div>
   </div>
 </div>
 
@@ -123,7 +159,7 @@
   <span>SR 内容 0–803</span><i>→</i><span class="hl">灯环 781（墨 759–802）</span><i>→</i><span class="am">接缝 900–940 + 模式墨 920</span>
 </div>
 
-<h2>2 · 导航合并块 + 均匀平铺间距实测表</h2>
+<h2>3 · 导航合并块 + 均匀平铺间距实测表</h2>
 <div class="two-col">
   <div class="panel">
     <h3 style="margin-top:0">导航块：从两块并列 → 单一导航块</h3>
@@ -180,7 +216,7 @@
 
 <div class="notice"><b>关于“落在 24/32/48/64 哪一档”的如实回答：</b>均匀平铺后，跨模块间隙是单一均匀值：夜导航/日间 <b>177px</b>，全部超出四档上限，归 <b>64+ 均匀拉伸档</b>；共存最坏名义 <b>59.6px</b>，落在 <b>48–64 档</b>（墨测 56–71，均 ≥48 下限）。24/32 仍只用于模块内贴附与同栏行距。若要求所有跨模块间隙必须 ≤64，则无法同时做到“铺满不留右端大空白”（会余出 ~600px），需在两者中取舍；本轮按第 1 条优先铺满。</div>
 
-<h2>3 · 歌词最长 + 导航共存：固定降级顺序（从最右往左）</h2>
+<h2>4 · 歌词最长 + 导航共存：固定降级顺序（从最右往左）</h2>
 <div class="two-col">
   <div class="panel">
     <h3 style="margin-top:0">固定降级顺序表（按信息优先级）</h3>
@@ -209,12 +245,12 @@
   </div>
 </div>
 
-<h2>4 · 承接口径（不变项）与证据边界</h2>
+<h2>5 · 承接口径（不变项）与证据边界</h2>
 <div class="two-col">
   <div class="panel" style="border-color:rgba(126,231,176,.3)">
     <h3 style="margin-top:0;color:var(--green)">承接上一轮收口口径（未变）</h3>
     <ul>
-      <li><b>红绿灯</b>：环心 (781,72)，墨层 [759,50,802,117]，右缘 802 ≤ 803；透明环保留 SR 底图；克制 GO 柔光（夜 6px α0.36 + 14px α0.08，裁 x≤803；日 #0A6F5C 5.07:1）。</li>
+      <li><b>红绿灯</b>：环心 (781,72)，墨层 [759,50,802,117]，右缘 802 ≤ 803；透明环保留 SR 底图；克制 GO 柔光（夜 6px α0.36 + 14px α0.08，裁 x≤803；日 #0A6F5C 对实拍日 D SR 底 3.82:1）。</li>
       <li><b>接缝 = 模式</b>：模式墨层左缘 920 压在 900–940 接缝带；背景渐隐 900→940 跟随；洞 mask 900 + 40px 羽化。</li>
       <li><b>动态回退规则</b>：900–940 进墨 → 940→980；940–1040 进墨 → 退回 A 1042；夜 P/R 待实车补验。</li>
       <li><b>微地图暗衬 0.58</b> 保留、无可见卡片边；<b>体感/湿度/风力不加</b>（只要基础温度）。</li>
