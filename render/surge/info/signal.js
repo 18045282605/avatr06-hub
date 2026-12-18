@@ -23,6 +23,7 @@
   const str = v => (typeof v === 'string' && v.trim() ? v.trim() : null);
   const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
   const firstBool = (...vals) => { for (const v of vals) if (typeof v === 'boolean') return v; return null; };
+  const firstNum = (...vals) => { for (const v of vals) if (typeof v === 'number' && Number.isFinite(v)) return v; return null; };
   const fmtTemp = v => String(Math.round(v * 10) / 10);
   function aqiGrade(n) {
     if (n <= 50) return '优';
@@ -142,9 +143,16 @@
 
   const TIRE_KEYS = ['fl', 'fr', 'rl', 'rr'];
   const TIRE_LABEL = { fl: '左前', fr: '右前', rl: '左后', rr: '右后' };
-  const DOOR_LABEL = { row1Left: '主驾门', row1Right: '副驾门', row2Right: '后排右门', trunk: '尾门' };
+  const DOOR_LABEL = { row1Left: '主驾门', row1Right: '副驾门', row2Left: '后排左门', row2Right: '后排右门', trunk: '尾门' };
+  const snapOf = raw => (raw && raw.vehState && typeof raw.vehState === 'object' ? raw.vehState : null);
+  const scalarVal = v => {
+    if (v == null) return null;
+    if (typeof v === 'object' && !Array.isArray(v)) return (v.ever === false || v.stale === true) ? null : (v.v != null ? v.v : null);
+    return v;
+  };
   function readTires(raw) {
     const kpa = {}, warn = {};
+    const snap = snapOf(raw);
     const srcObj = raw && raw.tires && typeof raw.tires === 'object' ? raw.tires : null;
     const pSrc = raw && raw.tirePressure != null ? raw.tirePressure : null;
     const wSrc = raw && raw.tirePressureWarn != null ? raw.tirePressureWarn : null;
@@ -177,17 +185,29 @@
       }
     };
     take(srcObj, kpa, 'kpa'); take(pSrc, kpa, 'kpa');
+    /* VehState v2：tiresKPa.{fl,fr,rl,rr}（kPa）直接接实车 */
+    take(raw && raw.tiresKPa, kpa, 'kpa');
+    if (snap && snap.tiresKPa && snap.tiresKPa.stale !== true && snap.tiresKPa.ever !== false) take(snap.tiresKPa, kpa, 'kpa');
+    if (snap && snap.tires && snap.tires.stale !== true && snap.tires.ever !== false) take(snap.tires, kpa, 'kpa');
     take(srcObj, warn, 'warn'); take(wSrc, warn, 'warn');
+    take(snap && snap.tiresKPa && snap.tiresKPa.warn, warn, 'warn');
     if (srcObj && typeof srcObj.warn === 'boolean') for (const k of TIRE_KEYS) if (warn[k] == null) warn[k] = srcObj.warn;
     if (raw && typeof raw.tireWarn === 'boolean') for (const k of TIRE_KEYS) if (warn[k] == null) warn[k] = raw.tireWarn;
     return { kpa, warn };
   }
   function readDoors(raw) {
     const out = {};
+    const snap = snapOf(raw);
     const src = raw && raw.doors && typeof raw.doors === 'object' ? raw.doors : null;
     const main = doorOf(raw);
     if (main.known) out.row1Left = main.open;
     if (src) for (const k of Object.keys(DOOR_LABEL)) if (typeof src[k] === 'boolean') out[k] = src[k];
+    /* VehState v2：doors.{fl,fr,bl,br,trunk,frunk} → 可读车门/尾门 */
+    const vd = snap && snap.doors && typeof snap.doors === 'object' ? snap.doors : null;
+    if (vd && vd.ever !== false && vd.stale !== true) {
+      const map = { fl: 'row1Left', fr: 'row1Right', bl: 'row2Left', br: 'row2Right', trunk: 'trunk', frunk: 'frunk' };
+      for (const k of Object.keys(map)) if (typeof vd[k] === 'boolean') out[map[k]] = vd[k];
+    }
     if (raw && typeof raw.trunk === 'boolean') out.trunk = raw.trunk;
     if (raw && typeof raw.doorTrunk === 'boolean') out.trunk = raw.doorTrunk;
     return out;
@@ -229,9 +249,13 @@
     }
     if (!charging) {
       const b = raw.battery && typeof raw.battery === 'object' ? raw.battery : null;
+      const snap = snapOf(raw);
+      const rawSoc = scalarVal(raw.soc);
+      const snapSoc = snap ? scalarVal(snap.soc) : null;
       const socRaw = b && typeof b.soc === 'number' ? b.soc
-        : (typeof raw.soc === 'number' ? raw.soc
-          : (typeof raw.batteryCapacity === 'number' ? raw.batteryCapacity : null));
+        : (typeof rawSoc === 'number' && Number.isFinite(rawSoc) ? rawSoc
+          : (typeof snapSoc === 'number' && Number.isFinite(snapSoc) ? snapSoc
+            : (typeof raw.batteryCapacity === 'number' ? raw.batteryCapacity : null)));
       const lowFlag = !!(b && b.lowSoc === true) || raw.lowSoc === true;
       if (lowFlag || (typeof socRaw === 'number' && Number.isFinite(socRaw) && socRaw <= socLow)) {
         const soc = typeof socRaw === 'number' && Number.isFinite(socRaw) ? Math.max(0, Math.min(100, socRaw)) : null;
@@ -356,6 +380,13 @@
     const cabinReady = !!(cabin && (str(cabin.weather) || typeof cabin.outdoorC === 'number' || typeof cabin.aqi === 'number'));
     const door = doorOf(raw);
     const hvac = hvacOf(raw, cabin);
+    /* 实车联动字段：车速/READY/共享时间戳（VehState v2 适配层写入 raw.speedKmh/raw.ready/raw.timestamps） */
+    const snapObj = raw.vehState && typeof raw.vehState === 'object' ? raw.vehState : null;
+    const snapSpeed = snapObj && snapObj.speedKmh && snapObj.speedKmh.ever && !snapObj.speedKmh.stale ? snapObj.speedKmh.v : null;
+    const snapReady = snapObj && snapObj.readyInd && snapObj.readyInd.ever && !snapObj.readyInd.stale ? snapObj.readyInd.v : null;
+    const speed = firstNum(raw.speedKmh, raw.speed, raw.VehicleSpeedLiveData, snapSpeed);
+    const ready = firstBool(raw.ready, raw.readyInd, snapReady);
+    const timestamps = raw.timestamps && typeof raw.timestamps === 'object' ? raw.timestamps : null;
 
     /* ---- 形态判定：CHG > R > T3 > IMM > T2 > T1 > T0 ---- */
     let state = 'T0', variant = null;
@@ -378,7 +409,11 @@
       music: musicPlaying ? music : null, lyricText, nextText, gear, charging, event, voice, cabin, cabinCells: cabinCellsNorm, door, hvac, switches: sw,
       mode: str(raw.mode) || '舒适',
       lampColor: lampColorOf(raw),
-      alert: alertConditionOf(raw, gear, charging)
+      alert: alertConditionOf(raw, gear, charging),
+      speed: speed != null ? Math.max(0, speed) : null,
+      ready,
+      timestamps,
+      vehicleLight: raw.vehicleLight || null
     };
 
     /* ---- 每层可见性（缺数整组不出；不降级形态） ---- */

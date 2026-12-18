@@ -110,11 +110,15 @@
   }
 
   /* ---------- 底板（轻量光场替身；只为信息层提供压暗参照） ---------- */
-  function drawBackdrop(c, t, skin) {
+  /* 车速驱动光场（6）：field 为空时与旧基线逐字节一致；有 speed 时 gain 连续映射 0–120，0 速静止。 */
+  function drawBackdrop(c, t, skin, field) {
     const day = skin === 'day';
     const sky = day ? [[16, 22, 38], [26, 35, 55], [38, 50, 74]] : [[1, 2, 5], [4, 7, 15], [9, 14, 27]];
     const gnd = day ? [[30, 38, 58], [20, 27, 43], [15, 20, 33]] : [[8, 11, 19], [4, 6, 11], [1, 2, 4]];
     const hz = 172;
+    const fk = field && typeof field.gain === 'number' ? field.gain : 1;
+    const fkMotion = field && typeof field.k === 'number' ? field.k : 0;
+    const ft = field ? (field.static ? 0 : t) : 0;
     let gr = c.createLinearGradient(0, 0, 0, hz);
     gr.addColorStop(0, `rgb(${sky[0].join(',')})`); gr.addColorStop(0.55, `rgb(${sky[1].join(',')})`); gr.addColorStop(1, `rgb(${sky[2].join(',')})`);
     c.fillStyle = gr; c.fillRect(0, 0, W, hz);
@@ -125,11 +129,28 @@
     c.save();
     c.globalCompositeOperation = 'lighter';
     const rg = c.createRadialGradient(2016, hz, 0, 2016, hz, 1500);
-    rg.addColorStop(0, day ? 'rgba(255,232,200,0.20)' : 'rgba(255,214,170,0.13)');
-    rg.addColorStop(0.4, day ? 'rgba(255,224,180,0.06)' : 'rgba(120,190,230,0.05)');
+    if (field) {
+      rg.addColorStop(0, day ? `rgba(255,232,200,${(0.20 * fk).toFixed(4)})` : `rgba(255,214,170,${(0.13 * fk).toFixed(4)})`);
+      rg.addColorStop(0.4, day ? `rgba(255,224,180,${(0.06 * fk).toFixed(4)})` : `rgba(120,190,230,${(0.05 * fk).toFixed(4)})`);
+    } else {
+      rg.addColorStop(0, day ? 'rgba(255,232,200,0.20)' : 'rgba(255,214,170,0.13)');
+      rg.addColorStop(0.4, day ? 'rgba(255,224,180,0.06)' : 'rgba(120,190,230,0.05)');
+    }
     rg.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = rg;
     c.fillRect(0, 0, W, H);
+    /* 车速光场：0 速静止无漂移；速度抬升时两团柔光沿 X 缓慢流动（只看 t，不看墙钟） */
+    if (field && fkMotion > 0) {
+      for (let i = 0; i < 2; i++) {
+        const cx = 2016 + (i === 0 ? -1 : 1) * (260 + 180 * ft) + 240 * Math.sin(ft * (0.7 + i * 0.35) + i * 2.1);
+        const a = 0.10 * fk * fkMotion * (0.75 + 0.25 * Math.sin(ft * 1.1 + i * 1.7));
+        const g2 = c.createRadialGradient(cx, hz - 24, 0, cx, hz - 24, 620);
+        g2.addColorStop(0, day ? `rgba(255,236,210,${a.toFixed(4)})` : `rgba(200,220,255,${a.toFixed(4)})`);
+        g2.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = g2;
+        c.fillRect(0, 0, W, H);
+      }
+    }
     c.restore();
     /* 刻度：只做基底，不参与信息层 ink 判定 */
     c.save();
@@ -139,7 +160,7 @@
       const prof = Math.pow(1 - d, 1.7);
       const tall = (x % 40 === 0) ? 1 : 0;
       const hgt = 2 + 11 * prof + 7 * tall * prof;
-      const a = (0.10 + 0.18 * prof + 0.10 * tall * prof) * base;
+      const a = (0.10 + 0.18 * prof + 0.10 * tall * prof) * base * fk;
       c.strokeStyle = `rgba(220,232,255,${a.toFixed(3)})`;
       c.lineWidth = 1;
       c.beginPath(); c.moveTo(x + 0.5, hz - hgt); c.lineTo(x + 0.5, hz); c.stroke();
@@ -752,7 +773,22 @@
     if (rt) rt.observe(frame, rclock);
     /* 8.1 短句告示牌：其余层按 dimK 压到 0.28（不减坐标、不撤场）；告示牌自身在最后绘制 */
     const alert = rt ? rt.alertState(rclock) : null;
-    const A = name => alert ? A0(name) * alert.dimK : A0(name);
+    /* 2 驻车/等灯静息：副体压到 0.28 保留（主角时间/AVATR/问候不动）；5 上电唤醒：右翼→模式标→时间依次点亮 */
+    const restSt = rt ? rt.restState(rclock) : null;
+    const wakeSt = rt ? rt.wakeState(rclock) : null;
+    const SECONDARY = { lane: 1, navCard: 1, map: 1, ring: 1, modeTag: 1, musicWing: 1, cabinWing: 1, lyrics: 1, nextLyric: 1, voice: 1, R: 1, hint: 1, max: 1 };
+    const A = name => {
+      let v = A0(name);
+      if (alert) v *= alert.dimK;
+      else if (restSt && SECONDARY[name]) v *= restSt.dimK;
+      if (wakeSt) {
+        if (name === 'cabinWing' || name === 'musicWing') v *= wakeSt.alpha.wing;
+        else if (name === 'modeTag') v *= wakeSt.alpha.mode;
+        else if (name === 'timeBig') v *= wakeSt.alpha.time;
+      }
+      return v;
+    };
+    const laneT = rt && rt.laneTime ? rt.laneTime(t, rclock) : t;
     const laneGesture = rt ? rt.laneGesture(rclock) : null;
     const turnAnim = rt ? rt.turnAnim(rclock) : null;
     const laneA = A('lane'), mapA = A('map'), ringA = A('ring'), modeA = A('modeTag');
@@ -831,7 +867,7 @@
     if (laneA > 0.004) {
       const curLanes = (frame.data.lanes && frame.data.lanes.length) ? frame.data.lanes : LANES5;
       const sw = opts.laneState ? opts.laneState : resolveLanes(curLanes, opts.clockMs);
-      INFO.lane.drawLane(c, { x0: pos.laneX, alpha: laneA, alphaMul: laneA, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0, lanes: sw.lanes, lanesPrev: sw.lanesPrev, mix: sw.mix, progress: sw.progress, t, laneGesture, turnSignal: turnSignalFor(frame), reducedMotion: (typeof REDUCED_MOTION === 'function' && REDUCED_MOTION()) || !!(opts && opts.reducedMotion) });
+      INFO.lane.drawLane(c, { x0: pos.laneX, alpha: laneA, alphaMul: laneA, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0, lanes: sw.lanes, lanesPrev: sw.lanesPrev, mix: sw.mix, progress: sw.progress, t: laneT, laneGesture, turnSignal: turnSignalFor(frame), reducedMotion: (typeof REDUCED_MOTION === 'function' && REDUCED_MOTION()) || !!(opts && opts.reducedMotion) });
     } else if (!opts.laneState && laneSwap.key != null) {
       /* 车道层不可见：复位，重新出现时不从旧集合淡入 */
       laneSwap.key = null; laneSwap.cur = null; laneSwap.prev = null; laneSwap.pending = null;
@@ -1031,12 +1067,14 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
     const rt = INFO.runtime;
-    const bgT = rt ? rt.backgroundTime(t) : t;
     /* info:false 仅画干净底板（采样/样片底板用），不推进运行态、不染灯，避免污染 state 信号的时间线 */
     if (infoOn && rt && rt.observe) rt.observe(frame, rtClock0);
+    const bgT = rt ? rt.backgroundTime(t, rtClock0) : t;
+    const speedNow = frame.data && typeof frame.data.speed === 'number' ? frame.data.speed : null;
+    const fieldNow = rt && rt.speedField && speedNow != null ? rt.speedField(speedNow) : null;
     /* v15 静帧合成：opts.plate 给定外部底板（影片 t=13.000s 关闭信息层的干净底板，自带发丝线）时不画替身光场 */
     const plate = opts.plate || null;
-    if (plate) ctx.drawImage(plate, 0, 0, W, H); else drawBackdrop(ctx, bgT, state.skin);
+    if (plate) ctx.drawImage(plate, 0, 0, W, H); else drawBackdrop(ctx, bgT, state.skin, fieldNow);
     /* 4.1 氛围灯低饱和雾色：只染 z0–z1 背景（发丝线 / 信息层之前），模式色优先、仅叠加 */
     if (infoOn && !plate && rt && rt.lampFog) {
       const lamp = rt.lampFog(rtClock0);

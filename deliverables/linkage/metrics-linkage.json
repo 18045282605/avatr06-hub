@@ -1,0 +1,410 @@
+{
+  "A": [
+    {
+      "name": "1-A1 实车余风散场：P+主驾门开（无 HVAC 信号）触发，风量柱 5→4→3→2→1 逐档回落",
+      "ok": true,
+      "actual": "lit序列(0.30/0.44/0.58/0.72/0.86)=5/4/3/2/1, 0.30 active=true startLevel=5",
+      "expected": "5→4→3→2→1；trigger startLevel=5（无 HVAC 降级）"
+    },
+    {
+      "name": "1-A2 随后整簇 240ms 线性淡出至 0（0.86→1.10）",
+      "ok": true,
+      "actual": "cluster(0.86)=1, (1.10)=0",
+      "expected": "0.86=1 → 1.10=0"
+    },
+    {
+      "name": "1-A3 VehState v2 适配实车字段：gear=P / doors.fl=true / hvac 缺失 → 触发",
+      "ok": true,
+      "actual": "{\"fanKnown\":false,\"acOn\":null,\"gear\":\"P\",\"doorOpen\":true,\"trigger\":true,\"startLevel\":5}",
+      "expected": "gear=P doorOpen=true fanKnown=false acOn=null active=true"
+    },
+    {
+      "name": "2-A1 驻车/等灯静息：P+0 速 → 副体压到 0.28 保留（不撤场）",
+      "ok": true,
+      "actual": "{\"active\":true,\"dimK\":0.28,\"laneRatio\":0.278,\"cardRatio\":0.278,\"laneInkBefore\":7670,\"laneInkRest\":6061}",
+      "expected": "dimK≈0.28；lane ratio≈0.28；laneInkRest>0"
+    },
+    {
+      "name": "2-A2 主角时间不受静息影响（T0 时间区 Δ0）",
+      "ok": true,
+      "actual": "timeDiff=0",
+      "expected": "0 px"
+    },
+    {
+      "name": "2-A3 READY=false 同样进入静息（副体 0.28）",
+      "ok": true,
+      "actual": "{\"rest\":true,\"laneRatio\":0.278}",
+      "expected": "rest=true, laneRatio≈0.28"
+    },
+    {
+      "name": "3-A1 低速降噪：speed<3 持续 1s → 冻结车道动效（同 t 车道区 Δ0）",
+      "ok": true,
+      "actual": "{\"frozenAt1s\":true,\"frozenLaneDiff\":0,\"fastLaneDiff\":818,\"stillFrozen\":true,\"resumed\":false,\"hysteresis\":true,\"laneTime\":5,\"fieldFrozen\":true}",
+      "expected": "frozen=true；frozenLaneDiff=0；fastLaneDiff>0"
+    },
+    {
+      "name": "3-A2 speed>8 恢复；3–8 滞回保持冻结；光场同时冻结",
+      "ok": true,
+      "actual": "{\"stillFrozen\":true,\"resumed\":false,\"hysteresis\":true,\"fieldFrozen\":true}",
+      "expected": ">8 resume；5 仍冻结；背景光场冻结"
+    },
+    {
+      "name": "4-A1 告示牌接 VehState：胎压 > 车门/尾门 > 低电量 优先级",
+      "ok": true,
+      "actual": "{\"tire\":{\"key\":\"tire\",\"sourceKey\":\"rl\",\"title\":\"胎压\",\"detail\":\"左后 1.9 bar · 请检查\"},\"door\":{\"key\":\"door\",\"sourceKey\":\"row1Left\",\"title\":\"车门\",\"detail\":\"主驾门未关 · 请检查\"},\"trunk\":{\"key\":\"door\",\"sourceKey\":\"trunk\",\"title\":\"尾门\",\"detail\":\"尾门未关 · 请检查\"},\"soc\":{\"key\":\"soc\",\"sourceKey\":\"15\",\"title\":\"电量\",\"detail\":\"电量 15% · 请充电\"},\"none\":null,\"priority\":{\"key\":\"tire\",\"sourceKey\":\"rr\",\"title\":\"胎压\",\"detail\":\"右后 1.8 bar · 请检查\"},\"staleTire\":null}",
+      "expected": "胎压优先/门/尾门/SOC/无/stale 忽略"
+    },
+    {
+      "name": "5-A1 上电唤醒单屏版：READY+门关 → 右翼→模式标→时间 依次点亮",
+      "ok": true,
+      "actual": "{\"alpha\":{\"a0\":{\"wing\":0,\"mode\":0,\"time\":0},\"a280\":{\"wing\":1,\"mode\":0,\"time\":0},\"a620\":{\"wing\":1,\"mode\":1,\"time\":0},\"a1000\":{\"wing\":1,\"mode\":1,\"time\":1}},\"pixels\":{\"timeInk0\":0,\"timeInk900\":6500},\"doorOpenWake\":false}",
+      "expected": "age0 全 0 → 280 仅右翼 → 620 右翼+模式标 → 1000 时间全亮；门开不触发"
+    },
+    {
+      "name": "6-A1 车速 0–120 连续映射光场强度（亮度单调递增），0 速静止",
+      "ok": true,
+      "actual": "{\"luma\":[{\"speed\":0,\"luma\":9.026},{\"speed\":30,\"luma\":10.074},{\"speed\":60,\"luma\":10.922},{\"speed\":90,\"luma\":11.863},{\"speed\":120,\"luma\":13.237}],\"static0Diff\":0,\"motion60Diff\":464654,\"motion120Diff\":524039,\"map\":{\"s0\":{\"speed\":0,\"k\":0,\"static\":true,\"gain\":0.25},\"s60\":{\"speed\":60,\"k\":0.5,\"static\":false,\"gain\":0.625},\"s120\":{\"speed\":120,\"k\":1,\"static\":false,\"gain\":1}}}",
+      "expected": "luma 单调；k(60)=0.5；speed=0 静止；speed=60 有动效"
+    },
+    {
+      "name": "7-A1 设置即预演：7 开关即时生效、取消回退、不落盘",
+      "ok": true,
+      "actual": "{\"keys\":[\"nav\",\"cruise\",\"lyrics\",\"immersive\",\"music-wing\",\"voice\",\"mode-tag\"],\"previewSwitches\":{\"nav\":true,\"cruise\":true,\"lyrics\":true,\"immersive\":true,\"music-wing\":false,\"voice\":false,\"mode-tag\":false},\"afterCancelSwitches\":{\"nav\":true,\"cruise\":true,\"lyrics\":true,\"immersive\":false,\"music-wing\":true,\"voice\":true,\"mode-tag\":true},\"previewVis\":{\"lyrics\":true,\"musicWing\":false,\"voice\":false,\"modeTag\":false,\"imm\":true},\"cancelVis\":{\"lyrics\":true,\"musicWing\":true,\"voice\":false,\"modeTag\":true,\"imm\":false},\"localStorageWrites\":0}",
+      "expected": "预演生效；取消回默认；localStorage 写 0 次"
+    },
+    {
+      "name": "8-A1 VehState v2 共享时间戳 + 跨进程时钟对齐（same-domain 与 rx 校准一致）",
+      "ok": true,
+      "actual": "{\"sameTs\":{\"navStartMono\":49900,\"chargingChangedAt\":49850,\"wakeEpoch\":49800,\"monoMs\":50000,\"clockDomain\":\"elapsedRealtime\",\"aligned\":true,\"offsetMs\":0},\"calTs\":{\"navStartMono\":900,\"chargingChangedAt\":850,\"wakeEpoch\":800,\"monoMs\":1000,\"clockDomain\":\"elapsedRealtime\",\"aligned\":true,\"offsetMs\":-49000},\"clockAlign\":{\"sameOffset\":0,\"calOffset\":-49000,\"calNav\":900,\"calCharge\":850,\"calWake\":800},\"runtimeSync\":{\"navElapsed\":100,\"chargingElapsed\":150,\"wakeElapsed\":200,\"navP100\":0.15151515151515152,\"navP760\":1},\"dualFrame\":{\"maxProgressDiff\":0,\"mainStartFrame\":7,\"hubStartFrame\":7,\"mainEndFrame\":46,\"hubEndFrame\":46,\"frameDelta\":0},\"wakeSync\":{\"at800\":0,\"at1000\":200,\"expectedAt1000\":200}}",
+      "expected": "字段一致；偏移 -49000；elapsed 100/150/200"
+    },
+    {
+      "name": "8-A2 双屏同拍：主屏与远端逐帧进度一致、起始/完成帧差 0",
+      "ok": true,
+      "actual": "{\"maxProgressDiff\":0,\"mainStartFrame\":7,\"hubStartFrame\":7,\"mainEndFrame\":46,\"hubEndFrame\":46,\"frameDelta\":0}",
+      "expected": "maxDiff<1e-9；frameDelta=0；结束帧相同"
+    },
+    {
+      "name": "8-A3 唤醒按 wakeEpoch 对齐：同一源时刻两端口径一致",
+      "ok": true,
+      "actual": "{\"at800\":0,\"at1000\":200,\"expectedAt1000\":200}",
+      "expected": "local 800→age0；local 1000→age200"
+    }
+  ],
+  "B": [
+    {
+      "name": "1-B 时间线",
+      "value": [
+        {
+          "t": 0.2,
+          "lit": 3,
+          "cluster": 1,
+          "startLevel": null,
+          "active": false,
+          "barMix": false
+        },
+        {
+          "t": 0.3,
+          "lit": 5,
+          "cluster": 1,
+          "startLevel": 5,
+          "active": true,
+          "barMix": true
+        },
+        {
+          "t": 0.44,
+          "lit": 4,
+          "cluster": 1,
+          "startLevel": 5,
+          "active": true,
+          "barMix": true
+        },
+        {
+          "t": 0.58,
+          "lit": 3,
+          "cluster": 1,
+          "startLevel": 5,
+          "active": true,
+          "barMix": true
+        },
+        {
+          "t": 0.72,
+          "lit": 2,
+          "cluster": 1,
+          "startLevel": 5,
+          "active": true,
+          "barMix": true
+        },
+        {
+          "t": 0.86,
+          "lit": 1,
+          "cluster": 1,
+          "startLevel": 5,
+          "active": true,
+          "barMix": true
+        },
+        {
+          "t": 1.1,
+          "lit": 0,
+          "cluster": 0,
+          "startLevel": 5,
+          "active": true,
+          "barMix": true
+        }
+      ]
+    },
+    {
+      "name": "2-B 静息实测",
+      "value": {
+        "parkZero": {
+          "active": true,
+          "dimK": 0.28,
+          "laneRatio": 0.278,
+          "cardRatio": 0.278,
+          "laneInkBefore": 7670,
+          "laneInkRest": 6061
+        },
+        "timeUnaffectedDiff": 0,
+        "readyFalse": {
+          "rest": true,
+          "laneRatio": 0.278
+        }
+      }
+    },
+    {
+      "name": "3-B 低速实测",
+      "value": {
+        "lowSpeed": {
+          "frozenAt1s": true,
+          "frozenLaneDiff": 0,
+          "fastLaneDiff": 818,
+          "stillFrozen": true,
+          "resumed": false,
+          "hysteresis": true,
+          "laneTime": 5,
+          "fieldFrozen": true
+        }
+      }
+    },
+    {
+      "name": "4-B 告示牌案例",
+      "value": {
+        "tire": {
+          "key": "tire",
+          "sourceKey": "rl",
+          "title": "胎压",
+          "detail": "左后 1.9 bar · 请检查"
+        },
+        "door": {
+          "key": "door",
+          "sourceKey": "row1Left",
+          "title": "车门",
+          "detail": "主驾门未关 · 请检查"
+        },
+        "trunk": {
+          "key": "door",
+          "sourceKey": "trunk",
+          "title": "尾门",
+          "detail": "尾门未关 · 请检查"
+        },
+        "soc": {
+          "key": "soc",
+          "sourceKey": "15",
+          "title": "电量",
+          "detail": "电量 15% · 请充电"
+        },
+        "none": null,
+        "priority": {
+          "key": "tire",
+          "sourceKey": "rr",
+          "title": "胎压",
+          "detail": "右后 1.8 bar · 请检查"
+        },
+        "staleTire": null
+      }
+    },
+    {
+      "name": "5-B 唤醒采样",
+      "value": {
+        "alpha": {
+          "a0": {
+            "wing": 0,
+            "mode": 0,
+            "time": 0
+          },
+          "a280": {
+            "wing": 1,
+            "mode": 0,
+            "time": 0
+          },
+          "a620": {
+            "wing": 1,
+            "mode": 1,
+            "time": 0
+          },
+          "a1000": {
+            "wing": 1,
+            "mode": 1,
+            "time": 1
+          }
+        },
+        "pixels": {
+          "timeInk0": 0,
+          "timeInk900": 6500
+        },
+        "doorOpenWake": false
+      }
+    },
+    {
+      "name": "6-B 车速光场",
+      "value": {
+        "luma": [
+          {
+            "speed": 0,
+            "luma": 9.026
+          },
+          {
+            "speed": 30,
+            "luma": 10.074
+          },
+          {
+            "speed": 60,
+            "luma": 10.922
+          },
+          {
+            "speed": 90,
+            "luma": 11.863
+          },
+          {
+            "speed": 120,
+            "luma": 13.237
+          }
+        ],
+        "static0Diff": 0,
+        "motion60Diff": 464654,
+        "motion120Diff": 524039,
+        "map": {
+          "s0": {
+            "speed": 0,
+            "k": 0,
+            "static": true,
+            "gain": 0.25
+          },
+          "s60": {
+            "speed": 60,
+            "k": 0.5,
+            "static": false,
+            "gain": 0.625
+          },
+          "s120": {
+            "speed": 120,
+            "k": 1,
+            "static": false,
+            "gain": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "7-B 预演实测",
+      "value": {
+        "keys": [
+          "nav",
+          "cruise",
+          "lyrics",
+          "immersive",
+          "music-wing",
+          "voice",
+          "mode-tag"
+        ],
+        "previewSwitches": {
+          "nav": true,
+          "cruise": true,
+          "lyrics": true,
+          "immersive": true,
+          "music-wing": false,
+          "voice": false,
+          "mode-tag": false
+        },
+        "afterCancelSwitches": {
+          "nav": true,
+          "cruise": true,
+          "lyrics": true,
+          "immersive": false,
+          "music-wing": true,
+          "voice": true,
+          "mode-tag": true
+        },
+        "previewVis": {
+          "lyrics": true,
+          "musicWing": false,
+          "voice": false,
+          "modeTag": false,
+          "imm": true
+        },
+        "cancelVis": {
+          "lyrics": true,
+          "musicWing": true,
+          "voice": false,
+          "modeTag": true,
+          "imm": false
+        },
+        "localStorageWrites": 0
+      }
+    },
+    {
+      "name": "8-B 同步实测",
+      "value": {
+        "sameTs": {
+          "navStartMono": 49900,
+          "chargingChangedAt": 49850,
+          "wakeEpoch": 49800,
+          "monoMs": 50000,
+          "clockDomain": "elapsedRealtime",
+          "aligned": true,
+          "offsetMs": 0
+        },
+        "calTs": {
+          "navStartMono": 900,
+          "chargingChangedAt": 850,
+          "wakeEpoch": 800,
+          "monoMs": 1000,
+          "clockDomain": "elapsedRealtime",
+          "aligned": true,
+          "offsetMs": -49000
+        },
+        "clockAlign": {
+          "sameOffset": 0,
+          "calOffset": -49000,
+          "calNav": 900,
+          "calCharge": 850,
+          "calWake": 800
+        },
+        "runtimeSync": {
+          "navElapsed": 100,
+          "chargingElapsed": 150,
+          "wakeElapsed": 200,
+          "navP100": 0.15151515151515152,
+          "navP760": 1
+        },
+        "dualFrame": {
+          "maxProgressDiff": 0,
+          "mainStartFrame": 7,
+          "hubStartFrame": 7,
+          "mainEndFrame": 46,
+          "hubEndFrame": 46,
+          "frameDelta": 0
+        },
+        "wakeSync": {
+          "at800": 0,
+          "at1000": 200,
+          "expectedAt1000": 200
+        }
+      }
+    }
+  ],
+  "summary": {
+    "pass": 15,
+    "total": 15
+  }
+}

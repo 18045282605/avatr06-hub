@@ -21,6 +21,11 @@
   const LP = R.lamp || { fadeMs: 600, maxAlpha: 0.12, maxSpread: 20, modeConflictDeg: 90, modeConflictWeight: 0.35 };
   const AL = R.alert || { holdMs: 4000, fadeMs: 140, dim: 0.28, tireLowKpa: 220, tireSpreadKpa: 40, socLowPct: 20 };
   const SL = R.slowmo || { fpsLow: 45, fpsLowHoldMs: 500, overBudgetMs: 33, overStreak: 3, recoverFps: 50, recoverHoldMs: 2000, timeScale: 0.5 };
+  /* 2026-12-18 实车联动配置 */
+  const RS = R.rest || { dim: 0.28, fadeMs: 200, speedEps: 0.5 };
+  const LS = R.lowSpeed || { lowKmh: 3, highKmh: 8, holdMs: 1000 };
+  const WK = R.wake || { wing: { start: 0, dur: 280 }, mode: { start: 360, dur: 260 }, time: { start: 720, dur: 280 } };
+  const SF = R.speedField || { maxKmh: 120, minGain: 0.25, maxGain: 1.0 };
 
   const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
   const MAX_LOGS = 48;
@@ -58,6 +63,14 @@
     slow: { active: false, since: null, lowSince: null, overStreak: 0, okSince: null, lastFps: null, lastFrameMs: null, reason: null }
   };
 
+  /* ---------- 实车联动运行态（驻车静息 / 低速降噪 / 上电唤醒 / 车速光场 / 共享时间戳） ---------- */
+  const rest = { active: false, changedAt: null };
+  const lowSpeed = { speed: null, lowSince: null, frozen: false, freezeClock: null };
+  const wake = { active: false, startAt: null, epoch: 0, cond: false };
+  const field = { last: null };
+  const syncInfo = { navStartMono: null, chargingChangedAt: null, wakeEpoch: null };
+  let lastClock = 0;
+
   function log(msg) {
     perf.logs.push(msg);
     if (perf.logs.length > MAX_LOGS) perf.logs.shift();
@@ -82,8 +95,16 @@
     p1.alert = { active: false, cond: null, key: null, lastKey: null, startMs: 0 };
     p1.slow = { active: false, since: null, lowSince: null, overStreak: 0, okSince: null, lastFps: null, lastFrameMs: null, reason: null };
   }
+  function resetLinkage() {
+    rest.active = false; rest.changedAt = null;
+    lowSpeed.speed = null; lowSpeed.lowSince = null; lowSpeed.frozen = false; lowSpeed.freezeClock = null;
+    wake.active = false; wake.startAt = null; wake.epoch = 0; wake.cond = false;
+    field.last = null;
+    syncInfo.navStartMono = null; syncInfo.chargingChangedAt = null; syncInfo.wakeEpoch = null;
+    lastClock = 0;
+  }
   function reset() {
-    resetVehicle(); resetCells(); resetPerf(); resetP1();
+    resetVehicle(); resetCells(); resetPerf(); resetP1(); resetLinkage();
   }
 
   function hvacOfFrame(frame) {
@@ -257,8 +278,9 @@
   /* 每帧观察：先更新 1.2 车辆触发，再更新 6.1 格值变化（首次观察只建立基线，不误触发） */
   function observe(frame, clockMs) {
     const clock = Number.isFinite(clockMs) ? clockMs : 0;
+    lastClock = clock;
 
-    /* ---- 1.2 ---- */
+    /* ---- 1.2 余风散场（实车：gear=P + 主驾门开；无 HVAC 走 5→1→240ms 降级版） ---- */
     const data = (frame && frame.data) || {};
     const gear = typeof data.gear === 'string' ? data.gear : null;
     const door = doorOfFrame(frame);
@@ -271,15 +293,17 @@
     if (fanLevel != null && fanLevel > 0) vehicle.lastFanLevel = fanLevel;
     const fanZero = fanLevel === 0;
     const acOff = hvac.acOn === false;
-    const doorOk = door.known ? door.open : true;          // 无门信号时只用挂 P
-    const trig = gear === 'P' && doorOk && (acOff || fanZero);
+    const doorOk = door.known ? door.open : true;          // 无门信号时只用挂 P（沿用 P0 降级兼容）
+    const trig = gear === 'P' && doorOk;                   // 实车口径：P 档 + 主驾门开即触发，不再依赖 AC/风量信号
+    const hvacAbsent = hvac.acOn == null && !hvac.fanKnown; // 实车无 HVAC 信号：按降级版从 5 档回落
     if (trig && !vehicle.trigger) {
       let startLevel = null;
       if (fanLevel != null && fanLevel >= 1) startLevel = fanLevel;
       else if (vehicle.lastFanLevel != null && vehicle.lastFanLevel >= 1) startLevel = vehicle.lastFanLevel;
+      else if (hvacAbsent) startLevel = AB.fallbackStartLevel != null ? AB.fallbackStartLevel : 5;
       vehicle.trigger = true; vehicle.active = true;
       vehicle.startMs = clock; vehicle.startLevel = startLevel;
-      log(`afterbreeze start fan=${startLevel != null ? startLevel : 'unknown'}${acOff ? ' ac=off' : ''}${fanZero ? ' fan=0' : ''}${door.known ? '' : ' no-door'}`);
+      log(`afterbreeze start fan=${startLevel != null ? startLevel : 'unknown'}${hvacAbsent ? ' no-hvac' : ''}${acOff ? ' ac=off' : ''}${fanZero ? ' fan=0' : ''}${door.known ? '' : ' no-door'}`);
     } else if (trig && vehicle.trigger) {
       // 持续触发：保持动画；若时钟回退（重绘/跳转）不前进
     } else if (!trig && vehicle.trigger) {
@@ -288,6 +312,64 @@
     }
     vehicle.lastDoorKnown = door.known;
     vehicle.lastAcOff = acOff;
+
+    /* ---- 实车联动：车速 / READY / 共享时间戳 ---- */
+    const speedRaw = data.speed != null ? data.speed : (frame && (frame.speedKmh != null ? frame.speedKmh : frame.speed));
+    const speedVal = typeof speedRaw === 'number' && Number.isFinite(speedRaw) ? Math.max(0, speedRaw) : null;
+    const readyVal = typeof data.ready === 'boolean' ? data.ready : (frame && typeof frame.ready === 'boolean' ? frame.ready : null);
+    field.last = speedVal != null ? speedField(speedVal) : null;
+
+    /* ---- 2 驻车/等灯静息：P 且 0 速，或 READY=false → 副体 0.28 保留 ---- */
+    const restCond = (gear === 'P' && speedVal != null && speedVal <= (RS.speedEps != null ? RS.speedEps : 0.5)) || readyVal === false;
+    if (restCond && !rest.active) {
+      rest.active = true; rest.changedAt = clock;
+      log('rest on');
+    } else if (!restCond && rest.active) {
+      rest.active = false; rest.changedAt = clock;
+      log('rest off');
+    }
+
+    /* ---- 3 低速动效降噪：speed<3 持续 1s 冻结车道/光场；>8 恢复 ---- */
+    if (speedVal != null) {
+      lowSpeed.speed = speedVal;
+      if (speedVal < (LS.lowKmh != null ? LS.lowKmh : 3)) {
+        if (lowSpeed.lowSince == null) lowSpeed.lowSince = clock;
+        if (!lowSpeed.frozen && clock - lowSpeed.lowSince >= (LS.holdMs != null ? LS.holdMs : 1000)) {
+          lowSpeed.frozen = true; lowSpeed.freezeClock = clock;
+          log('low-speed freeze');
+        }
+      } else if (speedVal > (LS.highKmh != null ? LS.highKmh : 8)) {
+        if (lowSpeed.frozen) log('low-speed resume');
+        lowSpeed.lowSince = null; lowSpeed.frozen = false; lowSpeed.freezeClock = null;
+      }
+    }
+
+    /* ---- 5 上电唤醒（单屏版）：READY + 主驾门关 → 右翼→模式标→时间 ---- */
+    const ts = data.timestamps && typeof data.timestamps === 'object' ? data.timestamps : null;
+    if (ts) {
+      if (ts.navStartMono != null && ts.navStartMono > 0) syncInfo.navStartMono = ts.navStartMono;
+      if (ts.chargingChangedAt != null && ts.chargingChangedAt > 0) syncInfo.chargingChangedAt = ts.chargingChangedAt;
+      if (ts.wakeEpoch != null && ts.wakeEpoch > 0 && ts.wakeEpoch !== syncInfo.wakeEpoch) {
+        syncInfo.wakeEpoch = ts.wakeEpoch;
+        wake.active = true; wake.startAt = ts.wakeEpoch; wake.epoch++;
+        log('wake via shared epoch');
+      }
+    }
+    const doorClosed = door.known && !door.open;
+    const wakeCond = readyVal === true && doorClosed;
+    if (wakeCond) {
+      if (!wake.active) {
+        wake.active = true; wake.startAt = clock; wake.epoch++;
+        log('wake start');
+      }
+    } else if (readyVal != null || door.known) {
+      if (wake.active && !(ts && ts.wakeEpoch > 0)) {
+        wake.active = false; wake.startAt = null;
+      } else if (wake.active && readyVal === false) {
+        wake.active = false; wake.startAt = null;
+      }
+    }
+    wake.cond = wakeCond;
 
     /* ---- 3.1 推荐车道变化 ---- */
     const lanes = Array.isArray(data.lanes) ? data.lanes : null;
@@ -538,8 +620,74 @@
     return getPerfState();
   }
 
-  function backgroundTime(t) {
-    return perf.level >= 1 && perf.bgFreezeT != null ? perf.bgFreezeT : t;
+  /* ---------- 2026-12-18 实车联动辅助 ---------- */
+  function speedField(speed) {
+    if (typeof speed !== 'number' || !Number.isFinite(speed)) return null;
+    const v = Math.max(0, speed);
+    const maxK = SF.maxKmh != null ? SF.maxKmh : 120;
+    const minG = SF.minGain != null ? SF.minGain : 0.25;
+    const maxG = SF.maxGain != null ? SF.maxGain : 1.0;
+    const k = clamp01(v / Math.max(1, maxK));
+    return { speed: v, k, static: v <= 0.01, gain: minG + (maxG - minG) * k };
+  }
+  function restState(clockMs) {
+    if (rest.changedAt == null) return null;
+    const clock = Number.isFinite(clockMs) ? clockMs : 0;
+    const dim = RS.dim != null ? RS.dim : 0.28;
+    const fade = RS.fadeMs != null ? RS.fadeMs : 200;
+    const u = clamp01((clock - rest.changedAt) / Math.max(1, fade));
+    if (rest.active) return { active: true, dimK: 1 - (1 - dim) * u, u };
+    if (u < 1) return { active: false, dimK: dim + (1 - dim) * u, u };
+    return null;
+  }
+  function wakeAlphaAt(layer, clockMs) {
+    if (!wake.active || wake.startAt == null) return 1;
+    const cfg = WK[layer] || { start: 0, dur: 240 };
+    const clock = Number.isFinite(clockMs) ? clockMs : 0;
+    const age = clock - wake.startAt;
+    if (age < 0) return 0;
+    return clamp01((age - (cfg.start || 0)) / Math.max(1, cfg.dur || 240));
+  }
+  function wakeState(clockMs) {
+    if (!wake.active || wake.startAt == null) return null;
+    const clock = Number.isFinite(clockMs) ? clockMs : 0;
+    const age = Math.max(0, clock - wake.startAt);
+    return {
+      active: true, age, startAt: wake.startAt, epoch: wake.epoch,
+      alpha: { wing: wakeAlphaAt('wing', clock), mode: wakeAlphaAt('mode', clock), time: wakeAlphaAt('time', clock) }
+    };
+  }
+  function laneTime(t, clockMs) {
+    if (!lowSpeed.frozen || lowSpeed.freezeClock == null) return t;
+    const clock = Number.isFinite(clockMs) ? clockMs : Math.round(t * 1000);
+    return t - Math.max(0, clock - lowSpeed.freezeClock) / 1000;
+  }
+  function syncState(clockMs) {
+    const clock = Number.isFinite(clockMs) ? clockMs : 0;
+    const since = ts => (ts != null && ts > 0) ? Math.max(0, clock - ts) : null;
+    return {
+      navStartMono: syncInfo.navStartMono,
+      chargingChangedAt: syncInfo.chargingChangedAt,
+      wakeEpoch: syncInfo.wakeEpoch,
+      navElapsed: since(syncInfo.navStartMono),
+      chargingElapsed: since(syncInfo.chargingChangedAt),
+      wakeElapsed: since(syncInfo.wakeEpoch)
+    };
+  }
+  function syncProgress(kind, clockMs, durationMs) {
+    const st = syncState(clockMs);
+    const el = kind === 'nav' ? st.navElapsed : kind === 'charging' ? st.chargingElapsed : kind === 'wake' ? st.wakeElapsed : null;
+    if (el == null) return null;
+    return clamp01(el / Math.max(1, durationMs || 1));
+  }
+
+  function backgroundTime(t, clockMs) {
+    if (perf.level >= 1 && perf.bgFreezeT != null) return perf.bgFreezeT;
+    if (lowSpeed.frozen && lowSpeed.freezeClock != null) {
+      const clock = Number.isFinite(clockMs) ? clockMs : Math.round(t * 1000);
+      return t - Math.max(0, clock - lowSpeed.freezeClock) / 1000;
+    }
+    return t;
   }
   function loopTime(t) {
     return perf.level >= 2 && perf.loopFreezeT != null ? perf.loopFreezeT : t;
@@ -563,6 +711,8 @@
     recordFrame, backgroundTime, loopTime, frozenBackground, frozenLoops,
     getPerfState,
     laneGesture, turnAnim, lampFog, alertState, timeScale, getSlowState,
+    speedField, restState, wakeState, wakeAlphaAt, laneTime, syncState, syncProgress,
+    getFieldState() { return field.last ? Object.assign({}, field.last) : null; },
     getState() {
       return {
         vehicle: {
@@ -577,9 +727,16 @@
           lamp: { key: p1.lamp.lastKey, changedAt: p1.lamp.changedAt, toAlpha: p1.lamp.toAlpha },
           alert: { active: p1.alert.active, key: p1.alert.key, startMs: p1.alert.startMs, lastKey: p1.alert.lastKey },
           slow: getSlowState()
+        },
+        linkage: {
+          rest: { active: rest.active, changedAt: rest.changedAt },
+          lowSpeed: Object.assign({}, lowSpeed),
+          wake: { active: wake.active, startAt: wake.startAt, epoch: wake.epoch, cond: wake.cond },
+          field: field.last ? Object.assign({}, field.last) : null,
+          sync: syncState(lastClock)
         }
       };
     },
-    CFG: { afterbreeze: AB, weatherPulse: WP, degrade: DG, laneRaise: LR, turnArrow: TA, lamp: LP, alert: AL, slowmo: SL }
+    CFG: { afterbreeze: AB, weatherPulse: WP, degrade: DG, laneRaise: LR, turnArrow: TA, lamp: LP, alert: AL, slowmo: SL, rest: RS, lowSpeed: LS, wake: WK, speedField: SF }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
