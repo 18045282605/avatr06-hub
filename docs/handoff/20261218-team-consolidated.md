@@ -37,8 +37,10 @@
 - 安全层压在 overlay 之上的场景（实车只观察到 display0 有倒车/转向灯，未见与 overlay 叠压）。
 - 洞区触摸是否真的落到原厂 SR；开机自启；`user 12` OTA 后权限保留。
 - 全量车辆信号端到端接入 overlay（导航真实 logcat 格式、媒体/歌词、红绿灯、天气、充电、L3、能耗真值等未接或仅模拟）。
-- 3D 车模原型线结果（进行中，见 §2.4）；v0.4.0 十张成片在真车/真机上的观感与背光反射。
+- 3D 车模实车/硬件 GPU 表现（原型线仅在开发机软件 WebGL 实测，见 §2.4）；v0.4.0 十张成片在真车/真机上的观感与背光反射。
 - 实车证据原始全量包未入库：`r4-slim.tar.gz`（17MB/279 项）与 `r4-rawlogs.tar.gz`（24MB/32 项）在用户本机，仓库只有精选集（见 §6）。
+
+> 补充：3D 车模原型线已实交并在开发机（Chrome 157 / llvmpipe 软件 WebGL）实测，属于开发机验证、不是实车验证（见 §2.4）。
 
 ---
 
@@ -62,6 +64,7 @@
 | surge | `feat/single-apk-p0` | `ef04d8d` | `ef04d8d6a4e016d9ba0efa4410d55592fb0a7706` | 一致 |
 | surge | `feat/readonly-probe` | `5b899a2` | `5b899a2104be5c155d0025a4871b8e171e498a0d` | 一致 |
 | surge | `feat/lean-ui` | `bab67d0` | `bab67d016fe99ee334e06228d088ab17799b4058` | 一致 |
+| surge | `trae/3d-carmodel-handoff` | `dbf90fb` | `dbf90fb2855d91823a4d787eb1bcfa0a9361b7d8` | 一致；基于 `docs/handoff-20261218@238f077`，未动 main |
 
 ---
 
@@ -133,22 +136,33 @@
 - **没验什么**：
   - `feat/lean-linkage` 全部真机/实车行为与 60fps 功耗/撕裂/长稳未验（提交信息自标）；AIDL 跨进程（主进程 `VehStateService` → `:cluster`）实车未验；开机自启与 `cluster_panel` 叠层闸门 P3-0 未过。
   - 单 APK 未实车安装/启动/权限；`switches` 权威字段、分组 `fields`、`aligned` 在 surge 代码中是否完整输出未验（契约 §6 自标未实现）。
-  - 3D 车模「单一镜头主人 + 统一时钟」、转向灯信号缺失（`turn: MISSING`）、漆面/灯光 auto 映射等仍为待拍板/未实现；`theme.light.json` 全 `null`，日间 3D 未实现。
+  - 3D 车模接入主屏工程的「单一镜头主人 + 统一时钟」、宿主 `setTurn`/`setLock`/READY `readyInd`/`stageReady` 拆分、漆面/灯光 auto 映射等仍待拍板/未实现（3D 原型线实交见 §2.4）；`theme.light.json` 全 `null`，日间 3D 未实现。
   - PR#1 `feat/linkage-sync@8396692` 冻结未采用；未合并。
 
 ---
 
-### 2.4 产品原型工程师线（3D 车模）—— 进行中·待并入
+### 2.4 产品原型工程师线（3D 车模）—— 已实交（未合并）
 
 - **负责 Agent**：产品原型工程师（3D 车模线）。
-- **当前状态**：**进行中，尚未出结果**。该线没有回传可核实的独立分支 tip 或产物；本交接单不把它写成已完成，不编造交付物，不纳入合并顺序与验收结论。等该线回传后再补一版。
-- **已知分支/任务线索（仅列已存在事实，不代表该线成果）**：
-  - 3D 资产与宿主代码当前落在 surge `feat/single-apk-p0@ef04d8d` / `feat/lean-ui@bab67d0` / `feat/lean-linkage@1def5cd` 的 `single-apk/app/src/main/assets/web/`：`model/car_full.glb`（13,341,896 B）、`model/interior_v1.glb`（1,666,944 B）、`v2/car_full.html`、`v2/sr_world/sr_world.html`、`v2/mode_tints.json`、`v2/theme.dark.json`、`v2/theme.light.json`（全 null）、旧版回退 `car.html`/`car.glb` 等。
-  - `feat/lean-ui@bab67d0` 的主屏精简（3D 车模 + 场景、设置页三项）与 `feat/lean-linkage@1def5cd` 的 `car_full.html` 小改动（模式同色/联动）是已有实现线索；不是本轮产品原型线的产出。
-  - 评估文档 `surge feat/lean-ui@bab67d0:docs/主屏3D-HMI接入评估_v0.1.md` 与 `docs/单APK改造清单+联动映射_v0.1.md` 记录了 3D 接入约束：WebView + three.js r160 + KTX2、344,071 三角面 / 136 网格 / 65 材质 / 56 条动画、相机双主人与统一时钟待定、转向灯无信号键、实车 60fps 未验。
-  - 远端分支列表（`git ls-remote`）未见 3D 车模专用分支或该线独立 tip；该线若在本地/其他沙箱工作，尚未推送。
-- **验了什么**：无（该线未回传结果）。
-- **没验什么**：该线全部交付物与验证项均待回传；3D 车模实车 60fps、镜头一镜到底、与远端 SR 的 `sr_handoff` 衔接均未验。
+- **分支与 tip**：surge `trae/3d-carmodel-handoff@dbf90fb2855d91823a4d787eb1bcfa0a9361b7d8`（`git ls-remote` 实查一致；基于 `docs/handoff-20261218@238f077`，未动 main，未合并 main/next，未开 PR；提交 `dbf90fb` 仅新增 27 个文件）。
+- **关键文件**：
+  - 交接文档：surge `docs/handoff/20261218-3d-carmodel.md`（25.6 KB / 25,659 B，六节）。
+  - 原型代码与资源：`prototypes/3d-car-control/`（26 文件、18,073,837 B ≈ 18 MB）：入口 `index.html`、`docs/结构说明.md`（100,868 B，v0.3）、`assets/js/{config,car-bridge,car-model,car-real,scene,app}.js`、`assets/css/style.css`；模型 `assets/models/car_full.glb`（13,341,896 B）与 `assets/models/interior_v1.glb`（1,666,944 B）；依赖 `assets/vendor/`（Three.js r160 + OrbitControls / RoomEnvironment / RoundedBoxGeometry / BufferGeometryUtils / GLTFLoader / KTX2Loader / basis wasm / zstddec 等）；另有 `E12_shadow_2k.png`、`M_E16_LOGO_BaseColor.png`（未接入/待清理）。
+  - 源包资源：原始 zip `avatr06-hmi_src_docs_20261217.zip` 与解包源码（315 文件、约 26 MB）只在用户本地 `/workspace/hmi-package/avatr06-hmi/`，未入库；仓库内只有原型副本与模型/vendor。
+- **验了什么（开发机实测，非实车）**：
+  - 环境：Chrome 157 / Linux 云桌面 / ANGLE OpenGL llvmpipe 软件 WebGL（无硬件 GPU），预览 1288×801、DPR=1；WebGL2 可用。
+  - 真车模接入：`car_full.glb` 加载成功，14/14 部件动画绑定（`doorFL/FR/BL/BR/trunk/frunk/charge/oil/winFL/FR/BL/BR/mirrorL/R`），156 个可见 mesh / 270,337 tris（清理后；原始 GLB 344,071 tris / 136 mesh / 56 anim），14/14 部件开关闭环、`setDoors(2)`、六种演示态、`?model=placeholder`、`?interior=1`（7 mesh）复验通过，控制台无错误。
+  - 转向灯：左右拆分材质 + `setTurn(left,right)` 提案，左/右/双闪四态，逻辑闪烁 1.38 Hz（周期 724.64 ms）；状态与拆分材质对象已验证，未做逐帧像素核对。
+  - 性能与加载：路线 2 集成原型首载 7.80 s 到空闲（`model.loadMs=2269 ms`）、热载 3.26–3.35 s（`loadMs=669–1049 ms`）、静止 11.64–12.31 fps；对照路线 1 源包 `car_full.html` 默认 2 fps / ready 46.68 s（关降级开关 0.25–3 fps / 17.07 s），故采用路线 2（把真车模接入现有原型），不直接用 `car_full.html` 作主页面。
+  - 文档与代码：六节交接文档已入库；`结构说明.md` 的接口口径/状态机/14 部件/setTurn 章节有效。
+- **没验什么**：
+  - 硬件 GPU / 车机 WebView 下的帧率与首帧（2 fps / 46.68 s 仅为软件 WebGL 数，不能推断真机性能）；硬件 GPU 完整画质路径（PBR、环境贴图、实时阴影、`castShadow`）未跑，只跑 lowSpec。
+  - 真车模转向灯左右/双闪的逐帧像素验收（仅验证状态、`getTurnInfo` 与拆分材质存在）；`setLightMode(0–3)` 视觉回归未做；灯光/转向逐帧观感未验。
+  - 真车模 canvas 3D 点击拾取（屏幕包围盒）、热区锚点/朝向逐视角标定、hover/active 高亮、移动端布局/触控未验。
+  - 自动失败降级（真实 GLB/KTX2 抛错 → 占位车模）未做故障注入，只验了 `?model=placeholder` 强制路径；严格冷启动/弱网未测；`interior_v1.glb` 视觉/遮挡/性能未评。
+  - `prototypes/3d-car-control/docs/结构说明.md` 的模型/热区/材质章节仍按占位车模描述，未按真车模改写（以交接文档为准）；`E12_shadow_2k.png` / logo PNG 是否保留未定。
+  - 宿主缺口：真实 `window.car` 缺 `setTurn` 提案（无 `setLock`，`lock` 仅 VehState 只读字段且恒 `null`）；主屏 `VehBus` 未拆分 READY 的 `readyInd` 与 `stageReady`（`readyInd` 需新增，`stageReady` 仅为主屏 UI 阶段、不写入 VehState 快照）；真机/真实信号/真实宿主未接。
+  - 未并入 surge 主工程/单 APK，未合并 main；原始源包与解包源码只在本地未入库。
 
 ---
 
@@ -187,10 +201,10 @@
 | 类别 | 位置（仓库/分支） | 说明 |
 | --- | --- | --- |
 | **规格真源（文档）** | hub `content/entries/**`（唯一事实来源）；D-32 在 `spec/d32-sr-overlay@2cb0c2d` 的 `content/entries/remote-screen/fs-info-layer.md` | 规格正文只在这里改；`deliverables/` 不作为真源 |
-| **代码** | hub `render/surge/info/*.js`、`render/*.html`、`scripts/*.mjs`、`tools/qa/accept-v040.mjs`（`feat/qa-v040-acceptance-tool`）；surge `overlay-proto/src/**`、`overlay-proto/scripts/**`、`single-apk/app/**`、`single-apk/cluster/**`、`probe/src/**`、`probe/adb/**`、`probe/light-test/**`、`probe/overlay-test/**`、`build.ps1` | 实现代码与门禁/构建/验收工具；跨分支未合并 |
+| **代码** | hub `render/surge/info/*.js`、`render/*.html`、`scripts/*.mjs`、`tools/qa/accept-v040.mjs`（`feat/qa-v040-acceptance-tool`）；surge `overlay-proto/src/**`、`overlay-proto/scripts/**`、`single-apk/app/**`、`single-apk/cluster/**`、`probe/src/**`、`probe/adb/**`、`probe/light-test/**`、`probe/overlay-test/**`、`build.ps1`、`prototypes/3d-car-control/**`（含 `assets/models/` 两个 GLB 与 `assets/vendor/`，`trae/3d-carmodel-handoff`） | 实现代码与门禁/构建/验收工具；跨分支未合并；3D 原型含 26 文件/约 18 MB |
 | **生成物** | hub `data/**`、`llms.txt` | 只由 `node scripts/build.mjs` 生成，任何人不得手改；本轮未跑 build，合并后需统一重建 |
-| **文档/交接** | hub `docs/**`（handoff、plan、branches、changes、qa、decisions）；surge `docs/**`、`probe/*.md`、`_cardwall/**` | 交接、对账、合并单、权限材料、实车执行包、测试单等；`_cardwall` 为旧卡片墙接口参考 |
-| **证据** | hub/surge `docs/handoff/evidence-20261218/**`（在 `docs/handoff-20261218` 分支）；surge `probe/evidence/**`、`overlay-proto/evidence/**`；hub `.audit/pr5-visual-acceptance/**`；`deliverables/voice-review/**`；surge `deliverables/verify-report-3.md` | 实车精选证据（A 级）与模拟器/验收证据分开；模拟器结论不得写成实车 |
+| **文档/交接** | hub `docs/**`（handoff、plan、branches、changes、qa、decisions）；surge `docs/**`、`probe/*.md`、`_cardwall/**`、`docs/handoff/20261218-3d-carmodel.md`（`trae/3d-carmodel-handoff`） | 交接、对账、合并单、权限材料、实车执行包、测试单等；`_cardwall` 为旧卡片墙接口参考 |
+| **证据** | hub/surge `docs/handoff/evidence-20261218/**`（在 `docs/handoff-20261218` 分支）；surge `probe/evidence/**`、`overlay-proto/evidence/**`；hub `.audit/pr5-visual-acceptance/**`；`deliverables/voice-review/**`；surge `deliverables/verify-report-3.md`；surge `docs/handoff/20261218-3d-carmodel.md` 的软件 WebGL 实测（开发机，非实车） | 实车精选证据（A 级）与模拟器/验收证据分开；模拟器/开发机结论不得写成实车 |
 | **产物（非真源）** | hub `deliverables/**`（`sr-overlay-v2/`、`d32-v16-ab/`、`map-lane-284/`、`ideas-p0/` 等）；surge 分支上的样张/截图/附件 | **`deliverables/` 只作产物，不入真源、不作为规格依据**；合并不改变真源归属 |
 
 ### 3.2 APK 是否入库
@@ -241,6 +255,7 @@
 | S7 | `feat/lean-linkage` | `1def5cd` | 与 S6 **15 文件冲突**（`single-apk/**` 的 manifest、Home/Overview、VehBus、AIDL、ClusterService/StateCache/Client、VehState 等）；建议代码以 S7 为准，`docs/` 取并集 |
 | S8 | `trae/infolayer-p0-fix` → `trae/infolayer-live-blocks` → `trae/infolayer-settings` → `trae/door-speedlimit-switch` | 见分支清单 | 均对 main 0；并行线顺序未验；`settings` 与 `door-speedlimit` 是否已被 lean-ui/lean-linkage 收敛未确认 |
 | S9 | `docs/ideas-v0.2` | `c5b1d5b` | 纯文档，0 冲突 |
+| S10 | `trae/3d-carmodel-handoff`（3D 车模线实交） | `dbf90fb` | 原 `20261218-merge-order.md` 成稿后新增，未列入原单；基于 `docs/handoff-20261218@238f077`；`git merge-tree` 对 main 与对 `238f077` 均 0 冲突（纯新增 27 文件：`docs/handoff/20261218-3d-carmodel.md` + `prototypes/3d-car-control/**`）；未合并 |
 
 ### 4.3 H1 的 known-fail（必须提前知道）
 
@@ -270,6 +285,7 @@
    8. `displayId 1` 创建窗口（`createDisplayContext`）是否需要额外 display 权限？
    9. `READ_LOGS` 能否预置（不给则车辆信号功能整体砍掉）？
    10. `com.avatr.extendreev.ACCESS_PROVIDER` 的 protectionLevel 与授予方式？
+7. **3D 车模线接入拍板**：路线 2 原型已实交（surge `trae/3d-carmodel-handoff@dbf90fb`），但未并入主工程/单 APK；需决定是否并入、是否先在目标硬件 GPU/车机 WebView 复测路线 1（`car_full.html`）vs 路线 2，以及宿主侧补齐 `setTurn(left,right)` 提案、不设 `setLock`（`lock` 仅 VehState 只读字段、当前恒 `null`）、主屏 `VehBus` 拆分 READY 的 `readyInd` 与 `stageReady`（`stageReady` 不写入 VehState 快照）。
 
 ---
 
@@ -288,6 +304,7 @@
   - surge `feat/readonly-probe@5b899a2` / `chore/consolidation-v0@4c8ae1f`：`probe/evidence/emulator-collect`（16 件 / 259,375 B）、`emulator-lighttest`（5 件 / 10,611 B）、`emulator-overlay-test`（3 件 / 7,549 B）。
   - surge `feat/overlay-ui@284f4c3`：`overlay-proto/evidence/` 20 件（`emu-*.png`、`ui/*.png`、`ui-run.txt` 等）。
 - **其他验收证据**：hub `trae/agent-5903a947` `.audit/pr5-visual-acceptance/**`（PR#5 视觉验收 JSON/PNG/门禁复跑）、`deliverables/voice-review/**`、`deliverables/voice-inspiration/**`；surge `trae/agent-2b9d3e50` `deliverables/verify-report-3.md`（第三轮复核报告）；hub `feat/qa-v040-acceptance-tool` `.attachments/` 下 v0.4.0 回执 + 10 张成片 PNG。
+- **3D 车模线证据**：surge `trae/3d-carmodel-handoff@dbf90fb` 的 `docs/handoff/20261218-3d-carmodel.md` 记录了开发机（Chrome 157 / llvmpipe 软件 WebGL）实测数与未验清单；属于开发机验证、不是实车证据；无独立截图/日志包入库。
 
 ### 6.2 用户本机还有什么（未入库，需索取）
 
@@ -300,6 +317,7 @@
 | `v0.4.0-delivery.zip` | 14,798,360 B / 58 文件 | `fd4b4390…4f1a` | 验收文档记录；仓库内未查到，应在用户本机；manifest 复核 57/57 |
 | `sr-overlay-proto-debug.apk` | 49,541 B | `410f9b7d…` | 叠层 UI 实车包，仓库未入库，需向用户/构建机索取 |
 | `raw-full.txt` / 帧序列 jpg | 大量 | — | slim 包内已被仓库筛去 |
+| 3D 源包 `avatr06-hmi_src_docs_20261217.zip` + 解包源码 | 解包 315 文件 / 约 26 MB | — | 只在用户本地 `/workspace/hmi-package/avatr06-hmi/`，未入库；仓库仅 `prototypes/3d-car-control/` 副本（26 文件 / 约 18 MB）与两个 GLB |
 
 ### 6.3 副本关系
 
@@ -317,7 +335,7 @@
    git fetch origin '+refs/heads/*:refs/remotes/origin/*'
    ```
    - hub 必看：`docs/handoff-final-20261218`（本文件）、`docs/handoff-20261218`（证据精选 + r4 证据记录 + 主交接包）、`docs/handoff-reconcile-20261218`（对账表）、`chore/consolidation-v0`（合并单、分支清单、契约 v2.1）、`spec/d32-sr-overlay`（D-32 规格）、`feat/linkage-sync`（PR#5 代码）、`feat/aplus-code-layer`、`feat/qa-v040-acceptance-tool`、`lab/day-bg-v2`。
-   - surge 必看：`docs/handoff-20261218`（交接包 + 证据）、`docs/oncar-kit-20261219`（实车执行包）、`docs/permission-request-20261218`（权限材料）、`chore/consolidation-v0`（probe/契约镜像）、`feat/overlay-ui`、`feat/readonly-probe`、`feat/single-apk-p0`、`feat/lean-ui`、`feat/lean-linkage`。
+   - surge 必看：`docs/handoff-20261218`（交接包 + 证据）、`docs/oncar-kit-20261219`（实车执行包）、`docs/permission-request-20261218`（权限材料）、`chore/consolidation-v0`（probe/契约镜像）、`feat/overlay-ui`、`feat/readonly-probe`、`feat/single-apk-p0`、`feat/lean-ui`、`feat/lean-linkage`、`trae/3d-carmodel-handoff`（3D 车模线实交 + `docs/handoff/20261218-3d-carmodel.md`）。
 2. **先看三个文件**：
    1. 本文件：hub `docs/handoff-final-20261218:docs/handoff/20261218-team-consolidated.md`
    2. hub `docs/handoff-reconcile-20261218:docs/handoff/20261218-reconciliation.md`（逐条对账 + 三组冲突 + 待答 6 条）
@@ -334,7 +352,7 @@
 
 ## 8. 未验与风险（逐条列，不夸大）
 
-1. **未执行合并**：H1–H12 / S1–S9 全是草案与 `merge-tree` 预估；H1 带入 3 条 known-fail 红线 + 3 条视觉门禁 FAIL，未裁决前合 main 会让 CI 变红。
+1. **未执行合并**：H1–H12 / S1–S10 全是草案与 `merge-tree` 预估（S10 为 3D 线新增，原合并单未列）；H1 带入 3 条 known-fail 红线 + 3 条视觉门禁 FAIL，未裁决前合 main 会让 CI 变红。
 2. **未跑构建**：`node scripts/build.mjs` 未执行，合并后 `data/`、`llms.txt` 需统一重建；`gradle` / `build.ps1` 本轮未复跑，构建 PASS 仅为历史记录。
 3. **H1 必须先于 H5/H6**：顺序反了会把 D-32 规格章节顶回旧文本；生成物冲突一律不合、只重建。
 4. **实车证据不完整**：`r4-slim.tar.gz`（17MB/279 项）与 `r4-rawlogs.tar.gz`（24MB/32 项）全量未入库；`manifest.sha256` 有 1 条 FAIL（`logcat-sample.txt`）；文档字节数与实测差 183,604 B；hub `docs/handoff-20261218` 残留 `tmp-test.md`；证据目录不在本交接分支基线，需另拉 `docs/handoff-20261218`。
@@ -343,8 +361,8 @@
 7. **权限仍属待系统侧确认**：`HoleActivity` 白名单/签名、`SYSTEM_ALERT_WINDOW` 预置、`READ_LOGS` 预置、Android 12 `NOT_TOUCHABLE` alpha、display1 层级与安全弹层等 10 条均未由系统侧确认；`--display 1 -S` 实车 result=102，`move-stack` 5.1s 瞬态破坏一镜到底，只能作停车/P 档临时手段。
 8. **口径冲突未裁**：日间皮三套对比度数值（6.73/8.89、12.99/8.90、15.68/11.23）与 §11.6「A 版钉住不得重开」并存；两个 v17 变体（`render/film-info-unify` vs `feat/linkage-sync`）待选基线；叠层 24fps（`overlay-ui`）vs 60fps（`lean-linkage`）双实现，规格要求实测叠层后选口径，但叠层自身 fps 未测（实测 24.01fps 是 SR 层）；模式标与洞区二选一、契约三条、日间存量缺陷、五态/质感回写均待拍板。
 9. **PR#5 视觉阻塞项**：`0da48f9` 上「告示牌条件清除单帧硬切（dimK 0.28→1，Δ0.72，31,890 px/帧）」判不合格；`review/pr5-linkage-fix@157f990` 的 P0/P1 修复未合入；V7 日间皮、V8 60fps 长稳未验。
-10. **单 APK / 叠层实车风险**：`single-apk` 与 `lean-linkage` 未实车安装/权限/启动；`overlay-ui` 实车包未入库；`switches`/`fields`/`aligned` 在 surge 代码未验完整输出；3D 车模「单一镜头主人 + 统一时钟」未定；`theme.light.json` 全 null。
-11. **产品原型线未回传**：3D 车模线仍在进行中，本交接单未包含其成果；待回传后补一版，不能把现有 `single-apk` 3D 资产当作该线完成。
+10. **单 APK / 叠层实车风险**：`single-apk` 与 `lean-linkage` 未实车安装/权限/启动；`overlay-ui` 实车包未入库；`switches`/`fields`/`aligned` 在 surge 代码未验完整输出；3D 车模接入主屏工程的「单一镜头主人 + 统一时钟」未定（原型线实交见 §2.4）；`theme.light.json` 全 null。
+11. **3D 车模线已实交但未验硬件 GPU**：`trae/3d-carmodel-handoff@dbf90fb` 只做开发机软件 WebGL 实测（11.6–12.3 fps、首载 7.8 s、热载 3.3 s），硬件 GPU/车机 WebView、灯光/转向逐帧、点击拾取热区、自动降级故障注入、`结构说明.md` 模型章节均未验；宿主缺 `setTurn` 提案、`setLock`、READY 的 `readyInd`/`stageReady` 拆分；原始源包/解包源码只在本地 `/workspace/hmi-package/avatr06-hmi/` 未入库；原型未并入主工程/单 APK、未合并 main。
 12. **模拟器结论不可外推**：Android 13 模拟器对 `NOT_TOUCHABLE` 强制 alpha=0.80、TCG 下仅 4–19fps、无 display 1；这些都不是实车结论。
 13. **分支 tip 漂移**：本表实查时多条分支已比任务给定 sha 前进（见 §2.0），交接文档旧文里的 tip 可能继续过期；接手前请以 `git ls-remote` 实时值为准。
 14. **旧值残留**：`notes-to-team.md` 的接缝 x=803/渐隐 900–940、旧 BAY 窗口已被证据/规格推翻，但原文仍在（对账表已标修正）；`fs-info-layer.md:73` 仍残留旧 BAY 清单项；`review/pr5-linkage-fix`、`render/film-lanes`、`trae/infolayer-settings`、`trae/door-speedlimit-switch` 归属未裁决。
