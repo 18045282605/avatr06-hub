@@ -13,7 +13,9 @@
 
   const state = {
     form: 'T0', caseName: 'default', skin: 'night',
-    transition: null, t: 0, ready: false, lastFrame: null, logs: [], ambient: 'on'
+    transition: null, t: 0, ready: false, lastFrame: null, logs: [], ambient: 'on',
+    lastSceneForm: null, sigPrevForm: null, sigPrevFrame: null, sigPrevClock: null, pendingTr: null, lastTr: null,
+    autoTrKey: null, autoTrStart: null, autoTrSrc: null
   };
 
   let cv = null, ctx = null, coverCv = null;
@@ -535,6 +537,17 @@
 
   /* 形态名 → 迁移表键（T1 两个变体共用一套 T1 迁移） */
   function mkey(f) { return (f === 'T1-nav' || f === 'T1-cruise') ? 'T1' : f; }
+  function pairKey(from, to) {
+    const exact = INFO.motion && INFO.motion.PLANS && INFO.motion.PLANS[from + '>' + to];
+    return exact ? (from + '>' + to) : (mkey(from) + '>' + mkey(to));
+  }
+  function localTrDuration(from, to) {
+    const pk = pairKey(from, to);
+    const P = INFO.motion && INFO.motion.PLANS && INFO.motion.PLANS[pk];
+    if (P && P.duration) return P.duration;
+    const pl = INFO.motion && INFO.motion.plan ? INFO.motion.plan(mkey(from), mkey(to)) : null;
+    return pl && pl.duration ? pl.duration : 660;
+  }
 
   /* T1↔T2 导航距离两档（88 ↔ 60）在既有 1500ms 迁移内右对齐交叉淡变 */
   function navCompactMix(pair, ms, targetForm) {
@@ -778,14 +791,18 @@
     const wakeSt = rt ? rt.wakeState(rclock) : null;
     const SECONDARY = { lane: 1, navCard: 1, map: 1, ring: 1, modeTag: 1, musicWing: 1, cabinWing: 1, lyrics: 1, nextLyric: 1, voice: 1, R: 1, hint: 1, max: 1 };
     const A = name => {
-      /* 7 开关淡变：形态内可见性变化 140ms α 包络（覆盖旧/新目标 alpha） */
-      const swA = rt && rt.switchFade ? rt.switchFade(name, rclock) : null;
+      /* 7 开关淡变：形态内可见性变化 140ms α 包络（形态迁移由 renderScene 的 motion 负责，避免覆盖） */
+      const swA = !opts.noSwitchFade && rt && rt.switchFade ? rt.switchFade(name, rclock) : null;
       let v = swA != null ? swA : A0(name);
-      /* 告示牌期间 R 字 / 提示语同槽位避让置 0 */
-      if (alert && (name === 'R' || name === 'hint')) v = 0;
-      /* A8：dimK = min(alert, rest)；静息仅压副体（主角 time/timeBig/avatr/greeting 不压） */
+      /* 告示牌期间 R 字 / 提示语与告示牌 140ms 同步交叉淡变（不再硬置 0） */
+      if (alert && (name === 'R' || name === 'hint')) {
+        const env = typeof alert.env === 'number' ? alert.env : 1;
+        v *= clamp01(1 - env);
+      }
+      /* A8：dimK = min(alert, rest)；静息仅压副体（主角 time/timeBig/avatr/greeting 不压）
+       * R/hint 与告示牌交叉淡变时只走 (1-env) 线性包络，不叠 alert dimK，避免 Δα 超 0.12 */
       if (alert || restSt) {
-        const alertK = alert ? alert.dimK : 1;
+        const alertK = alert ? ((name === 'R' || name === 'hint') ? 1 : alert.dimK) : 1;
         const restK = (restSt && SECONDARY[name]) ? restSt.dimK : 1;
         v *= Math.min(alertK, restK);
       }
@@ -1020,10 +1037,14 @@
     opts = opts || {};
     const infoOn = opts.info !== false;
     let tr = state.transition;
+    if (tr) state.pendingTr = null;
     let targetForm = tr ? tr.to : state.form;
     /* opts.signal 允许外部注入任意 InfoSignalV1（采样/门禁用）；缺省仍走内置 signalFor */
     const sig = opts.signal || signalFor(targetForm, state.caseName);
     const rtClock0 = opts.runtimeClockMs != null ? opts.runtimeClockMs : Math.round(t * 1000);
+    const prevSigForm = state.sigPrevForm;
+    const prevSigFrame = state.sigPrevFrame;
+    const prevSigClock = state.sigPrevClock;
     const frame = INFO.signal.normalize(sig, rtClock0);
     state.lastFrame = frame;
     state.logs = INFO.signal.logs.slice();
@@ -1031,54 +1052,79 @@
     const rt = INFO.runtime;
     /* info:false 仅画干净底板（采样/样片底板用），不推进运行态、不染灯，避免污染 state 信号的时间线 */
     if (infoOn && rt && rt.observe) rt.observe(frame, rtClock0);
-    /* 8 同拍：T0→T1 / *>CHG 在 timestamps.aligned 时以 syncProgress 接续（首帧即中段/末段，不重播） */
+    let trSrcFrame = null;
     if (!tr) {
       const ts = frame.data && frame.data.timestamps;
       const aligned = !!(ts && ts.aligned === true);
-      const cands = [state.form, state.lastSceneForm].filter(Boolean);
-      const prevForm = cands.find(f => f !== frame.form) || state.lastSceneForm || null;
-      if (aligned && rt && prevForm && prevForm !== frame.form) {
-        if (prevForm === 'T0' && (frame.form === 'T1-nav' || frame.form === 'T1-cruise') && ts.navStartMono > 0) {
-          const p = rt.syncProgress ? rt.syncProgress('nav', rtClock0) : null;
-          const dur = (C.RUNTIME && C.RUNTIME.sync && C.RUNTIME.sync.durations && C.RUNTIME.sync.durations.nav) || 660;
-          if (p != null && p < 1) {
-            tr = { from: 'T0', to: frame.form, ms: p * dur, sync: 'nav' };
-            targetForm = tr.to;
-          }
-        } else if (prevForm !== 'CHG' && frame.form === 'CHG' && frame.data.charging === true && ts.chargingChangedAt > 0) {
-          const p = rt.syncProgress ? rt.syncProgress('charging', rtClock0) : null;
-          const dur = (C.RUNTIME && C.RUNTIME.sync && C.RUNTIME.sync.durations && C.RUNTIME.sync.durations.charging) || 600;
-          if (p != null && p < 1) {
-            tr = { from: prevForm, to: 'CHG', ms: p * dur, sync: 'charging' };
-            targetForm = tr.to;
+      const curForm = frame.form;
+      /* signal 驱动形态变化：统一走本地 motion 迁移；真同域共享时间戳时用 syncProgress 接续 */
+      if (opts.signal) {
+        if (state.pendingTr && state.pendingTr.to !== curForm) state.pendingTr = null;
+        if (!state.pendingTr && prevSigForm && prevSigForm !== curForm) {
+          let syncKind = null;
+          if (aligned && rt && prevSigForm === 'T0' && (curForm === 'T1-nav' || curForm === 'T1-cruise') && ts.navStartMono > 0) syncKind = 'nav';
+          else if (aligned && rt && prevSigForm !== 'CHG' && curForm === 'CHG' && frame.data.charging === true && ts.chargingChangedAt > 0) syncKind = 'charging';
+          if (syncKind) state.pendingTr = { kind: 'sync', syncKind, from: prevSigForm, to: curForm, start: rtClock0, srcFrame: prevSigFrame };
+          else state.pendingTr = { kind: 'local', from: prevSigForm, to: curForm, start: rtClock0, duration: localTrDuration(prevSigForm, curForm), srcFrame: prevSigFrame };
+        }
+        const P = state.pendingTr;
+        if (P && P.to === curForm) {
+          if (P.kind === 'sync') {
+            const p = rt && rt.syncProgress ? rt.syncProgress(P.syncKind, rtClock0) : null;
+            const dur = P.syncKind === 'nav'
+              ? ((C.RUNTIME && C.RUNTIME.sync && C.RUNTIME.sync.durations && C.RUNTIME.sync.durations.nav) || 660)
+              : ((C.RUNTIME && C.RUNTIME.sync && C.RUNTIME.sync.durations && C.RUNTIME.sync.durations.charging) || 600);
+            if (p != null && p < 1) {
+              tr = { from: P.from, to: P.to, ms: p * dur, sync: P.syncKind };
+              targetForm = tr.to; trSrcFrame = P.srcFrame;
+            } else state.pendingTr = null;
+          } else {
+            const elapsed = Math.max(0, rtClock0 - P.start);
+            if (elapsed < P.duration) {
+              tr = { from: P.from, to: P.to, ms: elapsed, local: true };
+              targetForm = tr.to; trSrcFrame = P.srcFrame;
+            } else state.pendingTr = null;
           }
         }
       }
-      /* 超时/idle：主机消费 frame.transition，走既有 T1→T0 迁移（660ms），不硬换形态 */
+      /* 超时/idle：主机消费 frame.transition；当前已是 T0 时跳过 T1→T0，避免闪回 T1 内容 */
       if (!tr && frame.transition && frame.transition.from && frame.transition.to) {
-        const tkey = frame.transition.from + '>' + frame.transition.to + ':' + (frame.transition.reason || '');
-        if (state.autoTrKey !== tkey) { state.autoTrKey = tkey; state.autoTrStart = rtClock0; }
-        const dur = frame.transition.duration || 660;
-        const elapsed = Math.max(0, rtClock0 - (state.autoTrStart != null ? state.autoTrStart : rtClock0));
-        if (elapsed < dur) {
-          tr = { from: frame.transition.from, to: frame.transition.to, ms: elapsed, reason: frame.transition.reason };
-          targetForm = tr.to;
+        const isT1T0 = frame.transition.from === 'T1' && frame.transition.to === 'T0';
+        const curPrev = prevSigForm || state.lastSceneForm || state.form;
+        const alreadyT0 = opts.signal
+          ? (prevSigForm ? prevSigForm === 'T0' : frame.form === 'T0')
+          : (curPrev === 'T0');
+        if (!(isT1T0 && alreadyT0)) {
+          const tkey = frame.transition.from + '>' + frame.transition.to + ':' + (frame.transition.reason || '');
+          if (state.autoTrKey !== tkey) { state.autoTrKey = tkey; state.autoTrStart = rtClock0; state.autoTrSrc = prevSigFrame; }
+          const dur = frame.transition.duration || 660;
+          const elapsed = Math.max(0, rtClock0 - (state.autoTrStart != null ? state.autoTrStart : rtClock0));
+          if (elapsed < dur) {
+            tr = { from: frame.transition.from, to: frame.transition.to, ms: elapsed, reason: frame.transition.reason };
+            targetForm = tr.to; trSrcFrame = state.autoTrSrc;
+          } else {
+            /* 迁移已完成：保持 key 直到 stale/idle 解除，避免重复重播 T1→T0 */
+            targetForm = frame.transition.to || frame.form;
+          }
         } else {
-          /* 迁移已完成：保持 key 直到 stale/idle 解除，避免重复重播 T1→T0 */
-          targetForm = frame.transition.to || frame.form;
+          state.autoTrKey = null;
         }
       } else if (!frame.transition) {
         state.autoTrKey = null;
       }
     }
-    if (infoOn) state.lastSceneForm = frame.form;
-    const pair = tr ? mkey(tr.from) + '>' + mkey(tr.to) : null;
+    state.lastTr = tr ? { from: tr.from, to: tr.to, ms: +(+tr.ms).toFixed(3), sync: tr.sync || null, local: !!tr.local, reason: tr.reason || null } : null;
+    if (infoOn) {
+      state.lastSceneForm = frame.form;
+      if (opts.signal) { state.sigPrevForm = frame.form; state.sigPrevFrame = frame; state.sigPrevClock = rtClock0; }
+    }
+    const pair = tr ? pairKey(tr.from, tr.to) : null;
     const rawTrMs = tr ? tr.ms : 0;
     const ms = (INFO.motion && INFO.motion.clock) ? INFO.motion.clock(rawTrMs).ms : rawTrMs;
     const planFrom = tr ? tr.from : null, planTo = tr ? tr.to : null;
     const plan = tr ? INFO.motion.evaluate(planFrom, planTo, ms) : null;
     /* seam 统一：源静态帧 α → 迁移帧 → 目标静态帧 α，同一元素首尾连续，不在 seam 跳变 */
-    const srcFrame = tr ? INFO.signal.normalize(signalFor(tr.from, state.caseName), 0) : null;
+    const srcFrame = tr ? (trSrcFrame || INFO.signal.normalize(signalFor(tr.from, state.caseName), 0)) : null;
     /* CHG 进出：真正消费 plan 的 baseLight / infoDim 主轨道。
      * 进 CHG：源态画面 0–300ms 淡出，z0 底板（含发丝线）1→0.35 600ms；
      * 出 CHG：z0 0.35→1 480ms，目标态信息层延后 200ms 再线性淡入（200–720ms，总 780ms）。 */
@@ -1164,7 +1210,9 @@
      * 进出按 §4.9：进入 120ms 起线性升到 1（360ms，至 480ms）；退出 0–240ms 线性降到 0。 */
     const srcImm = !!(srcFrame && srcFrame.immersive), dstImm = !!frame.immersive;
     let ambFade = 0;
-    if (!tr) ambFade = dstImm ? (opts.ambientFade != null ? opts.ambientFade : 1) : 0;
+    const ambSw = rt && rt.switchFade ? rt.switchFade('ambient', rtClock0) : null;
+    if (ambSw != null) ambFade = clamp01(ambSw);
+    else if (!tr) ambFade = dstImm ? (opts.ambientFade != null ? opts.ambientFade : 1) : 0;
     else if (srcImm && dstImm) ambFade = 1;
     else if (!srcImm && dstImm) ambFade = INFO.ambient ? INFO.ambient.fadeInAt(ms) : 1;
     else if (srcImm && !dstImm) ambFade = INFO.ambient ? INFO.ambient.fadeOutAt(ms) : Math.max(0, 1 - ms / 240);
@@ -1177,7 +1225,11 @@
       });
     }
 
-    const dOpts = Object.assign({}, opts, { runtimeClockMs: rtClock0, lyricProgress: opts.lyricProgress != null ? opts.lyricProgress : state.lyricProgress });
+    const dOpts = Object.assign({}, opts, {
+      runtimeClockMs: rtClock0,
+      lyricProgress: opts.lyricProgress != null ? opts.lyricProgress : state.lyricProgress,
+      noSwitchFade: !!tr || opts.noSwitchFade === true
+    });
     drawInfoContent(ctx, { frame: drawFrame, pos, A, targetForm: drawForm, microMode, pair: drawPair, ms: drawMs, t, opts: dOpts });
     return frame;
   }
@@ -1703,9 +1755,10 @@
   }
 
   /* ---------- 暴露给 capture-film.mjs / 调试 ---------- */
-  root.__init = async function () {
-    installPage();
-    return await init();
+  let initPromise = null;
+  root.__init = function () {
+    if (!initPromise) initPromise = (async function () { installPage(); return await init(); })();
+    return initPromise;
   };
   root.__frame = function (t) {
     state.t = t || 0;
@@ -1729,5 +1782,9 @@
   root.__setSkin = s => { state.skin = s; draw(); };
   root.__probe = () => selfTest();
   root.__info = () => ({ state: { form: state.form, caseName: state.caseName, skin: state.skin, transition: state.transition }, logs: state.logs, frame: state.lastFrame });
-  root.INFO_PREVIEW = { renderScene, selfTest, signalFor, state, setCanvas, laneSwap, resolveLanes, LANE_SETS, LANES5 };
+  root.INFO_PREVIEW = { renderScene, selfTest, signalFor, state, setCanvas, laneSwap, resolveLanes, LANE_SETS, LANES5, updateHud };
+  /* 仅信息层预览页（有 #hud）加载即自动初始化；成片页由 surge/main.js 自行初始化 */
+  if (typeof document !== 'undefined' && document.getElementById && document.getElementById('cv') && document.getElementById('hud')) {
+    root.__infoReady = root.__init();
+  }
 })(typeof window !== 'undefined' ? window : globalThis);

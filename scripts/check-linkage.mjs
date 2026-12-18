@@ -158,7 +158,7 @@ const PAGE_TESTS = `(function(){
     }
     function barMax(i){ const x0=3720+i*32; const d=ctx.getImageData(x0,160,20,60).data; let mx=0; for(let j=3;j<d.length;j+=4) if(d[j]>mx)mx=d[j]; return mx; }
     INFO.runtime.reset();
-    const times=[0.20,0.30,0.44,0.58,0.72,0.86,1.10];
+    const times=[0.20,0.30,0.37,0.44,0.58,0.72,0.86,1.00,1.10,1.24,1.30];
     o.timeline=[];
     for(const t of times){
       const sf=sigAt(t, 0.30);
@@ -167,11 +167,37 @@ const PAGE_TESTS = `(function(){
       const w=INFO.runtime.cabinWing(INFO.signal.normalize(sf, t*1000), t*1000);
       o.timeline.push({t, lit:bars.filter(v=>v>120).length, cluster:+w.clusterAlpha.toFixed(4), startLevel:w.startLevel, active:w.active, barMix:!!w.barMix});
     }
+    // 入触发 140ms 包络逐帧 Δα
+    INFO.runtime.reset();
+    const enterSamples=[];
+    for(let f=0;f<=9;f++){
+      const t=0.30+f/60;
+      renderInfo('T0', sigAt(t,0.30), t, t*1000);
+      enterSamples.push({t:+t.toFixed(3), b4:barMax(3), b5:barMax(4)});
+    }
+    let enterMax=0; for(let i=1;i<enterSamples.length;i++) enterMax=Math.max(enterMax,Math.abs(enterSamples[i].b4-enterSamples[i-1].b4)/255,Math.abs(enterSamples[i].b5-enterSamples[i-1].b5)/255);
+    o.enterStep={samples:enterSamples,maxDeltaAlpha:+enterMax.toFixed(4)};
+    // 复位交叉淡出：关门后保留快照，180ms 淡回 idle 档位
+    INFO.runtime.reset();
+    renderInfo('T0', sigAt(0.20,0.30), 0.20, 200);
+    renderInfo('T0', sigAt(0.30,0.30), 0.30, 300);
+    renderInfo('T0', sigAt(0.58,0.30), 0.58, 580);
+    const resetSamples=[];
+    for(let f=0;f<=14;f++){
+      const t=0.65+f/60;
+      renderInfo('T0', sigAt(t,null), t, t*1000);
+      const w=INFO.runtime.cabinWing(INFO.signal.normalize(sigAt(t,null), t*1000), t*1000);
+      resetSamples.push({t:+t.toFixed(3), b4:barMax(3), cluster:+w.clusterAlpha.toFixed(4), resetting:!!w.resetting});
+    }
+    let resetMax=0; for(let i=1;i<resetSamples.length;i++) resetMax=Math.max(resetMax,Math.abs(resetSamples[i].b4-resetSamples[i-1].b4)/255);
+    o.resetStep={samples:resetSamples,maxDeltaAlpha:+resetMax.toFixed(4)};
     // 通过 VehState v2 适配（无 hvac）确认同一条实车链路
     const s=snap({gear:sc('P'), doors:{fl:true}, hvac:{ever:false,stale:true,tempL:null,tempR:null,fan:null,auto:null,ac:null,ambient:null}});
     const b=baseSig('T0'); b.cabin={weather:'小雨',acTemp:22,outdoorC:18}; delete b.hvac;
     const merged=INFO.VehState.toSignal(b, s, {sameClockDomain:true});
     const f=INFO.signal.normalize(merged, 300);
+    INFO.runtime.reset();
+    INFO.runtime.observe(f, 300);
     o.vehState={fanKnown:f.data.hvac.fanKnown, acOn:f.data.hvac.acOn, gear:f.data.gear, doorOpen:f.data.door.open, trigger:INFO.runtime.getState().vehicle.active, startLevel:INFO.runtime.getState().vehicle.startLevel};
     out.t1=o;
   })();
@@ -278,19 +304,23 @@ const PAGE_TESTS = `(function(){
     INFO.runtime.reset();
     const s=sig(true, true);
     renderInfo('T0', s, 0.5, 1000);
-    const a0=INFO.runtime.wakeState(1000).alpha;
-    const a280=INFO.runtime.wakeState(1280).alpha;
-    const a620=INFO.runtime.wakeState(1620).alpha;
-    const a1000=INFO.runtime.wakeState(2000).alpha;
-    o.alpha={a0,a280,a620,a1000};
-    // 像素：age 0 时间不可见，age 900 时间可见；右翼依次
+    const w0=INFO.runtime.wakeState(1000).alpha;
+    const w80=INFO.runtime.wakeState(1080).alpha;
+    const w160=INFO.runtime.wakeState(1160).alpha;
+    const w440=INFO.runtime.wakeState(1440).alpha;
+    const w940=INFO.runtime.wakeState(1940).alpha;
+    const w1160=INFO.runtime.wakeState(2160).alpha;
+    o.alpha={w0,w80,w160,w440,w940,w1160};
+    // 像素：起始预淡 160ms 内时间仍可见；淡到 0 后时间墨 0；点亮完成后时间墨恢复
     INFO.runtime.reset();
     clear();
     INFO.renderInfoFrame(ctx, {form:'T0', signal:s, gate:1, t:0.5, now:1000, clockMs:1000, runtimeClockMs:1000, microMode:false, reducedMotion:false, pos:INFO.layoutFor(null,0,'T0')});
     const timeInk0=regionMaxA(1850,70,2190,165).ink;
-    const dAfter=renderInfo('T0', s, 0.5, 2000);
-    const timeInk900=regionMaxA(1850,70,2190,165).ink;
-    o.pixels={timeInk0, timeInk900};
+    renderInfo('T0', s, 0.5, 1160);
+    const timeInk160=regionMaxA(1850,70,2190,165).ink;
+    renderInfo('T0', s, 0.5, 2160);
+    const timeInk1160=regionMaxA(1850,70,2190,165).ink;
+    o.pixels={timeInk0, timeInk160, timeInk1160};
     // 门开不触发
     INFO.runtime.reset();
     renderInfo('T0', sig(true, false), 0.5, 1000);
@@ -613,18 +643,26 @@ const PAGE_TESTS = `(function(){
     const rFalse=baseSig('R',{gear:'R',speedKmh:0,ready:false});
     renderInfo('R',rFalse,0.5,1000); renderInfo('R',rFalse,0.5,1200);
     const restR=INFO.runtime.restState(1200);
-    // R + 告示牌：告示牌起始帧 env=0 时 R/hint 应已置 0
+    // R + 告示牌：R/hint 与告示牌 140ms 同步交叉淡变，不再硬置 0
     INFO.runtime.reset();
     const rAlert=merged({gear:sc('R'),speedKmh:sc(0),readyInd:sc(false),tiresKPa:{rl:190}});
-    renderInfo('R',rAlert,0.5,1000);
-    const center=regionMaxA(1800,60,2232,170);
+    const rSeq=[];
+    for(let k=0;k<=9;k++){
+      const clock=1000+k*1000/60;
+      renderInfo('R',rAlert,0.5,clock);
+      const c=regionMaxA(1800,60,2232,170);
+      const al=INFO.runtime.alertState(clock);
+      rSeq.push({k,env:al?+al.env.toFixed(3):null,ink:c.ink,max:c.max});
+    }
+    let rMaxStep=0;
+    for(let i=1;i<rSeq.length;i++) rMaxStep=Math.max(rMaxStep,Math.abs(rSeq[i].ink-rSeq[i-1].ink)/Math.max(1,rSeq[0].ink));
     o.alertRest={
       ratios:{alert:+(aAlert/aBase).toFixed(3),restAlert:+(aRestAlert/aBase).toFixed(3),restOnly:+(aRestOnly/aBase).toFixed(3)},
       restEntry:restEntry?+restEntry.dimK.toFixed(4):null,
       entryVsAlert:+(aRestAlert/Math.max(1e-6,aAlert)).toFixed(3),
       endVsEntry:+(aRestOnly/Math.max(1e-6,aRestAlert)).toFixed(3),
       rReadyFalseRest:restR, rReadyFalseActive:INFO.runtime.getState().linkage.rest.active,
-      rAlertCenterMax:center.max, rAlertCenterInk:center.ink
+      rAlertSeq:rSeq, rAlertMaxStep:+rMaxStep.toFixed(3)
     };
     out.t16=o;
   })();
@@ -762,6 +800,89 @@ const PAGE_TESTS = `(function(){
     out.t19=o;
   })();
 
+  /* ============ 20 形态切换本地迁移 / 告示牌 R 交叉淡变 / stale 不回闪 ============ */
+  (function test20(){
+    const o={};
+    const state=INFO_PREVIEW.state;
+    function clean(){
+      INFO.runtime.reset();
+      state.sigPrevForm=null; state.sigPrevFrame=null; state.sigPrevClock=null; state.pendingTr=null; state.lastTr=null;
+      state.transition=null; state.autoTrKey=null; state.autoTrStart=null; state.autoTrSrc=null;
+    }
+    function run(sig,clock,t){ return INFO_PREVIEW.renderScene(t!=null?t:0.5,{info:true,signal:sig,runtimeClockMs:clock,clockMs:clock}); }
+    // T2 开 immersive → IMM（本地 motion 迁移 + ambient 140ms 淡入）
+    clean();
+    const t2src=baseSig('T2');
+    const t2imm=baseSig('T2'); t2imm.switches.immersive=true;
+    run(t2src,1000); const d0=pageData();
+    run(t2imm,1016.667); const d1=pageData();
+    const immTr=state.lastTr;
+    const amb0=INFO.runtime.switchFade('ambient',1016.667);
+    const ambMid=INFO.runtime.switchFade('ambient',1086.667);
+    const ambEnd=INFO.runtime.switchFade('ambient',1160);
+    const immDiff=diffPixels(d0,d1,0,0,W,H);
+    // T1-nav 关 nav → T0
+    clean();
+    const navSrc=baseSig('T1-nav');
+    const navOff=baseSig('T1-nav'); navOff.switches.nav=false;
+    run(navSrc,1000); const nd0=pageData();
+    run(navOff,1016.667); const nd1=pageData();
+    const navTr=state.lastTr;
+    const navDiff=diffPixels(nd0,nd1,0,0,W,H);
+    run(navOff,1700); const navTrDone=state.lastTr;
+    // T1-cruise 关 cruise → T1-nav（既有 200ms pair）
+    clean();
+    const crSrc=baseSig('T1-cruise');
+    const crOff=baseSig('T1-cruise'); crOff.switches.cruise=false;
+    run(crSrc,1000);
+    run(crOff,1016.667);
+    const crTr=state.lastTr;
+    run(crOff,1300); const crTrAfter=state.lastTr;
+    // 未校准 T0 → T1-nav（本地 660ms）
+    clean();
+    run(baseSig('T0'),1000);
+    run(baseSig('T1-nav'),1016.667);
+    const uncTr=state.lastTr;
+    run(baseSig('T1-nav'),1700); const uncTrDone=state.lastTr;
+    // chargingChangedAt=0 时 T1-nav → CHG（本地 600ms）
+    clean();
+    const chgSrc=baseSig('T1-nav');
+    const chgTgt=baseSig('T1-nav'); chgTgt.charging=true;
+    run(chgSrc,1000); const cd0=pageData();
+    run(chgTgt,1016.667); const cd1=pageData();
+    const chgTr=state.lastTr;
+    const chgDiff=diffPixels(cd0,cd1,0,0,W,H);
+    run(chgTgt,1700); const chgTrDone=state.lastTr;
+    // 稳定 T0 进 stale：跳过 T1→T0，不闪回 T1
+    clean();
+    run(baseSig('T0'),1000); const sd0=pageData();
+    const staleSnap=snap({gear:sc('P'),speedKmh:sc(0),readyInd:sc(true),doors:{fl:true},monoMs:50000});
+    const staleMerged=INFO.VehState.toSignal(baseSig('T0'),staleSnap,{sameClockDomain:true,nowMono:52000});
+    run(staleMerged,52000); const sd1=pageData();
+    const staleTr=state.lastTr;
+    const staleDiff=diffPixels(sd0,sd1,0,0,W,H);
+    const staleCabinDiff=diffPixels(sd0,sd1,3080,40,3920,244);
+    const staleOutsideCabin=staleDiff-staleCabinDiff;
+    // HUD PREVIEW 出现/移除
+    clean();
+    const prevSnap=window.__vehSamples.preview.snap;
+    const persSnap=Object.assign({},prevSnap,{switchesPreviewActive:false,switchesPreview:null});
+    window.__veh(prevSnap,{t:0.5,runtimeClockMs:1000});
+    const hudPreview=document.getElementById('hud').textContent;
+    window.__veh(persSnap,{t:0.5,runtimeClockMs:1000});
+    const hudAfter=document.getElementById('hud').textContent;
+    o.transitions={
+      immTr,immDiff,amb:{amb0,ambMid,ambEnd},
+      navTr,navDiff,navTrDone,
+      crTr,crTrAfter,
+      uncTr,uncTrDone,
+      chgTr,chgDiff,chgTrDone,
+      staleTr,staleDiff,staleCabinDiff,staleOutsideCabin,
+      hudPreview,hudAfter
+    };
+    out.t20=o;
+  })();
+
   return out;
 })()`;
 
@@ -776,25 +897,48 @@ function record(name, ok, actual, expected) { return { name, ok: !!ok, actual, e
     await cdp.send('Page.enable');
     await waitReady(cdp, `http://127.0.0.1:${httpPort}/surge-info.html`,
       'typeof window.__init === "function" && typeof INFO !== "undefined" && !!INFO.runtime && !!INFO.VehState');
+    /* P0-1：不显式调 __init，验证页面自动初始化完成、画布有墨、HUD 已更新、样例按钮可用 */
+    let autoInfo = null;
+    for (let i = 0; i < 300; i++) {
+      if (await cdp.evalJs('!!(window.INFO_PREVIEW && INFO_PREVIEW.state && INFO_PREVIEW.state.ready)')) break;
+      await new Promise(r => setTimeout(r, 100));
+    }
+    autoInfo = await cdp.evalJs(`(function(){
+      const cv=document.getElementById('cv'); const ctx=cv.getContext('2d');
+      const d=ctx.getImageData(0,0,4032,284).data; let maxA=0, ink=0;
+      for(let i=3;i<d.length;i+=4){ if(d[i]>maxA)maxA=d[i]; if(d[i]>3)ink++; }
+      const hud=document.getElementById('hud').textContent;
+      const btns=Array.from(document.querySelectorAll('#linkage-demo button'));
+      return {ready:!!(window.INFO_PREVIEW && INFO_PREVIEW.state && INFO_PREVIEW.state.ready),maxA,ink,hud,btnCount:btns.length,disabled:btns.filter(b=>b.disabled).length};
+    })()`);
     await cdp.evalJs('window.__init()', true);
     const R = await cdp.evalJs(PAGE_TESTS);
 
     const A = [], B = [];
+    A.push(record('0-A1 页面自动初始化与样例按钮：直接打开即 ready、画布有墨、HUD 非初始化文案、8 按钮可用',
+      autoInfo.ready === true && autoInfo.maxA > 0 && autoInfo.ink > 0 && autoInfo.hud.indexOf('初始化') < 0 &&
+      autoInfo.btnCount === 8 && autoInfo.disabled === 0,
+      JSON.stringify(autoInfo), 'ready=true；maxA/ink>0；HUD 已更新；8 按钮 disabled=0'));
     /* 1 */
     const t1 = R.t1, tl = t1.timeline;
     const byT = t => tl.find(x => Math.abs(x.t - t) < 1e-6);
-    const seq = [0.30, 0.44, 0.58, 0.72, 0.86].map(t => byT(t).lit);
-    A.push(record('1-A1 实车余风散场：P+主驾门开（无 HVAC 信号）触发，风量柱 5→4→3→2→1 逐档回落',
-      seq.join(',') === '5,4,3,2,1' && byT(0.30).active && byT(0.30).startLevel === 5,
-      `lit序列(0.30/0.44/0.58/0.72/0.86)=${seq.join('/')}, 0.30 active=${byT(0.30).active} startLevel=${byT(0.30).startLevel}`,
-      '5→4→3→2→1；trigger startLevel=5（无 HVAC 降级）'));
-    A.push(record('1-A2 随后整簇 240ms 线性淡出至 0（0.86→1.10）',
-      Math.abs(byT(0.86).cluster - 1) < 1e-4 && byT(1.10).cluster === 0,
-      `cluster(0.86)=${byT(0.86).cluster}, (1.10)=${byT(1.10).cluster}`,
-      '0.86=1 → 1.10=0'));
+    const seq = [0.44, 0.58, 0.72, 0.86, 1.00].map(t => byT(t).lit);
+    A.push(record('1-A1 实车余风散场：入触发 140ms 从当前档位升到 5 档，随后 5→4→3→2→1 逐档回落',
+      byT(0.30).lit === 3 && seq.join(',') === '5,4,3,2,1' && byT(0.30).active && byT(0.30).startLevel === 5 &&
+      t1.enterStep.maxDeltaAlpha <= 0.12,
+      `lit序列(0.30触发帧=${byT(0.30).lit}, 0.44/0.58/0.72/0.86/1.00)=${seq.join('/')}, enterMaxΔα=${t1.enterStep.maxDeltaAlpha}`,
+      '触发帧保持当前 3 档（Δα≤0.12）→ 140ms 升到 5 档 → 5→4→3→2→1'));
+    A.push(record('1-A2 随后整簇 240ms 线性淡出至 0（1.00→1.24）',
+      Math.abs(byT(1.00).cluster - 1) < 1e-4 && byT(1.10).cluster > 0 && byT(1.10).cluster < 1 && byT(1.24).cluster === 0 && byT(1.30).cluster === 0,
+      `cluster(1.00)=${byT(1.00).cluster}, (1.10)=${byT(1.10).cluster}, (1.24)=${byT(1.24).cluster}, (1.30)=${byT(1.30).cluster}`,
+      '1.00=1 → 1.10 中间值 → 1.24=0 → 1.30=0'));
     A.push(record('1-A3 VehState v2 适配实车字段：gear=P / doors.fl=true / hvac 缺失 → 触发',
       t1.vehState.gear === 'P' && t1.vehState.doorOpen === true && t1.vehState.fanKnown === false && t1.vehState.acOn === null && t1.vehState.trigger,
       JSON.stringify(t1.vehState), 'gear=P doorOpen=true fanKnown=false acOn=null active=true'));
+    A.push(record('1-A4 复位交叉淡出：关门后保留 barMix/cluster 快照，180ms 淡回 idle 档位（逐帧 Δα≤0.12）',
+      t1.resetStep.maxDeltaAlpha <= 0.12 && t1.resetStep.samples.some(x => x.resetting) && t1.resetStep.samples[0].b4 > t1.resetStep.samples[14].b4,
+      JSON.stringify({ maxDeltaAlpha: t1.resetStep.maxDeltaAlpha, first: t1.resetStep.samples[0], mid: t1.resetStep.samples[6], last: t1.resetStep.samples[14] }),
+      '复位逐帧 Δα≤0.12；resetting 期间 bar4 平滑回落'));
     B.push({ name: '1-B 时间线', value: tl });
 
     /* 2 */
@@ -833,13 +977,15 @@ function record(name, ok, actual, expected) { return { name, ok: !!ok, actual, e
     /* 5 */
     const t5 = R.t5;
     const a = t5.alpha;
-    A.push(record('5-A1 上电唤醒单屏版：READY+门关 → 右翼→模式标→时间 依次点亮',
-      a.a0.wing === 0 && a.a0.mode === 0 && a.a0.time === 0 &&
-      a.a280.wing === 1 && a.a280.mode === 0 && a.a280.time === 0 &&
-      a.a620.wing === 1 && a.a620.mode === 1 && a.a620.time === 0 &&
-      a.a1000.wing === 1 && a.a1000.mode === 1 && a.a1000.time === 1 &&
-      t5.pixels.timeInk0 === 0 && t5.pixels.timeInk900 > 0 && t5.doorOpenWake === false,
-      JSON.stringify(t5), 'age0 全 0 → 280 仅右翼 → 620 右翼+模式标 → 1000 时间全亮；门开不触发'));
+    A.push(record('5-A1 上电唤醒：先 160ms 当前 α 1→0 预淡，再右翼→模式标→时间依次点亮；门开不触发',
+      Math.abs(a.w0.wing - 1) < 1e-6 && Math.abs(a.w0.mode - 1) < 1e-6 && Math.abs(a.w0.time - 1) < 1e-6 &&
+      Math.abs(a.w80.wing - 0.5) < 1e-6 && Math.abs(a.w80.time - 0.5) < 1e-6 &&
+      a.w160.wing === 0 && a.w160.mode === 0 && a.w160.time === 0 &&
+      a.w440.wing === 1 && a.w440.mode === 0 && a.w440.time === 0 &&
+      Math.abs(a.w940.mode - 1) < 1e-6 && a.w940.time > 0.2 && a.w940.time < 0.23 &&
+      a.w1160.wing === 1 && a.w1160.mode === 1 && a.w1160.time === 1 &&
+      t5.pixels.timeInk0 > 0 && t5.pixels.timeInk160 === 0 && t5.pixels.timeInk1160 > 0 && t5.doorOpenWake === false,
+      JSON.stringify(t5), 'age0 全1 → 80ms 0.5 → 160ms 0 → 440ms 右翼 → 940ms 模式+时间渐亮 → 1160ms 全亮；time 墨 6500→0→恢复'));
     B.push({ name: '5-B 唤醒采样', value: t5 });
 
     /* 6 */
@@ -959,26 +1105,28 @@ function record(name, ok, actual, expected) { return { name, ok: !!ok, actual, e
 
     /* 16 告示牌→静息不跳亮 + R 例外 */
     const t16 = R.t16.alertRest;
-    A.push(record('16-A1 告示牌→静息不跳亮：dimK=min(alert,rest)、静息以 0.28 起步、告示牌结束后保持 0.28；R+ready=false 不静息；告示牌期间 R/hint 置 0',
+    A.push(record('16-A1 告示牌→静息不跳亮；R+ready=false 不静息；R/hint 与告示牌 140ms 交叉淡变（首帧不再硬置 0）',
       Math.abs(t16.ratios.alert - 0.28) < 0.06 && Math.abs(t16.ratios.restAlert - 0.28) < 0.06 && Math.abs(t16.ratios.restOnly - 0.28) < 0.06 &&
       Math.abs(t16.restEntry - 0.28) < 1e-6 &&
       t16.entryVsAlert > 0.9 && t16.entryVsAlert < 1.1 && t16.endVsEntry > 0.9 && t16.endVsEntry < 1.1 &&
       t16.rReadyFalseRest === null && t16.rReadyFalseActive === false &&
-      t16.rAlertCenterMax === 0 && t16.rAlertCenterInk === 0,
-      JSON.stringify(t16), '三阶段 lane≈0.28；交叉比≈1；R+ready=false 无静息；告示牌起始 R/hint 墨 0'));
+      t16.rAlertSeq[0].ink > 3000 && t16.rAlertSeq[0].env === 0 &&
+      t16.rAlertSeq[9].env === 1 && t16.rAlertSeq[9].ink > 0 &&
+      t16.rAlertSeq.every(x => x.ink > 0),
+      JSON.stringify(t16), '三阶段 lane≈0.28；交叉比≈1；R+ready=false 无静息；告示牌起始帧 R 仍可见（交叉淡变），140ms 后告示牌可见'));
     B.push({ name: '16-B 告示牌/静息', value: t16 });
 
     /* 17 唤醒取消 + 共享 epoch */
     const t17 = R.t17.wake;
     A.push(record('17-A1 唤醒取消 200ms 线性回 1 不瞬跳；共享 wakeEpoch 首帧即中段不重播、同值不重启',
-      t17.before && Math.abs(t17.before.wing - 1) < 1e-9 && Math.abs(t17.before.mode - 0) < 1e-9 &&
+      t17.before && Math.abs(t17.before.wing - 0.5) < 1e-6 && Math.abs(t17.before.mode - 0) < 1e-9 &&
       t17.start && t17.start.phase === 'cancelling' &&
       Math.abs(t17.start.alpha.wing - t17.before.wing) < 1e-9 && Math.abs(t17.start.alpha.mode - t17.before.mode) < 1e-9 &&
       t17.maxDelta <= 0.09 && t17.afterPhase === null &&
       t17.shared && t17.shared.phase === 'running' && t17.shared.age === 500 &&
-      Math.abs(t17.shared.alpha.wing - 1) < 1e-6 && Math.abs(t17.shared.alpha.mode - 0.5385) < 1e-3 && t17.shared.alpha.time === 0 &&
+      Math.abs(t17.shared.alpha.wing - 1) < 1e-6 && t17.shared.alpha.mode === 0 && t17.shared.alpha.time === 0 &&
       t17.epoch1 === 1 && t17.epochSame === 1,
-      JSON.stringify(t17), '取消起点连续、逐帧Δα≤0.09、200ms 后 idle；共享 age=500 中段；同 epoch 不重启'));
+      JSON.stringify(t17), '取消起点连续、逐帧Δα≤0.09、200ms 后 idle；共享 age=500 在预淡后段；同 epoch 不重启'));
     B.push({ name: '17-B 唤醒', value: t17 });
 
     /* 18 link!=ok / 缺 link / warn / 隐藏帧 */
@@ -991,6 +1139,24 @@ function record(name, ok, actual, expected) { return { name, ok: !!ok, actual, e
       t18.hiddenNoAdvance.ok === true && t18.hiddenNoAdvance.ft0 != null,
       JSON.stringify(t18), 'link 非 ok 车况清空但开关生效；warn bool/对象命中；隐藏/错误帧 fieldTime 不变'));
     B.push({ name: '18-B link/开关', value: t18 });
+
+    /* 20 形态切换本地迁移 / stale 不回闪 / HUD PREVIEW */
+    const t20 = R.t20.transitions;
+    A.push(record('20-A1 signal 驱动形态切换统一走本地 motion 迁移：T2→IMM（+ambient 140ms）、nav off→T0、cruise off→T1-nav（200ms pair）、未校准 T0→T1、chargingChangedAt=0→CHG',
+      t20.immTr && t20.immTr.local && t20.immTr.from === 'T2' && t20.immTr.to === 'IMM' && t20.immDiff < 20000 &&
+      t20.amb.amb0 === 0 && Math.abs(t20.amb.ambMid - 0.5) < 0.01 && Math.abs(t20.amb.ambEnd - 1) < 1e-6 &&
+      t20.navTr && t20.navTr.local && t20.navTr.from === 'T1-nav' && t20.navTr.to === 'T0' && t20.navDiff < 10000 && t20.navTrDone === null &&
+      t20.crTr && t20.crTr.local && t20.crTr.from === 'T1-cruise' && t20.crTr.to === 'T1-nav' && t20.crTrAfter === null &&
+      t20.uncTr && t20.uncTr.local && t20.uncTr.from === 'T0' && t20.uncTr.to === 'T1-nav' && t20.uncTrDone === null &&
+      t20.chgTr && t20.chgTr.local && t20.chgTr.from === 'T1-nav' && t20.chgTr.to === 'CHG' && t20.chgDiff < 150000 && t20.chgTrDone === null,
+      JSON.stringify(t20), '各切换首帧 transition 非空且 diff 显著下降；ambient 0→0.5→1；200/600/660ms 后结束'));
+    A.push(record('20-A2 稳定 T0 进 stale 不回闪 T1：跳过 T1→T0 过渡，T0 画面逐像素 Δ0',
+      t20.staleTr === null && t20.staleDiff === 0,
+      JSON.stringify({ staleTr: t20.staleTr, staleDiff: t20.staleDiff }),
+      'lastTr=null；T0 静态画面 Δ0（无 T1 内容闪回）'));
+    A.push(record('20-A3 HUD PREVIEW 标识：switchesPreviewActive=true 追加，false 时移除残留',
+      t20.hudPreview.indexOf('PREVIEW') >= 0 && t20.hudAfter.indexOf('PREVIEW') < 0,
+      JSON.stringify({ hudPreview: t20.hudPreview.slice(0, 80), hudAfter: t20.hudAfter.slice(0, 80) }), 'PREVIEW 出现/消失'));
 
     /* B 级：日间皮 7 条 / L1·L2 叠加 / R+告示牌 / 性能叠加 */
     const t19 = R.t19;

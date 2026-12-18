@@ -33,7 +33,7 @@
     nav: ['navCard', 'map', 'ring', 'lane'],
     cruise: ['navCard', 'map', 'ring', 'lane'],
     lyrics: ['lyrics', 'nextLyric'],
-    immersive: ['lyrics', 'nextLyric'],
+    immersive: ['modeTag', 'navCard', 'map', 'lane', 'ring', 'lyrics', 'nextLyric', 'musicWing', 'cabinWing', 'voice'],
     'music-wing': ['musicWing'],
     voice: ['voice'],
     'mode-tag': ['modeTag']
@@ -53,8 +53,27 @@
   /* ---------- 1.2 余风散场状态 ---------- */
   const vehicle = {
     trigger: false, active: false, startMs: 0, startLevel: null, lastFanLevel: null,
-    lastFanKnown: false, lastDoorKnown: false, lastAcOff: false
+    lastFanKnown: false, lastDoorKnown: false, lastAcOff: false,
+    enterActive: false, enterMs: 140, enterFrom: null, enterFromCluster: 1, stepOffset: 0,
+    reset: null
   };
+  function idleMixForLevel(level) {
+    const bars = AB.fanMax || 5;
+    const lv = Math.max(0, Math.min(bars, Math.round(Number(level) || 0)));
+    const mix = new Array(bars).fill(0);
+    for (let i = 0; i < bars; i++) mix[i] = i < lv ? 1 : 0;
+    return mix;
+  }
+  function displayIdleLevel(frame) {
+    const cabin = frame && frame.data && frame.data.cabin && typeof frame.data.cabin === 'object' ? frame.data.cabin : null;
+    const raw = cabin ? Number(cabin.fanLevel) : NaN;
+    return Math.max(1, Math.min(5, Math.round(raw || 3)));
+  }
+  function sameMix(a, b) {
+    if (!a || !b || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1e-9) return false;
+    return true;
+  }
 
   /* ---------- 6.1 变化格提亮状态 ---------- */
   const cells = { last: Object.create(null), changedAt: Object.create(null), iconChangedAt: null };
@@ -88,7 +107,7 @@
     fieldTime: 0, lastClock: null
   };
   const syncInfo = { navStartMono: null, chargingChangedAt: null, wakeEpoch: null };
-  const swFade = { prev: null, lastAlpha: {}, trans: {} };
+  const swFade = { prev: null, lastAlpha: {}, trans: {}, prevForm: null };
   let lastClock = 0;
 
   function log(msg) {
@@ -99,6 +118,9 @@
   function resetVehicle() {
     vehicle.trigger = false; vehicle.active = false; vehicle.startMs = 0; vehicle.startLevel = null;
     vehicle.lastFanLevel = null; vehicle.lastFanKnown = false; vehicle.lastDoorKnown = false; vehicle.lastAcOff = false;
+    vehicle.enterActive = false; vehicle.enterMs = AB.enterMs != null ? AB.enterMs : 140;
+    vehicle.enterFrom = null; vehicle.enterFromCluster = 1; vehicle.stepOffset = 0;
+    vehicle.reset = null;
   }
   function resetCells() {
     cells.last = Object.create(null); cells.changedAt = Object.create(null); cells.iconChangedAt = null;
@@ -124,7 +146,7 @@
     field.fromK = 0; field.toK = 0; field.fromGain = 1; field.toGain = 1; field.changedAt = null;
     field.fieldTime = 0; field.lastClock = null;
     syncInfo.navStartMono = null; syncInfo.chargingChangedAt = null; syncInfo.wakeEpoch = null;
-    swFade.prev = null; swFade.lastAlpha = {}; swFade.trans = {};
+    swFade.prev = null; swFade.lastAlpha = {}; swFade.trans = {}; swFade.prevForm = null;
     lastClock = 0;
   }
   function reset() {
@@ -328,13 +350,36 @@
       if (fanLevel != null && fanLevel >= 1) startLevel = fanLevel;
       else if (vehicle.lastFanLevel != null && vehicle.lastFanLevel >= 1) startLevel = vehicle.lastFanLevel;
       else if (hvacAbsent) startLevel = AB.fallbackStartLevel != null ? AB.fallbackStartLevel : 5;
+      /* 入触发包络：从当前显示档位（或复位中快照）140ms 升到目标档位；若已在目标档位则不延时 */
+      const curReset = vehicle.reset ? cabinWing(frame, clock) : null;
+      const fromLevel = displayIdleLevel(frame);
+      const fromMix = curReset && Array.isArray(curReset.barMix) ? curReset.barMix.slice() : idleMixForLevel(fromLevel);
+      const fromCluster = curReset && typeof curReset.clusterAlpha === 'number' ? curReset.clusterAlpha : 1;
+      const targetMix = startLevel != null ? idleMixForLevel(startLevel) : null;
+      const needsEnter = !!(targetMix && !sameMix(fromMix, targetMix));
+      vehicle.reset = null;
       vehicle.trigger = true; vehicle.active = true;
       vehicle.startMs = clock; vehicle.startLevel = startLevel;
+      vehicle.enterActive = needsEnter;
+      vehicle.enterMs = AB.enterMs != null ? AB.enterMs : 140;
+      vehicle.enterFrom = needsEnter ? fromMix : null;
+      vehicle.enterFromCluster = fromCluster;
+      vehicle.stepOffset = needsEnter ? vehicle.enterMs : 0;
       log(`afterbreeze start fan=${startLevel != null ? startLevel : 'unknown'}${hvacAbsent ? ' no-hvac' : ''}${acOff ? ' ac=off' : ''}${fanZero ? ' fan=0' : ''}${door.known ? '' : ' no-door'}`);
     } else if (trig && vehicle.trigger) {
       // 持续触发：保持动画；若时钟回退（重绘/跳转）不前进
     } else if (!trig && vehicle.trigger) {
-      resetVehicle();
+      /* 复位交叉淡出：保留当前 barMix / clusterAlpha 快照，180ms 淡回 idle 档位，不直接清状态 */
+      const cur = cabinWing(frame, clock);
+      const toLevel = displayIdleLevel(frame);
+      const fromMix = Array.isArray(cur.barMix) ? cur.barMix.slice()
+        : idleMixForLevel(cur.fanLevel != null ? cur.fanLevel : toLevel);
+      vehicle.reset = {
+        startAt: clock, ms: AB.resetMs != null ? AB.resetMs : 180,
+        fromMix, fromCluster: typeof cur.clusterAlpha === 'number' ? cur.clusterAlpha : 1, toLevel
+      };
+      vehicle.trigger = false; vehicle.active = false; vehicle.startMs = 0; vehicle.startLevel = null;
+      vehicle.enterActive = false; vehicle.enterFrom = null; vehicle.enterFromCluster = 1; vehicle.stepOffset = 0;
       log('afterbreeze reset');
     }
     vehicle.lastDoorKnown = door.known;
@@ -453,6 +498,26 @@
       fallbackLevel = Math.max(0, Math.min(5, Math.round(cabin.fanLevel)));
     }
     if (!vehicle.active) {
+      if (vehicle.reset) {
+        const R = vehicle.reset;
+        const elapsed = Math.max(0, clock - R.startAt);
+        const ms = R.ms != null ? R.ms : 180;
+        const u = clamp01(elapsed / Math.max(1, ms));
+        if (u >= 1) {
+          vehicle.reset = null;
+          return { active: false, clusterAlpha: 1, fanLevel: fallbackLevel, startLevel: null, barMix: null, elapsedMs: 0 };
+        }
+        const bars = AB.fanMax || 5;
+        const target = idleMixForLevel(R.toLevel != null ? R.toLevel : displayIdleLevel(frame));
+        const mix = new Array(bars).fill(0);
+        for (let i = 0; i < bars; i++) {
+          const from = R.fromMix && typeof R.fromMix[i] === 'number' ? R.fromMix[i] : 0;
+          mix[i] = from + ((target[i] || 0) - from) * u;
+        }
+        const fromC = typeof R.fromCluster === 'number' ? R.fromCluster : 1;
+        const clusterAlpha = fromC + (1 - fromC) * u;
+        return { active: true, resetting: true, clusterAlpha, fanLevel: R.toLevel != null ? R.toLevel : (fallbackLevel != null ? fallbackLevel : 3), startLevel: null, barMix: mix, elapsedMs: elapsed };
+      }
       return { active: false, clusterAlpha: 1, fanLevel: fallbackLevel, startLevel: null, barMix: null, elapsedMs: 0 };
     }
     const elapsed = Math.max(0, clock - vehicle.startMs);
@@ -465,6 +530,27 @@
       return { active: true, clusterAlpha, fanLevel: lvl, startLevel: null, barMix: null, elapsedMs: elapsed, fadeStart: 0, fadeEnd: fadeMs };
     }
     const bars = AB.fanMax || 5;
+    const enterMs = vehicle.enterMs != null ? vehicle.enterMs : (AB.enterMs != null ? AB.enterMs : 140);
+    if (vehicle.enterActive && elapsed < enterMs) {
+      const u = clamp01(elapsed / Math.max(1, enterMs));
+      const target = idleMixForLevel(startLevel);
+      const mix = new Array(bars).fill(0);
+      for (let i = 0; i < bars; i++) {
+        const from = vehicle.enterFrom && typeof vehicle.enterFrom[i] === 'number' ? vehicle.enterFrom[i] : 0;
+        mix[i] = from + ((target[i] || 0) - from) * u;
+      }
+      const fromC = typeof vehicle.enterFromCluster === 'number' ? vehicle.enterFromCluster : 1;
+      const clusterAlpha = fromC + (1 - fromC) * u;
+      const steps = Math.max(0, startLevel - 1);
+      const stepTotal = steps * stepMs;
+      const offset = vehicle.stepOffset || enterMs;
+      return {
+        active: true, clusterAlpha, fanLevel: startLevel, startLevel, barMix: mix, elapsedMs: elapsed,
+        stepTotal, fadeStart: offset + stepTotal, fadeEnd: offset + stepTotal + fadeMs
+      };
+    }
+    const offset = vehicle.stepOffset || 0;
+    const e2 = Math.max(0, elapsed - offset);
     const steps = Math.max(0, startLevel - 1);
     const stepTotal = steps * stepMs;
     const mix = new Array(bars).fill(0);
@@ -472,13 +558,13 @@
       if (i === 0) mix[i] = startLevel >= 1 ? 1 : 0;
       else if (i < startLevel) {
         const offStart = (startLevel - 1 - i) * stepMs;
-        mix[i] = 1 - clamp01((elapsed - offStart) / stepMs);
+        mix[i] = 1 - clamp01((e2 - offStart) / stepMs);
       } else mix[i] = 0;
     }
-    const clusterAlpha = elapsed <= stepTotal ? 1 : clamp01(1 - (elapsed - stepTotal) / fadeMs);
+    const clusterAlpha = e2 <= stepTotal ? 1 : clamp01(1 - (e2 - stepTotal) / fadeMs);
     return {
       active: true, clusterAlpha, fanLevel: startLevel, startLevel, barMix: mix, elapsedMs: elapsed,
-      stepTotal, fadeStart: stepTotal, fadeEnd: stepTotal + fadeMs
+      stepTotal, fadeStart: offset + stepTotal, fadeEnd: offset + stepTotal + fadeMs
     };
   }
 
@@ -747,9 +833,13 @@
   }
 
   /* ---- 5 唤醒状态机：idle→running→done→idle；取消 200ms 线性回 1 ---- */
+  function wakePreFadeMs() { return WK.preFadeMs != null ? WK.preFadeMs : 160; }
   function wakeRawAlpha(layer, age) {
+    const pre = wakePreFadeMs();
+    if (age < pre) return 1 - clamp01(age / Math.max(1, pre));
+    const a = age - pre;
     const cfg = WK[layer] || { start: 0, dur: 240 };
-    return clamp01((age - (cfg.start || 0)) / Math.max(1, cfg.dur || 240));
+    return clamp01((a - (cfg.start || 0)) / Math.max(1, cfg.dur || 240));
   }
   function wakeAlphaCurrent(clock) {
     if (wake.phase === 'running' || wake.phase === 'done') {
@@ -818,7 +908,7 @@
     wake.cond = wakeCond;
 
     /* 完成/取消终点 */
-    if (wake.phase === 'running' && wake.startAt != null && clock - wake.startAt >= 1000) {
+    if (wake.phase === 'running' && wake.startAt != null && clock - wake.startAt >= wakePreFadeMs() + 1000) {
       wake.phase = 'done'; wake.active = false; wake.done = true;
     }
     if (wake.phase === 'cancelling' && wake.cancelAt != null) {
@@ -863,7 +953,7 @@
       };
     }
     const age = wake.startAt != null ? Math.max(0, clock - wake.startAt) : 0;
-    if (wake.phase === 'running' && age >= 1000) {
+    if (wake.phase === 'running' && age >= wakePreFadeMs() + 1000) {
       wake.phase = 'done'; wake.active = false; wake.done = true;
     }
     return {
@@ -876,14 +966,17 @@
   function switchFadeUpdate(clock, frame) {
     const sw = frame && frame.data && frame.data.switches;
     const alpha = (frame && frame.alpha) || {};
+    const form = frame && frame.form ? frame.form : null;
     if (!sw || typeof sw !== 'object') {
       swFade.prev = null;
       swFade.lastAlpha = Object.assign({}, alpha);
+      swFade.prevForm = form;
       return;
     }
     if (!swFade.prev) {
       swFade.prev = Object.assign({}, sw);
       swFade.lastAlpha = Object.assign({}, alpha);
+      swFade.prevForm = form;
       return;
     }
     const changed = [];
@@ -896,9 +989,19 @@
         const to = typeof alpha[l] === 'number' ? alpha[l] : 0;
         swFade.trans[l] = { from, to, start: clock };
       }
+      if (changed.indexOf('immersive') >= 0) {
+        const fromImm = swFade.prevForm === 'IMM' ? 1 : 0;
+        const toImm = form === 'IMM' ? 1 : 0;
+        swFade.trans.ambient = { from: fromImm, to: toImm, start: clock };
+      }
+    }
+    const amb = swFade.trans.ambient;
+    if (amb && clock - amb.start >= (SWITCH_FADE_MS > 0 ? SWITCH_FADE_MS : 140) && ((form === 'IMM') !== (amb.to >= 0.5))) {
+      delete swFade.trans.ambient;
     }
     swFade.prev = Object.assign({}, sw);
     swFade.lastAlpha = Object.assign({}, alpha);
+    swFade.prevForm = form;
   }
   function switchAlpha(layer, clockMs) {
     const tr = swFade.trans[layer];
@@ -906,6 +1009,7 @@
     const clock = Number.isFinite(clockMs) ? clockMs : lastClock;
     const dur = SWITCH_FADE_MS > 0 ? SWITCH_FADE_MS : 140;
     const u = clamp01((clock - tr.start) / dur);
+    if (layer === 'ambient') return tr.from + (tr.to - tr.from) * u;
     if (u >= 1) { delete swFade.trans[layer]; return null; }
     return tr.from + (tr.to - tr.from) * u;
   }

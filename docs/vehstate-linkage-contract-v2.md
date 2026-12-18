@@ -105,14 +105,14 @@ snapshot → INFO.VehState.toSignal() → InfoSignalV1 → INFO.signal.normalize
 
 1. **无效/隐藏帧**：`frame.valid !== true` 或 `visibility.master === false` → `observe` 直接返回，不推进任何联动。
 2. **快照失效**：`link!=='ok'` 或 `ageMs>1500` → 车况字段全部不下发、`timestamps` 全 null/`aligned:false`、保留 `ageMs` 使 `frame.source='stale'`；显式给出 `T1→T0` 660ms，主机必须消费 `frame.transition`，不得硬切。`rest` 200ms 退出、`lowSpeed` 已冻结保持、光场 300ms 回基线 1.0 后回 `null`。
-3. **余风散场（1）**：`gear==='P' && doorOk`（缺门信号 `doorOk=true`）上升沿触发；无 HVAC → `fallbackStartLevel=5`；5→4→3→2→1（140ms/档）→整簇 240ms 淡出；无风量档只整簇淡出；持续触发保终态；离开条件重置；P 档开门不报车门告示牌。
+3. **余风散场（1）**：`gear==='P' && doorOk`（缺门信号 `doorOk=true`）上升沿触发；无 HVAC → `fallbackStartLevel=5`；入触发先 140ms 从当前显示档位（或全暗）包络升到目标档位，再 5→4→3→2→1（140ms/档）→整簇 240ms 淡出；无风量档只整簇淡出；持续触发保终态；离开条件复位保留 `barMix/clusterAlpha` 快照，180ms 交叉淡回 idle 档位（不直接清状态）；P 档开门不报车门告示牌。
 4. **静息（2）**：`((gear==='P' && speed!=null && speed<=0.5) || ready===false) && gear!=='R'`；200ms 进/出；告示牌期间以 `min` 为准且静息直接以 0.28 起步；`R+ready=false` 不叠加。
 5. **低速降噪（3）**：`speed<3` 连续 1s 冻结；`>8` 恢复；3–8 滞回保持；speed 缺失已冻结保持、pending 清 `lowSince`；冻结 `laneTime` 与背景时间，文字不冻结。
-6. **告示牌（4）**：胎压 > 车门/尾门（`gear!=='P'`，gear 缺失按非 P 保守显示）> 低电量（`soc<=20 && !charging`）；`key:sourceKey` 同 key 不重复；清空后再触发；显示 4s，140ms 淡入/淡出；stale/ever=false 忽略；胎压 kPa→bar 1 位；告示牌期间 `R/hint` 置 0（同槽位避让）。
-7. **唤醒（5）**：`idle→running→done→idle(条件解除)`；共享 `wakeEpoch` 仅 `aligned && >0` 使用（门开不取消、`ready=false` 取消）；本地上升沿需 `ready===true && 门已知关闭`；取消 200ms 线性回 1 不瞬跳；首帧满足 READY+门关且无已过共享 epoch 按上升沿触发。
+6. **告示牌（4）**：胎压 > 车门/尾门（`gear!=='P'`，gear 缺失按非 P 保守显示）> 低电量（`soc<=20 && !charging`）；`key:sourceKey` 同 key 不重复；清空后再触发；显示 4s，140ms 淡入/淡出；stale/ever=false 忽略；胎压 kPa→bar 1 位；告示牌期间 `R/hint` 与告示牌 140ms 同步交叉淡变（`α×(1-env)`，不硬置 0）。
+7. **唤醒（5）**：`idle→running→done→idle(条件解除)`；进入 wake 先 160ms 把当前 α 由 1 线性淡到 0，再接 wing `0–280` / mode `360–620` / time `720–1000` 点亮曲线；共享 `wakeEpoch` 仅 `aligned && >0` 使用（门开不取消、`ready=false` 取消）；本地上升沿需 `ready===true && 门已知关闭`；取消 200ms 线性回 1 不瞬跳；首帧满足 READY+门关且无已过共享 epoch 按上升沿触发。
 8. **车速光场（6）**：speed 存在 → 增益 300ms 包络；`static<=0.5` 无漂移；动效相位独立累加（`fieldTime`）、光团位置有界周期；speed 缺失 300ms 回基线 1.0；离线无 speed → `field=null` 逐字节同旧基线。
-9. **预演（7）**：`switchesPreviewActive && isObj(switchesPreview)` 覆盖生效值；非 bool 忽略；取消回持久值；完成才落盘；hub `localStorage` 写 0；`lyrics=false→immersive=false`；形态内可见性变化 140ms α 包络，形态变化走既有 motion 迁移。
-10. **同拍（8）**：`navStartMono/chargingChangedAt` 为 0 即清 null；`wakeEpoch` 变化重启；共享时间戳对齐时 `T0→T1`（660ms）与 `*>CHG`（600ms，仅 `charging=true`）从 `syncProgress` 接续（首帧即中段/末段，不重播），否则退回本地迁移；逐帧差 `<1e-9`、起止帧差 0 仅在真同域下作为验收口径。
+9. **预演（7）**：`switchesPreviewActive && isObj(switchesPreview)` 覆盖生效值；非 bool 忽略；取消回持久值；完成才落盘；hub `localStorage` 写 0；`lyrics=false→immersive=false`；形态内可见性变化 140ms α 包络；`SWITCH_LAYERS.immersive` 覆盖全部被隐藏层，ambient 140ms 淡入；signal 驱动的形态变化（nav/cruise/immersive 开关、未校准或 0 时间戳的 nav/CHG）统一走本地 motion 迁移（nav 660ms / charging 600ms / 既有 pair），禁止直接切 targetForm。
+10. **同拍（8）**：`navStartMono/chargingChangedAt` 为 0 即清 null；`wakeEpoch` 变化重启；共享时间戳对齐时 `T0→T1`（660ms）与 `*>CHG`（600ms，仅 `charging=true`）从 `syncProgress` 接续（首帧即中段/末段，不重播），否则退回本地迁移；逐帧差 `<1e-9`、起止帧差 0 仅在真同域下作为验收口径；稳定 T0 进 stale 时跳过 `T1→T0` 过渡，只按 rest/field/wake 包络清车况层，不回闪 T1 内容。
 
 ## 6. 边界状态与未验清单
 
