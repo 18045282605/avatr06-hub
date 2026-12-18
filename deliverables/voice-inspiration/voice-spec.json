@@ -1,0 +1,259 @@
+{
+  "name": "remote-screen-voice-inspiration",
+  "version": "0.1",
+  "date": "2026-12-18",
+  "status": "proposal_only_not_implemented",
+  "baseline": {
+    "layout": "D-32 A++ v3 定稿（A-plusplus-final.json / 定稿参数表.md）",
+    "canvas": [4032, 284],
+    "fps_cut": 60,
+    "content_band_y": [48, 236],
+    "hairline": { "y": 172.5, "stroke_px": 1, "must_not_cover": [171, 174] },
+    "sr_window": [0, 0, 1042, 284],
+    "sr_hole_mask": { "transparent_x_lt": 900, "feather": [900, 940], "covered_from": 940 },
+    "content_span": [920, 3943],
+    "safe_right_edge_x": 3943
+  },
+  "status_confirm": {
+    "switch_voice": "只有开关（默认 on），渲染层未引用",
+    "linkage_pr": "全栈联动 PR 未接",
+    "result": "当前零实现；本包只出灵感方案，不改正式实现",
+    "source": "用户口径；本沙箱仅挂 avatr06-hub，未直接读取 surge 分支代码"
+  },
+  "anchor": {
+    "name": "右端声学舱 (right-end voice cove)",
+    "coords": "4032x284 绝对坐标，与夜/日、导航态/歌词共存最坏态同一位置",
+    "box": [3773, 175, 3943, 228],
+    "size": [170, 53],
+    "rules": [
+      "全部墨迹与柔光限制在 box 内（y>=175，距发丝线中心 2.5px；y<=228，距内容带底 236 为 8px）",
+      "x<=3943 = A++ 安全右缘，右侧留白 89px 与定稿一致",
+      "x>=3773：共存最坏态天气墨框右缘 3711 + 62px（>=48 跨模块下限）",
+      "上缘 175：共存最坏态空调墨框底 153 + 22px；导航态空调墨底 153 同口径",
+      "不进入 SR 槽/接缝/发丝线；三种形态零位移、零重排；与歌词/导航块/红绿灯/空调/天气几何零重叠"
+    ],
+    "neighbors": {
+      "hairline": "y=172.5（墨迹 y<=174 严格不碰；row 172 逐像素不变）",
+      "sr_traffic_light": "墨框 [759,50,802,117]，距 2971px",
+      "nav_block_nav": "盒 [1746,80,2246,194]，距 1827px",
+      "nav_block_coex": "盒 [1428,80,1928,194]，距 1845px",
+      "lyrics_coex": "墨框 [1987,63,3340,213]，距 433px",
+      "weather_nav": "墨框右 3358，距 415px",
+      "weather_coex": "墨框右 3711，距 62px（>=48）",
+      "climate": "墨底 153，纵向距 22px（共存最坏盒 [3773,92,3943,153] 右对齐，语音在 y 175–228）",
+      "air_row_nav": "墨框 [3583,163,3942,213]：语音期间整排原地淡出让位",
+      "content_band_bottom": "236，纵向距 8px"
+    }
+  },
+  "colors": {
+    "night": {
+      "accent": "#7ED7FF",
+      "accent_core": "#B0EAFF",
+      "highlight": "#FFFFFF",
+      "glow": "rgba(126,215,255,0.45) blur<=10 (裁在 box 内)",
+      "failure_neutral": "rgb(190,190,190)"
+    },
+    "day": {
+      "accent": "#0A6F5C",
+      "highlight": "#0A111E",
+      "glow": "none",
+      "failure_neutral": "#536274"
+    }
+  },
+  "forms": {
+    "A": {
+      "name": "呼吸环 · 听环",
+      "signature_state": "listening",
+      "geometry": {
+        "center": [3858, 202],
+        "ring_r_base": 23.5,
+        "ring_r_breath_amp": 2.0,
+        "ring_stroke_px": 2.4,
+        "halo_r": 27.0,
+        "halo_stroke_px": 1.0,
+        "center_bars": { "count": 3, "width": 4, "gap": 5, "heights": [10, 17, 12] },
+        "ink_footprint_max": [3826, 175, 3889, 228]
+      },
+      "look": "环 r=23.5±2 呼吸（周期 1250ms），外圈 r=27 细晕环，环心 3 根竖条跟音量/确定性包络；夜青 #7ED7FF + 白芯，日深墨青 #0A6F5C"
+    },
+    "B": {
+      "name": "垂弦声纹 · 声纹帘",
+      "signature_state": "speaking",
+      "geometry": {
+        "x_range": [3773, 3943],
+        "top_baseline_y": 176,
+        "bars": 24,
+        "bar_width": 4.0,
+        "bar_gap": 3.217,
+        "bar_radius": 2.0,
+        "height_min": 4,
+        "height_max": 50,
+        "ink_footprint_max": [3773, 175, 3943, 228]
+      },
+      "look": "24 根圆头竖条自 y=176（发丝线下 3px）向下垂挂；高度 4–50px 由包络/状态驱动；夜青 #7ED7FF，最高 3 根顶端白点；日深墨青无柔光"
+    },
+    "C": {
+      "name": "发丝线光带 · 线声",
+      "signature_state": "thinking",
+      "geometry": {
+        "x_range": [3773, 3943],
+        "core_y": [175, 178],
+        "core_stroke_px": 3,
+        "glow_extent_y_max": 188,
+        "head": "思考态亮头 18–24px，左拖尾 58px；沿 x 单向扫动",
+        "ink_footprint_max": [3773, 175, 3943, 195]
+      },
+      "look": "3px 光带贴发丝线下沿走，不碰 y<=174；亮头沿 170px 往复/单程；夜青 + 柔光，日深墨青 3px"
+    }
+  },
+  "states": {
+    "idle": { "voice_alpha": 0, "air_row_alpha": 1 },
+    "wake": {
+      "duration_ms": 240,
+      "fade_in_ms": 140,
+      "A": "圆弧自 -90° 顺扫 0→360°（240ms 线性）+ 中心点",
+      "B": "24 条自中心向两侧错峰弹出至 4–8px",
+      "C": "光带自锚心 x=3858 向两侧对称展开 0→170px（200ms）",
+      "air_row": "1→0，140ms 线性"
+    },
+    "listening": {
+      "min_ms": 300,
+      "timeout_ms": 8000,
+      "A": "环 r=23.5+2·sin(2πt/1.25s)，α=0.72+0.18·sin(同相)，环心 3 条 8–17px",
+      "B": "24 条低幅 6–12px，0.8Hz 相位漂移",
+      "C": "整条 170px 呼吸 α 0.55–0.90（周期 2.5s）",
+      "timeout_action": "end"
+    },
+    "thinking": {
+      "min_ms": 300,
+      "timeout_ms": 6000,
+      "A": "3 段 82° 圆弧绕心匀速追光（0.9s/圈），中心 3 点",
+      "B": "收拢成中心 5 条 8–26px 摆动，其余降为 4px 点",
+      "C": "亮头沿 3773→3943 单程扫动（900ms 线性循环），尾 58px",
+      "timeout_action": "failure"
+    },
+    "speaking": {
+      "min_ms": 400,
+      "silence_end_ms": 1500,
+      "silence_end_note": "旧 v16 §4.8 写 2000ms 待接口确认；本方案建议 1500ms 与导航契约对齐，待裁",
+      "A": "环呼吸加快 0.62s；中心 3 条升为 8–28px 随包络",
+      "B": "24 条高度 4+46·env_i(t)（上限 50px），逐条相位错开，30Hz 采样、60fps 插值",
+      "C": "亮头 500ms 单程；α=0.50+0.45·env(t)",
+      "envelope_fallback": "无电平输入时用种子=t0 的确定性合成包络（0.5–1.0，3.2Hz），不得伪造文字"
+    },
+    "end": {
+      "duration_ms": 360,
+      "all_forms": "冻结当前形态原地线性淡出 α→0（无位移/无缩放）",
+      "air_row": "语音 α 归零后 140ms 线性淡回 1（导航/日间态）；共存最坏态原本已收起，不动"
+    },
+    "failure": {
+      "duration_ms": 1020,
+      "all_forms": "切中性灰（夜 rgb190 / 日 #536274），去青；双闪两拍（每拍 220ms 高/低：0.52↔0.18），t=660ms 起 360ms 线性淡出；不报红、不出文案、不循环",
+      "triggers": ["源显式 error", "listening > 8000ms", "thinking > 6000ms"]
+    },
+    "motion_redlines": {
+      "alpha_linear": true,
+      "min_fade_ms": 140,
+      "max_delta_alpha_per_frame_60fps": 0.12,
+      "max_displacement_px_per_frame": 1.0,
+      "no_hard_cut": true,
+      "no_scene_cut": true
+    }
+  },
+  "mutual_exclusion": {
+    "geometric_overlap_with_A++_blocks": "none",
+    "yield_rules": [
+      "红绿灯（SR 墨框右 802）：永不让位；语音绝不进入 x<940",
+      "导航块：永不让位；几何零交集",
+      "歌词：永不让位；几何零交集（间距 433px）",
+      "天气 / 空调 / 时间 / 模式标 / 能耗：永不让位；几何零交集",
+      "air 行（仅导航/日间态，x3583–3943 y163–213）：整排原地 α 1→0（140ms 线性），不位移不重排；语音结束后 140ms 淡回；共存最坏态已由 A++ Step 1 收起，无额外让位",
+      "air_row_visible = !(lyrics_step1_collapsed || voice_active)"
+    ],
+    "priority_fallback_if_future_overlap": ["红绿灯/安全告警", "导航块", "语音", "歌词", "天气", "空调", "air 行"],
+    "suppression": ["voice=off → 整组 α=0（等价不可读），air 行按 A++ 正常显示", "R 档 / L3 告警 → 语音隐藏，air 行不动", "不可读 → 整组不出，无骨架、无占位、不写“不可用”"],
+    "reply_text": "本方案远端屏不显示语音转写/应答文本（无安全舞台；文本留给主屏/原车）。若后续要文本，需另立条目。"
+  },
+  "sync": {
+    "master_timestamp": "VoiceEvent.t_event_ns = SystemClock.elapsedRealtimeNanos()，在 VoiceBridge 首次观察到源状态变化时打一次，同一份事件发给主屏(display0)与远端叠层(display1)",
+    "phase_formula": "phase_ns = frameTimeNanos - t_event_ns - display_offset_ns",
+    "frame_time": "Choreographer 当帧 frameTimeNanos（实际要渲染的那一帧）；禁止用收包本地时刻/墙钟/帧计数",
+    "audio_envelope": "bridge 以 >=30Hz 发 (t_ns, level)；t_ns 为采样时刻 elapsedRealtimeNanos（若可得 audio PTS 则映射到同一时基）；两端按 frameTime 插值同一缓冲",
+    "display_offset": "每屏一个标定常量 display_offset_ms，默认 0；实测后填（未验）",
+    "late_event_rule": "到达时 phase>300ms 则直接从当前 phase 渲染，不重放；seq 断档走快照（state+t_state+env），不猜",
+    "target": "两屏相位差 <= 1 帧（60fps 16.7ms；24fps 叠层 <=41.7ms）",
+    "beats": [
+      { "state": "wake", "t": "t0 → t0+240ms", "main": "车模点亮/抬升 0→1（线性）", "remote": "光带展开→环成形（240ms）" },
+      { "state": "listening", "t": "周期 1250ms", "main": "车模呼吸/环光 sin(2π(t-t0)/1.25)", "remote": "环 r/α 同相 sin" },
+      { "state": "thinking", "t": "周期 900ms", "main": "扫光/灯语 900ms 一圈", "remote": "线声亮头 900ms 单程同相" },
+      { "state": "speaking", "t": "随音频", "main": "光效/律动取 env(t)", "remote": "声纹高度取同一 env(t)" },
+      { "state": "end", "t": "t_end → +360ms", "main": "同 360ms 线性淡出", "remote": "360ms 线性淡出" },
+      { "state": "failure", "t": "t_err → +1020ms", "main": "同双闪节拍", "remote": "双闪两拍 + 淡出" }
+    ]
+  },
+  "signal": {
+    "preferred": "复用主屏联动桥 VoiceBridge 的归一化事件（同一通道只读一次，两屏共用 t0）；PR 未接",
+    "normalized_states": ["idle", "wake", "listening", "thinking", "speaking", "end", "error"],
+    "event_fields": ["version", "seq", "state", "t_event_ns", "level?", "t_level_ns?", "text? (本方案不用)", "source"],
+    "channels_to_verify": [
+      { "id": "C1", "name": "VoiceBridge / 主屏联动桥", "gives": "全量 6 态 + t0 + level", "status": "未接 / 未验" },
+      { "id": "C2", "name": "原车 vehicle@2.1 / HMI 属性", "gives": "取决于字段（待信号挖掘）", "status": "未验" },
+      { "id": "C3", "name": "AudioManager AudioPlaybackCallback / USAGE_ASSISTANT", "gives": "仅 TTS 播报起止（可加电平需权限）", "status": "未验" },
+      { "id": "C4", "name": "Accessibility / VoiceInteraction 窗口事件", "gives": "粗粒度会话有无", "status": "未验（需用户开无障碍）" },
+      { "id": "C5", "name": "logcat / dumpsys 只读挖掘", "gives": "仅用于找字段，不作生产通道", "status": "未验" }
+    ],
+    "degradation_ladder": [
+      { "level": "D0", "input": "全量 6 态 + level + t0", "output": "完整形态与状态机" },
+      { "level": "D1", "input": "粗三态 listening/reply/idle（v16 §4.8 假设）", "output": "listening→聆听（合并唤醒入场 240ms）；reply→播报（listen→reply 间隔 >300ms 才补思考）；idle→结束；不显失败" },
+      { "level": "D2", "input": "仅 TTS 播报起止", "output": "只出播报声纹；其他态不出，不猜" },
+      { "level": "D3", "input": "读不到 / 无权限 / voice=off", "output": "整组 α=0，无骨架无占位；air 行正常；其它层不受影响" }
+    ],
+    "timeouts": {
+      "heartbeat_stale_ms": 1500,
+      "stale_action": "视作结束，360ms 淡出（不报失败）",
+      "listening_timeout_ms": 8000,
+      "thinking_timeout_ms": 6000,
+      "speaking_silence_ms": 1500
+    },
+    "env_fallback": "无 level：确定性合成包络（种子 t0），可配置关闭→静态呼吸",
+    "reduced_motion": "呼吸振幅减半、声纹冻结在 30% 静态；状态仍可见"
+  },
+  "samples": [
+    "samples/night-nav-A-ring-4032x284.png",
+    "samples/night-nav-B-wave-4032x284.png",
+    "samples/night-nav-C-band-4032x284.png",
+    "samples/night-coex-A-ring-4032x284.png",
+    "samples/night-coex-B-wave-4032x284.png",
+    "samples/night-coex-C-band-4032x284.png",
+    "samples/day-nav-A-ring-4032x284.png",
+    "samples/day-nav-B-wave-4032x284.png",
+    "samples/day-nav-C-band-4032x284.png",
+    "samples/day-coex-B-wave-4032x284.png"
+  ],
+  "samples_note": "导航态样张中 air 行已按让位规则淡出（成品帧为去掉 air 行、恢复发丝线后的底）；共存最坏态为按 A++ 参数位移拼合的示意底图（歌词/歌名字形用本机 Noto Sans SC Regular 近似 300，非定稿字形），发丝线按 A++ alpha 规则叠加。",
+  "unverified": [
+    "原车 AI 语音状态的真实通道、字段名、粒度（6 态还是 3 态）——全部未验",
+    "源事件是否自带时间戳；若无，由 VoiceBridge 首次观察打 t0（引入固定偏差但两屏一致）",
+    "包络/电平是否可得；audio PTS 是否可得",
+    "display0 与 display1 的呈现延迟差 display_offset_ms",
+    "叠层 24fps（v16 §4.10.6 实时口径）与 60fps 成片口径下的实际相位误差",
+    "语音叠层与 SR/车模同跑的长稳与性能（沿用待测项）",
+    "R 档/L3/来电/系统告警与语音态的抢占优先级（需实车）",
+    "远端屏是否出现原车语音弹层（用户现场口径：不出现；未触发验证）",
+    "voice=off 的真实存储与默认值读取方（沿用 7 开关未闭项）"
+  ],
+  "open_decisions": [
+    "远端屏是否接受“只表达状态、不显示转写/应答文本”（本方案默认是）",
+    "播报静音阈值 1500ms（与导航契约对齐）还是沿用 v16 旧值 2000ms",
+    "三形态选哪一形态（A/B/C），或按状态混用（建议先选 1 个；本包默认推荐 B 声纹帘，聆听/思考用其收拢态或改用 C）",
+    "导航/日间态语音期间 air 行让位（原地淡出）是否接受；若不可接受，需缩小到不碰 air 行的尺寸（左缘 >=3940 不可行）或只在共 coex 态显示",
+    "t0 由源提供还是 VoiceBridge 首次观察打点"
+  ],
+  "frozen_untouched": [
+    "4032x284", "60fps", "内容带 y[48,236)", "发丝线 y=172.5 1px（墨迹/柔光不碰 y<=174）",
+    "SR 槽 [0,0,1042,284] 与洞 mask x<900 + 900-940 40px 羽化 + 940 后覆盖",
+    "A++ 所有元素坐标/尺寸/字号/颜色/透明度/均匀间隙 225.2 与 66.2",
+    "降级顺序 0→1→2→3→4 与固定左块永不让位",
+    "7 开关语义（voice 默认 on）"
+  ]
+}

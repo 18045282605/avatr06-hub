@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>远端屏语音元素 · 灵感方案 v0.1 · A++ 定稿之上</title>
+<style>
+@font-face{font-family:"SairaLocal";src:url("assets/fonts/saira-latin-standard-normal.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"SairaLocal";src:url("assets/fonts/saira-latin-ext-standard-normal.woff2") format("woff2");font-weight:500;font-display:swap}
+:root{
+  --bg:#070a0f; --bg2:#0b1018; --panel:#0e141d; --panel2:#111925;
+  --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.16);
+  --ink:#eef3fa; --ink2:rgba(238,243,250,.72); --ink3:rgba(238,243,250,.46);
+  --cyan:#7ed7ff; --cyan-soft:rgba(126,215,255,.14); --mint:#8ee9bf; --amber:#ffb86b; --red:#ff7a7a;
+  --mono:"SairaLocal","SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;
+  --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:
+  radial-gradient(1100px 520px at 78% -8%, rgba(126,215,255,.10), transparent 60%),
+  radial-gradient(900px 500px at 8% 30%, rgba(142,233,191,.05), transparent 60%),
+  var(--bg);
+  color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:var(--cyan);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1380px;margin:0 auto;padding:0 28px}
+.mono{font-family:var(--mono);letter-spacing:.02em}
+
+/* header */
+header.top{padding:54px 0 26px;border-bottom:1px solid var(--line)}
+.kicker{display:flex;gap:14px;align-items:center;color:var(--ink3);font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+.kicker b{color:var(--cyan);font-weight:500}
+h1{font-size:clamp(34px,4.6vw,58px);font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:18px 0 14px}
+h1 em{font-style:normal;color:var(--cyan)}
+.lede{max-width:860px;color:var(--ink2);font-size:17px;margin:0 0 24px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-family:var(--mono);font-size:12px;padding:5px 10px;border:1px solid var(--line2);border-radius:999px;color:var(--ink2);white-space:nowrap;background:rgba(255,255,255,.02)}
+.chip.ok{border-color:rgba(142,233,191,.35);color:var(--mint)}
+.chip.warn{border-color:rgba(255,184,107,.4);color:var(--amber)}
+.chip.cyan{border-color:rgba(126,215,255,.4);color:var(--cyan)}
+
+/* nav */
+nav.sticky{position:sticky;top:0;z-index:50;background:rgba(7,10,15,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+nav.sticky .wrap{display:flex;gap:22px;overflow-x:auto;padding-top:11px;padding-bottom:11px}
+nav.sticky a{color:var(--ink2);font-size:13px;white-space:nowrap}
+nav.sticky a span{color:var(--ink3);font-family:var(--mono);font-size:11px;margin-right:5px}
+nav.sticky a:hover{color:var(--cyan);text-decoration:none}
+
+/* sections */
+section{padding:58px 0 12px}
+.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:8px}
+.sec-num{font-family:var(--mono);font-size:12px;color:var(--cyan);letter-spacing:.14em}
+h2{font-size:clamp(24px,2.5vw,32px);letter-spacing:-.01em;margin:0;font-weight:700}
+.sec-sub{color:var(--ink2);max-width:920px;margin:8px 0 24px}
+h3{font-size:17px;margin:0 0 8px;font-weight:600}
+h4{font-size:13px;margin:0 0 8px;font-weight:600;color:var(--ink2);font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase}
+p{margin:0 0 12px}
+.muted{color:var(--ink3)}
+.small{font-size:13px}
+.tiny{font-size:12px}
+
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:980px){.g2,.g3,.g4{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,.008));padding:18px}
+.card.tight{padding:14px}
+.card.hot{border-color:rgba(126,215,255,.32);box-shadow:0 0 0 1px rgba(126,215,255,.06) inset, 0 20px 60px -40px rgba(126,215,255,.35)}
+.tag{display:inline-block;font-family:var(--mono);font-size:11px;padding:2px 7px;border-radius:5px;border:1px solid var(--line2);color:var(--ink2);vertical-align:middle}
+.tag.cyan{border-color:rgba(126,215,255,.4);color:var(--cyan)}
+.tag.mint{border-color:rgba(142,233,191,.4);color:var(--mint)}
+.tag.amber{border-color:rgba(255,184,107,.45);color:var(--amber)}
+.tag.red{border-color:rgba(255,122,122,.45);color:var(--red)}
+
+/* status row */
+.status-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:900px){.status-grid{grid-template-columns:1fr}}
+.status-card{position:relative;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.status-card .k{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--ink3);text-transform:uppercase}
+.status-card .v{font-size:17px;font-weight:600;margin:6px 0 4px}
+.status-card .d{font-size:13px;color:var(--ink2)}
+.status-card::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:2px;background:var(--red);border-radius:2px}
+.status-card.cy::before{background:var(--cyan)}
+.status-card.mt::before{background:var(--mint)}
+
+.answer-bar{margin-top:14px;display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding:14px 18px;border-radius:14px;border:1px solid rgba(126,215,255,.24);background:linear-gradient(90deg,rgba(126,215,255,.09),rgba(126,215,255,.01))}
+.answer-bar strong{color:var(--cyan)}
+.answer-bar .kv{font-family:var(--mono);font-size:12px;color:var(--ink2);border-left:1px solid var(--line2);padding-left:14px}
+
+/* interactive stage */
+.stage-shell{border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,#0b1119,#080c12);overflow:hidden}
+.stage-bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.018)}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:9px;overflow:hidden}
+.seg button{appearance:none;border:0;background:transparent;color:var(--ink2);font:inherit;font-size:12.5px;padding:6px 11px;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:rgba(126,215,255,.16);color:var(--cyan)}
+.seg button:hover{color:var(--ink)}
+.ctl-label{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--ink3);text-transform:uppercase;margin-right:2px}
+.stage-screen{position:relative;padding:16px 16px 4px;background:#04070b}
+.strip-wrap{position:relative;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.08);background:#000}
+canvas#liveMain{display:block;width:100%;height:auto}
+.stage-lower{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;padding:14px 16px 16px}
+@media(max-width:1000px){.stage-lower{grid-template-columns:1fr}}
+.loupe-box{border:1px solid var(--line);border-radius:12px;background:#05080d;padding:10px}
+.loupe-head{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:11px;color:var(--ink3);margin-bottom:8px;letter-spacing:.06em}
+canvas#liveLoupe{display:block;width:100%;height:auto;border-radius:8px;background:#000}
+.state-btns{display:flex;flex-wrap:wrap;gap:7px;margin:4px 0 12px}
+.state-btns button{appearance:none;border:1px solid var(--line2);background:rgba(255,255,255,.02);color:var(--ink2);font:inherit;font-size:12.5px;padding:6px 11px;border-radius:8px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.state-btns button i{width:7px;height:7px;border-radius:50%;background:var(--ink3);display:inline-block}
+.state-btns button:hover{border-color:var(--line2);color:var(--ink)}
+.state-btns button.on{border-color:rgba(126,215,255,.5);color:var(--cyan);background:rgba(126,215,255,.1)}
+.state-btns button.on i{background:var(--cyan)}
+.state-btns button.play{border-color:rgba(142,233,191,.4);color:var(--mint)}
+.meta-read{font-family:var(--mono);font-size:12px;color:var(--ink2);line-height:1.9;border-top:1px dashed var(--line);padding-top:10px;margin-top:4px}
+.meta-read b{color:var(--cyan);font-weight:500}
+.meta-read .row{display:flex;gap:10px;flex-wrap:wrap}
+.meta-read .row span{white-space:nowrap}
+.note{font-size:12px;color:var(--ink3);margin-top:8px}
+
+/* sample cards */
+.sample-card{padding:0;overflow:hidden}
+.sample-card .sample-top{padding:14px 16px 10px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.sample-card h3{margin:0;font-size:18px}
+.sample-card .sub{font-size:12px;color:var(--ink3);font-family:var(--mono);margin-top:2px}
+.sample-card .full{display:block;width:100%;height:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#000}
+.sample-card .loupe-row{padding:12px 16px 14px}
+.sample-card canvas.loupe{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#000}
+.spec-table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px}
+.spec-table td{padding:5px 0;border-bottom:1px dashed var(--line);vertical-align:top}
+.spec-table td:first-child{color:var(--ink3);width:104px;font-family:var(--mono);font-size:11px;letter-spacing:.04em}
+.spec-table tr:last-child td{border-bottom:0}
+.pill-row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+
+/* gallery thumbs */
+.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:900px){.thumbs{grid-template-columns:repeat(2,1fr)}}
+.thumb{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000;display:block}
+.thumb img{display:block;width:100%;height:auto}
+.thumb .cap{font-family:var(--mono);font-size:11px;color:var(--ink2);padding:6px 8px;background:var(--panel);border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:6px}
+
+/* zone map */
+.map-wrap{border:1px solid var(--line);border-radius:14px;background:#070b11;padding:12px 14px 6px}
+.map-wrap svg{display:block;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:12px;color:var(--ink2);padding:8px 4px 8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.dim-list{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+@media(max-width:900px){.dim-list{grid-template-columns:repeat(2,1fr)}}
+.dim{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel)}
+.dim .n{font-family:var(--mono);font-size:20px;color:var(--cyan)}
+.dim .l{font-size:12px;color:var(--ink3);margin-top:2px}
+.dim.bad .n{color:var(--ink)}
+
+/* flow */
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 18px}
+.node{border:1px solid var(--line2);border-radius:11px;padding:9px 13px;background:var(--panel);min-width:96px}
+.node .t{font-weight:600;font-size:14px}
+.node .d{font-family:var(--mono);font-size:11px;color:var(--ink3);margin-top:2px}
+.node.cy{border-color:rgba(126,215,255,.45);background:rgba(126,215,255,.06)}
+.node.am{border-color:rgba(255,184,107,.4)}
+.arrow{color:var(--ink3);font-family:var(--mono);font-size:12px}
+.flow-branch{width:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:2px;color:var(--ink3);font-size:12px}
+
+table.data{width:100%;border-collapse:collapse;font-size:13px}
+table.data th{text-align:left;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);font-weight:500;padding:9px 10px;border-bottom:1px solid var(--line2)}
+table.data td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink2)}
+table.data td strong{color:var(--ink);font-weight:600}
+table.data td.mono{font-family:var(--mono);font-size:12px;color:var(--ink)}
+table.data tr:last-child td{border-bottom:0}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.table-wrap table.data{min-width:760px}
+.card .table-wrap table.data{min-width:0}
+
+/* sync */
+.sync-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:1000px){.sync-grid{grid-template-columns:1fr}}
+.screen-mock{border:1px solid var(--line);border-radius:14px;background:#05080d;overflow:hidden}
+.screen-mock .head{display:flex;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11px;color:var(--ink3);letter-spacing:.06em;background:var(--panel)}
+.screen-mock canvas{display:block;width:100%;height:auto}
+.sync-ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:14px 0}
+input[type=range]{width:150px;accent-color:var(--cyan)}
+.readout{display:flex;flex-wrap:wrap;gap:10px}
+.readout .r{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--panel);font-family:var(--mono);font-size:12px;color:var(--ink2)}
+.readout .r b{display:block;font-size:17px;color:var(--cyan);font-weight:500;margin-top:2px}
+.readout .r.ok b{color:var(--mint)}
+.readout .r.bad b{color:var(--red)}
+
+/* signal */
+.chan{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px dashed var(--line)}
+.chan:last-child{border-bottom:0}
+.chan .id{font-family:var(--mono);font-size:11px;color:var(--cyan);border:1px solid rgba(126,215,255,.35);border-radius:5px;padding:1px 6px;margin-top:2px}
+.ladder{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:1000px){.ladder{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.ladder{grid-template-columns:1fr}}
+.step{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel);position:relative}
+.step .lv{font-family:var(--mono);font-size:12px;color:var(--cyan)}
+.step .in{font-size:12px;color:var(--ink3);margin:4px 0 6px}
+.step .out{font-size:13px;color:var(--ink2)}
+.step.off{border-color:rgba(255,122,122,.25)}
+.step.off .lv{color:var(--red)}
+
+ul.clean{margin:0;padding-left:18px;color:var(--ink2);font-size:13.5px}
+ul.clean li{margin:4px 0}
+.checklist{display:grid;gap:8px}
+.check{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:13px;color:var(--ink2)}
+.check .b{font-family:var(--mono);font-size:11px;padding:1px 6px;border-radius:5px;margin-top:1px;white-space:nowrap}
+.check .b.u{border:1px solid rgba(255,184,107,.45);color:var(--amber)}
+.check .b.d{border:1px solid rgba(126,215,255,.4);color:var(--cyan)}
+.check .b.k{border:1px solid rgba(255,122,122,.45);color:var(--red)}
+footer{margin-top:60px;padding:26px 0 50px;border-top:1px solid var(--line);color:var(--ink3);font-size:12px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
+.files a{color:var(--ink2);font-family:var(--mono);font-size:12px;display:block;margin:2px 0}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="kicker"><b>AVATR 06 · 远端屏信息层</b><span>/</span><span>VOICE INSPIRATION v0.1</span><span>/</span><span>2026-12-18</span></div>
+    <h1>语音，落在<em>发丝线下</em></h1>
+    <p class="lede">A++ 定稿一个像素都不动的语音元素与联动动画提案。三个形态共用同一块「右端声学舱」：x 3773–3943 × y 175–228，严格在发丝线下方，与歌词、导航块、红绿灯零重叠；只让 air 行原地淡出让位。</p>
+    <div class="chips">
+      <span class="chip cyan">4032 × 284</span>
+      <span class="chip cyan">60fps 成片口径不变</span>
+      <span class="chip ok">发丝线 y=172.5 不碰（墨迹 y≥175）</span>
+      <span class="chip ok">SR 洞 900 + 40px 羽化不动</span>
+      <span class="chip ok">A++ 元素零位移 / 零重排</span>
+      <span class="chip warn">灵感方案 · 非正式实现 · 未 push</span>
+    </div>
+  </div>
+</header>
+
+<nav class="sticky">
+  <div class="wrap">
+    <a href="#status"><span>00</span>现状</a>
+    <a href="#stage"><span>01</span>实时舞台</a>
+    <a href="#cove"><span>02</span>声学舱</a>
+    <a href="#forms"><span>03</span>三形态样张</a>
+    <a href="#states"><span>04</span>状态机</a>
+    <a href="#sync"><span>05</span>两屏同拍</a>
+    <a href="#exclusion"><span>06</span>互斥让位</a>
+    <a href="#signal"><span>07</span>信号与降级</a>
+    <a href="#open"><span>08</span>未验 / 待裁</a>
+  </div>
+</nav>
+
+<main>
+<!-- 00 现状 -->
+<section id="status">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">00 / STATUS</span><h2>先对现状</h2></div>
+    <p class="sec-sub">按你给的口径：现在是「完全没做」。本沙箱只挂了 <span class="mono">avatr06-hub</span>，没有 <span class="mono">avatr06-surge</span> 的分支可复核，因此这条现状按你的确认记账，不作为独立代码核验结论。</p>
+    <div class="status-grid">
+      <div class="status-card"><div class="k">架构师分支 · switchVoice</div><div class="v">只有开关，默认 on</div><div class="d">7 开关语义沿用；关掉只控可见性、不改坐标。渲染层目前没有引用，等于空转。</div></div>
+      <div class="status-card"><div class="k">全栈 · 联动 PR</div><div class="v">未接</div><div class="d">主屏 3D 车模与远端叠层之间还没有共享的语音事件/时钟通道。</div></div>
+      <div class="status-card"><div class="k">远端屏 · 语音元素</div><div class="v">零实现</div><div class="d">A++ 定稿里没有语音的舞台，也不能移动定稿元素——所以本方案从「找一块不动的栖息地」开始。</div></div>
+    </div>
+    <div class="answer-bar">
+      <span><strong>结论先说：</strong>A++ 已排满且不可移动；两种布局下唯一同时空着、又贴着镜头轴的位置，是右端空调正下方的 <strong>右端声学舱</strong>。</span>
+      <span class="kv">x 3773–3943 · y 175–228 · 170×53</span>
+      <span class="kv">与歌词 433px / 天气 62px / 空调 22px / 发丝线 0 重叠</span>
+    </div>
+  </div>
+</section>
+
+<!-- 01 live stage -->
+<section id="stage">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">01 / LIVE</span><h2>实时舞台</h2></div>
+    <p class="sec-sub">底图是 A++ 定稿合成（夜 / 日），语音层按下面的状态机实时绘制；右下放大镜 = 右端声学舱 1.9× 实时特写。切到「歌词共存最坏」时 air 行已按 A++ Step 1 收起，语音不再触发任何让位。</p>
+    <div class="stage-shell">
+      <div class="stage-bar">
+        <span><span class="ctl-label">主题</span><span class="seg" id="segSkin"><button data-v="night" class="on">夜</button><button data-v="day">日</button></span></span>
+        <span><span class="ctl-label">布局</span><span class="seg" id="segLayout"><button data-v="nav" class="on">导航 / 日间</button><button data-v="coex">歌词共存最坏</button></span></span>
+        <span><span class="ctl-label">形态</span><span class="seg" id="segForm"><button data-v="A">A 呼吸环</button><button data-v="B" class="on">B 声纹帘</button><button data-v="C">C 线声</button></span></span>
+        <span><span class="ctl-label">标注</span><span class="seg" id="segGuide"><button data-v="on" class="on">开</button><button data-v="off">关</button></span></span>
+      </div>
+      <div class="stage-screen">
+        <div class="strip-wrap"><canvas id="liveMain" width="4032" height="284"></canvas></div>
+      </div>
+      <div class="stage-lower">
+        <div>
+          <div class="state-btns" id="stateBtns">
+            <button data-s="idle"><i></i>待机</button>
+            <button data-s="wake"><i></i>唤醒 240ms</button>
+            <button data-s="listening" class="on"><i></i>聆听</button>
+            <button data-s="thinking"><i></i>思考</button>
+            <button data-s="speaking"><i></i>播报</button>
+            <button data-s="end"><i></i>结束 360ms</button>
+            <button data-s="failure"><i></i>失败 1.02s</button>
+            <button data-s="script" class="play"><i></i>▶ 全流程演示</button>
+          </div>
+          <div class="meta-read" id="metaRead"></div>
+          <div class="note">「全流程演示」循环播放：待机 0.5s → 唤醒 0.24s → 聆听 2.2s → 思考 0.9s → 播报 3.0s → 结束 0.36s → 待机 0.6s。所有淡变线性、≥140ms，单帧 Δα ≤ 0.12；形状原地变化，无位移。</div>
+        </div>
+        <div class="loupe-box">
+          <div class="loupe-head"><span>声学舱特写 · x 3660–4000 × y 130–252 · 1.9×</span><span id="loupeHint">发丝线 y=172.5 不碰</span></div>
+          <canvas id="liveLoupe" width="646" height="232"></canvas>
+          <div class="note">语音墨迹被硬裁在舱框内（x 3773–3943 / y 175–228）；发丝线所在像素行零改动。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 cove -->
+<section id="cove">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">02 / ANCHOR</span><h2>为什么是右端声学舱</h2></div>
+    <p class="sec-sub">把 4032×284 的活区想成一条已经排满的走廊：导航/日间态的 6 个模块间隙都是 225px，歌词共存最坏态压到 66px（墨测 62–86）。任何新元素都不许挤走定稿块，所以只能找「两种布局同时空着」的位置——只剩右端空调正下方、发丝线下沿这一块。</p>
+
+    <div class="map-wrap">
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">
+        <span class="ctl-label">布局</span>
+        <span class="seg" id="segMap"><button data-v="nav" class="on">导航 / 日间</button><button data-v="coex">歌词共存最坏</button></span>
+        <span class="small muted">本图从 x=880 起（含接缝 900–940 与旧暗边 940–1042）；SR 槽本体 0–1042、内容右缘 803 在更左侧。</span>
+      </div>
+      <div id="zoneMap"></div>
+      <div class="legend">
+        <span><i style="background:rgba(126,215,255,.35);border:1px solid rgba(126,215,255,.8)"></i>语音声学舱（新增提案）</span>
+        <span><i style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35)"></i>A++ 定稿模块（不动）</span>
+        <span><i style="background:rgba(255,184,107,.22);border:1px solid rgba(255,184,107,.65)"></i>air 行（语音期间原地淡出让位）</span>
+        <span><i style="background:transparent;border:1px dashed rgba(255,127,127,.7)"></i>发丝线 y=172.5</span>
+        <span><i style="background:rgba(142,233,191,.2);border:1px solid rgba(142,233,191,.6)"></i>SR 槽 / 接缝 / 羽化（冻结）</span>
+      </div>
+    </div>
+
+    <div class="dim-list">
+      <div class="dim"><div class="n">170 × 53</div><div class="l">声学舱尺寸（x 3773–3943 × y 175–228）</div></div>
+      <div class="dim"><div class="n">62 px</div><div class="l">共存最坏态·距天气墨右缘 3711（≥48 下限）</div></div>
+      <div class="dim"><div class="n">433 px</div><div class="l">共存最坏态·距歌词墨右缘 3340</div></div>
+      <div class="dim"><div class="n">22 px</div><div class="l">距空调墨底 153（上下不重叠）</div></div>
+      <div class="dim"><div class="n">8 px</div><div class="l">距内容带底 236</div></div>
+      <div class="dim"><div class="n">0 px</div><div class="l">与发丝线重叠（语音墨从 y=175 起）</div></div>
+      <div class="dim"><div class="n">2971 px</div><div class="l">距红绿灯墨框右缘 802</div></div>
+      <div class="dim"><div class="n">89 px</div><div class="l">右端留白，与 A++ 盒右缘 3943 对齐</div></div>
+    </div>
+
+    <div class="grid g3" style="margin-top:22px">
+      <div class="card"><h3>不动的三条硬线</h3><ul class="clean">
+        <li><strong>发丝线</strong>：y=172.5 / 1px 不盖、不偏、不加粗；语音全部在 y≥175。</li>
+        <li><strong>SR 洞</strong>：x&lt;900 全透、900→940 40px 羽化、940 后覆盖旧暗边；语音在 x≥3773，离它 2800px+。</li>
+        <li><strong>定稿块</strong>：所有 A++ 元素坐标/字号/间距不改；没有重排、没有为语音腾位。</li>
+      </ul></div>
+      <div class="card"><h3>为什么这里不破「一镜到底」</h3><ul class="clean">
+        <li><strong>固定锚点不随布局漂移</strong>：导航态与共存最坏态都在同一绝对坐标 3773–3943，歌词进出、模块重排时语音不跳。</li>
+        <li><strong>从镜头轴长出来</strong>：三种形态都贴着发丝线下沿，是同一坐标系的延伸，不是新开窗口/新图层/新镜子。</li>
+        <li><strong>唯一让位是原地淡变</strong>：air 行整排 α 1→0（140ms 线性），不位移、不回收空位、不影响邻块。</li>
+        <li><strong>进出无硬切</strong>：淡入 ≥140ms、结束 360ms、失败 1.02s；形状变化全部连续函数，位移 ≤0.12px/帧。</li>
+      </ul></div>
+      <div class="card"><h3>为什么不放中间 / 不让歌词让位</h3><ul class="clean">
+        <li>中间 2016 在导航态是导航块右缘、共存态是歌词主句；要放中间就必须隐藏时间或歌词，等于让主角信息为状态灯让位。</li>
+        <li>歌词 12 全角字 1353px 已经把间隙压到 66px；再挤会让 A++ 降级链提前触发（收空调/收天气），破坏定稿。</li>
+        <li>红绿灯在 SR 内容区（x≤802）；任何跨接缝的语音都会压到原车安全信息，直接否决。</li>
+        <li>本方案远端屏<strong>不显示转写/应答文本</strong>；文本留在主屏/原车，避免抢歌词与导航。</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 forms -->
+<section id="forms">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">03 / FORMS</span><h2>三个形态 · 4032×284 样张</h2></div>
+    <p class="sec-sub">三个形态共用同一块声学舱，各自是完整可用方案（不是必须叠在一起）。每张样张都是 4032×284 PNG；下方放大镜为右端 1.9× 裁切。夜/日、导航/共存共 10 张全尺寸图在 <span class="mono">samples/</span>。</p>
+
+    <div class="grid g3" id="formCards">
+      <!-- A -->
+      <div class="card tight sample-card">
+        <div class="sample-top">
+          <div><h3>A · 呼吸环「听环」</h3><div class="sub">signature · 聆听 listening</div></div>
+          <span class="tag cyan">52×52 芯 · 锚心 (3858,202)</span>
+        </div>
+        <img class="full" src="samples/night-nav-A-ring-4032x284.png" alt="A 呼吸环 夜导航 4032x284 样张" />
+        <div class="loupe-row">
+          <canvas class="loupe" data-src="samples/night-nav-A-ring-4032x284.png" width="646" height="232"></canvas>
+          <table class="spec-table">
+            <tr><td>位置</td><td>声学舱内居中偏右，锚心 (3858,202)；环 r=23.5±2 呼吸，外晕环 r=27，环心 3 条竖条</td></tr>
+            <tr><td>占位</td><td>环芯 52×52；含柔光外沿实测 ≤ 64×54（x 3826–3889 × y 175–228）</td></tr>
+            <tr><td>间距</td><td>左 121px（共存天气墨右 3711）/ 右 56px（至 3943）/ 上 23px（空调底 153）/ 下 8px</td></tr>
+            <tr><td>颜色</td><td>夜：环 #7ED7FF、芯 #FFFFFF、柔光青 45%；日：#0A6F5C、芯 #0A111E、无柔光</td></tr>
+            <tr><td>状态</td><td>唤醒=圆弧扫出；聆听=1.25s 周期呼吸 + 3 条幅度；思考=3 段弧追光；播报=环呼吸加快、条随包络；失败=中性灰双闪</td></tr>
+            <tr><td>一镜到底</td><td>锚点固定、无位移；半径呼吸 ±2px（约 0.06px/帧）；淡变线性；不碰发丝线与 air 行以外元素</td></tr>
+          </table>
+        </div>
+      </div>
+      <!-- B -->
+      <div class="card tight sample-card">
+        <div class="sample-top">
+          <div><h3>B · 垂弦声纹「声纹帘」</h3><div class="sub">signature · 播报 speaking · 推荐</div></div>
+          <span class="tag mint">170×50 条域 · 24 条</span>
+        </div>
+        <img class="full" src="samples/night-nav-B-wave-4032x284.png" alt="B 声纹帘 夜导航 4032x284 样张" />
+        <div class="loupe-row">
+          <canvas class="loupe" data-src="samples/night-nav-B-wave-4032x284.png" width="646" height="232"></canvas>
+          <table class="spec-table">
+            <tr><td>位置</td><td>横向铺满声学舱 x 3773–3943；24 根圆头竖条自 y=176（发丝线下 3px）向下垂挂</td></tr>
+            <tr><td>尺寸</td><td>条宽 4px、间距 3.22px、圆角 2px；高度 4–50px（底 ≤228）</td></tr>
+            <tr><td>间距</td><td>左 62px（共存天气墨右 3711）/ 右 0（对齐安全右缘 3943，留白 89）/ 上 23px / 下 8px</td></tr>
+            <tr><td>颜色</td><td>夜：#7ED7FF（α .94）+ 最高 3 根顶端白点 + 柔光；日：#0A6F5C 无柔光</td></tr>
+            <tr><td>状态</td><td>唤醒=中心错峰弹出；聆听=6–12px 低幅；思考=中心 5 条收拢摆动；播报=4+46·env(t)，逐条错相；失败=灰 6px 双闪</td></tr>
+            <tr><td>一镜到底</td><td>发丝线不被盖；只在舱内上下伸缩（≤0.7px/帧）；无横向位移；占用的整条 air 行原地淡出让位</td></tr>
+          </table>
+        </div>
+      </div>
+      <!-- C -->
+      <div class="card tight sample-card">
+        <div class="sample-top">
+          <div><h3>C · 发丝线光带「线声」</h3><div class="sub">signature · 思考 thinking</div></div>
+          <span class="tag cyan">170×3 芯 · 贴线下沿</span>
+        </div>
+        <img class="full" src="samples/night-nav-C-band-4032x284.png" alt="C 线声 夜导航 4032x284 样张" />
+        <div class="loupe-row">
+          <canvas class="loupe" data-src="samples/night-nav-C-band-4032x284.png" width="646" height="232"></canvas>
+          <table class="spec-table">
+            <tr><td>位置</td><td>3px 光带贴发丝线下沿：x 3773–3943，y 175–178；不盖发丝线本身（y 172.5 / 1px 原样）</td></tr>
+            <tr><td>占位</td><td>芯 170×3；柔光下沿至 y≈188（夜）；亮头约 20×6</td></tr>
+            <tr><td>间距</td><td>左 62px（共存最坏）/ 右 0 / 上 22px（距空调底）/ 下 48px（至内容带底）</td></tr>
+            <tr><td>颜色</td><td>夜：底带 #7ED7FF α.30 + 亮头 #B0EAFF 近白 + 柔光；日：#0A6F5C 3px 实带</td></tr>
+            <tr><td>状态</td><td>唤醒=自锚心向两侧展开；聆听=整条呼吸 α .55–.90；思考=亮头 900ms 单程扫动（尾 58px）；播报=500ms 单程、α 随包络；失败=灰带低亮</td></tr>
+            <tr><td>一镜到底</td><td>最贴镜头轴：光带像发丝线的「呼吸」；扫头速度 0.74px/帧；不移动线、不加粗线；没有新图层可闪</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <h4 style="margin-top:28px">其余 4032×284 样张（夜/日 × 导航/共存最坏）</h4>
+    <div class="thumbs">
+      <a class="thumb" href="samples/night-coex-A-ring-4032x284.png" target="_blank"><img src="samples/night-coex-A-ring-4032x284.png" alt="夜共存 A" /><div class="cap"><span>夜 · 共存最坏 · A 环</span><span>↗</span></div></a>
+      <a class="thumb" href="samples/night-coex-B-wave-4032x284.png" target="_blank"><img src="samples/night-coex-B-wave-4032x284.png" alt="夜共存 B" /><div class="cap"><span>夜 · 共存最坏 · B 声纹</span><span>↗</span></div></a>
+      <a class="thumb" href="samples/night-coex-C-band-4032x284.png" target="_blank"><img src="samples/night-coex-C-band-4032x284.png" alt="夜共存 C" /><div class="cap"><span>夜 · 共存最坏 · C 线声</span><span>↗</span></div></a>
+      <a class="thumb" href="samples/day-coex-B-wave-4032x284.png" target="_blank"><img src="samples/day-coex-B-wave-4032x284.png" alt="日共存 B" /><div class="cap"><span>日 · 共存最坏 · B 声纹</span><span>↗</span></div></a>
+      <a class="thumb" href="samples/day-nav-A-ring-4032x284.png" target="_blank"><img src="samples/day-nav-A-ring-4032x284.png" alt="日导航 A" /><div class="cap"><span>日 · 导航 · A 环</span><span>↗</span></div></a>
+      <a class="thumb" href="samples/day-nav-B-wave-4032x284.png" target="_blank"><img src="samples/day-nav-B-wave-4032x284.png" alt="日导航 B" /><div class="cap"><span>日 · 导航 · B 声纹</span><span>↗</span></div></a>
+      <a class="thumb" href="samples/day-nav-C-band-4032x284.png" target="_blank"><img src="samples/day-nav-C-band-4032x284.png" alt="日导航 C" /><div class="cap"><span>日 · 导航 · C 线声</span><span>↗</span></div></a>
+      <a class="thumb" href="samples/night-nav-C-band-4032x284.png" target="_blank"><img src="samples/night-nav-C-band-4032x284.png" alt="夜导航 C" /><div class="cap"><span>夜 · 导航 · C 线声</span><span>↗</span></div></a>
+    </div>
+    <p class="note">样张说明：导航/日间态样张中 air 行已按让位规则淡出（底=去 air 行 + A++ 发丝线）；共存最坏态为按 A++ 参数位移拼合的示意底图（歌词/歌名字形用本机 Noto Sans SC Regular 近似 300，非定稿字形）；三形态的像素改动严格落在 x 3773–3942 × y 175–228，发丝线行 171–174 改动 = 0 px。</p>
+  </div>
+</section>
+
+<!-- 04 states -->
+<section id="states">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">04 / STATE MACHINE</span><h2>状态机 · 六态 + 待机</h2></div>
+    <p class="sec-sub">所有状态都在同一锚点原地表现，没有形状位移、没有切镜。时长取 60fps 下的安全值：任何淡变 ≥140ms（单帧 Δα ≤ 0.12）；结束 360ms 与沉浸式淡出同口径。</p>
+
+    <div class="flow">
+      <div class="node"><div class="t">待机 idle</div><div class="d">α=0 · air 1</div></div>
+      <span class="arrow">→ 源 wake →</span>
+      <div class="node cy"><div class="t">唤醒 wake</div><div class="d">240ms · 入场</div></div>
+      <span class="arrow">→ 240ms →</span>
+      <div class="node cy"><div class="t">聆听 listening</div><div class="d">min 300 · 8s 超时</div></div>
+      <span class="arrow">→ 语音结束 →</span>
+      <div class="node"><div class="t">思考 thinking</div><div class="d">min 300 · 6s 超时</div></div>
+      <span class="arrow">→ 应答/TTS →</span>
+      <div class="node cy"><div class="t">播报 speaking</div><div class="d">min 400 · 静音 1.5s</div></div>
+      <span class="arrow">→ 源结束 →</span>
+      <div class="node"><div class="t">结束 end</div><div class="d">360ms 淡出</div></div>
+      <span class="arrow">→</span>
+      <div class="node"><div class="t">待机 idle</div><div class="d">air 140ms 淡回</div></div>
+      <div class="flow-branch">
+        <span>异常分支：</span>
+        <span class="tag amber">聆听 &gt; 8s</span> / <span class="tag amber">思考 &gt; 6s</span> / <span class="tag amber">源显式 error</span> → <span class="tag red">失败 failure 1.02s（中性灰双闪两拍 → 360ms 淡出 → 待机）</span>；<span class="tag">断流 1.5s → 按结束 360ms 淡出，不报失败</span>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>状态</th><th>触发</th><th>时长 / 超时</th><th>A 呼吸环</th><th>B 声纹帘</th><th>C 线声</th></tr></thead>
+        <tbody>
+          <tr><td><strong>待机 idle</strong></td><td>无会话 / 开关 off / 不可读</td><td class="mono">—</td><td class="mono">α 0</td><td class="mono">α 0</td><td class="mono">α 0</td></tr>
+          <tr><td><strong>唤醒 wake</strong></td><td>源 wake；或聆听首帧合并入场</td><td class="mono">240ms（淡入 140ms）</td><td>圆弧自 -90° 扫 0→360° + 中心点</td><td>24 条自中心错峰弹出 4–8px</td><td>光带自锚心向两侧展开 0→170px（200ms）</td></tr>
+          <tr><td><strong>聆听 listening</strong></td><td>唤醒后 / 源 listening</td><td class="mono">min 300ms · 超时 8000ms → end</td><td>r=23.5+2·sin(2πt/1.25s)，α .72+.18·sin；3 条 8–17px</td><td>低幅 6–12px，0.8Hz 相位漂移</td><td>整条呼吸 α .55–.90（2.5s）</td></tr>
+          <tr><td><strong>思考 thinking</strong></td><td>聆听结束 / 源 thinking（D1 下仅当 listen→reply 间隔 &gt;300ms）</td><td class="mono">min 300ms · 超时 6000ms → failure</td><td>3 段 82° 圆弧追光（0.9s/圈）+ 中心 3 点</td><td>中心 5 条收拢摆动 8–26px，其余 4px 点</td><td>亮头 3773→3943 单程 900ms（尾 58px）</td></tr>
+          <tr><td><strong>播报 speaking</strong></td><td>源 reply / TTS 起播</td><td class="mono">min 400ms · 静音 1500ms → end</td><td>环呼吸提速 0.62s；3 条 8–28px 随包络</td><td>24 条 4+46·env_i(t)（≤50px），逐条错相</td><td>亮头 500ms 单程；α=.50+.45·env(t)</td></tr>
+          <tr><td><strong>结束 end</strong></td><td>源 idle/end / 超时 / 静音</td><td class="mono">360ms 线性淡出</td><td colspan="3">冻结当前形态原地 α→0（无位移/缩放）；随后 air 行 140ms 淡回（仅导航/日间态）</td></tr>
+          <tr><td><strong>失败 failure</strong></td><td>源 error / 聆听超 8s / 思考超 6s</td><td class="mono">1020ms = 双闪 660 + 淡出 360</td><td colspan="3">切中性灰（夜 rgb190 / 日 #536274），去青；双闪两拍 α .52↔.18（每拍 220ms）→ 360ms 淡出；<strong>不报红、不出文案、不循环</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grid g3" style="margin-top:14px">
+      <div class="card tight"><h4>动画红线</h4><p class="small" style="margin:0">透明度全线性；淡变 ≥140ms（Δα ≤ 0.119/帧 @60fps）；形状位移峰值 ≤0.12px/帧；无硬切、无闪帧、无 z 翻转、无新窗口/新图层。</p></div>
+      <div class="card tight"><h4>包络缺失兜底</h4><p class="small" style="margin:0">没有电平输入时用种子=t0 的确定性合成包络（0.5–1.0，3.2Hz），两端同式同相；可配置关闭 → 声纹冻结在 30% 静态呼吸。</p></div>
+      <div class="card tight"><h4>不伪造内容</h4><p class="small" style="margin:0">无转写、无应答文本、无进度条、无百分比；失败不写「语音不可用」。读不到就整组不出，等同 voice=off。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 sync -->
+<section id="sync">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">05 / SYNC</span><h2>与主屏 3D 车模同拍</h2></div>
+    <p class="sec-sub">不同步的根因是「各屏用自己的收包时刻起动画」。解法是只认一个源时间戳 <span class="mono">t_event_ns</span>：VoiceBridge 在观察到源状态变化的那一刻打一次，同一份事件发给主屏（display0）和远端叠层（display1）；两屏每帧都用当帧 <span class="mono">frameTimeNanos</span> 代入同一条相位公式。</p>
+
+    <div class="grid g2">
+      <div class="card">
+        <h4>相位公式（两屏同一份代码）</h4>
+        <div class="mono" style="font-size:13px;background:#05080d;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0 12px;line-height:1.9">
+          t_event_ns = elapsedRealtimeNanos() <span style="color:var(--ink3)">// bridge 首次观察即打点，只打一次</span><br>
+          phase_ns = frameTimeNanos − t_event_ns − display_offset_ns<br>
+          <span style="color:var(--ink3)">// frameTimeNanos = Choreographer 当帧预制帧时刻</span><br>
+          <span style="color:var(--ink3)">// 禁止：System.currentTimeMillis() / onReceive 本地时刻 / 帧计数</span>
+        </div>
+        <ul class="clean">
+          <li><strong>同一时基</strong>：elapsedRealtimeNanos 是全系统单调时钟，两个 display 的进程天然同基，不需要跨设备对时。</li>
+          <li><strong>包络同一份</strong>：播报时 bridge 以 ≥30Hz 发 <span class="mono">(t_level_ns, level)</span>；若源能给 audio PTS，映射到 elapsedRealtime 后入同一缓冲；两屏按 frameTime 插值。</li>
+          <li><strong>晚到不重放</strong>：事件到达时 phase&gt;300ms 就直接从当前 phase 渲染；seq 断档走快照（state + t_state + env），不靠猜。</li>
+          <li><strong>每屏一个标定常量</strong>：<span class="mono">display_offset_ms</span> 默认 0，实车测两屏呈现延迟差后填（未验）。</li>
+          <li><strong>验收</strong>：两屏相位差 ≤1 帧（60fps ≤16.7ms；叠层若按 §4.10.6 跑 24fps 则 ≤41.7ms）。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>同拍节点</h4>
+        <div class="table-wrap" style="border-radius:10px">
+          <table class="data">
+            <thead><tr><th>拍点</th><th>主屏 3D 车模</th><th>远端声学舱</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">wake<br>t0→+240ms</td><td>车模点亮 / 抬升 0→1（线性）</td><td>C 展开 → A 环成形（240ms）</td></tr>
+              <tr><td class="mono">listening<br>周期 1250ms</td><td>车模呼吸 / 环光 sin(2π(t−t0)/1.25)</td><td>环 r、α 同相 sin</td></tr>
+              <tr><td class="mono">thinking<br>周期 900ms</td><td>扫光 / 灯语 900ms 一圈</td><td>C 亮头 900ms 单程同相</td></tr>
+              <tr><td class="mono">speaking<br>随音频</td><td>光效律动取 env(t)</td><td>声纹高度取同一 env(t)</td></tr>
+              <tr><td class="mono">end<br>+360ms</td><td>同 360ms 线性淡出</td><td>同 360ms 线性淡出</td></tr>
+              <tr><td class="mono">failure<br>+1020ms</td><td>同双闪节拍</td><td>中性灰双闪两拍 + 淡出</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <h4 style="margin-top:24px">两屏同拍演示（主屏车模为示意，非真实 3D 渲染）</h4>
+    <div class="grid g2" id="syncScreens">
+      <div class="screen-mock">
+        <div class="head"><span>中控主屏 · 3D 车模（示意）</span><span id="mainPhase">—</span></div>
+        <canvas id="syncMain" width="520" height="300"></canvas>
+      </div>
+      <div class="screen-mock">
+        <div class="head"><span>远端屏 · 声学舱特写（B 声纹帘）</span><span id="remotePhase">—</span></div>
+        <canvas id="syncRemote" width="646" height="232"></canvas>
+      </div>
+    </div>
+    <div class="sync-ctl">
+      <span><span class="ctl-label">时钟方案</span><span class="seg" id="segSync"><button data-v="shared" class="on">共用 t0（推荐）</button><button data-v="receipt">各屏用收到时刻</button></span></span>
+      <label class="small muted">远端收包延迟 <input type="range" id="lagRange" min="0" max="400" step="10" value="160" /> <span class="mono" id="lagVal">160ms</span></label>
+      <span class="small muted">（切到「各屏用收到时刻」才生效）</span>
+    </div>
+    <div class="readout" id="syncReadout"></div>
+    <p class="note">意义：同样一首歌、同一次唤醒，如果远端屏用自己 onReceive 的时刻起动画，收包/IPC/合并延迟会直接变成相位差——播报时两屏声纹会明显错拍；共用 t0 后两边都从「事情发生的时刻」算相位，晚到也从当前拍点切入。</p>
+  </div>
+</section>
+
+<!-- 06 exclusion -->
+<section id="exclusion">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">06 / EXCLUSION</span><h2>互斥与让位</h2></div>
+    <p class="sec-sub">因为声学舱同时避开两种 A++ 布局的所有模块，语音态与歌词、导航块、红绿灯实际上<strong>几何零重叠</strong>——没有任何定稿元素需要为语音让位。唯一让位的是导航/日间态发丝线下的 air 行（3 项），且采用「原地淡出、不重排」。</p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>相对元素</th><th>几何关系</th><th>谁让位</th><th>怎么让</th><th>时长 / 判据</th></tr></thead>
+        <tbody>
+          <tr><td><strong>红绿灯</strong>（SR 内容区）</td><td class="mono">墨框 [759,50,802,117]；距 2971px</td><td><span class="tag mint">都不让</span></td><td>语音绝缘 x&lt;940；红绿灯原样在 SR 上透出</td><td class="mono">0 重叠 / 永久</td></tr>
+          <tr><td><strong>导航块</strong></td><td class="mono">导航盒 1746–2246 / 共存 1428–1928；y 80–194</td><td><span class="tag mint">都不让</span></td><td>语音在 x≥3773；不遮挡、不缩导航</td><td class="mono">间距 ≥1827px</td></tr>
+          <tr><td><strong>歌词</strong>（共存最坏）</td><td class="mono">墨框 [1987,63,3340,213]</td><td><span class="tag mint">都不让</span></td><td>语音在 3773 以右；不触发歌词字号降级</td><td class="mono">间距 433px</td></tr>
+          <tr><td><strong>天气</strong></td><td class="mono">导航墨右 3358 / 共存墨右 3711</td><td><span class="tag mint">都不让</span></td><td>共存最坏仅 62px 间距（≥48 跨模块下限）</td><td class="mono">62px / 415px</td></tr>
+          <tr><td><strong>空调块</strong></td><td class="mono">墨底 153（风量柱底 154）</td><td><span class="tag mint">都不让</span></td><td>语音自 y=175 起，垂直分离</td><td class="mono">22px</td></tr>
+          <tr><td><strong>时间 / 模式标 / 能耗</strong></td><td class="mono">时间 2472–2840 / 模式 920–1035 / 能耗 1260–1521</td><td><span class="tag mint">都不让</span></td><td>几何无交集；共存最坏时间本就按 A++ 隐藏</td><td class="mono">≥933px</td></tr>
+          <tr><td><strong>air 行</strong>（仅导航/日间态）</td><td class="mono">墨 [3583,163,3942,213]，y 跨发丝线下方</td><td><span class="tag amber">air 行让位</span></td><td><strong>整排原地淡出</strong> α 1→0（140ms 线性），不位移、不重排、不回收空位；语音结束后 140ms 淡回</td><td class="mono">140ms · Δα≤0.119/帧</td></tr>
+          <tr><td><strong>语音 × 歌词同时发生</strong></td><td class="mono">同一帧内</td><td><span class="tag mint">互不干扰</span></td><td>歌词保持；语音从右侧出现；air 行维持收起</td><td class="mono">0 额外让位</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grid g3" style="margin-top:14px">
+      <div class="card tight"><h4>共享真值</h4><p class="small" style="margin:0"><span class="mono">airVisible = !(lyricsStep1 || voiceActive)</span>。歌词 12 字与语音同时触发时，air 行只收一次、只回一次，避免两套动画打架。</p></div>
+      <div class="card tight"><h4>未来若被迫重叠的优先级</h4><p class="small" style="margin:0">红绿灯/安全告警 &gt; 导航块 &gt; 语音 &gt; 歌词 &gt; 天气 &gt; 空调 &gt; air 行。语音降级为 C 线声或直接 α=0；<strong>永远不许移动/缩放定稿块</strong>。</p></div>
+      <div class="card tight"><h4>抑制态</h4><p class="small" style="margin:0">R 档 / L3 告警 / 系统安全层 → 语音组隐藏，air 行进 A++ 正常态；恢复后若 voice 仍 active，从当前 phase 淡入，不重放唤醒。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 07 signal -->
+<section id="signal">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">07 / SIGNAL</span><h2>信号来源与降级</h2></div>
+    <p class="sec-sub">原车语音状态的真实通道<strong>全部未验</strong>：本包没有在新的 logcat/车机里挖过语音通道，只给首选架构与候选清单。原则：<strong>同一通道只读一次</strong>（VoiceBridge 归一化后分发给两屏），<strong>读不到就不出</strong>，不猜、不占位、不伪造转写。</p>
+
+    <div class="grid g2">
+      <div class="card">
+        <h4>候选通道（全部 [未验]）</h4>
+        <div class="chan"><span class="id">C1</span><div><strong>VoiceBridge / 主屏联动桥（首选）</strong><div class="small muted">全栈联动 PR 的同一份归一化事件：6 态 + t0 + level；两屏共用同一次读取，天然同拍。现状：PR 未接。</div></div></div>
+        <div class="chan"><span class="id">C2</span><div><strong>原车 vehicle@2.1 / HMI 属性</strong><div class="small muted">和已接的挡位/车速同路，若存在语音/HMI 状态字段最优；字段名、粒度、是否常驻均未知，需按信号挖掘单只读探测。</div></div></div>
+        <div class="chan"><span class="id">C3</span><div><strong>AudioManager 播放回调（USAGE_ASSISTANT / TTS）</strong><div class="small muted">只能判「播报起止」；电平需 Visualizer/录音权限；唤醒/聆听/思考不可得。可作 D2 兜底，不单独决定唤醒。</div></div></div>
+        <div class="chan"><span class="id">C4</span><div><strong>Accessibility / VoiceInteraction 窗口事件</strong><div class="small muted">粗粒度会话有无；需用户开无障碍，且原车语音是否在远端屏出弹层未确认（用户现场口径：不出）。</div></div></div>
+        <div class="chan"><span class="id">C5</span><div><strong>logcat / dumpsys 只读挖掘</strong><div class="small muted">只用于找字段与状态串，不用于生产；user 版权限另说。</div></div></div>
+      </div>
+      <div class="card">
+        <h4>归一化事件（给两屏同一份）</h4>
+        <div class="mono" style="font-size:12.5px;background:#05080d;border:1px solid var(--line);border-radius:10px;padding:12px 14px;line-height:1.9;margin:8px 0 12px">
+{ version, seq, state, t_event_ns, source,<br>
+&nbsp;&nbsp;level?, t_level_ns?, audio_pts_ns?, text? }<br>
+<span style="color:var(--ink3)">state ∈ idle | wake | listening | thinking | speaking | end | error</span><br>
+<span style="color:var(--ink3)">text 本方案不用（远端屏不显示文本）</span>
+        </div>
+        <h4>读到的粒度映射</h4>
+        <ul class="clean">
+          <li><strong>源给 6 态</strong>：原样驱动（D0）。</li>
+          <li><strong>源只给 听/答/闲 三态</strong>（旧 v16 §4.8 假设）：<span class="mono">listening→聆听</span>（合并 240ms 唤醒入场）；<span class="mono">reply→播报</span>（听→答间隔 &gt;300ms 才补思考）；<span class="mono">idle→结束</span>；失败不出。</li>
+          <li><strong>只有 TTS 音频起止</strong>：只出播报声纹；其它态不猜、不出。</li>
+          <li><strong>电平 fallback</strong>：无 level → 种子 t0 的确定性合成包络；可配置关闭 → 静态 30%。</li>
+          <li><strong>心跳/超时</strong>：active 态 &gt;1500ms 无更新按结束（不报失败）；聆听 &gt;8s、思考 &gt;6s → 失败；播报静音 1500ms → 结束。</li>
+        </ul>
+      </div>
+    </div>
+
+    <h4 style="margin-top:22px">降级阶梯</h4>
+    <div class="ladder">
+      <div class="step"><div class="lv">D0 · 全量</div><div class="in">6 态 + level + t0</div><div class="out">完整状态机与三形态表现；与主屏同拍。</div></div>
+      <div class="step"><div class="lv">D1 · 粗三态</div><div class="in">听 / 答 / 闲</div><div class="out">聆听（合并唤醒入场）、播报、结束；缺思考；不显失败。仍可同拍。</div></div>
+      <div class="step"><div class="lv">D2 · 仅播报</div><div class="in">TTS 起止</div><div class="out">只出 B 声纹帘 + 360ms 结束；不出现环/线声；不猜唤醒。</div></div>
+      <div class="step off"><div class="lv">D3 · 不可读 / off</div><div class="in">无权限 / 无字段 / voice=off</div><div class="out">整组 α=0；无骨架、无占位、无「语音不可用」；air 行按 A++ 正常显示；其它层零影响。</div></div>
+    </div>
+    <p class="note">开关语义沿用 7 开关：<span class="mono">voice</span> 默认 on，只控可见性、不改坐标；读不到时与 off 等效，但 key 保留。旧 v16 §4.8 的 2000ms 静默阈值待接口确认，本方案建议 1500ms 与导航契约对齐（待裁）。</p>
+  </div>
+</section>
+
+<!-- 08 open -->
+<section id="open">
+  <div class="wrap">
+    <div class="sec-head"><span class="sec-num">08 / OPEN</span><h2>未验、待裁、交付物</h2></div>
+    <div class="grid g2">
+      <div class="card">
+        <h4>未验（必须在实车/代码侧确认）</h4>
+        <div class="checklist">
+          <div class="check"><span class="b u">未验</span><span>原车 AI 语音状态的真实通道、字段名与粒度（6 态 / 3 态 / 只有音频）——C1–C5 全部候选。</span></div>
+          <div class="check"><span class="b u">未验</span><span>源事件是否自带时间戳；若无，VoiceBridge 首次观察打 t0（两屏一致，但相对源有固定偏差）。</span></div>
+          <div class="check"><span class="b u">未验</span><span>包络/电平与 audio PTS 是否可得；可用频率与权限。</span></div>
+          <div class="check"><span class="b u">未验</span><span>display0 车模与 display1 叠层的呈现延迟差 <span class="mono">display_offset_ms</span>；以及叠层 24fps 实时口径下的实测相位误差。</span></div>
+          <div class="check"><span class="b u">未验</span><span>语音态叠加 SR/车模同跑的真机 60fps 与长稳；R 档 / L3 / 来电 / 系统告警与语音的抢占顺序（需实车）。</span></div>
+          <div class="check"><span class="b u">未验</span><span>远端屏是否出现原车语音弹层（用户现场口径：不出；未触发验证）。</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h4>待裁</h4>
+        <div class="checklist">
+          <div class="check"><span class="b d">待裁</span><span><strong>远端屏只表达状态、不显示转写/应答文本</strong>（本方案默认）；若要文本需另立条目并另找舞台。</span></div>
+          <div class="check"><span class="b d">待裁</span><span>三形态选哪一个（建议先选 1 个；本包倾向 <strong>B 声纹帘</strong> 作播报、聆听/思考可切其收拢态或 <strong>C 线声</strong>）。</span></div>
+          <div class="check"><span class="b d">待裁</span><span>导航/日间态语音期间 <strong>air 行</strong>整排原地让位（淡出 140ms）是否接受；不接受则需另找位置或只在共存态出。</span></div>
+          <div class="check"><span class="b d">待裁</span><span>播报静音阈值 1500ms（与导航契约对齐）还是沿用 v16 旧值 2000ms。</span></div>
+          <div class="check"><span class="b d">待裁</span><span>t0 由源提供还是 VoiceBridge 首次观察打点；声音包络是否要求跟真实 TTS 电平。</span></div>
+        </div>
+        <h4 style="margin-top:16px">已守住的冻结项</h4>
+        <p class="small muted" style="margin:0">4032×284 / 60fps 成片口径 / 内容带 y∈[48,236) / 发丝线 y=172.5 1px（语音墨迹 y≥175，行 171–174 零改动）/ SR 槽 [0,0,1042,284] 与 900+40px 羽化 / A++ 全部坐标・字号・间距 225.2 与 66.2 / 降级顺序 0→4 / 7 开关语义。</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h4>交付物清单（本目录）</h4>
+      <div class="files">
+        <a href="index.html">index.html — 本页（实时舞台 / 两屏同拍 / 规格）</a>
+        <a href="voice-spec.json">voice-spec.json — 机器可读参数：锚点 / 三形态 / 状态机 / 互斥 / 同拍 / 信号降级 / 未验与待裁</a>
+        <a href="samples/night-nav-A-ring-4032x284.png">samples/ — 10 张 4032×284 样张（3 形态 × 夜导航 + 3 形态 × 夜共存 + 3 形态 × 日导航 + 日共存 B）</a>
+        <span class="mono" style="color:var(--ink3)">assets/ — A++ 定稿参考/底图、共存最坏示意底图、Saira 字体</span>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>灵感方案 v0.1 · 2026-12-18 · 产品原型工程师 · 基于 D-32 A++ v3 定稿<br>未写正式实现、未改 surge 代码、未 push；所有动效为方案示意。</div>
+    <div class="mono" style="text-align:right">4032×284 · y=172.5 fixed · cove 3773–3943 × 175–228<br>voice = switch only (current) → this is proposal only</div>
+  </div>
+</footer>
+
+<script>
+/* ============================================================
+   基础数据 & 图像
+============================================================ */
+const W=4032, H=284;
+const COVE={x0:3773,y0:175,x1:3943,y1:228};
+const IMG={ref:{},base:{},coex:{}};
+const SRC={
+  ref:{night:'assets/ref-night.png',day:'assets/ref-day.png'},
+  base:{night:'assets/base-night.png',day:'assets/base-day.png'},
+  coex:{night:'assets/coex-night.png',day:'assets/coex-day.png'}
+};
+const COL={
+  night:{accent:'#7ED7FF',core:'#B0EAFF',hi:'#FFFFFF',gray:'#BEBEBE',glow:[126,215,255]},
+  day:{accent:'#0A6F5C',core:'#0A6F5C',hi:'#0A111E',gray:'#536274',glow:null}
+};
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('load fail '+src));i.src=src;});}
+const assetsReady=Promise.all([
+  loadImg(SRC.ref.night).then(i=>IMG.ref.night=i),
+  loadImg(SRC.ref.day).then(i=>IMG.ref.day=i),
+  loadImg(SRC.base.night).then(i=>IMG.base.night=i),
+  loadImg(SRC.base.day).then(i=>IMG.base.day=i),
+  loadImg(SRC.coex.night).then(i=>IMG.coex.night=i),
+  loadImg(SRC.coex.day).then(i=>IMG.coex.day=i),
+]);
+
+/* ============================================================
+   时间轴（主舞台 & 同拍演示共用）
+============================================================ */
+const TIMELINE=[
+  {state:'idle',dur:500},
+  {state:'wake',dur:240},
+  {state:'listening',dur:2200},
+  {state:'thinking',dur:900},
+  {state:'speaking',dur:3000},
+  {state:'end',dur:360},
+  {state:'idle',dur:600},
+];
+const TL_TOTAL=TIMELINE.reduce((a,b)=>a+b.dur,0);
+function sampleTimeline(tMs){
+  let t=((tMs%TL_TOTAL)+TL_TOTAL)%TL_TOTAL;
+  for(let i=0;i<TIMELINE.length;i++){
+    const seg=TIMELINE[i];
+    if(t<seg.dur){
+      const elapsed=t;
+      if(seg.state==='end'){
+        const prev=TIMELINE[i-1];
+        return {state:'end',elapsed,segIdx:i,drawState:prev.state,drawT:prev.dur,alphaMul:clamp(1-elapsed/seg.dur)};
+      }
+      if(seg.state==='idle') return {state:'idle',elapsed,segIdx:i,drawState:'idle',drawT:0,alphaMul:1};
+      return {state:seg.state,elapsed,segIdx:i,drawState:seg.state,drawT:elapsed,alphaMul:1};
+    }
+    t-=seg.dur;
+  }
+  return {state:'idle',elapsed:0,segIdx:0,drawState:'idle',drawT:0,alphaMul:1};
+}
+function airForTimeline(tMs){
+  // deterministic air-row alpha for sync demo: 1 idle, 0 active, 140ms ramps
+  let t=((tMs%TL_TOTAL)+TL_TOTAL)%TL_TOTAL;
+  const wakeStart=500, wakeDur=240, endStart=500+240+2200+900+3000, endDur=360;
+  if(t>=TL_TOTAL-0.001) return 1;
+  // after end+360 -> ramp 1 over 140
+  const afterEnd=endStart+endDur;
+  if(t>=afterEnd && t<afterEnd+140) return (t-afterEnd)/140;
+  if(t>=afterEnd) return 1;
+  if(t>=wakeStart && t<wakeStart+140) return 1-(t-wakeStart)/140;
+  if(t>=wakeStart) return 0;
+  return 1;
+}
+
+/* ============================================================
+   包络 & 失败闪烁
+============================================================ */
+function envAt(t, seed=0){
+  const v=0.58+0.28*Math.sin(2*Math.PI*t/0.62+seed)+0.14*Math.sin(2*Math.PI*t/0.31+1.3+seed*0.7);
+  return clamp(v,0.12,1);
+}
+function failureAlpha(tMs){
+  if(tMs<660){
+    return (tMs%440)<220 ? 0.52 : 0.18;
+  }
+  return 0.18*clamp(1-(tMs-660)/360);
+}
+
+/* ============================================================
+   背景（4032 坐标）
+============================================================ */
+function drawBg(ctx, skin, layout, airAlpha){
+  if(layout==='coex'){ ctx.drawImage(IMG.coex[skin],0,0); return; }
+  ctx.drawImage(IMG.ref[skin],0,0);
+  if(airAlpha<0.999){
+    ctx.save();
+    ctx.beginPath(); ctx.rect(3560,156,440,82); ctx.clip();
+    ctx.globalAlpha=1-airAlpha;
+    ctx.drawImage(IMG.base[skin],0,0);
+    ctx.globalAlpha=skin==='night'?0.12:0.52;
+    ctx.fillStyle=skin==='night'?'#FFFFFF':'#0B1220';
+    ctx.fillRect(3560,172,440,1);
+    ctx.restore();
+  }
+}
+
+/* ============================================================
+   语音形态绘制（4032 坐标）
+   mode: wake|listening|thinking|speaking|failure
+============================================================ */
+function drawRingForm(ctx, skin, mode, tMs, alphaMul){
+  const c=COL[skin], night=skin==='night';
+  const cx=3858, cy=202;
+  const t=tMs/1000;
+  const neutral=(mode==='failure');
+  const col=neutral?c.gray:c.accent;
+  const hi=neutral?c.gray:c.hi;
+  const rBase=23.5;
+  let r=rBase, ringAlpha=0.94;
+  ctx.save();
+
+  // night soft glow underlay
+  if(night && !neutral){
+    ctx.globalAlpha=0.16*alphaMul;
+    ctx.strokeStyle=c.accent; ctx.lineWidth=7.5;
+    ctx.beginPath(); ctx.arc(cx,cy,rBase,0,Math.PI*2); ctx.stroke();
+  }
+  // halo ring
+  ctx.globalAlpha=(neutral?0.18:0.22)*alphaMul;
+  ctx.strokeStyle=neutral?c.gray:c.accent; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.arc(cx,cy,27,0,Math.PI*2); ctx.stroke();
+
+  ctx.globalAlpha=ringAlpha*alphaMul;
+  ctx.strokeStyle=col; ctx.lineWidth=2.4; ctx.lineCap='round';
+
+  if(mode==='wake'){
+    const p=clamp(tMs/240);
+    ctx.beginPath(); ctx.arc(cx,cy,rBase,-Math.PI/2,-Math.PI/2+Math.PI*2*p); ctx.stroke();
+    ctx.globalAlpha=0.95*alphaMul; ctx.fillStyle=hi;
+    ctx.beginPath(); ctx.arc(cx,cy,2.2,0,Math.PI*2); ctx.fill();
+  } else if(mode==='thinking'){
+    const rot=(tMs/900)*Math.PI*2;
+    for(let k=0;k<3;k++){
+      const a0=rot+k*Math.PI*2/3;
+      ctx.beginPath(); ctx.arc(cx,cy,22.5,a0,a0+82*Math.PI/180); ctx.stroke();
+    }
+    ctx.fillStyle=hi;
+    for(let k=-1;k<=1;k++){
+      ctx.beginPath(); ctx.arc(cx+k*8,cy,1.6,0,Math.PI*2); ctx.fill();
+    }
+  } else {
+    if(mode==='listening'){
+      const s=Math.sin(Math.PI*2*t/1.25);
+      r=rBase+2*s; ringAlpha=0.72+0.18*s;
+    } else if(mode==='speaking'){
+      const e=envAt(t);
+      r=rBase+1.2*Math.sin(Math.PI*2*t/0.62);
+      ringAlpha=0.62+0.18*e;
+    }
+    ctx.globalAlpha=ringAlpha*alphaMul;
+    ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.stroke();
+    // center 3 bars
+    let hs=[10,17,12];
+    if(mode==='listening'){
+      hs=hs.map((h,i)=>h*(0.82+0.22*Math.sin(Math.PI*2*t/0.8+i*1.1)));
+    } else if(mode==='speaking'){
+      hs=[9,13,10].map((h,i)=>h*(0.6+1.7*envAt(t+i*0.09)));
+    } else if(mode==='failure'){
+      hs=[8,8,8];
+    }
+    const bw=4, gap=5, x0=cx-(3*bw+2*gap)/2;
+    ctx.fillStyle=hi;
+    ctx.globalAlpha=(neutral?0.55:0.96)*alphaMul;
+    for(let i=0;i<3;i++){
+      const h=Math.min(30,hs[i]);
+      const bx=x0+i*(bw+gap), by=cy-h/2;
+      roundRect(ctx,bx,by,bw,h,2); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function roundRect(ctx,x,y,w,h,r){
+  r=Math.min(r,w/2,h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+const WAVE_N=24, WAVE_X0=3773, WAVE_W=4, WAVE_GAP=(170-WAVE_N*WAVE_W)/(WAVE_N-1), WAVE_TOP=176;
+function waveHeights(mode,tMs){
+  const t=tMs/1000;
+  const h=new Array(WAVE_N).fill(4);
+  if(mode==='wake'){
+    const p=clamp(tMs/240);
+    for(let i=0;i<WAVE_N;i++){
+      const d=Math.abs(i-11.5)/11.5;
+      h[i]=4+4*clamp(p*1.55-d*1.15);
+    }
+  } else if(mode==='listening'){
+    const base=0.5+0.5*Math.sin(Math.PI*2*t/1.25);
+    for(let i=0;i<WAVE_N;i++){
+      h[i]=6+7*base*(0.6+0.4*Math.sin(Math.PI*2*t/0.8+i*0.55));
+    }
+  } else if(mode==='thinking'){
+    for(let i=0;i<WAVE_N;i++){
+      const dc=Math.abs(i-11.5);
+      if(dc<=3.1) h[i]=8+18*(0.5+0.5*Math.sin(Math.PI*2*t/0.9+i*0.9));
+      else h[i]=4;
+    }
+  } else if(mode==='speaking'){
+    for(let i=0;i<WAVE_N;i++){
+      const e2=envAt(t+i*0.035);
+      h[i]=4+46*e2*(0.32+0.68*(0.5+0.5*Math.sin(Math.PI*2*t/0.44+i*0.73)));
+    }
+  } else if(mode==='failure'){
+    h.fill(6);
+  }
+  return h.map(v=>clamp(v,4,50));
+}
+function drawWaveForm(ctx, skin, mode, tMs, alphaMul){
+  const c=COL[skin], night=skin==='night';
+  const neutral=(mode==='failure');
+  const col=neutral?c.gray:c.accent;
+  const hs=waveHeights(mode,tMs);
+  const a=(neutral?0.52:0.94)*alphaMul;
+  ctx.save();
+  if(night && !neutral){
+    ctx.globalAlpha=0.20*alphaMul;
+    ctx.fillStyle=c.accent;
+    for(let i=0;i<WAVE_N;i++){
+      const x=WAVE_X0+i*(WAVE_W+WAVE_GAP);
+      roundRect(ctx,x-1.5,WAVE_TOP-1,WAVE_W+3,hs[i]+2,3); ctx.fill();
+    }
+  }
+  ctx.globalAlpha=a;
+  ctx.fillStyle=col;
+  for(let i=0;i<WAVE_N;i++){
+    const x=WAVE_X0+i*(WAVE_W+WAVE_GAP);
+    roundRect(ctx,x,WAVE_TOP,WAVE_W,hs[i],2); ctx.fill();
+  }
+  if(!neutral){
+    ctx.globalAlpha=0.92*alphaMul;
+    ctx.fillStyle=c.hi;
+    const idxs=mode==='speaking'?[5,13,14]:(mode==='listening'?[]:[10,11,12,13]);
+    for(const i of idxs){
+      const x=WAVE_X0+i*(WAVE_W+WAVE_GAP);
+      const hh=Math.min(6.2,hs[i]);
+      ctx.beginPath(); ctx.arc(x+WAVE_W/2, WAVE_TOP+hh/2+0.6, 1.5, 0, Math.PI*2); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawBandForm(ctx, skin, mode, tMs, alphaMul){
+  const c=COL[skin], night=skin==='night';
+  const neutral=(mode==='failure');
+  const col=neutral?c.gray:c.accent;
+  const core=neutral?c.gray:c.core;
+  const x0=3773, x1=3943, y0=175, hgt=3;
+  const t=tMs/1000;
+  ctx.save();
+
+  function baseBand(a){
+    ctx.globalAlpha=a*alphaMul; ctx.fillStyle=col;
+    roundRect(ctx,x0,y0,x1-x0,hgt,1.5); ctx.fill();
+  }
+  function head(xHead, intensity, tailLen){
+    // night glow
+    if(night && !neutral){
+      ctx.globalAlpha=0.22*intensity*alphaMul; ctx.fillStyle=c.accent;
+      roundRect(ctx,x0,y0-0.2,x1-x0,hgt+3.6,3); ctx.fill();
+    }
+    const gl=ctx.createLinearGradient(xHead-tailLen,0,xHead+16,0);
+    gl.addColorStop(0,'rgba(126,215,255,0)');
+    gl.addColorStop(0.72,night?`rgba(126,215,255,${0.55*intensity})`:`rgba(10,111,92,${0.55*intensity})`);
+    gl.addColorStop(1,night?`rgba(176,234,255,${0.98*intensity})`:`rgba(10,111,92,${0.98*intensity})`);
+    ctx.globalAlpha=alphaMul; ctx.fillStyle=gl;
+    const sx=Math.max(x0,xHead-tailLen);
+    const ex=Math.min(x1,xHead+16);
+    if(ex>sx){ ctx.fillRect(sx,y0-0.4,ex-sx,hgt+0.8); }
+    // head dot
+    ctx.globalAlpha=alphaMul; ctx.fillStyle=neutral?c.gray:(night?c.hi:'#0A111E');
+    ctx.beginPath(); ctx.arc(Math.min(x1-3,Math.max(x0+3,xHead)),y0+1.5,2.0,0,Math.PI*2); ctx.fill();
+  }
+
+  if(mode==='wake'){
+    const p=clamp(tMs/200);
+    const half=85*p;
+    ctx.globalAlpha=(0.35+0.6*p)*alphaMul; ctx.fillStyle=col;
+    roundRect(ctx,3858-half,y0,half*2,hgt,1.5); ctx.fill();
+    ctx.globalAlpha=0.92*alphaMul; ctx.fillStyle=c.hi;
+    ctx.beginPath(); ctx.arc(3858,y0+1.5,1.8,0,Math.PI*2); ctx.fill();
+  } else if(mode==='listening'){
+    const s=0.5+0.5*Math.sin(Math.PI*2*t/2.5);
+    baseBand(0.34+0.3*s);
+    head(3858,0.55+0.35*s,70);
+  } else if(mode==='thinking'){
+    baseBand(0.28);
+    const headX=x0+170*((tMs/900)%1);
+    head(headX,0.95,80);
+  } else if(mode==='speaking'){
+    baseBand(0.3);
+    const headX=x0+170*((tMs/500)%1);
+    head(headX,0.55+0.42*envAt(t),70);
+  } else if(mode==='failure'){
+    baseBand(0.42);
+  }
+  ctx.restore();
+}
+function drawVoice(ctx, skin, form, state, tMs, alphaMul){
+  if(!state || state==='idle' || alphaMul<=0.002) return;
+  if(form==='A') drawRingForm(ctx,skin,state,tMs,alphaMul);
+  else if(form==='B') drawWaveForm(ctx,skin,state,tMs,alphaMul);
+  else drawBandForm(ctx,skin,state,tMs,alphaMul);
+}
+
+/* ============================================================
+   静态样张放大镜
+============================================================ */
+function paintStaticLoupe(canvas){
+  const src=canvas.dataset.src; if(!src) return;
+  const c=canvas.getContext('2d');
+  const img=new Image();
+  img.onload=()=>{
+    c.setTransform(1,0,0,1,0,0);
+    c.clearRect(0,0,canvas.width,canvas.height);
+    const scale=canvas.width/340; // crop 340x122
+    c.drawImage(img,3660,130,340,122,0,0,canvas.width,canvas.height);
+    c.setTransform(scale,0,0,scale,-3660*scale,-130*scale);
+    drawGuides(c,scale);
+    c.setTransform(1,0,0,1,0,0);
+  };
+  img.src=src;
+}
+function drawGuides(ctx,scale){
+  ctx.save();
+  ctx.lineWidth=1/scale;
+  // hairline marker
+  ctx.strokeStyle='rgba(255,127,127,.9)'; ctx.setLineDash([5/scale,4/scale]);
+  ctx.beginPath(); ctx.moveTo(3668,172.5); ctx.lineTo(3992,172.5); ctx.stroke();
+  // cove box
+  ctx.strokeStyle='rgba(126,215,255,.95)'; ctx.setLineDash([4/scale,3/scale]);
+  ctx.strokeRect(COVE.x0,COVE.y0,COVE.x1-COVE.x0,COVE.y1-COVE.y0);
+  ctx.setLineDash([]);
+  // one-line caption under the cove (inside empty bottom margin)
+  ctx.font=`${11/scale}px SairaLocal, ui-monospace, monospace`;
+  ctx.fillStyle='rgba(190,236,255,.92)';
+  ctx.fillText('cove 3773–3943 × 175–228', 3668, 240);
+  ctx.fillStyle='rgba(255,150,150,.95)';
+  ctx.fillText('hairline y=172.5 · 不碰', 3842, 240);
+  ctx.restore();
+}
+
+/* ============================================================
+   主舞台
+============================================================ */
+const stage={
+  skin:'night', layout:'nav', form:'B', guides:true,
+  timelineOn:false, timelineT0:performance.now(),
+  manualState:'listening', stateEnter:performance.now(),
+  prevState:'speaking', freezeT:450, airAlpha:1, lastNow:performance.now(),
+  autoWake:false
+};
+const liveMain=document.getElementById('liveMain');
+const liveLoupe=document.getElementById('liveLoupe');
+const lctxMain=liveMain.getContext('2d');
+const lctxLoupe=liveLoupe.getContext('2d');
+const metaRead=document.getElementById('metaRead');
+
+function sampleManual(now){
+  const el=now-stage.stateEnter;
+  if(stage.manualState==='idle') return {state:'idle',elapsed:el,drawState:'idle',drawT:0,alphaMul:1};
+  if(stage.manualState==='end'){
+    return {state:'end',elapsed:el,drawState:stage.prevState,drawT:stage.freezeT,alphaMul:clamp(1-el/360)};
+  }
+  if(stage.manualState==='failure'){
+    return {state:'failure',elapsed:el,drawState:'failure',drawT:el,alphaMul:failureAlpha(el)};
+  }
+  return {state:stage.manualState,elapsed:el,drawState:stage.manualState,drawT:el,alphaMul:1};
+}
+function tickManual(now){
+  const el=now-stage.stateEnter;
+  if(stage.manualState==='wake' && el>240){
+    stage.prevState='wake'; stage.freezeT=240;
+    stage.manualState='listening'; stage.stateEnter=now; updateStateButtons();
+  } else if(stage.manualState==='end' && el>360){
+    stage.manualState='idle'; stage.stateEnter=now; updateStateButtons();
+  } else if(stage.manualState==='failure' && el>1020){
+    stage.manualState='idle'; stage.stateEnter=now; updateStateButtons();
+  }
+}
+function renderStage(now){
+  if(!IMG.ref.night) return;
+  const dt=Math.min(100,now-stage.lastNow); stage.lastNow=now;
+  if(!stage.timelineOn) tickManual(now);
+  const s=stage.timelineOn?sampleTimeline(now-stage.timelineT0):sampleManual(now);
+  // air-row ramp first, so the frame drawn uses the up-to-date value
+  let target=0;
+  if(s.state==='idle') target=1;
+  else if(s.state==='end' && s.elapsed>=360) target=1;
+  if(stage.airAlpha!==target){
+    const step=dt/140;
+    stage.airAlpha+=Math.sign(target-stage.airAlpha)*Math.min(step,Math.abs(target-stage.airAlpha));
+    stage.airAlpha=clamp(stage.airAlpha);
+  }
+  drawMainScene(s);
+  drawLoupeScene(s);
+  updateMeta(s,now);
+}
+function drawMainScene(s){
+  const ctx=lctxMain;
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,W,H);
+  drawBg(ctx,stage.skin,stage.layout,stage.layout==='coex'?0:stage.airAlpha);
+  drawVoice(ctx,stage.skin,stage.form,s.drawState,s.drawT,s.alphaMul);
+}
+function drawLoupeScene(s){
+  const ctx=lctxLoupe;
+  const outW=liveLoupe.width, outH=liveLoupe.height; // 646x232
+  const cropX=3660, cropY=130, cropW=340, cropH=122;
+  const scale=outW/cropW;
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,outW,outH);
+  ctx.fillStyle='#000'; ctx.fillRect(0,0,outW,outH);
+  ctx.setTransform(scale,0,0,scale,-cropX*scale,-cropY*scale);
+  drawBg(ctx,stage.skin,stage.layout,stage.layout==='coex'?0:stage.airAlpha);
+  drawVoice(ctx,stage.skin,stage.form,s.drawState,s.drawT,s.alphaMul);
+  if(stage.guides) drawGuides(ctx,scale);
+  ctx.setTransform(1,0,0,1,0,0);
+}
+const STATE_NAMES={idle:'待机',wake:'唤醒',listening:'聆听',thinking:'思考',speaking:'播报',end:'结束',failure:'失败'};
+const FORM_NAMES={A:'A 呼吸环',B:'B 声纹帘',C:'C 线声'};
+const LAYOUT_NAMES={nav:'导航 / 日间',coex:'歌词共存最坏'};
+function updateMeta(s,now){
+  const activeState=s.state==='end'?stage.prevState:(s.state==='idle'?'idle':s.state);
+  const phase=((now-(stage.timelineOn?stage.timelineT0:stage.stateEnter))/1000);
+  const airTxt=stage.layout==='coex'?'air 行已收（A++ Step 1）':(stage.airAlpha>0.98?'air 行正常显示':(stage.airAlpha<0.02?'air 行已让位（α 0）':`air 行退让中 α ${stage.airAlpha.toFixed(2)}`));
+  metaRead.innerHTML=
+    `<div class="row"><span>形态 <b>${FORM_NAMES[stage.form]}</b></span><span>主题 <b>${stage.skin==='night'?'夜':'日'}</b></span><span>布局 <b>${LAYOUT_NAMES[stage.layout]}</b></span></div>`+
+    `<div class="row"><span>当前态 <b>${STATE_NAMES[s.state]||s.state}</b></span><span>本态已走 <b>${Math.round(s.elapsed)} ms</b></span><span>${airTxt}</span></div>`+
+    `<div class="row"><span>锚点 <b>x 3773–3943 · y 175–228</b></span><span>与发丝线重叠 <b>0 px</b></span><span>与歌词/导航/红绿灯重叠 <b>0 px</b></span></div>`;
+}
+
+/* segmented controls */
+function bindSeg(id, cb){
+  const el=document.getElementById(id);
+  el.addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    [...el.querySelectorAll('button')].forEach(x=>x.classList.toggle('on',x===b));
+    cb(b.dataset.v);
+  });
+}
+bindSeg('segSkin',v=>{stage.skin=v;});
+bindSeg('segLayout',v=>{stage.layout=v;});
+bindSeg('segForm',v=>{stage.form=v;});
+bindSeg('segGuide',v=>{stage.guides=v==='on';});
+function updateStateButtons(){
+  const cur=stage.timelineOn?'script':stage.manualState;
+  document.querySelectorAll('#stateBtns button').forEach(b=>{
+    b.classList.toggle('on',b.dataset.s===cur || (cur==='listening' && b.dataset.s==='wake' && false));
+  });
+}
+document.getElementById('stateBtns').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  const s=b.dataset.s;
+  const now=performance.now();
+  if(s==='script'){
+    stage.timelineOn=true; stage.timelineT0=now;
+  } else {
+    if(s==='end'){
+      // freeze previous active state
+      const prev=stage.timelineOn?sampleTimeline(now-stage.timelineT0):sampleManual(now);
+      stage.prevState=(prev.drawState&&prev.drawState!=='idle')?prev.drawState:'speaking';
+      stage.freezeT=prev.drawT||450;
+    }
+    stage.timelineOn=false;
+    stage.manualState=s;
+    stage.stateEnter=now;
+    if(s==='idle'){ /* air returns */ }
+  }
+  updateStateButtons();
+});
+
+/* ============================================================
+   区域图（SVG）
+============================================================ */
+const MAP_NAV={
+  modules:[
+    {label:'模式标',x0:920,x1:1035,inkY:[140,203]},
+    {label:'能耗',x0:1260.2,x1:1521.2,inkY:[92,234]},
+    {label:'合并导航块 500×114',x0:1746.4,x1:2246.4,boxY:[80,194],inkY:[86,187]},
+    {label:'时间 368',x0:2471.6,x1:2839.6,inkY:[82,222]},
+    {label:'天气 293',x0:3064.8,x1:3357.8,inkY:[87,221]},
+    {label:'空调',x0:3690,x1:3836,inkY:[92,153],small:true},
+  ],
+  gaps:[[1035,1260.2,'225.2'],[1521.2,1746.4,'225.2'],[2246.4,2471.6,'225.2'],[2839.6,3064.8,'225.2'],[3357.8,3583,'225.2']],
+  air:{x0:3583,x1:3943,inkY:[163,213]},
+  clusterLabel:{x0:3583,x1:3943},
+  lyrics:null,
+  weatherInk:[3065,87,3358,221],
+};
+const MAP_COEX={
+  modules:[
+    {label:'模式标',x0:920,x1:1035,inkY:[140,203]},
+    {label:'能耗',x0:1101.2,x1:1362.2,inkY:[92,234]},
+    {label:'合并导航块 500×114',x0:1428.4,x1:1928.4,boxY:[80,194],inkY:[86,187]},
+    {label:'歌词 12 字 · 1353',x0:1994.6,x1:3347.6,inkY:[63,213]},
+    {label:'天气 293',x0:3413.8,x1:3706.8,inkY:[56,221]},
+    {label:'空调 170',x0:3773,x1:3943,inkY:[92,153],small:true},
+  ],
+  gaps:[[1035,1101.2,'66.2'],[1362.2,1428.4,'66.2'],[1928.4,1994.6,'66.2'],[3347.6,3413.8,'66.2'],[3706.8,3773,'66.2']],
+  air:{x0:3583,x1:3943,inkY:[163,213],collapsed:true},
+  clusterLabel:null,
+  lyrics:[1987,63,3340,213],
+  weatherInk:[3418,56,3711,221],
+};
+function renderZoneMap(which){
+  const d=which==='nav'?MAP_NAV:MAP_COEX;
+  const vx=880, vy=0, vw=3160, vh=430;
+  const MONO='ui-monospace, SairaLocal, monospace';
+  let s=`<svg viewBox="${vx} ${vy} ${vw} ${vh}" xmlns="http://www.w3.org/2000/svg" font-family="Noto Sans SC, sans-serif">`;
+  s+=`<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="#070b11"/>`;
+  // content band
+  s+=`<rect x="${vx}" y="48" width="${vw}" height="188" fill="rgba(255,255,255,.018)" stroke="rgba(255,255,255,.10)" stroke-width="1.5"/>`;
+  s+=`<text x="2080" y="34" fill="rgba(238,243,250,.55)" font-size="26" font-family="${MONO}">内容带 y ∈ [48, 236)</text>`;
+  // SR + feather + old dark edge
+  s+=`<rect x="880" y="48" width="20" height="188" fill="rgba(142,233,191,.18)" stroke="rgba(142,233,191,.55)" stroke-width="1.5"/>`;
+  s+=`<rect x="900" y="48" width="40" height="188" fill="rgba(142,233,191,.10)" stroke="rgba(142,233,191,.6)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  s+=`<rect x="940" y="48" width="100" height="188" fill="rgba(142,233,191,.045)" stroke="rgba(142,233,191,.32)" stroke-width="1.5"/>`;
+  s+=`<text x="890" y="270" fill="#8ee9bf" font-size="25" font-family="${MONO}">SR 洞 x&lt;900</text>`;
+  s+=`<text x="1120" y="270" fill="#8ee9bf" font-size="25" font-family="${MONO}">羽化 900–940（40px）</text>`;
+  s+=`<text x="1640" y="270" fill="rgba(142,233,191,.8)" font-size="25" font-family="${MONO}">旧暗边 940–1042 由背景覆盖</text>`;
+  // cluster outline (nav)
+  if(d.clusterLabel){
+    s+=`<rect x="3583" y="48" width="360" height="188" rx="6" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.5" stroke-dasharray="6 5"/>`;
+    s+=`<text x="3940" y="34" text-anchor="end" fill="rgba(238,243,250,.58)" font-size="23" font-family="${MONO}">右端簇 360（空调 + air 行）</text>`;
+  }
+  // modules
+  for(const m of d.modules){
+    const y0=m.boxY?m.boxY[0]:m.inkY[0], y1=m.boxY?m.boxY[1]:m.inkY[1];
+    const h=y1-y0, w=m.x1-m.x0;
+    s+=`<rect x="${m.x0}" y="${y0}" width="${w}" height="${h}" rx="6" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.38)" stroke-width="1.6"/>`;
+    if(m.small){
+      s+=`<text x="${m.x0+w/2}" y="${y0-12}" text-anchor="middle" fill="#eef3fa" font-size="26">${m.label}</text>`;
+    } else {
+      s+=`<text x="${m.x0+w/2}" y="${y0+h/2+10}" text-anchor="middle" fill="#eef3fa" font-size="30">${m.label}</text>`;
+    }
+  }
+  // air row
+  if(d.air){
+    if(d.air.collapsed){
+      s+=`<rect x="${d.air.x0}" y="${d.air.inkY[0]}" width="${d.air.x1-d.air.x0}" height="${d.air.inkY[1]-d.air.inkY[0]}" rx="5" fill="rgba(255,184,107,.08)" stroke="rgba(255,184,107,.6)" stroke-width="1.6" stroke-dasharray="7 5"/>`;
+      s+=`<text x="3588" y="196" fill="rgba(255,184,107,.9)" font-size="21" font-family="${MONO}">air 行已收（Step 1）</text>`;
+    } else {
+      s+=`<rect x="${d.air.x0}" y="${d.air.inkY[0]}" width="${d.air.x1-d.air.x0}" height="${d.air.inkY[1]-d.air.inkY[0]}" rx="5" fill="rgba(255,184,107,.20)" stroke="rgba(255,184,107,.75)" stroke-width="1.6"/>`;
+      s+=`<text x="3596" y="188" fill="#ffb86b" font-size="25">air 行 3 项</text>`;
+      s+=`<text x="3596" y="208" fill="rgba(255,184,107,.88)" font-size="20">语音期间原地让位</text>`;
+    }
+  }
+  // hairline
+  s+=`<line x1="940" y1="172.5" x2="3944" y2="172.5" stroke="#ff7f7f" stroke-width="2.2" stroke-dasharray="8 5"/>`;
+  s+=`<line x1="2120" y1="328" x2="2190" y2="328" stroke="#ff7f7f" stroke-width="2.2" stroke-dasharray="8 5"/>`;
+  s+=`<text x="2204" y="337" fill="#ff9b9b" font-size="25" font-family="${MONO}">发丝线 y=172.5（冻结，不碰）</text>`;
+  // gaps
+  for(const g of d.gaps){
+    const mid=(g[0]+g[1])/2, gw=g[1]-g[0];
+    if(gw>100){
+      s+=`<line x1="${g[0]+4}" y1="306" x2="${g[1]-4}" y2="306" stroke="rgba(238,243,250,.35)" stroke-width="1.5"/>`;
+      s+=`<line x1="${g[0]+4}" y1="300" x2="${g[0]+4}" y2="312" stroke="rgba(238,243,250,.35)" stroke-width="1.5"/>`;
+      s+=`<line x1="${g[1]-4}" y1="300" x2="${g[1]-4}" y2="312" stroke="rgba(238,243,250,.35)" stroke-width="1.5"/>`;
+      s+=`<text x="${mid}" y="296" text-anchor="middle" fill="rgba(238,243,250,.7)" font-size="25" font-family="${MONO}">${g[2]}</text>`;
+    } else {
+      s+=`<text x="${mid}" y="296" text-anchor="middle" fill="rgba(238,243,250,.6)" font-size="24" font-family="${MONO}">${g[2]}</text>`;
+    }
+  }
+  // cove
+  s+=`<rect x="${COVE.x0}" y="${COVE.y0}" width="${COVE.x1-COVE.x0}" height="${COVE.y1-COVE.y0}" rx="4" fill="rgba(126,215,255,.30)" stroke="#7ed7ff" stroke-width="2.4"/>`;
+  s+=`<line x1="3858" y1="232" x2="3858" y2="342" stroke="rgba(126,215,255,.55)" stroke-width="1.6" stroke-dasharray="4 4"/>`;
+  s+=`<text x="3940" y="366" text-anchor="end" fill="#7ed7ff" font-size="29" font-family="${MONO}">声学舱 3773–3943 × 175–228</text>`;
+  s+=`<text x="3940" y="404" text-anchor="end" fill="rgba(238,243,250,.62)" font-size="24">${which==='nav'?'共存最坏时声学舱不动，不随歌词重排漂移':'左距共存天气墨右 3711 → 62px（≥48 下限）'}</text>`;
+  s+=`</svg>`;
+  document.getElementById('zoneMap').innerHTML=s;
+}
+bindSeg('segMap',v=>renderZoneMap(v));
+renderZoneMap('nav');
+
+/* ============================================================
+   两屏同拍 demo
+============================================================ */
+const syncState={mode:'shared',lag:160,t0:performance.now()};
+const syncMain=document.getElementById('syncMain');
+const syncRemote=document.getElementById('syncRemote');
+const sctxMain=syncMain.getContext('2d');
+const sctxRemote=syncRemote.getContext('2d');
+bindSeg('segSync',v=>{syncState.mode=v;});
+const lagRange=document.getElementById('lagRange'), lagVal=document.getElementById('lagVal');
+lagRange.addEventListener('input',()=>{syncState.lag=+lagRange.value; lagVal.textContent=syncState.lag+'ms';});
+
+function drawMainMock(s){ // s: timeline sample
+  const c=sctxMain, Wm=syncMain.width, Hm=syncMain.height;
+  c.setTransform(1,0,0,1,0,0);
+  c.clearRect(0,0,Wm,Hm);
+  const g=c.createLinearGradient(0,0,0,Hm); g.addColorStop(0,'#070c14'); g.addColorStop(1,'#03060a');
+  c.fillStyle=g; c.fillRect(0,0,Wm,Hm);
+  // subtle grid floor
+  c.strokeStyle='rgba(126,215,255,.07)'; c.lineWidth=1;
+  for(let i=0;i<9;i++){ c.beginPath(); c.moveTo(0,Hm*0.62+i*10); c.lineTo(Wm,Hm*0.62+i*10); c.stroke(); }
+  const state=s.drawState, t=s.drawT/1000;
+  const neutral=state==='failure';
+  let glow=.16, ringR=.58, ringA=.14, lift=0, sweepX=null, eq=.0;
+  if(state==='wake'){ const p=clamp(s.drawT/240); glow=.16+.84*p; ringR=.58+.28*p; ringA=.14+.5*p; lift=10*p; }
+  else if(state==='listening'){ const q=Math.sin(Math.PI*2*t/1.25); glow=.55+.25*q; ringR=.66+.05*q; ringA=.42+.28*q; }
+  else if(state==='thinking'){ glow=.5; ringR=.78; ringA=.34+.16*Math.sin(Math.PI*2*t/0.9); sweepX=((s.drawT/900)%1); }
+  else if(state==='speaking'){ const e=envAt(t); glow=.45+.5*e; ringR=.66+.05*e; ringA=.45+.3*e; eq=e; }
+  else if(state==='failure'){ glow=.14; ringR=.6; ringA=.12; }
+  const cx=Wm/2, cy=Hm*0.64;
+  const accent=neutral?'#bebebe':'#7ED7FF';
+  const aMul=s.alphaMul;
+  c.save();
+  c.globalAlpha=glow*aMul*0.75;
+  const rg=c.createRadialGradient(cx,cy-20,10,cx,cy-20,210);
+  rg.addColorStop(0,'rgba(126,215,255,.34)'); rg.addColorStop(1,'rgba(126,215,255,0)');
+  c.fillStyle=rg; c.fillRect(0,0,Wm,Hm);
+  // floor rings
+  c.globalAlpha=ringA*aMul; c.strokeStyle=accent; c.lineWidth=2;
+  c.beginPath(); c.ellipse(cx,cy+28,Wm*0.42*ringR,Wm*0.10*ringR,0,0,Math.PI*2); c.stroke();
+  c.globalAlpha=ringA*0.5*aMul;
+  c.beginPath(); c.ellipse(cx,cy+28,Wm*0.42*ringR*1.32,Wm*0.10*ringR*1.32,0,0,Math.PI*2); c.stroke();
+
+  // car silhouette (schematic side view)
+  const carW=Wm*0.56, carH=Hm*0.30, x0=cx-carW/2, y0=cy-14-lift;
+  c.globalAlpha=aMul;
+  // shadow
+  c.fillStyle='rgba(0,0,0,.55)';
+  c.beginPath(); c.ellipse(cx,cy+26,carW*0.5,14,0,0,Math.PI*2); c.fill();
+  // body path
+  const bodyGrad=c.createLinearGradient(0,y0-carH,0,y0+carH*0.5);
+  if(neutral){ bodyGrad.addColorStop(0,'#9a9a9a'); bodyGrad.addColorStop(1,'#3c3c3c'); }
+  else { bodyGrad.addColorStop(0,'#3b4a5c'); bodyGrad.addColorStop(.45,'#1c2633'); bodyGrad.addColorStop(1,'#0d131c'); }
+  c.fillStyle=bodyGrad;
+  c.beginPath();
+  c.moveTo(x0+carW*0.04,y0+carH*0.42);
+  c.quadraticCurveTo(x0+carW*0.12,y0-carH*0.05,x0+carW*0.30,y0-carH*0.18);
+  c.quadraticCurveTo(x0+carW*0.46,y0-carH*0.72,x0+carW*0.66,y0-carH*0.70);
+  c.quadraticCurveTo(x0+carW*0.84,y0-carH*0.62,x0+carW*0.94,y0-carH*0.16);
+  c.quadraticCurveTo(x0+carW*1.01,y0+carH*0.06,x0+carW*0.96,y0+carH*0.42);
+  c.lineTo(x0+carW*0.04,y0+carH*0.42);
+  c.closePath(); c.fill();
+  // rim light
+  c.strokeStyle=neutral?'rgba(210,210,210,.5)':'rgba(126,215,255,.55)'; c.lineWidth=1.6; c.stroke();
+  // windows
+  c.fillStyle=neutral?'rgba(30,30,30,.7)':'rgba(126,215,255,.13)';
+  c.beginPath();
+  c.moveTo(x0+carW*0.34,y0-carH*0.14);
+  c.quadraticCurveTo(x0+carW*0.47,y0-carH*0.60,x0+carW*0.64,y0-carH*0.58);
+  c.quadraticCurveTo(x0+carW*0.78,y0-carH*0.52,x0+carW*0.84,y0-carH*0.14);
+  c.closePath(); c.fill();
+  // wheels
+  c.fillStyle=neutral?'#1f1f1f':'#070b10'; c.strokeStyle='rgba(126,215,255,.28)'; c.lineWidth=1.5;
+  for(const wx of [x0+carW*0.24,x0+carW*0.78]){
+    c.beginPath(); c.arc(wx,y0+carH*0.42,carH*0.30,0,Math.PI*2); c.fill(); c.stroke();
+  }
+  // light bar
+  c.globalAlpha=glow*aMul;
+  c.strokeStyle=accent; c.lineWidth=2.6; c.lineCap='round';
+  c.shadowColor=accent; c.shadowBlur=14;
+  c.beginPath(); c.moveTo(x0+carW*0.10,y0+carH*0.28); c.lineTo(x0+carW*0.90,y0+carH*0.28); c.stroke();
+  c.shadowBlur=0;
+  // thinking sweep
+  if(sweepX!==null){
+    c.save();
+    c.beginPath();
+    c.moveTo(x0+carW*0.04,y0+carH*0.42);
+    c.quadraticCurveTo(x0+carW*0.12,y0-carH*0.05,x0+carW*0.30,y0-carH*0.18);
+    c.quadraticCurveTo(x0+carW*0.46,y0-carH*0.72,x0+carW*0.66,y0-carH*0.70);
+    c.quadraticCurveTo(x0+carW*0.84,y0-carH*0.62,x0+carW*0.94,y0-carH*0.16);
+    c.quadraticCurveTo(x0+carW*1.01,y0+carH*0.06,x0+carW*0.96,y0+carH*0.42);
+    c.closePath(); c.clip();
+    const sx=x0+carW*sweepX;
+    const sg=c.createLinearGradient(sx-50,0,sx+10,0);
+    sg.addColorStop(0,'rgba(126,215,255,0)'); sg.addColorStop(.8,'rgba(126,215,255,.42)'); sg.addColorStop(1,'rgba(210,245,255,.85)');
+    c.fillStyle=sg; c.globalAlpha=aMul; c.fillRect(sx-50,y0-carH,sx+56,carH*1.6);
+    c.restore();
+  }
+  // speaking equalizer under car
+  if(eq>0){
+    c.globalAlpha=aMul;
+    for(let i=0;i<7;i++){
+      const e=envAt(t+i*0.055);
+      const h=8+30*e;
+      c.fillStyle=accent; c.globalAlpha=.85*aMul;
+      roundRect(c,cx-70+i*20,cy+44-h,8,h,4); c.fill();
+    }
+  }
+  // tiny labels
+  c.globalAlpha=1; c.fillStyle='rgba(238,243,250,.42)';
+  c.font='12px ui-monospace, monospace';
+  c.fillText('主屏 3D 车模示意（非真实渲染）', 14, 22);
+  c.fillStyle=accent; c.font='13px ui-monospace, monospace';
+  c.fillText('state: '+state+'  t+'+(s.drawT|0)+'ms', 14, Hm-14);
+  c.restore();
+}
+function drawRemoteMock(s, tMs){
+  const c=sctxRemote, outW=syncRemote.width, outH=syncRemote.height;
+  const cropX=3660, cropY=130, cropW=340, cropH=122;
+  const scale=outW/cropW;
+  c.setTransform(1,0,0,1,0,0);
+  c.clearRect(0,0,outW,outH); c.fillStyle='#000'; c.fillRect(0,0,outW,outH);
+  c.setTransform(scale,0,0,scale,-cropX*scale,-cropY*scale);
+  drawBg(c,'night','nav',airForTimeline(tMs));
+  drawVoice(c,'night','B',s.drawState,s.drawT,s.alphaMul);
+  c.setTransform(1,0,0,1,0,0);
+  c.fillStyle='rgba(3,6,10,.78)'; c.fillRect(0,outH-44,outW,44);
+  c.fillStyle='rgba(238,243,250,.5)'; c.font='11px ui-monospace, monospace';
+  c.fillText('远端叠层特写 1.9× · 语音 phase 取 frameTime − t0'+(syncState.mode==='receipt'?' − 收包延迟':''), 12, outH-27);
+  c.fillStyle='#7ed7ff'; c.font='13px ui-monospace, monospace';
+  c.fillText('state: '+s.state+'  t+'+(s.drawT|0)+'ms', 12, outH-9);
+}
+function renderSync(now){
+  if(!IMG.ref.night) return;
+  const tMain=now-syncState.t0;
+  const lag=(syncState.mode==='receipt')?syncState.lag:0;
+  const tRemote=tMain-lag;
+  const sMain=sampleTimeline(tMain);
+  const sRemote=sampleTimeline(tRemote);
+  drawMainMock(sMain);
+  drawRemoteMock(sRemote,tRemote);
+  document.getElementById('mainPhase').textContent='phase '+(tMain/1000).toFixed(2)+'s · '+STATE_NAMES[sMain.state];
+  document.getElementById('remotePhase').textContent='phase '+(tRemote/1000).toFixed(2)+'s · '+STATE_NAMES[sRemote.state];
+  const ro=document.getElementById('syncReadout');
+  const ok=lag<=16.7;
+  ro.innerHTML=
+    `<div class="r ${ok?'ok':'bad'}">两屏相位差<b>${lag} ms</b></div>`+
+    `<div class="r ${ok?'ok':'bad'}">判据（≤1 帧 @60fps）<b>${ok?'PASS':'错拍 > 16.7ms'}</b></div>`+
+    `<div class="r">主屏采样<b>${(tMain/1000).toFixed(2)} s</b></div>`+
+    `<div class="r">远端采样<b>${(tRemote/1000).toFixed(2)} s</b></div>`+
+    `<div class="r">公式<b>frameTime − t_event</b></div>`;
+}
+
+/* ============================================================
+   主循环
+============================================================ */
+let lastMainDraw=0;
+function loop(now){
+  if(now-lastMainDraw>33){ // ~30fps for the big stage
+    renderStage(now);
+    lastMainDraw=now;
+  }
+  renderSync(now);
+  requestAnimationFrame(loop);
+}
+assetsReady.then(()=>{
+  document.querySelectorAll('canvas.loupe').forEach(paintStaticLoupe);
+  stage.lastNow=performance.now();
+  updateStateButtons();
+  requestAnimationFrame(loop);
+}).catch(err=>{
+  document.getElementById('metaRead').innerHTML='<span style="color:#ff7a7a">素材加载失败：'+err.message+'</span>';
+});
+</script>
+</body>
+</html>
