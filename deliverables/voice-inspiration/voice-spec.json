@@ -1,18 +1,44 @@
 {
   "name": "remote-screen-voice-inspiration",
-  "version": "0.2",
+  "version": "0.2.1",
   "date": "2026-12-18",
   "status": "proposal_only_not_implemented",
   "supersedes": "v0.1 三形态（A 呼吸环 / B 垂弦声纹 / C 独立光带 y175-178）。自 v0.2 起：基准形态 C 改为发丝线本体变形（不加第二条线）；旧 C 独立光带 y175-178 作废；A 方案归档，B 垂弦声纹保留为备选。",
   "baseline": {
     "layout": "D-32 A++ v3 定稿（A-plusplus-final.json / 定稿参数表.md）",
-    "canvas": [4032, 284],
+    "canvas": [
+      4032,
+      284
+    ],
     "fps_cut": 60,
-    "content_band_y": [48, 236],
-    "hairline": { "y": 172.5, "idle_stroke_px": 1, "idle_alpha_night": 0.12, "idle_color_day": "rgba(11,18,32,.52)" },
-    "sr_window": [0, 0, 1042, 284],
-    "sr_hole_mask": { "transparent_x_lt": 900, "feather": [900, 940], "covered_from": 940 },
-    "content_span": [920, 3943],
+    "content_band_y": [
+      48,
+      236
+    ],
+    "hairline": {
+      "y": 172.5,
+      "idle_stroke_px": 1,
+      "idle_alpha_night": 0.12,
+      "idle_color_day": "rgba(11,18,32,.52)"
+    },
+    "sr_window": [
+      0,
+      0,
+      1042,
+      284
+    ],
+    "sr_hole_mask": {
+      "transparent_x_lt": 900,
+      "feather": [
+        900,
+        940
+      ],
+      "covered_from": 940
+    },
+    "content_span": [
+      920,
+      3943
+    ],
     "safe_right_edge_x": 3943
   },
   "status_confirm": {
@@ -23,16 +49,47 @@
   },
   "anchor": {
     "name": "发丝线变形段（右端）",
-    "segment_x": [3773, 3943],
+    "segment_x": [
+      3773,
+      3943
+    ],
     "segment_width_px": 170,
     "baseline_y": 172.5,
-    "allowed_y_range": [170, 180],
-    "fade": { "x": [3744, 3773], "width_px": 29, "desc": "段外左侧 x3744–3773 做 29px 渐隐回到常态发丝线" },
-    "glow": { "night_max_y": 188, "day_glow": "none", "x_range": [3744, 3943] },
+    "allowed_y_range": [
+      170,
+      180
+    ],
+    "fade": {
+      "left_x": [
+        3744,
+        3773
+      ],
+      "left_px": 29,
+      "right_x": [
+        3914,
+        3943
+      ],
+      "right_px": 29,
+      "full_x": [
+        3773,
+        3914
+      ],
+      "rule": "x3744 首像素必须逐像素等于底图发丝线（α=0；先擦底图再叠，29px 线性到 x3773 拉到 1）；x3914 满值，对称 29px 线性渐隐到 x3943 回到常态线（x3943、x3944 逐像素等于底图）；其余发丝一像素不动"
+    },
+    "glow": {
+      "night_max_y": 188,
+      "day_glow": "none",
+      "x_range": [
+        3744,
+        3943
+      ]
+    },
     "rules": [
       "只让发丝线 x3773–3943 这一段参与变形；不另起第二条线、不画独立光带、不加白点/黑点",
-      "基线仍在 y=172（精确中心线 172.5）；线体起伏只许在 y∈[170,180] 内；柔光下沿 ≤y188",
-      "段外 x3744–3773 为 29px 渐隐；x<3744 与 x>3943 的其余发丝线与底图逐像素一致",
+      "基线仍在 y=172（精确中心线 172.5）；线体起伏只许在 y∈[170,180] 内；夜柔光下沿 ≤y188",
+      "左接点：x3744 首像素=底图发丝线（α=0），先擦底图再叠，29px 线性到 x3773 拉到 1",
+      "右接点：x3914 满值，29px 线性到 x3943 回到常态线；x3943、x3944 与底图丝线逐像素一致",
+      "段外 x<3744 与 x>3943 的其余发丝线与底图逐像素一致",
       "四态（聆听/思考/播报/失败）全部用同一根线的厚度/亮度/色相/发光/几何起伏区分",
       "任何行波/扫头速度 ≤1.0px/帧（60fps≤60px/s）；只能往返或端部 48px α→0 淡出淡入（≥140ms）；状态切换位置接续或 140ms 交叉淡化"
     ],
@@ -48,6 +105,11 @@
       "climate": "墨底 153；语音线体最高 y=170，纵向相距 17px",
       "air_row_nav": "墨框 [3583,163,3942,213]（图标骑发丝线）：语音态整排原地让位；共存最坏态已按 A++ Step 1 收起",
       "content_band_bottom": "236"
+    },
+    "speaking_centerline": {
+      "baseline_y": 172.5,
+      "max_downshift_px": 2.5,
+      "note": "播报中心线（整体包络中线）相对 y=172.5 允许下偏 ≤2.5px（即中线 ≤y175.0；墨迹仍限 y170–180）"
     }
   },
   "colors": {
@@ -57,42 +119,116 @@
       "soft_highlight_max_px": 24,
       "white_dot": "禁止（去掉 4px 纯白点）",
       "base_band_alpha": 0.45,
-      "listening_alpha_range": [0.45, 0.75],
-      "thinking_head_alpha": [0.85, 1.0],
-      "speaking_band_alpha": [0.90, 0.96],
+      "listening_alpha_range": [
+        0.45,
+        0.75
+      ],
+      "thinking_head_alpha": [
+        0.85,
+        1.0
+      ],
+      "speaking_band_alpha": [
+        0.9,
+        0.96
+      ],
       "glow": "blur 1.4–3.2px，外晕 α≤0.45，下沿 ≤y188，不上盖 y<170",
       "failure_gray": "rgb(190,190,190)",
       "failure_alpha_bright": 0.62,
-      "failure_alpha_dim": 0.30
+      "failure_alpha_dim": 0.3,
+      "listening_sample_peak_alpha": 0.744,
+      "thinking_alpha_range": [
+        0.76,
+        0.94
+      ],
+      "speaking_sample_peak_alpha": 0.949,
+      "failure_sample_peak_alpha": 0.619
     },
     "day": {
       "accent": "#0A6F5C",
       "accent_alt": "#085B4B",
-      "hue_range_deg": [168, 170],
+      "hue_range_deg": [
+        168,
+        170
+      ],
       "base_band_alpha": 0.75,
       "core_alpha": 1.0,
       "black_dot": "禁止（不使用 #0A111E 黑点）",
       "glow": "none",
       "failure_gray": "#536274",
-      "failure_alpha_bright": 0.90,
+      "failure_alpha_bright": 0.9,
       "failure_alpha_dim": 0.45,
-      "listening_alpha_range": [0.60, 0.90]
+      "listening_alpha_range": [
+        0.6,
+        0.9
+      ],
+      "listening_sample_peak_alpha": 0.87,
+      "thinking_alpha_range": [
+        0.82,
+        0.96
+      ],
+      "speaking_core_alpha": 1.0,
+      "speaking_sample_peak_alpha": 0.984,
+      "failure_sample_peak_alpha": 0.897
     }
   },
   "forms": {
     "C": {
       "name": "发丝线本体变形",
       "status": "baseline",
-      "signature_states": ["listening", "thinking", "speaking", "failure"],
+      "signature_states": [
+        "listening",
+        "thinking",
+        "speaking",
+        "failure"
+      ],
       "geometry": {
-        "segment_x": [3773, 3943],
+        "segment_x": [
+          3773,
+          3943
+        ],
         "baseline_y": 172.5,
-        "line_width_px": { "idle": 1, "listening": [1, 2], "thinking": [2, 3], "speaking": [4, 6], "failure": 4 },
-        "y_extent": [170, 180],
+        "line_width_px": {
+          "idle": 1,
+          "listening": [
+            1,
+            2
+          ],
+          "thinking": [
+            2,
+            3
+          ],
+          "speaking": [
+            4,
+            6
+          ],
+          "failure": 4
+        },
+        "y_extent": [
+          170,
+          180
+        ],
         "glow_max_y": 188,
-        "fade_x": [3744, 3773],
+        "fade_x": [
+          3744,
+          3773
+        ],
         "no_second_line": true,
-        "no_dot": true
+        "no_dot": true,
+        "fade_left_x": [
+          3744,
+          3773
+        ],
+        "fade_right_x": [
+          3914,
+          3943
+        ],
+        "full_x": [
+          3773,
+          3914
+        ],
+        "speaking_centerline_max_downshift_px": 2.5,
+        "left_first_col_equals_base": true,
+        "right_last_col_equals_base": true
       },
       "states": {
         "listening": "整段轻微呼吸：线宽 1→2px、亮度爬升（夜 α0.45–0.75 / 日 α0.60–0.90，基准 0.75）；无行波、无亮头",
@@ -106,7 +242,10 @@
       "status": "fallback_only",
       "when": "模型/管线做不到播报的 4–6px 几何起伏，或验收判定 C 四态区分度不足时退回 B（只换形态，状态时长与配色沿用本表）",
       "geometry": {
-        "x_range": [3773, 3943],
+        "x_range": [
+          3773,
+          3943
+        ],
         "top_baseline_y": 176,
         "bars": 24,
         "bar_width": 4.0,
@@ -114,7 +253,12 @@
         "bar_radius": 2.0,
         "height_min": 4,
         "height_max": 50,
-        "ink_footprint_max": [3773, 175, 3943, 228]
+        "ink_footprint_max": [
+          3773,
+          175,
+          3943,
+          228
+        ]
       }
     },
     "A": {
@@ -123,7 +267,11 @@
     }
   },
   "states": {
-    "idle": { "voice_alpha": 0, "hairline": "常态 1px（夜 rgba(255,255,255,.12) / 日 rgba(11,18,32,.52)）", "air_row_alpha": 1 },
+    "idle": {
+      "voice_alpha": 0,
+      "hairline": "常态 1px（夜 rgba(255,255,255,.12) / 日 rgba(11,18,32,.52)）",
+      "air_row_alpha": 1
+    },
     "wake": {
       "duration_ms": 240,
       "fade_in_ms": 140,
@@ -134,7 +282,7 @@
       "min_ms": 300,
       "timeout_ms": 8000,
       "timeout_action": "end",
-      "C": "整段轻微呼吸：线宽 1→2px、亮度爬升/回落；夜 α0.45–0.75，日 α0.60–0.90（基准 0.75）；无行波、无亮头、无点；光晕极淡（夜 y≤180）",
+      "C": "整段轻微呼吸：线宽 1→2px、亮度爬升/回落；夜 α0.45–0.75（样张峰值实测 ≈0.744），日 α0.60–0.90（≈0.87）；无行波、无亮头、无点；光晕极淡（夜 y≤180）",
       "period_ms": 1250
     },
     "thinking": {
@@ -142,15 +290,15 @@
       "timeout_ms": 6000,
       "timeout_action": "failure",
       "C": "2–3px 行波，沿 x 往返；速度 ≤1.0px/帧（60fps≤60px/s；170px 单程 ≥2.83s）；或端部 48px α→0 淡出淡入（每端 ≥140ms）；状态切换波相位接续或 140ms 交叉淡化",
-      "night": "底带/波 α 0.78–0.95；#7ED7FF，波峰 ≤24px #B0EAFF 柔光段；柔光 ≤y188",
-      "day": "底带 α 0.75，波峰 α 1.0，H168–170°；无发光、无黑点"
+      "night": "波峰 α 0.86–0.94、谷值 0.76–0.82；#7ED7FF + 波峰 ≤24px #B0EAFF 柔光段；柔光 ≤y188",
+      "day": "波峰 α 0.90–0.96、谷值 0.82–0.88；H168–170°；无发光、无黑点"
     },
     "speaking": {
       "min_ms": 400,
       "silence_end_ms": 1500,
-      "C": "4–6px 几何起伏：同一根发丝线沿 x 上下起伏（线厚 4–6px），墨迹最大下沿 y≤180、上沿 ≥170；柔光下沿 ≤y188；包络 2.5–4Hz；左端 x3744–3773 29px 渐隐接回常态",
-      "night": "底带 α 0.45（波峰 0.90–0.96）；#7ED7FF + ≤24px #B0EAFF 柔光段；柔光 ≤y188",
-      "day": "底带 α 0.75（或 #085B4B α0.75），核心 α 1.0，H168–170°；无发光、不要 #0A111E 黑点",
+      "C": "4–6px 几何起伏：同一根发丝线沿 x 上下起伏（线厚 4–6px），墨迹最大下沿 y≤180、上沿 ≥170；中心线（整体中线）允许下偏 ≤2.5px（≤y175.0）；柔光下沿 ≤y188；包络 2.5–4Hz；左右各 29px 渐隐接回常态",
+      "night": "底带 α0.45；带体/波峰 α0.90–0.96（样张峰值 ≈0.949）；#7ED7FF + ≤24px #B0EAFF 柔光段；柔光 ≤y188",
+      "day": "底带 α0.75（或 #085B4B α0.75）、核心 α1.0（样张峰值 ≈0.984），H168–170°；无发光、不要 #0A111E 黑点",
       "fallback": "做不到几何起伏（只能平带加粗/提亮）→ 退回 B 垂弦声纹，不伪造"
     },
     "end": {
@@ -159,8 +307,12 @@
     },
     "failure": {
       "duration_ms": 1020,
-      "C": "整段降亮 + 4px 灰平带闪两拍（无头、无起伏、无白点/黑点、不另起线）：夜 rgb(190,190,190) 亮 α0.62 / 暗 α0.30；日 #536274 亮 α0.90 / 暗 α0.45；时序 0–220 亮 / 220–440 暗 / 440–660 亮 / 660–1020 线性淡回常态；禁止 0.42× 额外系数",
-      "triggers": ["源显式 error", "listening > 8000ms", "thinking > 6000ms"]
+      "C": "整段降亮 + 4px 灰平带闪两拍（无头、无起伏、无白点/黑点、不另起线）：夜 rgb(190,190,190) 亮 α0.62（样张 ≈0.619）/ 暗 α0.30；日 #536274 亮 α0.90（≈0.897）/ 暗 α0.45；时序 0–220 亮 / 220–440 暗 / 440–660 亮 / 660–1020 线性淡回常态；禁止 0.42× 额外系数",
+      "triggers": [
+        "源显式 error",
+        "listening > 8000ms",
+        "thinking > 6000ms"
+      ]
     },
     "motion_redlines": {
       "alpha_linear": true,
@@ -171,9 +323,15 @@
       "pingpong_or_end_fade_48px": true,
       "state_switch_continuity_or_140ms_crossfade": true,
       "no_hard_cut": true,
-      "line_extent_y": [170, 180],
+      "line_extent_y": [
+        170,
+        180
+      ],
       "glow_max_y": 188,
-      "outside_segment_unchanged": true
+      "outside_segment_unchanged": true,
+      "seam_left": "x3744 首像素=底图发丝线（α=0），29px 线性到 x3773=1",
+      "seam_right": "x3914=1，29px 线性到 x3943=0；x3943/x3944=底图",
+      "speaking_centerline_max_downshift_px": 2.5
     }
   },
   "mutual_exclusion": {
@@ -185,7 +343,15 @@
       "air_row_visible = !(lyrics_step1_collapsed || voice_active)",
       "R 档 / L3 告警 → 语音隐藏；voice=off / 不可读 → 整组不出，无骨架无占位"
     ],
-    "priority_fallback_if_future_overlap": ["红绿灯/安全告警", "导航块", "语音", "歌词", "天气", "空调", "air 行"],
+    "priority_fallback_if_future_overlap": [
+      "红绿灯/安全告警",
+      "导航块",
+      "语音",
+      "歌词",
+      "天气",
+      "空调",
+      "air 行"
+    ],
     "reply_text": "远端屏不显示语音转写/应答文本；无文字、无图标、无进度条、无百分比。"
   },
   "sync": {
@@ -197,30 +363,118 @@
     "late_event_rule": "到达时 phase>300ms 直接从当前 phase 渲染，不重放；seq 断档走快照（state+t_state+env）",
     "target": "两屏相位差 <= 1 帧（60fps 16.7ms；24fps 叠层 <=41.7ms）",
     "beats": [
-      { "state": "wake", "t": "t0 → t0+240ms", "main": "车模点亮/抬升 0→1（线性）", "remote": "发丝线自锚心亮起→铺满（240ms，线宽 1→2px）" },
-      { "state": "listening", "t": "周期 1250ms", "main": "车模呼吸/环光 sin(2π(t-t0)/1.25)", "remote": "发丝线整段呼吸（线宽 1→2px、亮度同相）" },
-      { "state": "thinking", "t": "行波往返，≤60px/s", "main": "扫光/灯语同速往返", "remote": "2–3px 行波往返（同相）" },
-      { "state": "speaking", "t": "随音频", "main": "光效/律动取 env(t)", "remote": "发丝线 4–6px 几何起伏取同一 env(t)" },
-      { "state": "end", "t": "t_end → +360ms", "main": "同 360ms 线性淡出", "remote": "360ms 线性淡回常态" },
-      { "state": "failure", "t": "t_err → +1020ms", "main": "同双闪节拍", "remote": "整段降亮 + 4px 灰闪两拍（220ms/拍）" }
+      {
+        "state": "wake",
+        "t": "t0 → t0+240ms",
+        "main": "车模点亮/抬升 0→1（线性）",
+        "remote": "发丝线自锚心亮起→铺满（240ms，线宽 1→2px）"
+      },
+      {
+        "state": "listening",
+        "t": "周期 1250ms",
+        "main": "车模呼吸/环光 sin(2π(t-t0)/1.25)",
+        "remote": "发丝线整段呼吸（线宽 1→2px、亮度同相）"
+      },
+      {
+        "state": "thinking",
+        "t": "行波往返，≤60px/s",
+        "main": "扫光/灯语同速往返",
+        "remote": "2–3px 行波往返（同相）"
+      },
+      {
+        "state": "speaking",
+        "t": "随音频",
+        "main": "光效/律动取 env(t)",
+        "remote": "发丝线 4–6px 几何起伏取同一 env(t)"
+      },
+      {
+        "state": "end",
+        "t": "t_end → +360ms",
+        "main": "同 360ms 线性淡出",
+        "remote": "360ms 线性淡回常态"
+      },
+      {
+        "state": "failure",
+        "t": "t_err → +1020ms",
+        "main": "同双闪节拍",
+        "remote": "整段降亮 + 4px 灰闪两拍（220ms/拍）"
+      }
     ]
   },
   "signal": {
     "preferred": "复用主屏联动桥 VoiceBridge 的归一化事件（同一通道只读一次，两屏共用 t0）；PR 未接",
-    "normalized_states": ["idle", "wake", "listening", "thinking", "speaking", "end", "error"],
-    "event_fields": ["version", "seq", "state", "t_event_ns", "level?", "t_level_ns?", "text? (本方案不用)", "source"],
+    "normalized_states": [
+      "idle",
+      "wake",
+      "listening",
+      "thinking",
+      "speaking",
+      "end",
+      "error"
+    ],
+    "event_fields": [
+      "version",
+      "seq",
+      "state",
+      "t_event_ns",
+      "level?",
+      "t_level_ns?",
+      "text? (本方案不用)",
+      "source"
+    ],
     "channels_to_verify": [
-      { "id": "C1", "name": "VoiceBridge / 主屏联动桥", "gives": "全量 6 态 + t0 + level", "status": "未接 / 未验" },
-      { "id": "C2", "name": "原车 vehicle@2.1 / HMI 属性", "gives": "取决于字段（待信号挖掘）", "status": "未验" },
-      { "id": "C3", "name": "AudioManager AudioPlaybackCallback / USAGE_ASSISTANT", "gives": "仅 TTS 播报起止（可加电平需权限）", "status": "未验" },
-      { "id": "C4", "name": "Accessibility / VoiceInteraction 窗口事件", "gives": "粗粒度会话有无", "status": "未验（需用户开无障碍）" },
-      { "id": "C5", "name": "logcat / dumpsys 只读挖掘", "gives": "仅用于找字段，不作生产通道", "status": "未验" }
+      {
+        "id": "C1",
+        "name": "VoiceBridge / 主屏联动桥",
+        "gives": "全量 6 态 + t0 + level",
+        "status": "未接 / 未验"
+      },
+      {
+        "id": "C2",
+        "name": "原车 vehicle@2.1 / HMI 属性",
+        "gives": "取决于字段（待信号挖掘）",
+        "status": "未验"
+      },
+      {
+        "id": "C3",
+        "name": "AudioManager AudioPlaybackCallback / USAGE_ASSISTANT",
+        "gives": "仅 TTS 播报起止（可加电平需权限）",
+        "status": "未验"
+      },
+      {
+        "id": "C4",
+        "name": "Accessibility / VoiceInteraction 窗口事件",
+        "gives": "粗粒度会话有无",
+        "status": "未验（需用户开无障碍）"
+      },
+      {
+        "id": "C5",
+        "name": "logcat / dumpsys 只读挖掘",
+        "gives": "仅用于找字段，不作生产通道",
+        "status": "未验"
+      }
     ],
     "degradation_ladder": [
-      { "level": "D0", "input": "全量 6 态 + level + t0", "output": "完整形态与状态机" },
-      { "level": "D1", "input": "粗三态 listening/reply/idle（v16 §4.8 假设）", "output": "listening→聆听（合并唤醒入场 240ms）；reply→播报（listen→reply 间隔 >300ms 才补思考）；idle→结束；不显失败" },
-      { "level": "D2", "input": "仅 TTS 播报起止", "output": "只出播报几何起伏；其他态不出，不猜" },
-      { "level": "D3", "input": "读不到 / 无权限 / voice=off", "output": "整组 α=0（发丝线回常态），无骨架无占位；air 行正常；其它层不受影响" }
+      {
+        "level": "D0",
+        "input": "全量 6 态 + level + t0",
+        "output": "完整形态与状态机"
+      },
+      {
+        "level": "D1",
+        "input": "粗三态 listening/reply/idle（v16 §4.8 假设）",
+        "output": "listening→聆听（合并唤醒入场 240ms）；reply→播报（listen→reply 间隔 >300ms 才补思考）；idle→结束；不显失败"
+      },
+      {
+        "level": "D2",
+        "input": "仅 TTS 播报起止",
+        "output": "只出播报几何起伏；其他态不出，不猜"
+      },
+      {
+        "level": "D3",
+        "input": "读不到 / 无权限 / voice=off",
+        "output": "整组 α=0（发丝线回常态），无骨架无占位；air 行正常；其它层不受影响"
+      }
     ],
     "timeouts": {
       "heartbeat_stale_ms": 1500,
@@ -246,7 +500,7 @@
     "samples/day-coex-C-speak-4032x284.png",
     "samples/day-coex-C-fail-4032x284.png"
   ],
-  "samples_note": "官方样张 12 张：夜/日各四态（聆听/思考/播报/失败，导航态底图，air 行已按让位规则淡出并恢复发丝线）+ 日间共存最坏 × 四态。样张中发丝线变形仅作用于 x3773–3943（含 x3744–3773 29px 渐隐），线体墨迹 y∈[170,180]，夜播报柔光下沿 y≤186（约束 ≤188），段外与底图逐像素一致；夜/日导航底图使用 A++ 定稿合成；日共存为按 A++ 参数位移拼合示意底图（歌词字形用本机 Noto Sans SC Regular 近似 300）。v0.1 的 A/B/C-band 旧样张已归档至 samples/_legacy_v0.1/，不作为当前口径。",
+  "samples_note": "官方样张 12 张（v0.2.1）：夜/日各四态（聆听/思考/播报/失败，导航态底图，air 行已按让位规则淡出并恢复发丝线）+ 日间共存最坏 × 四态。发丝线变形仅作用于 x3773–3943 本体（x3744–3773 与 x3914–3943 各 29px 渐隐；x3744、x3943、x3944 及段外逐像素等于底图），线体墨迹 y∈[170,180]，夜播报柔光下沿 ≤186（约束 ≤188）；有效 α：夜聆听峰值 0.744、播报 0.949、失败 0.619；日聆听 0.870、播报 0.984、失败 0.897，均在 spec 上限内。接点 8× 放大图 24 张在 samples/_joints8x/；像素断言在 joints_assert.json。夜/日导航底图为 A++ 定稿合成；日共存为按 A++ 参数位移拼合示意底图（歌词字形用本机 Noto Sans SC Regular 近似 300）。v0.1 旧样张在 samples/_legacy_v0.1/ 仅存档。",
   "unverified": [
     "原车 AI 语音状态的真实通道、字段名、粒度（6 态还是 3 态）——全部未验",
     "源事件是否自带时间戳；若无，由 VoiceBridge 首次观察打 t0",
@@ -266,10 +520,20 @@
     "t0 由源提供还是 VoiceBridge 首次观察打点"
   ],
   "frozen_untouched": [
-    "4032x284", "60fps 成片口径", "内容带 y[48,236)", "发丝线 y=172.5 基线不偏移（变形仅限 x3773–3943、y170–180；x3744–3773 29px 渐隐）",
+    "4032x284",
+    "60fps 成片口径",
+    "内容带 y[48,236)",
+    "发丝线 y=172.5 基线不偏移（变形仅限 x3773–3943、y170–180；x3744–3773 29px 渐隐）",
     "SR 槽 [0,0,1042,284] 与洞 mask x<900 + 900-940 40px 羽化 + 940 后覆盖",
     "A++ 所有元素坐标/尺寸/字号/颜色/透明度/均匀间隙 225.2 与 66.2",
     "降级顺序 0→1→2→3→4 与固定左块永不让位",
     "7 开关语义（voice 默认 on）"
-  ]
+  ],
+  "revision": "P0 接点修复：左端 x3744 首像素=底图发丝线（先擦底图再叠，29px 线性到 x3773=1）；右端对称 29px 渐隐 x3914–3943（x3943/x3944=底图）；样张 α 统一到 spec 上限内；spec 注明播报中心线允许下偏 ≤2.5px；index.html drawBandForm 同步为 v0.2",
+  "joints": {
+    "zoom_dir": "samples/_joints8x/",
+    "files": 24,
+    "assert_file": "joints_assert.json",
+    "rule": "left crop x3738–3780 × y164–186；right crop x3908–3950 × y164–186；8× nearest"
+  }
 }

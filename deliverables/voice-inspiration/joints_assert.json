@@ -1,0 +1,302 @@
+{
+ "night-nav-C-listen": {
+  "left": {
+   "x3743_vs_base_diff": 0,
+   "x3744_vs_base_diff": 0,
+   "w3744": 0.0,
+   "w3773": 1.0,
+   "x3773_vs_base_diff": 95
+  },
+  "right": {
+   "w3914": 1.0,
+   "x3914_diff": 104,
+   "x3942_diff": 4,
+   "x3943_diff": 0,
+   "x3944_diff": 0
+  },
+  "bbox": [
+   3745,
+   170,
+   3942,
+   175
+  ],
+  "outside_y_maxdiff": 0,
+  "x_lt3743_maxdiff": 0,
+  "x_gt3944_maxdiff": 0
+ },
+ "night-nav-C-think": {
+  "left": {
+   "x3743_vs_base_diff": 0,
+   "x3744_vs_base_diff": 0,
+   "w3744": 0.0,
+   "w3773": 1.0,
+   "x3773_vs_base_diff": 216
+  },
+  "right": {
+   "w3914": 1.0,
+   "x3914_diff": 174,
+   "x3942_diff": 7,
+   "x3943_diff": 0,
+   "x3944_diff": 0
+  },
+  "bbox": [
+   3745,
+   170,
+   3942,
+   178
+  ],
+  "outside_y_maxdiff": 0,
+  "x_lt3743_maxdiff": 0,
+  "x_gt3944_maxdiff": 0
+ },
+ "night-nav-C-speak": {
+  "left": {
+   "x3743_vs_base_diff": 0,
+   "x3744_vs_base_diff": 0,
+   "w3744": 0.0,
+   "w3773": 1.0,
+   "x3773_vs_base_diff": 223
+  },
+  "right": {
+   "w3914": 1.0,
+   "x3914_diff": 215,
+   "x3942_diff": 7,
+   "x3943_diff": 0,
+   "x3944_diff": 0
+  },
+  "bbox": [
+   3745,
+   170,
+   3942,
+   186
+  ],
+  "outside_y_maxdiff": 0,
+  "x_lt3743_maxdiff": 0,
+  "x_gt3944_maxdiff": 0
+ },
+ "night-nav-C-fail": {
+  "left": {
+   "x3743_vs_base_diff": 0,
+   "x3744_vs_base_diff": 0,
+   "w3744": 0.0,
+   "w3773": 1.0,
+   "x3773_vs_base_diff": 109
+  },
+  "right": {
+   "w3914": 1.0,
+   "x3914_diff": 105,
+   "x3942_diff": 3,
+   "x3943_diff": 0,
+   "x3944_diff": 0
+  },
+  "bbox": [
+   3745,
+   170,
+   3942,
+   174
+  ],
+  "outside_y_maxdiff": 0,
+  "x_lt3743_maxdiff": 0,
+  "x_gt3944_maxdiff": 0
+ },
+ "day-nav-C-listen": {
+  "left": {
+   "x3743_vs_base_diff": 0,
+   "x3744_vs_base_diff": 0,
+   "w3744": 0.0,
+   "w3773": 1.0,
+   "x3773_vs_base_diff": 97
+  },
+  "right": {
+   "w3914": 1.0,
+   "x3914_diff": 97,
+   "x3942_diff": 3,
+   "x3943_diff": 0,
+   "x3944_diff": 0
+  },
+  "bbox": [
+   3745,
+   171,
+   3942,
+   173
+  ],
+  "outside_y_maxdiff": 0,
+  "x_lt3743_maxdiff": 0,
+  "x_gt3944_maxdiff": 0
+ },
+ "day-nav-C-think": {
+  "left": {
+   "x3743_vs_base_diff": 0,
+   "x3744_vs_base_diff": 0,
+   "w3744": 0.0,
+   "w3773": 1.0,
+   "x3773_vs_base_diff": 214
+  },
+  "right": {
+   "w3914": 1.0,
+   "x3914_diff": 184,
+   "x3942_diff": 7,
+   "x3943_diff": 0,
+   "x3944_diff": 0
+  },
+  "bbox": [
+   3745,
+   170,
+   3942,
+   175
+  ],
+  "outside_y_maxdiff": 0,
+  "x_lt3743_maxdiff": 0,
+  "x_gt3944_maxdiff": 0
+ },
+ "day-nav-C-speak": {
+  "left": {
+   "x3743_vs_base_diff": 0,
+   "x3744_vs_base_diff": 0,
+   "w3744": 0.0,
+   "w3773": 1.0,
+   "x3773_vs_base_diff": 218
+  },
+  "right": {
+   "w3914": 1.0,
+   "x3914_diff": 218,
+   "x3942_diff": 8,
+   "x3943_diff": 0,
+   "x3944_diff": 0
+  },
+  "bbox": [
+   3745,
+   170,
+   3942,
+   179
+  ],
+  "outside_y_maxdiff": 0,
+  "x_lt3743_maxdiff": 0,
+  "x_gt3944_maxdiff": 0
+ },
+ "day-nav-C-fail": {
+  "left": {
+   "x3743_vs_base_diff": 0,
+   "x3744_vs_base_diff": 0,
+   "w3744": 0.0,
+   "w3773": 1.0,
+   "x3773_vs_base_diff": 133
+  },
+  "right": {
+   "w3914": 1.0,
+   "x3914_diff": 133,
+   "x3942_diff": 5,
+   "x3943_diff": 0,
+   "x3944_diff": 0
+  },
+  "bbox": [
+   3745,
+   170,
+   3942,
+   174
+  ],
+  "outside_y_maxdiff": 0,
+  "x_lt3743_maxdiff": 0,
+  "x_gt3944_maxdiff": 0
+ },
+ "day-coex-C-listen": {
+  "left": {
+   "x3743_vs_base_diff": 0,
+   "x3744_vs_base_diff": 0,
+   "w3744": 0.0,
+   "w3773": 1.0,
+   "x3773_vs_base_diff": 97
+  },
+  "right": {
+   "w3914": 1.0,
+   "x3914_diff": 97,
+   "x3942_diff": 3,
+   "x3943_diff": 0,
+   "x3944_diff": 0
+  },
+  "bbox": [
+   3745,
+   171,
+   3942,
+   173
+  ],
+  "outside_y_maxdiff": 0,
+  "x_lt3743_maxdiff": 0,
+  "x_gt3944_maxdiff": 0
+ },
+ "day-coex-C-think": {
+  "left": {
+   "x3743_vs_base_diff": 0,
+   "x3744_vs_base_diff": 0,
+   "w3744": 0.0,
+   "w3773": 1.0,
+   "x3773_vs_base_diff": 214
+  },
+  "right": {
+   "w3914": 1.0,
+   "x3914_diff": 184,
+   "x3942_diff": 7,
+   "x3943_diff": 0,
+   "x3944_diff": 0
+  },
+  "bbox": [
+   3745,
+   170,
+   3942,
+   175
+  ],
+  "outside_y_maxdiff": 0,
+  "x_lt3743_maxdiff": 0,
+  "x_gt3944_maxdiff": 0
+ },
+ "day-coex-C-speak": {
+  "left": {
+   "x3743_vs_base_diff": 0,
+   "x3744_vs_base_diff": 0,
+   "w3744": 0.0,
+   "w3773": 1.0,
+   "x3773_vs_base_diff": 218
+  },
+  "right": {
+   "w3914": 1.0,
+   "x3914_diff": 218,
+   "x3942_diff": 8,
+   "x3943_diff": 0,
+   "x3944_diff": 0
+  },
+  "bbox": [
+   3745,
+   170,
+   3942,
+   179
+  ],
+  "outside_y_maxdiff": 0,
+  "x_lt3743_maxdiff": 0,
+  "x_gt3944_maxdiff": 0
+ },
+ "day-coex-C-fail": {
+  "left": {
+   "x3743_vs_base_diff": 0,
+   "x3744_vs_base_diff": 0,
+   "w3744": 0.0,
+   "w3773": 1.0,
+   "x3773_vs_base_diff": 133
+  },
+  "right": {
+   "w3914": 1.0,
+   "x3914_diff": 133,
+   "x3942_diff": 5,
+   "x3943_diff": 0,
+   "x3944_diff": 0
+  },
+  "bbox": [
+   3745,
+   170,
+   3942,
+   174
+  ],
+  "outside_y_maxdiff": 0,
+  "x_lt3743_maxdiff": 0,
+  "x_gt3944_maxdiff": 0
+ }
+}

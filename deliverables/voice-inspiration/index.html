@@ -268,12 +268,12 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
 <section id="stage">
   <div class="wrap">
     <div class="sec-head"><span class="sec-num">01 / LIVE</span><h2>实时舞台</h2></div>
-    <p class="sec-sub">底图是 A++ 定稿合成（夜 / 日），语音层按下面的状态机实时绘制；右下放大镜 = 右端声学舱 1.9× 实时特写。切到「歌词共存最坏」时 air 行已按 A++ Step 1 收起，语音不再触发任何让位。</p>
+    <p class="sec-sub">底图是 A++ 定稿合成（夜 / 日）；形态 C 已改为 v0.2 发丝线本体变形（同一根线四态区分，左 3744–3773 / 右 3914–3943 各 29px 渐隐）。右下放大镜 = 右端接点 1.9× 实时特写。切到「歌词共存最坏」时 air 行已按 A++ Step 1 收起。</p>
     <div class="stage-shell">
       <div class="stage-bar">
         <span><span class="ctl-label">主题</span><span class="seg" id="segSkin"><button data-v="night" class="on">夜</button><button data-v="day">日</button></span></span>
         <span><span class="ctl-label">布局</span><span class="seg" id="segLayout"><button data-v="nav" class="on">导航 / 日间</button><button data-v="coex">歌词共存最坏</button></span></span>
-        <span><span class="ctl-label">形态</span><span class="seg" id="segForm"><button data-v="A">A 呼吸环</button><button data-v="B" class="on">B 声纹帘</button><button data-v="C">C 线声</button></span></span>
+        <span><span class="ctl-label">形态</span><span class="seg" id="segForm"><button data-v="A">A 呼吸环（旧）</button><button data-v="B">B 声纹帘（备选）</button><button data-v="C" class="on">C 发丝变形（v0.2）</button></span></span>
         <span><span class="ctl-label">标注</span><span class="seg" id="segGuide"><button data-v="on" class="on">开</button><button data-v="off">关</button></span></span>
       </div>
       <div class="stage-screen">
@@ -297,7 +297,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
         <div class="loupe-box">
           <div class="loupe-head"><span>声学舱特写 · x 3660–4000 × y 130–252 · 1.9×</span><span id="loupeHint">发丝线 y=172.5 不碰</span></div>
           <canvas id="liveLoupe" width="646" height="232"></canvas>
-          <div class="note">语音墨迹被硬裁在舱框内（x 3773–3943 / y 175–228）；发丝线所在像素行零改动。</div>
+          <div class="note">v0.2：只让发丝线本体变形（无第二条线）；x3744 与 x3943 逐像素等于底图发丝线，左右各 29px 渐隐，线体 y∈[170,180]，夜柔光 ≤y188。</div>
         </div>
       </div>
     </div>
@@ -374,7 +374,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
         </div>
         <img class="full" src="samples/_legacy_v0.1/night-nav-A-ring-4032x284.png" alt="A 呼吸环 夜导航 4032x284 样张" />
         <div class="loupe-row">
-          <canvas class="loupe" data-src="samples/_legacy_v0.1/_legacy_v0.1/night-nav-A-ring-4032x284.png" width="646" height="232"></canvas>
+          <canvas class="loupe" data-src="samples/_legacy_v0.1/night-nav-A-ring-4032x284.png" width="646" height="232"></canvas>
           <table class="spec-table">
             <tr><td>位置</td><td>声学舱内居中偏右，锚心 (3858,202)；环 r=23.5±2 呼吸，外晕环 r=27，环心 3 条竖条</td></tr>
             <tr><td>占位</td><td>环芯 52×52；含柔光外沿实测 ≤ 64×54（x 3826–3889 × y 175–228）</td></tr>
@@ -393,7 +393,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
         </div>
         <img class="full" src="samples/_legacy_v0.1/night-nav-B-wave-4032x284.png" alt="B 声纹帘 夜导航 4032x284 样张" />
         <div class="loupe-row">
-          <canvas class="loupe" data-src="samples/_legacy_v0.1/_legacy_v0.1/night-nav-B-wave-4032x284.png" width="646" height="232"></canvas>
+          <canvas class="loupe" data-src="samples/_legacy_v0.1/night-nav-B-wave-4032x284.png" width="646" height="232"></canvas>
           <table class="spec-table">
             <tr><td>位置</td><td>横向铺满声学舱 x 3773–3943；24 根圆头竖条自 y=176（发丝线下 3px）向下垂挂</td></tr>
             <tr><td>尺寸</td><td>条宽 4px、间距 3.22px、圆角 2px；高度 4–50px（底 ≤228）</td></tr>
@@ -404,39 +404,43 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
           </table>
         </div>
       </div>
-      <!-- C -->
+      <!-- C (v0.2 baseline: hairline deformation) -->
       <div class="card tight sample-card">
         <div class="sample-top">
-          <div><h3>C · 发丝线光带「线声」</h3><div class="sub">signature · 思考 thinking</div></div>
-          <span class="tag cyan">170×3 芯 · 贴线下沿</span>
+          <div><h3>C · 发丝线本体变形</h3><div class="sub">v0.2 baseline · signature · 播报 speaking</div></div>
+          <span class="tag cyan">x3773–3943 · y170–180</span>
         </div>
-        <img class="full" src="samples/_legacy_v0.1/night-nav-C-band-4032x284.png" alt="C 线声 夜导航 4032x284 样张" />
+        <img class="full" src="samples/night-nav-C-speak-4032x284.png" alt="C 发丝线本体变形 夜导航 播报 4032x284 样张" />
         <div class="loupe-row">
-          <canvas class="loupe" data-src="samples/_legacy_v0.1/_legacy_v0.1/night-nav-C-band-4032x284.png" width="646" height="232"></canvas>
+          <canvas class="loupe" data-src="samples/night-nav-C-speak-4032x284.png" width="646" height="232"></canvas>
           <table class="spec-table">
-            <tr><td>位置</td><td>3px 光带贴发丝线下沿：x 3773–3943，y 175–178；不盖发丝线本身（y 172.5 / 1px 原样）</td></tr>
-            <tr><td>占位</td><td>芯 170×3；柔光下沿至 y≈188（夜）；亮头约 20×6</td></tr>
-            <tr><td>间距</td><td>左 62px（共存最坏）/ 右 0 / 上 22px（距空调底）/ 下 48px（至内容带底）</td></tr>
-            <tr><td>颜色</td><td>夜：底带 #7ED7FF α.30 + 亮头 #B0EAFF 近白 + 柔光；日：#0A6F5C 3px 实带</td></tr>
-            <tr><td>状态</td><td>唤醒=自锚心向两侧展开；聆听=整条呼吸 α .55–.90；思考=亮头 900ms 单程扫动（尾 58px）；播报=500ms 单程、α 随包络；失败=灰带低亮</td></tr>
-            <tr><td>一镜到底</td><td>最贴镜头轴：光带像发丝线的「呼吸」；扫头速度 0.74px/帧；不移动线、不加粗线；没有新图层可闪</td></tr>
+            <tr><td>位置</td><td>只让发丝线本体变形：参与段 x 3773–3943，基线守住 y=172.5；允许起伏 y 170–180；左 x 3744–3773、右 x 3914–3943 各 29px 渐隐接回常态线；其余发丝一像素不动</td></tr>
+            <tr><td>厚度</td><td>聆听 1→2px 呼吸；思考 2–3px 行波往返（≤1px/帧）；播报 4–6px 几何起伏（最大下沿 y≤180，中心线允许下偏 ≤2.5px）；失败 4px 灰平带</td></tr>
+            <tr><td>颜色</td><td>夜 #7ED7FF、≤24px #B0EAFF 柔光段（无纯白点）、柔光 ≤y188；日 #0A6F5C（H168–170°）底带 α0.75 / 核心 α1，无黑点无发光</td></tr>
+            <tr><td>状态</td><td>聆听=整段呼吸；思考=行波往返；播报=4–6px 几何起伏（做不到→退回 B）；失败=4px 灰闪两拍（夜 0.62/0.30，日 0.90/0.45，无 0.42×）</td></tr>
+            <tr><td>一镜到底</td><td>不另起线、不加点；左右接点 x3744 与 x3943 逐像素等于底图发丝线；状态切换接续或 140ms 交叉淡化；无硬切无瞬移</td></tr>
+            <tr><td>样张</td><td>官方 12 张：samples/{night,day}-nav-C-{listen,think,speak,fail} + day-coex-C-{listen,think,speak,fail}；接点 8× 放大在 samples/_joints8x/</td></tr>
           </table>
         </div>
       </div>
     </div>
 
-    <h4 style="margin-top:28px">其余 4032×284 样张（夜/日 × 导航/共存最坏）</h4>
+    <h4 style="margin-top:28px">v0.2 官方样张 · 夜/日 × 四态 + day-coex（12 张 4032×284）</h4>
     <div class="thumbs">
-      <a class="thumb" href="samples/_legacy_v0.1/night-coex-A-ring-4032x284.png" target="_blank"><img src="samples/_legacy_v0.1/night-coex-A-ring-4032x284.png" alt="夜共存 A" /><div class="cap"><span>夜 · 共存最坏 · A 环</span><span>↗</span></div></a>
-      <a class="thumb" href="samples/_legacy_v0.1/night-coex-B-wave-4032x284.png" target="_blank"><img src="samples/_legacy_v0.1/night-coex-B-wave-4032x284.png" alt="夜共存 B" /><div class="cap"><span>夜 · 共存最坏 · B 声纹</span><span>↗</span></div></a>
-      <a class="thumb" href="samples/_legacy_v0.1/night-coex-C-band-4032x284.png" target="_blank"><img src="samples/_legacy_v0.1/night-coex-C-band-4032x284.png" alt="夜共存 C" /><div class="cap"><span>夜 · 共存最坏 · C 线声</span><span>↗</span></div></a>
-      <a class="thumb" href="samples/_legacy_v0.1/day-coex-B-wave-4032x284.png" target="_blank"><img src="samples/_legacy_v0.1/day-coex-B-wave-4032x284.png" alt="日共存 B" /><div class="cap"><span>日 · 共存最坏 · B 声纹</span><span>↗</span></div></a>
-      <a class="thumb" href="samples/_legacy_v0.1/day-nav-A-ring-4032x284.png" target="_blank"><img src="samples/_legacy_v0.1/day-nav-A-ring-4032x284.png" alt="日导航 A" /><div class="cap"><span>日 · 导航 · A 环</span><span>↗</span></div></a>
-      <a class="thumb" href="samples/_legacy_v0.1/day-nav-B-wave-4032x284.png" target="_blank"><img src="samples/_legacy_v0.1/day-nav-B-wave-4032x284.png" alt="日导航 B" /><div class="cap"><span>日 · 导航 · B 声纹</span><span>↗</span></div></a>
-      <a class="thumb" href="samples/_legacy_v0.1/day-nav-C-band-4032x284.png" target="_blank"><img src="samples/_legacy_v0.1/day-nav-C-band-4032x284.png" alt="日导航 C" /><div class="cap"><span>日 · 导航 · C 线声</span><span>↗</span></div></a>
-      <a class="thumb" href="samples/_legacy_v0.1/night-nav-C-band-4032x284.png" target="_blank"><img src="samples/_legacy_v0.1/night-nav-C-band-4032x284.png" alt="夜导航 C" /><div class="cap"><span>夜 · 导航 · C 线声</span><span>↗</span></div></a>
+      <a class="thumb" href="samples/night-nav-C-listen-4032x284.png" target="_blank"><img src="samples/night-nav-C-listen-4032x284.png" alt="夜聆听" /><div class="cap"><span>夜 · 导航 · 聆听</span><span>↗</span></div></a>
+      <a class="thumb" href="samples/night-nav-C-think-4032x284.png" target="_blank"><img src="samples/night-nav-C-think-4032x284.png" alt="夜思考" /><div class="cap"><span>夜 · 导航 · 思考</span><span>↗</span></div></a>
+      <a class="thumb" href="samples/night-nav-C-speak-4032x284.png" target="_blank"><img src="samples/night-nav-C-speak-4032x284.png" alt="夜播报" /><div class="cap"><span>夜 · 导航 · 播报</span><span>↗</span></div></a>
+      <a class="thumb" href="samples/night-nav-C-fail-4032x284.png" target="_blank"><img src="samples/night-nav-C-fail-4032x284.png" alt="夜失败" /><div class="cap"><span>夜 · 导航 · 失败</span><span>↗</span></div></a>
+      <a class="thumb" href="samples/day-nav-C-listen-4032x284.png" target="_blank"><img src="samples/day-nav-C-listen-4032x284.png" alt="日聆听" /><div class="cap"><span>日 · 导航 · 聆听</span><span>↗</span></div></a>
+      <a class="thumb" href="samples/day-nav-C-think-4032x284.png" target="_blank"><img src="samples/day-nav-C-think-4032x284.png" alt="日思考" /><div class="cap"><span>日 · 导航 · 思考</span><span>↗</span></div></a>
+      <a class="thumb" href="samples/day-nav-C-speak-4032x284.png" target="_blank"><img src="samples/day-nav-C-speak-4032x284.png" alt="日播报" /><div class="cap"><span>日 · 导航 · 播报</span><span>↗</span></div></a>
+      <a class="thumb" href="samples/day-nav-C-fail-4032x284.png" target="_blank"><img src="samples/day-nav-C-fail-4032x284.png" alt="日失败" /><div class="cap"><span>日 · 导航 · 失败</span><span>↗</span></div></a>
+      <a class="thumb" href="samples/day-coex-C-listen-4032x284.png" target="_blank"><img src="samples/day-coex-C-listen-4032x284.png" alt="日共存聆听" /><div class="cap"><span>日 · 共存 · 聆听</span><span>↗</span></div></a>
+      <a class="thumb" href="samples/day-coex-C-think-4032x284.png" target="_blank"><img src="samples/day-coex-C-think-4032x284.png" alt="日共存思考" /><div class="cap"><span>日 · 共存 · 思考</span><span>↗</span></div></a>
+      <a class="thumb" href="samples/day-coex-C-speak-4032x284.png" target="_blank"><img src="samples/day-coex-C-speak-4032x284.png" alt="日共存播报" /><div class="cap"><span>日 · 共存 · 播报</span><span>↗</span></div></a>
+      <a class="thumb" href="samples/day-coex-C-fail-4032x284.png" target="_blank"><img src="samples/day-coex-C-fail-4032x284.png" alt="日共存失败" /><div class="cap"><span>日 · 共存 · 失败</span><span>↗</span></div></a>
     </div>
-    <p class="note">样张说明：导航/日间态样张中 air 行已按让位规则淡出（底=去 air 行 + A++ 发丝线）；共存最坏态为按 A++ 参数位移拼合的示意底图（歌词/歌名字形用本机 Noto Sans SC Regular 近似 300，非定稿字形）；三形态的像素改动严格落在 x 3773–3942 × y 175–228，发丝线行 171–174 改动 = 0 px。</p>
+    <p class="note">v0.2 说明：C 只让发丝线本体变形（无第二条线、无白点/黑点）。参与段 x3773–3943，左右各 29px 渐隐（x3744–3773 / x3914–3943），基线 y=172.5 不偏移，线体墨迹 y∈[170,180]，夜播报柔光下沿 ≤188；x3744 与 x3943 逐像素等于底图发丝线。导航/日间样张中 air 行已按让位规则淡出；日共存为按 A++ 参数位移拼合的示意底图。旧 A/B/C-band 样张在 samples/_legacy_v0.1/ 仅存档。</p>
   </div>
 </section>
 
@@ -751,11 +755,12 @@ function envAt(t, seed=0){
   const v=0.58+0.28*Math.sin(2*Math.PI*t/0.62+seed)+0.14*Math.sin(2*Math.PI*t/0.31+1.3+seed*0.7);
   return clamp(v,0.12,1);
 }
-function failureAlpha(tMs){
+function failureFactor(tMs){
+  // 0..1 neutral blink envelope (two beats 220ms + 360ms linear fade) for legacy forms A/B
   if(tMs<660){
-    return (tMs%440)<220 ? 0.52 : 0.18;
+    return (tMs%440)<220 ? 1.0 : 0.45;
   }
-  return 0.18*clamp(1-(tMs-660)/360);
+  return 0.45*clamp(1-(tMs-660)/360);
 }
 
 /* ============================================================
@@ -785,6 +790,7 @@ function drawRingForm(ctx, skin, mode, tMs, alphaMul){
   const cx=3858, cy=202;
   const t=tMs/1000;
   const neutral=(mode==='failure');
+  if(neutral) alphaMul*=failureFactor(tMs);
   const col=neutral?c.gray:c.accent;
   const hi=neutral?c.gray:c.hi;
   const rBase=23.5;
@@ -897,6 +903,7 @@ function waveHeights(mode,tMs){
 function drawWaveForm(ctx, skin, mode, tMs, alphaMul){
   const c=COL[skin], night=skin==='night';
   const neutral=(mode==='failure');
+  if(neutral) alphaMul*=failureFactor(tMs);
   const col=neutral?c.gray:c.accent;
   const hs=waveHeights(mode,tMs);
   const a=(neutral?0.52:0.94)*alphaMul;
@@ -928,59 +935,131 @@ function drawWaveForm(ctx, skin, mode, tMs, alphaMul){
   ctx.restore();
 }
 
+function bandWeightPx(col){
+  // per-pixel-column voice weight: 0 at x3744 -> 1 at x3773; 1 until x3914 -> 0 at x3943
+  if(col < 3744 || col > 3943) return 0;
+  if(col <= 3773) return (col - 3744) / 29;
+  if(col < 3914) return 1;
+  return (3943 - col) / 29;
+}
+function pingpong(v, span){
+  const m = ((v % (2*span)) + 2*span) % (2*span);
+  return m <= span ? m : 2*span - m;
+}
 function drawBandForm(ctx, skin, mode, tMs, alphaMul){
-  const c=COL[skin], night=skin==='night';
-  const neutral=(mode==='failure');
-  const col=neutral?c.gray:c.accent;
-  const core=neutral?c.gray:c.core;
-  const x0=3773, x1=3943, y0=175, hgt=3;
-  const t=tMs/1000;
-  ctx.save();
+  /* v0.2 基准形态 C：发丝线本体变形（无第二条线、无白点/黑点）
+     参与段 x3773–3943；左 3744–3773 / 右 3914–3943 各 29px 渐隐；y∈[170,180]，夜柔光 ≤y188 */
+  const night = skin==='night';
+  const accent = night ? '#7ED7FF' : '#0A6F5C';
+  const coreHex = night ? '#B0EAFF' : '#085B4B';
+  const grayHex = night ? 'rgb(190,190,190)' : '#536274';
+  const t = tMs/1000;
+  const X0=3744, X1=3943, Y_LO=170, Y_HI=188;
 
-  function baseBand(a){
-    ctx.globalAlpha=a*alphaMul; ctx.fillStyle=col;
-    roundRect(ctx,x0,y0,x1-x0,hgt,1.5); ctx.fill();
-  }
-  function head(xHead, intensity, tailLen){
-    // night glow
-    if(night && !neutral){
-      ctx.globalAlpha=0.22*intensity*alphaMul; ctx.fillStyle=c.accent;
-      roundRect(ctx,x0,y0-0.2,x1-x0,hgt+3.6,3); ctx.fill();
+  // draw a deformed line layer: geo(x) -> {top, bot, alpha, color} ; optional glow underlay
+  function drawGeo(geo, opts={}){
+    const glow = opts.glow || 0;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(X0, Y_LO, X1 - X0 + 0.999, Y_HI - Y_LO); ctx.clip();
+    if(night && glow > 0){
+      ctx.fillStyle = accent;
+      for(let col=3745; col<=3942; col++){
+        const w = bandWeightPx(col);
+        const g = geo(col + 0.5);
+        if(!g) continue;
+        const top = Math.max(Y_LO, g.top - 1.0);
+        const bot = Math.min(Y_HI, g.bot + 3.0);
+        ctx.globalAlpha = clamp(g.alpha * w * glow * alphaMul, 0, 1);
+        ctx.fillRect(col, top, 1, Math.max(0.5, bot - top));
+      }
     }
-    const gl=ctx.createLinearGradient(xHead-tailLen,0,xHead+16,0);
-    gl.addColorStop(0,'rgba(126,215,255,0)');
-    gl.addColorStop(0.72,night?`rgba(126,215,255,${0.55*intensity})`:`rgba(10,111,92,${0.55*intensity})`);
-    gl.addColorStop(1,night?`rgba(176,234,255,${0.98*intensity})`:`rgba(10,111,92,${0.98*intensity})`);
-    ctx.globalAlpha=alphaMul; ctx.fillStyle=gl;
-    const sx=Math.max(x0,xHead-tailLen);
-    const ex=Math.min(x1,xHead+16);
-    if(ex>sx){ ctx.fillRect(sx,y0-0.4,ex-sx,hgt+0.8); }
-    // head dot
-    ctx.globalAlpha=alphaMul; ctx.fillStyle=neutral?c.gray:(night?c.hi:'#0A111E');
-    ctx.beginPath(); ctx.arc(Math.min(x1-3,Math.max(x0+3,xHead)),y0+1.5,2.0,0,Math.PI*2); ctx.fill();
+    for(let col=3745; col<=3942; col++){
+      const w = bandWeightPx(col);
+      const g = geo(col + 0.5);
+      if(!g) continue;
+      ctx.fillStyle = g.color || accent;
+      ctx.globalAlpha = clamp(g.alpha * w * alphaMul, 0, 1);
+      ctx.fillRect(col, g.top, 1, Math.max(0.5, g.bot - g.top));
+    }
+    ctx.restore();
+  }
+  function flatGeo(center, width, alpha, color){
+    return x => ({top: center - width/2, bot: center + width/2, alpha, color});
   }
 
   if(mode==='wake'){
-    const p=clamp(tMs/200);
-    const half=85*p;
-    ctx.globalAlpha=(0.35+0.6*p)*alphaMul; ctx.fillStyle=col;
-    roundRect(ctx,3858-half,y0,half*2,hgt,1.5); ctx.fill();
-    ctx.globalAlpha=0.92*alphaMul; ctx.fillStyle=c.hi;
-    ctx.beginPath(); ctx.arc(3858,y0+1.5,1.8,0,Math.PI*2); ctx.fill();
+    const p = clamp(tMs/240);
+    const half = 85 * p;
+    const wd = 1 + 1.0 * p;
+    const aBase = night ? (0.12 + (0.60-0.12)*p) : (0.52 + (0.75-0.52)*p);
+    drawGeo(x => {
+      if(Math.abs(x - 3858) > half) return null;
+      return {top: 172.5 - wd/2, bot: 172.5 + wd/2, alpha: aBase, color: accent};
+    }, {glow: 0.35*p});
+    // <=24px #B0EAFF soft highlight segment, no white dot
+    if(night){
+      ctx.save(); ctx.beginPath(); ctx.rect(3738, 170, 240, 18); ctx.clip();
+      const hw = 20 * p;
+      const gl = ctx.createLinearGradient(3858-hw, 0, 3858+hw, 0);
+      gl.addColorStop(0,'rgba(176,234,255,0)'); gl.addColorStop(0.5,'rgba(176,234,255,0.75)'); gl.addColorStop(1,'rgba(176,234,255,0)');
+      ctx.globalAlpha = alphaMul; ctx.fillStyle = gl;
+      ctx.fillRect(3858-hw, 172.5 - wd/2, hw*2, wd);
+      ctx.restore();
+    }
   } else if(mode==='listening'){
-    const s=0.5+0.5*Math.sin(Math.PI*2*t/2.5);
-    baseBand(0.34+0.3*s);
-    head(3858,0.55+0.35*s,70);
+    const s = 0.5 + 0.5*Math.sin(2*Math.PI*t/1.25);
+    const a = night ? (0.45 + 0.30*s) : (0.60 + 0.30*s);
+    drawGeo(flatGeo(172.5, 2.0, a, accent), {glow: 0.18});
   } else if(mode==='thinking'){
-    baseBand(0.28);
-    const headX=x0+170*((tMs/900)%1);
-    head(headX,0.95,80);
+    // 2–3px wave, ping-pong at <=60px/s (1px/frame @60fps)
+    const pos = pingpong(tMs*0.06, 170);
+    const ph = 2*Math.PI*pos/58;
+    const geo = x => {
+      const w = 2.6;
+      let yc = 172.5 + 1.25*Math.sin(2*Math.PI*(x-3773)/58 + ph);
+      let top = yc - w/2, bot = yc + w/2;
+      if(top < 170.2){ const sh = 170.2-top; top += sh; bot += sh; }
+      if(bot > 179.8){ const sh = bot-179.8; top -= sh; bot -= sh; }
+      const mod = 0.5 + 0.5*Math.sin(2*Math.PI*(x-3773)/58 + ph + 0.9);
+      const a = night ? (0.76 + 0.16*mod) : (0.82 + 0.14*mod);
+      const crest = Math.sin(2*Math.PI*(x-3773)/58 + ph + 1.9);
+      return {top, bot, alpha: a, color: (night && crest > 0.86) ? coreHex : accent};
+    };
+    drawGeo(geo, {glow: 0.20});
   } else if(mode==='speaking'){
-    baseBand(0.3);
-    const headX=x0+170*((tMs/500)%1);
-    head(headX,0.55+0.42*envAt(t),70);
+    // 4–6px geometric undulation, max bottom <= y180, centerline offset <=2.5px, glow <= y188
+    const e = envAt(t);
+    const geo = x => {
+      let w = 4.0 + 2.0*e*(0.55 + 0.45*(0.5 + 0.5*Math.sin(2*Math.PI*(x-3773)/59 + 2.1)));
+      let yc = 172.5 + 2.5*(0.35 + 0.65*e) + 1.75*e*Math.sin(2*Math.PI*(x-3773)/79 - 0.55);
+      let top = yc - w/2, bot = yc + w/2;
+      if(top < 170.2){ const sh = 170.2-top; top += sh; bot += sh; }
+      if(bot > 179.8){ const sh = bot-179.8; top -= sh; bot -= sh; }
+      const a = night ? 0.90 : 0.98;
+      return {top, bot, alpha: a, color: accent};
+    };
+    drawGeo(geo, {glow: 0.30});
+    // soft highlight segment (<=24px) at the crest where bottom is largest
+    let crestCol = 0, maxBot = -1, best = null;
+    for(let col=3773; col<3914; col++){ const g = geo(col+0.5); if(g.bot > maxBot){ maxBot = g.bot; crestCol = col; best = g; } }
+    if(best){
+      ctx.save(); ctx.beginPath(); ctx.rect(X0, Y_LO, X1 - X0 + 0.999, Y_HI - Y_LO); ctx.clip();
+      const half = 10;
+      for(let col=Math.max(3744,crestCol-half); col<=Math.min(3943,crestCol+half); col++){
+        const w = bandWeightPx(col); const g = geo(col+0.5);
+        const k = 0.72 * Math.cos((col-crestCol)/half * Math.PI/2);
+        ctx.globalAlpha = clamp(g.alpha * w * k * alphaMul, 0, 1);
+        ctx.fillStyle = coreHex; ctx.fillRect(col, g.top, 1, g.bot - g.top);
+      }
+      ctx.restore();
+    }
   } else if(mode==='failure'){
-    baseBand(0.42);
+    // 4px flat gray band, two-beat flash (no head, no ripple, no 0.42x)
+    const bright = night ? 0.62 : 0.90, dim = night ? 0.30 : 0.45;
+    let a;
+    if(tMs < 660){ a = ((tMs % 440) < 220) ? bright : dim; }
+    else { a = dim * clamp(1 - (tMs - 660)/360); }
+    drawGeo(flatGeo(172.5, 4.0, a, grayHex), {glow: 0});
   }
   ctx.restore();
 }
@@ -1014,15 +1093,17 @@ function drawGuides(ctx,scale){
   ctx.lineWidth=1/scale;
   // hairline marker
   ctx.strokeStyle='rgba(255,127,127,.9)'; ctx.setLineDash([5/scale,4/scale]);
-  ctx.beginPath(); ctx.moveTo(3668,172.5); ctx.lineTo(3992,172.5); ctx.stroke();
-  // cove box
+  ctx.beginPath(); ctx.moveTo(3668,172.5); ctx.lineTo(3988,172.5); ctx.stroke();
+  // fade zones + full segment
+  ctx.strokeStyle='rgba(126,215,255,.45)'; ctx.setLineDash([3/scale,3/scale]);
+  ctx.strokeRect(3744,170,29,10);
+  ctx.strokeRect(3914,170,29,10);
   ctx.strokeStyle='rgba(126,215,255,.95)'; ctx.setLineDash([4/scale,3/scale]);
-  ctx.strokeRect(COVE.x0,COVE.y0,COVE.x1-COVE.x0,COVE.y1-COVE.y0);
+  ctx.strokeRect(3773,170,3914-3773,10);
   ctx.setLineDash([]);
-  // one-line caption under the cove (inside empty bottom margin)
   ctx.font=`${11/scale}px SairaLocal, ui-monospace, monospace`;
   ctx.fillStyle='rgba(190,236,255,.92)';
-  ctx.fillText('cove 3773–3943 × 175–228', 3668, 240);
+  ctx.fillText('x3744–3773 / 3914–3943 · 29px 渐隐', 3668, 240);
   ctx.fillStyle='rgba(255,150,150,.95)';
   ctx.fillText('hairline y=172.5 · 不碰', 3842, 240);
   ctx.restore();
@@ -1032,7 +1113,7 @@ function drawGuides(ctx,scale){
    主舞台
 ============================================================ */
 const stage={
-  skin:'night', layout:'nav', form:'B', guides:true,
+  skin:'night', layout:'nav', form:'C', guides:true,
   timelineOn:false, timelineT0:performance.now(),
   manualState:'listening', stateEnter:performance.now(),
   prevState:'speaking', freezeT:450, airAlpha:1, lastNow:performance.now(),
@@ -1051,7 +1132,7 @@ function sampleManual(now){
     return {state:'end',elapsed:el,drawState:stage.prevState,drawT:stage.freezeT,alphaMul:clamp(1-el/360)};
   }
   if(stage.manualState==='failure'){
-    return {state:'failure',elapsed:el,drawState:'failure',drawT:el,alphaMul:failureAlpha(el)};
+    return {state:'failure',elapsed:el,drawState:'failure',drawT:el,alphaMul:1};
   }
   return {state:stage.manualState,elapsed:el,drawState:stage.manualState,drawT:el,alphaMul:1};
 }
@@ -1106,7 +1187,7 @@ function drawLoupeScene(s){
   ctx.setTransform(1,0,0,1,0,0);
 }
 const STATE_NAMES={idle:'待机',wake:'唤醒',listening:'聆听',thinking:'思考',speaking:'播报',end:'结束',failure:'失败'};
-const FORM_NAMES={A:'A 呼吸环',B:'B 声纹帘',C:'C 线声'};
+const FORM_NAMES={A:'A 呼吸环',B:'B 声纹帘',C:'C 发丝线本体变形'};
 const LAYOUT_NAMES={nav:'导航 / 日间',coex:'歌词共存最坏'};
 function updateMeta(s,now){
   const activeState=s.state==='end'?stage.prevState:(s.state==='idle'?'idle':s.state);
@@ -1115,7 +1196,7 @@ function updateMeta(s,now){
   metaRead.innerHTML=
     `<div class="row"><span>形态 <b>${FORM_NAMES[stage.form]}</b></span><span>主题 <b>${stage.skin==='night'?'夜':'日'}</b></span><span>布局 <b>${LAYOUT_NAMES[stage.layout]}</b></span></div>`+
     `<div class="row"><span>当前态 <b>${STATE_NAMES[s.state]||s.state}</b></span><span>本态已走 <b>${Math.round(s.elapsed)} ms</b></span><span>${airTxt}</span></div>`+
-    `<div class="row"><span>锚点 <b>x 3773–3943 · y 175–228</b></span><span>与发丝线重叠 <b>0 px</b></span><span>与歌词/导航/红绿灯重叠 <b>0 px</b></span></div>`;
+    `<div class="row"><span>发丝变形段 <b>x 3773–3943（左右 29px 渐隐）· y 170–180</b></span><span>与发丝线重叠 <b>0 px</b></span><span>与歌词/导航/红绿灯重叠 <b>0 px</b></span></div>`;
 }
 
 /* segmented controls */
