@@ -1,0 +1,1946 @@
+{
+  "generated_for": "D-32 日间正极性版 v7（验收 PASS 后四小项收口）",
+  "status": "未实车 / 色值待校准",
+  "canvas": [
+    4032,
+    284
+  ],
+  "sr_slot": [
+    0,
+    0,
+    1042,
+    284
+  ],
+  "measured_sr_right_edge_per_band": {
+    "D": {
+      "top_y0_48": {
+        "row_median_rgb": [
+          232,
+          235,
+          237
+        ],
+        "luma": 234.51,
+        "std": 0.15
+      },
+      "content_y48_236": {
+        "row_median_rgb": [
+          232,
+          235,
+          237
+        ],
+        "luma": 234.51,
+        "std": 0.0
+      },
+      "bottom_y236_284": {
+        "row_median_rgb": [
+          232,
+          235,
+          237
+        ],
+        "luma": 234.51,
+        "std": 0.36
+      },
+      "col1042": {
+        "rgb": [
+          232,
+          234,
+          238
+        ],
+        "luma": 233.86
+      }
+    },
+    "P": {
+      "top_y0_48": {
+        "row_median_rgb": [
+          232,
+          234,
+          238
+        ],
+        "luma": 233.86,
+        "std": 0.0
+      },
+      "content_y48_236": {
+        "row_median_rgb": [
+          232,
+          234,
+          238
+        ],
+        "luma": 233.86,
+        "std": 0.0
+      },
+      "bottom_y236_284": {
+        "row_median_rgb": [
+          232,
+          234,
+          238
+        ],
+        "luma": 233.86,
+        "std": 0.0
+      },
+      "col1042": {
+        "rgb": [
+          232,
+          234,
+          238
+        ],
+        "luma": 233.86
+      }
+    },
+    "verdict": "三带同色平色（逐行中位一致）；上下带不是黑带，和内容带右缘同色"
+  },
+  "design": {
+    "band_base_rgb": [
+      232,
+      234,
+      238
+    ],
+    "band_base_luma": 233.86,
+    "seam_from_rgb": [
+      232,
+      234,
+      238
+    ],
+    "seam_from_luma": 233.86,
+    "seam_width_px": 40,
+    "seam_first_px_pure": true,
+    "all_bands_same_bg": true,
+    "note": "全高 284 同一亮底；v7 seam_from 用 P 缘色 [232,234,238]（=底色）：P 档 Δ=0.000，D 档 0.650 ≤1"
+  },
+  "palette": {
+    "band_bg": "#E8EAEE",
+    "band_bg_rgb": [
+      232,
+      234,
+      238
+    ],
+    "out_band": "同带内（全高亮底）",
+    "main_ink": "#0A111E",
+    "secondary_ink": "#232F40",
+    "mode": "#23211E",
+    "go_ring": "#0A6F5C",
+    "go_label": "#0A463A",
+    "hairline": "rgba(11,18,32,.52)",
+    "placeholder_label": "#232F40"
+  },
+  "risk": "系统栏图标/状态栏可能压在上下带上，实车需确认",
+  "states": {
+    "D-idle": {
+      "sample": "samples/day-D-A-triple-v6-idle-4032x284.png",
+      "gear": "D",
+      "state": "idle",
+      "info_ink_px": {
+        "sr_region": 0,
+        "overlay_region": 27575
+      },
+      "hole_vs_baseline": {
+        "diff_px": 0,
+        "diff_bbox": null,
+        "retained_pct": 100.0
+      },
+      "sr_ink_overlap_px": {
+        "self_car": 0,
+        "car_left_mid": 0,
+        "car_right": 0,
+        "cars_top_row": 0,
+        "label_50": 0,
+        "label_46cm": 0,
+        "label_115cm": 0,
+        "icon_round": 0,
+        "speed_box_padded": 0
+      },
+      "bay_bar_px": {
+        "BAY_x0_300_full_height": 0,
+        "BAR_x40_404_y218_284": 0
+      },
+      "sr_light_bbox": null,
+      "sr_lane_bbox": null,
+      "lane_left_edge": {
+        "first_ink_x": null,
+        "col_ink_x304_px": 0,
+        "steady_col_ink_px_x360_380": 0.0,
+        "hard_edge": false
+      },
+      "seam_delta_luma_x1041_1042": {
+        "full_height_mean_abs": 0.65,
+        "content_band_y48_236_mean_abs": 0.654,
+        "top_band_y0_48_mean_abs": 0.643,
+        "bottom_band_y236_284_mean_abs": 0.643,
+        "max_abs": 2.643,
+        "by_band": {
+          "top_y0_48": {
+            "mean_abs": 0.643,
+            "max_abs": 0.643,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 233.86
+          },
+          "content_y48_236": {
+            "mean_abs": 0.654,
+            "max_abs": 2.643,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 233.85
+          },
+          "bottom_y236_284": {
+            "mean_abs": 0.643,
+            "max_abs": 0.643,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 233.86
+          }
+        }
+      },
+      "overlay_band_bg": {
+        "top_y0_48": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "content_y48_236": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "bottom_y236_284": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        }
+      },
+      "seam_columns": {
+        "col1041_mean_luma": 234.51,
+        "col1042_mean_luma": 233.86,
+        "col1041_rgb": [
+          232.0,
+          235.0,
+          237.0
+        ],
+        "col1042_rgb": [
+          232.0,
+          234.0,
+          238.0
+        ]
+      },
+      "hairline": {
+        "px_in_sr_region": 0,
+        "px_in_overlay": 2902,
+        "mean_delta_luma_on_line": -112.78,
+        "note": "深墨 rgba(11,18,32,.52) 压在亮底上；数值为发丝线相对底色的亮度差（负值=变暗）"
+      },
+      "overlay_ink_outside_band_px": {
+        "y_lt_48": 0,
+        "y_ge_236": 0
+      },
+      "band_ink_px": {
+        "top_y0_48": 0,
+        "content_y48_236": 27575,
+        "bottom_y236_284": 0
+      },
+      "contrast": {
+        "band_bg_rgb": [
+          232,
+          234,
+          238
+        ],
+        "main_ink_rgb": [
+          10,
+          17,
+          30
+        ],
+        "secondary_ink_rgb": [
+          35,
+          47,
+          64
+        ],
+        "main_ratio": 15.68,
+        "secondary_ratio": 11.23
+      },
+      "element_contrasts": {
+        "mode_tag": {
+          "ink_rgb": [
+            35,
+            33,
+            30
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 13.33,
+          "px": 1568,
+          "core_rgb": [
+            41.0,
+            39.1,
+            36.4
+          ],
+          "core_px": 908,
+          "core_ratio": 12.35
+        },
+        "green_light_label": null,
+        "green_light_ring": null,
+        "energy_label": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 478,
+          "core_rgb": [
+            36.2,
+            47.9,
+            64.6
+          ],
+          "core_px": 153,
+          "core_ratio": 11.09
+        },
+        "kwh_per_100km": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 704,
+          "core_rgb": [
+            37.5,
+            49.3,
+            66.2
+          ],
+          "core_px": 204,
+          "core_ratio": 10.87
+        },
+        "curve_placeholder_note": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 1811,
+          "core_rgb": [
+            36.9,
+            48.8,
+            65.7
+          ],
+          "core_px": 408,
+          "core_ratio": 10.95
+        },
+        "weijie_fragrance": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 383,
+          "core_rgb": [
+            36.8,
+            48.7,
+            65.6
+          ],
+          "core_px": 121,
+          "core_ratio": 10.97
+        },
+        "weijie_purify": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 383,
+          "core_rgb": [
+            36.8,
+            48.7,
+            65.6
+          ],
+          "core_px": 121,
+          "core_ratio": 10.97
+        }
+      },
+      "space_utilization": {
+        "overlay_ink_pct_of_band": 5.054
+      }
+    },
+    "D-music": {
+      "sample": "samples/day-D-A-triple-v6-music-4032x284.png",
+      "gear": "D",
+      "state": "music",
+      "info_ink_px": {
+        "sr_region": 8163,
+        "overlay_region": 46007
+      },
+      "hole_vs_baseline": {
+        "diff_px": 9368,
+        "diff_bbox": [
+          428,
+          48,
+          1038,
+          122
+        ],
+        "retained_pct": 96.834
+      },
+      "sr_ink_overlap_px": {
+        "self_car": 0,
+        "car_left_mid": 0,
+        "car_right": 0,
+        "cars_top_row": 5488,
+        "label_50": 0,
+        "label_46cm": 0,
+        "label_115cm": 0,
+        "icon_round": 0,
+        "speed_box_padded": 0
+      },
+      "bay_bar_px": {
+        "BAY_x0_300_full_height": 0,
+        "BAR_x40_404_y218_284": 0
+      },
+      "sr_light_bbox": [
+        987,
+        49,
+        1036,
+        121
+      ],
+      "sr_lane_bbox": [
+        429,
+        49,
+        620,
+        83
+      ],
+      "lane_left_edge": {
+        "first_ink_x": null,
+        "col_ink_x304_px": 0,
+        "steady_col_ink_px_x360_380": 0.0,
+        "hard_edge": false
+      },
+      "seam_delta_luma_x1041_1042": {
+        "full_height_mean_abs": 0.65,
+        "content_band_y48_236_mean_abs": 0.654,
+        "top_band_y0_48_mean_abs": 0.643,
+        "bottom_band_y236_284_mean_abs": 0.643,
+        "max_abs": 2.643,
+        "by_band": {
+          "top_y0_48": {
+            "mean_abs": 0.643,
+            "max_abs": 0.643,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 233.86
+          },
+          "content_y48_236": {
+            "mean_abs": 0.654,
+            "max_abs": 2.643,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 233.85
+          },
+          "bottom_y236_284": {
+            "mean_abs": 0.643,
+            "max_abs": 0.643,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 233.86
+          }
+        }
+      },
+      "overlay_band_bg": {
+        "top_y0_48": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "content_y48_236": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "bottom_y236_284": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        }
+      },
+      "seam_columns": {
+        "col1041_mean_luma": 234.51,
+        "col1042_mean_luma": 233.86,
+        "col1041_rgb": [
+          232.0,
+          235.0,
+          237.0
+        ],
+        "col1042_rgb": [
+          232.0,
+          234.0,
+          238.0
+        ]
+      },
+      "hairline": {
+        "px_in_sr_region": 0,
+        "px_in_overlay": 2902,
+        "mean_delta_luma_on_line": -112.78,
+        "note": "深墨 rgba(11,18,32,.52) 压在亮底上；数值为发丝线相对底色的亮度差（负值=变暗）"
+      },
+      "overlay_ink_outside_band_px": {
+        "y_lt_48": 0,
+        "y_ge_236": 0
+      },
+      "band_ink_px": {
+        "top_y0_48": 0,
+        "content_y48_236": 46007,
+        "bottom_y236_284": 0
+      },
+      "contrast": {
+        "band_bg_rgb": [
+          232,
+          234,
+          238
+        ],
+        "main_ink_rgb": [
+          10,
+          17,
+          30
+        ],
+        "secondary_ink_rgb": [
+          35,
+          47,
+          64
+        ],
+        "main_ratio": 15.68,
+        "secondary_ratio": 11.23
+      },
+      "element_contrasts": {
+        "mode_tag": {
+          "ink_rgb": [
+            35,
+            33,
+            30
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 13.33,
+          "px": 1568,
+          "core_rgb": [
+            41.0,
+            39.1,
+            36.4
+          ],
+          "core_px": 908,
+          "core_ratio": 12.35
+        },
+        "green_light_label": {
+          "ink_rgb": [
+            23,
+            84,
+            73
+          ],
+          "bg_rgb": [
+            232,
+            235,
+            237
+          ],
+          "ratio": 7.3,
+          "px": 928,
+          "core_rgb": [
+            2.0,
+            70.0,
+            57.5
+          ],
+          "core_px": 89,
+          "core_ratio": 9.04
+        },
+        "green_light_ring": {
+          "ink_rgb": [
+            13,
+            112,
+            92
+          ],
+          "bg_rgb": [
+            232,
+            235,
+            237
+          ],
+          "ratio": 5.03,
+          "px": 1673
+        },
+        "energy_label": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 478,
+          "core_rgb": [
+            36.2,
+            47.9,
+            64.6
+          ],
+          "core_px": 153,
+          "core_ratio": 11.09
+        },
+        "kwh_per_100km": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 704,
+          "core_rgb": [
+            37.5,
+            49.3,
+            66.2
+          ],
+          "core_px": 204,
+          "core_ratio": 10.87
+        },
+        "curve_placeholder_note": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 1811,
+          "core_rgb": [
+            36.9,
+            48.8,
+            65.7
+          ],
+          "core_px": 408,
+          "core_ratio": 10.95
+        },
+        "weijie_fragrance": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 383,
+          "core_rgb": [
+            36.8,
+            48.7,
+            65.6
+          ],
+          "core_px": 121,
+          "core_ratio": 10.97
+        },
+        "weijie_purify": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 383,
+          "core_rgb": [
+            36.8,
+            48.7,
+            65.6
+          ],
+          "core_px": 121,
+          "core_ratio": 10.97
+        }
+      },
+      "space_utilization": {
+        "overlay_ink_pct_of_band": 8.433
+      }
+    },
+    "D-nav": {
+      "sample": "samples/day-D-A-triple-v6-nav-4032x284.png",
+      "gear": "D",
+      "state": "nav",
+      "info_ink_px": {
+        "sr_region": 18779,
+        "overlay_region": 40620
+      },
+      "hole_vs_baseline": {
+        "diff_px": 20222,
+        "diff_bbox": [
+          305,
+          48,
+          1038,
+          122
+        ],
+        "retained_pct": 93.167
+      },
+      "sr_ink_overlap_px": {
+        "self_car": 0,
+        "car_left_mid": 0,
+        "car_right": 0,
+        "cars_top_row": 16065,
+        "label_50": 0,
+        "label_46cm": 0,
+        "label_115cm": 0,
+        "icon_round": 0,
+        "speed_box_padded": 0
+      },
+      "bay_bar_px": {
+        "BAY_x0_300_full_height": 0,
+        "BAR_x40_404_y218_284": 0
+      },
+      "sr_light_bbox": [
+        987,
+        49,
+        1036,
+        121
+      ],
+      "sr_lane_bbox": [
+        310,
+        48,
+        812,
+        85
+      ],
+      "lane_left_edge": {
+        "first_ink_x": 310,
+        "col_ink_x304_px": 0,
+        "steady_col_ink_px_x360_380": 34.0,
+        "hard_edge": false
+      },
+      "seam_delta_luma_x1041_1042": {
+        "full_height_mean_abs": 0.65,
+        "content_band_y48_236_mean_abs": 0.654,
+        "top_band_y0_48_mean_abs": 0.643,
+        "bottom_band_y236_284_mean_abs": 0.643,
+        "max_abs": 2.643,
+        "by_band": {
+          "top_y0_48": {
+            "mean_abs": 0.643,
+            "max_abs": 0.643,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 233.86
+          },
+          "content_y48_236": {
+            "mean_abs": 0.654,
+            "max_abs": 2.643,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 233.85
+          },
+          "bottom_y236_284": {
+            "mean_abs": 0.643,
+            "max_abs": 0.643,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 233.86
+          }
+        }
+      },
+      "overlay_band_bg": {
+        "top_y0_48": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "content_y48_236": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "bottom_y236_284": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        }
+      },
+      "seam_columns": {
+        "col1041_mean_luma": 234.51,
+        "col1042_mean_luma": 233.86,
+        "col1041_rgb": [
+          232.0,
+          235.0,
+          237.0
+        ],
+        "col1042_rgb": [
+          232.0,
+          234.0,
+          238.0
+        ]
+      },
+      "hairline": {
+        "px_in_sr_region": 0,
+        "px_in_overlay": 2480,
+        "mean_delta_luma_on_line": -112.78,
+        "note": "深墨 rgba(11,18,32,.52) 压在亮底上；数值为发丝线相对底色的亮度差（负值=变暗）"
+      },
+      "overlay_ink_outside_band_px": {
+        "y_lt_48": 0,
+        "y_ge_236": 0
+      },
+      "band_ink_px": {
+        "top_y0_48": 0,
+        "content_y48_236": 40620,
+        "bottom_y236_284": 0
+      },
+      "contrast": {
+        "band_bg_rgb": [
+          232,
+          234,
+          238
+        ],
+        "main_ink_rgb": [
+          10,
+          17,
+          30
+        ],
+        "secondary_ink_rgb": [
+          35,
+          47,
+          64
+        ],
+        "main_ratio": 15.68,
+        "secondary_ratio": 11.23
+      },
+      "element_contrasts": {
+        "mode_tag": {
+          "ink_rgb": [
+            35,
+            33,
+            30
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 13.33,
+          "px": 1568,
+          "core_rgb": [
+            41.0,
+            39.1,
+            36.4
+          ],
+          "core_px": 908,
+          "core_ratio": 12.35
+        },
+        "green_light_label": {
+          "ink_rgb": [
+            23,
+            84,
+            73
+          ],
+          "bg_rgb": [
+            232,
+            235,
+            237
+          ],
+          "ratio": 7.3,
+          "px": 928,
+          "core_rgb": [
+            2.0,
+            70.0,
+            57.5
+          ],
+          "core_px": 89,
+          "core_ratio": 9.04
+        },
+        "green_light_ring": {
+          "ink_rgb": [
+            13,
+            112,
+            92
+          ],
+          "bg_rgb": [
+            232,
+            235,
+            237
+          ],
+          "ratio": 5.03,
+          "px": 1673
+        },
+        "energy_label": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 478,
+          "core_rgb": [
+            36.2,
+            47.9,
+            64.6
+          ],
+          "core_px": 153,
+          "core_ratio": 11.09
+        },
+        "kwh_per_100km": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 704,
+          "core_rgb": [
+            37.5,
+            49.3,
+            66.2
+          ],
+          "core_px": 204,
+          "core_ratio": 10.87
+        },
+        "curve_placeholder_note": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 1811,
+          "core_rgb": [
+            36.9,
+            48.8,
+            65.7
+          ],
+          "core_px": 408,
+          "core_ratio": 10.95
+        },
+        "weijie_fragrance": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 383,
+          "core_rgb": [
+            36.8,
+            48.7,
+            65.6
+          ],
+          "core_px": 121,
+          "core_ratio": 10.97
+        },
+        "weijie_purify": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 383,
+          "core_rgb": [
+            36.8,
+            48.7,
+            65.6
+          ],
+          "core_px": 121,
+          "core_ratio": 10.97
+        }
+      },
+      "space_utilization": {
+        "overlay_ink_pct_of_band": 7.445
+      }
+    },
+    "D-both": {
+      "sample": "samples/day-D-A-triple-v6-both-4032x284.png",
+      "gear": "D",
+      "state": "both",
+      "info_ink_px": {
+        "sr_region": 18779,
+        "overlay_region": 52059
+      },
+      "hole_vs_baseline": {
+        "diff_px": 20222,
+        "diff_bbox": [
+          305,
+          48,
+          1038,
+          122
+        ],
+        "retained_pct": 93.167
+      },
+      "sr_ink_overlap_px": {
+        "self_car": 0,
+        "car_left_mid": 0,
+        "car_right": 0,
+        "cars_top_row": 16065,
+        "label_50": 0,
+        "label_46cm": 0,
+        "label_115cm": 0,
+        "icon_round": 0,
+        "speed_box_padded": 0
+      },
+      "bay_bar_px": {
+        "BAY_x0_300_full_height": 0,
+        "BAR_x40_404_y218_284": 0
+      },
+      "sr_light_bbox": [
+        987,
+        49,
+        1036,
+        121
+      ],
+      "sr_lane_bbox": [
+        310,
+        48,
+        812,
+        85
+      ],
+      "lane_left_edge": {
+        "first_ink_x": 310,
+        "col_ink_x304_px": 0,
+        "steady_col_ink_px_x360_380": 34.0,
+        "hard_edge": false
+      },
+      "seam_delta_luma_x1041_1042": {
+        "full_height_mean_abs": 0.65,
+        "content_band_y48_236_mean_abs": 0.654,
+        "top_band_y0_48_mean_abs": 0.643,
+        "bottom_band_y236_284_mean_abs": 0.643,
+        "max_abs": 2.643,
+        "by_band": {
+          "top_y0_48": {
+            "mean_abs": 0.643,
+            "max_abs": 0.643,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 233.86
+          },
+          "content_y48_236": {
+            "mean_abs": 0.654,
+            "max_abs": 2.643,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 233.85
+          },
+          "bottom_y236_284": {
+            "mean_abs": 0.643,
+            "max_abs": 0.643,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 233.86
+          }
+        }
+      },
+      "overlay_band_bg": {
+        "top_y0_48": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "content_y48_236": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "bottom_y236_284": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        }
+      },
+      "seam_columns": {
+        "col1041_mean_luma": 234.51,
+        "col1042_mean_luma": 233.86,
+        "col1041_rgb": [
+          232.0,
+          235.0,
+          237.0
+        ],
+        "col1042_rgb": [
+          232.0,
+          234.0,
+          238.0
+        ]
+      },
+      "hairline": {
+        "px_in_sr_region": 0,
+        "px_in_overlay": 2902,
+        "mean_delta_luma_on_line": -112.78,
+        "note": "深墨 rgba(11,18,32,.52) 压在亮底上；数值为发丝线相对底色的亮度差（负值=变暗）"
+      },
+      "overlay_ink_outside_band_px": {
+        "y_lt_48": 0,
+        "y_ge_236": 0
+      },
+      "band_ink_px": {
+        "top_y0_48": 0,
+        "content_y48_236": 52059,
+        "bottom_y236_284": 0
+      },
+      "contrast": {
+        "band_bg_rgb": [
+          232,
+          234,
+          238
+        ],
+        "main_ink_rgb": [
+          10,
+          17,
+          30
+        ],
+        "secondary_ink_rgb": [
+          35,
+          47,
+          64
+        ],
+        "main_ratio": 15.68,
+        "secondary_ratio": 11.23
+      },
+      "element_contrasts": {
+        "mode_tag": {
+          "ink_rgb": [
+            35,
+            33,
+            30
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 13.33,
+          "px": 1568,
+          "core_rgb": [
+            41.0,
+            39.1,
+            36.4
+          ],
+          "core_px": 908,
+          "core_ratio": 12.35
+        },
+        "green_light_label": {
+          "ink_rgb": [
+            23,
+            84,
+            73
+          ],
+          "bg_rgb": [
+            232,
+            235,
+            237
+          ],
+          "ratio": 7.3,
+          "px": 928,
+          "core_rgb": [
+            2.0,
+            70.0,
+            57.5
+          ],
+          "core_px": 89,
+          "core_ratio": 9.04
+        },
+        "green_light_ring": {
+          "ink_rgb": [
+            13,
+            112,
+            92
+          ],
+          "bg_rgb": [
+            232,
+            235,
+            237
+          ],
+          "ratio": 5.03,
+          "px": 1673
+        },
+        "energy_label": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 478,
+          "core_rgb": [
+            36.2,
+            47.9,
+            64.6
+          ],
+          "core_px": 153,
+          "core_ratio": 11.09
+        },
+        "kwh_per_100km": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 704,
+          "core_rgb": [
+            37.5,
+            49.3,
+            66.2
+          ],
+          "core_px": 204,
+          "core_ratio": 10.87
+        },
+        "curve_placeholder_note": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 1811,
+          "core_rgb": [
+            36.9,
+            48.8,
+            65.7
+          ],
+          "core_px": 408,
+          "core_ratio": 10.95
+        },
+        "weijie_fragrance": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 383,
+          "core_rgb": [
+            36.8,
+            48.7,
+            65.6
+          ],
+          "core_px": 121,
+          "core_ratio": 10.97
+        },
+        "weijie_purify": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 383,
+          "core_rgb": [
+            36.8,
+            48.7,
+            65.6
+          ],
+          "core_px": 121,
+          "core_ratio": 10.97
+        }
+      },
+      "space_utilization": {
+        "overlay_ink_pct_of_band": 9.542
+      }
+    },
+    "P-nav": {
+      "sample": "samples/day-P-A-triple-v6-nav-4032x284.png",
+      "gear": "P",
+      "state": "nav",
+      "info_ink_px": {
+        "sr_region": 18507,
+        "overlay_region": 40620
+      },
+      "hole_vs_baseline": {
+        "diff_px": 20208,
+        "diff_bbox": [
+          305,
+          48,
+          1038,
+          122
+        ],
+        "retained_pct": 93.171
+      },
+      "sr_ink_overlap_px": {
+        "self_car": 0,
+        "car_left_mid": 0,
+        "car_right": 0,
+        "cars_top_row": 15793,
+        "label_50": 0,
+        "label_46cm": 0,
+        "label_115cm": 0,
+        "icon_round": 0,
+        "speed_box_padded": 0
+      },
+      "bay_bar_px": {
+        "BAY_x0_300_full_height": 0,
+        "BAR_x40_404_y218_284": 0
+      },
+      "sr_light_bbox": [
+        987,
+        49,
+        1036,
+        121
+      ],
+      "sr_lane_bbox": [
+        310,
+        48,
+        812,
+        85
+      ],
+      "lane_left_edge": {
+        "first_ink_x": 310,
+        "col_ink_x304_px": 0,
+        "steady_col_ink_px_x360_380": 34.0,
+        "hard_edge": false
+      },
+      "seam_delta_luma_x1041_1042": {
+        "full_height_mean_abs": 0.007,
+        "content_band_y48_236_mean_abs": 0.011,
+        "top_band_y0_48_mean_abs": 0.0,
+        "bottom_band_y236_284_mean_abs": 0.0,
+        "max_abs": 2.0,
+        "by_band": {
+          "top_y0_48": {
+            "mean_abs": 0.0,
+            "max_abs": 0.0,
+            "col1041_mean_luma": 233.86,
+            "col1042_mean_luma": 233.86
+          },
+          "content_y48_236": {
+            "mean_abs": 0.011,
+            "max_abs": 2.0,
+            "col1041_mean_luma": 233.86,
+            "col1042_mean_luma": 233.85
+          },
+          "bottom_y236_284": {
+            "mean_abs": 0.0,
+            "max_abs": 0.0,
+            "col1041_mean_luma": 233.86,
+            "col1042_mean_luma": 233.86
+          }
+        }
+      },
+      "overlay_band_bg": {
+        "top_y0_48": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "content_y48_236": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "bottom_y236_284": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        }
+      },
+      "seam_columns": {
+        "col1041_mean_luma": 233.86,
+        "col1042_mean_luma": 233.86,
+        "col1041_rgb": [
+          232.0,
+          234.0,
+          238.0
+        ],
+        "col1042_rgb": [
+          232.0,
+          234.0,
+          238.0
+        ]
+      },
+      "hairline": {
+        "px_in_sr_region": 0,
+        "px_in_overlay": 2480,
+        "mean_delta_luma_on_line": -112.78,
+        "note": "深墨 rgba(11,18,32,.52) 压在亮底上；数值为发丝线相对底色的亮度差（负值=变暗）"
+      },
+      "overlay_ink_outside_band_px": {
+        "y_lt_48": 0,
+        "y_ge_236": 0
+      },
+      "band_ink_px": {
+        "top_y0_48": 0,
+        "content_y48_236": 40620,
+        "bottom_y236_284": 0
+      },
+      "contrast": {
+        "band_bg_rgb": [
+          232,
+          234,
+          238
+        ],
+        "main_ink_rgb": [
+          10,
+          17,
+          30
+        ],
+        "secondary_ink_rgb": [
+          35,
+          47,
+          64
+        ],
+        "main_ratio": 15.68,
+        "secondary_ratio": 11.23
+      },
+      "element_contrasts": {
+        "mode_tag": {
+          "ink_rgb": [
+            35,
+            33,
+            30
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 13.33,
+          "px": 1568,
+          "core_rgb": [
+            41.0,
+            39.1,
+            36.4
+          ],
+          "core_px": 908,
+          "core_ratio": 12.35
+        },
+        "green_light_label": {
+          "ink_rgb": [
+            23,
+            84,
+            74
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 7.25,
+          "px": 928,
+          "core_rgb": [
+            2.0,
+            70.0,
+            57.5
+          ],
+          "core_px": 89,
+          "core_ratio": 8.99
+        },
+        "green_light_ring": {
+          "ink_rgb": [
+            13,
+            112,
+            92
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 5.0,
+          "px": 1673
+        },
+        "energy_label": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 478,
+          "core_rgb": [
+            36.2,
+            47.9,
+            64.6
+          ],
+          "core_px": 153,
+          "core_ratio": 11.09
+        },
+        "kwh_per_100km": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 704,
+          "core_rgb": [
+            37.5,
+            49.3,
+            66.2
+          ],
+          "core_px": 204,
+          "core_ratio": 10.87
+        },
+        "curve_placeholder_note": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 1811,
+          "core_rgb": [
+            36.9,
+            48.8,
+            65.7
+          ],
+          "core_px": 408,
+          "core_ratio": 10.95
+        },
+        "weijie_fragrance": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 383,
+          "core_rgb": [
+            36.8,
+            48.7,
+            65.6
+          ],
+          "core_px": 121,
+          "core_ratio": 10.97
+        },
+        "weijie_purify": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 383,
+          "core_rgb": [
+            36.8,
+            48.7,
+            65.6
+          ],
+          "core_px": 121,
+          "core_ratio": 10.97
+        }
+      },
+      "space_utilization": {
+        "overlay_ink_pct_of_band": 7.445
+      }
+    },
+    "P-idle": {
+      "sample": "samples/day-P-A-triple-v6-idle-4032x284.png",
+      "gear": "P",
+      "state": "idle",
+      "info_ink_px": {
+        "sr_region": 0,
+        "overlay_region": 27575
+      },
+      "hole_vs_baseline": {
+        "diff_px": 0,
+        "diff_bbox": null,
+        "retained_pct": 100.0
+      },
+      "sr_ink_overlap_px": {
+        "self_car": 0,
+        "car_left_mid": 0,
+        "car_right": 0,
+        "cars_top_row": 0,
+        "label_50": 0,
+        "label_46cm": 0,
+        "label_115cm": 0,
+        "icon_round": 0,
+        "speed_box_padded": 0
+      },
+      "bay_bar_px": {
+        "BAY_x0_300_full_height": 0,
+        "BAR_x40_404_y218_284": 0
+      },
+      "sr_light_bbox": null,
+      "sr_lane_bbox": null,
+      "lane_left_edge": {
+        "first_ink_x": null,
+        "col_ink_x304_px": 0,
+        "steady_col_ink_px_x360_380": 0.0,
+        "hard_edge": false
+      },
+      "seam_delta_luma_x1041_1042": {
+        "full_height_mean_abs": 0.007,
+        "content_band_y48_236_mean_abs": 0.011,
+        "top_band_y0_48_mean_abs": 0.0,
+        "bottom_band_y236_284_mean_abs": 0.0,
+        "max_abs": 2.0,
+        "by_band": {
+          "top_y0_48": {
+            "mean_abs": 0.0,
+            "max_abs": 0.0,
+            "col1041_mean_luma": 233.86,
+            "col1042_mean_luma": 233.86
+          },
+          "content_y48_236": {
+            "mean_abs": 0.011,
+            "max_abs": 2.0,
+            "col1041_mean_luma": 233.86,
+            "col1042_mean_luma": 233.85
+          },
+          "bottom_y236_284": {
+            "mean_abs": 0.0,
+            "max_abs": 0.0,
+            "col1041_mean_luma": 233.86,
+            "col1042_mean_luma": 233.86
+          }
+        }
+      },
+      "overlay_band_bg": {
+        "top_y0_48": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "content_y48_236": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "bottom_y236_284": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        }
+      },
+      "seam_columns": {
+        "col1041_mean_luma": 233.86,
+        "col1042_mean_luma": 233.86,
+        "col1041_rgb": [
+          232.0,
+          234.0,
+          238.0
+        ],
+        "col1042_rgb": [
+          232.0,
+          234.0,
+          238.0
+        ]
+      },
+      "hairline": {
+        "px_in_sr_region": 0,
+        "px_in_overlay": 2902,
+        "mean_delta_luma_on_line": -112.78,
+        "note": "深墨 rgba(11,18,32,.52) 压在亮底上；数值为发丝线相对底色的亮度差（负值=变暗）"
+      },
+      "overlay_ink_outside_band_px": {
+        "y_lt_48": 0,
+        "y_ge_236": 0
+      },
+      "band_ink_px": {
+        "top_y0_48": 0,
+        "content_y48_236": 27575,
+        "bottom_y236_284": 0
+      },
+      "contrast": {
+        "band_bg_rgb": [
+          232,
+          234,
+          238
+        ],
+        "main_ink_rgb": [
+          10,
+          17,
+          30
+        ],
+        "secondary_ink_rgb": [
+          35,
+          47,
+          64
+        ],
+        "main_ratio": 15.68,
+        "secondary_ratio": 11.23
+      },
+      "element_contrasts": {
+        "mode_tag": {
+          "ink_rgb": [
+            35,
+            33,
+            30
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 13.33,
+          "px": 1568,
+          "core_rgb": [
+            41.0,
+            39.1,
+            36.4
+          ],
+          "core_px": 908,
+          "core_ratio": 12.35
+        },
+        "green_light_label": null,
+        "green_light_ring": null,
+        "energy_label": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 478,
+          "core_rgb": [
+            36.2,
+            47.9,
+            64.6
+          ],
+          "core_px": 153,
+          "core_ratio": 11.09
+        },
+        "kwh_per_100km": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 704,
+          "core_rgb": [
+            37.5,
+            49.3,
+            66.2
+          ],
+          "core_px": 204,
+          "core_ratio": 10.87
+        },
+        "curve_placeholder_note": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 1811,
+          "core_rgb": [
+            36.9,
+            48.8,
+            65.7
+          ],
+          "core_px": 408,
+          "core_ratio": 10.95
+        },
+        "weijie_fragrance": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 383,
+          "core_rgb": [
+            36.8,
+            48.7,
+            65.6
+          ],
+          "core_px": 121,
+          "core_ratio": 10.97
+        },
+        "weijie_purify": {
+          "ink_rgb": [
+            35,
+            47,
+            64
+          ],
+          "bg_rgb": [
+            232,
+            234,
+            238
+          ],
+          "ratio": 11.23,
+          "px": 383,
+          "core_rgb": [
+            36.8,
+            48.7,
+            65.6
+          ],
+          "core_px": 121,
+          "core_ratio": 10.97
+        }
+      },
+      "space_utilization": {
+        "overlay_ink_pct_of_band": 5.054
+      }
+    }
+  }
+}

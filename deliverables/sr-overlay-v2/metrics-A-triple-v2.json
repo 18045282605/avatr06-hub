@@ -1,0 +1,904 @@
+{
+  "generated_for": "A‴ v2（第二轮裁决）",
+  "canvas": [
+    4032,
+    284
+  ],
+  "sr_slot": [
+    0,
+    0,
+    1042,
+    284
+  ],
+  "light_candidates": {
+    "A": {
+      "ring_center": [
+        880,
+        72
+      ],
+      "label_baseline": 116,
+      "note": "SR 右上，x>800 避开顶排车辆框"
+    },
+    "B": {
+      "ring_center": [
+        880,
+        152
+      ],
+      "label_baseline": 220,
+      "note": "SR 右侧中部，x>740 避开右车框"
+    }
+  },
+  "states": {
+    "t0": {
+      "sample": "samples/night-A-triple-v2-t0-4032x284.png",
+      "state": "t0",
+      "info_ink_px": {
+        "sr_region": 0,
+        "overlay_region": 26347
+      },
+      "sr_vs_baseline": {
+        "diff_px": 0,
+        "diff_bbox": null,
+        "retained_pct": 100.0
+      },
+      "sr_ink_overlap_px": {
+        "self_car": 0,
+        "car_left_mid": 0,
+        "car_right": 0,
+        "cars_top_row": 0,
+        "label_50": 0,
+        "label_46cm": 0,
+        "label_115cm": 0,
+        "icon_round": 0,
+        "speed_box_padded": 0
+      },
+      "self_car_padded_ink_px": 0,
+      "sr_light_bbox": null,
+      "sr_lane_bbox": null,
+      "seam_delta_luma_x1041_1042": {
+        "full_height_mean_abs": 0.076,
+        "content_band_mean_abs": 0.0
+      },
+      "hairline": {
+        "px_in_sr_region": 0,
+        "row_y172_mean_luma_overlay": 43.08,
+        "row_y171_mean_luma_overlay": 14.11
+      },
+      "overlay_ink_outside_band_px": {
+        "y_lt_48": 0,
+        "y_ge_236": 0
+      },
+      "elements": {
+        "mode_tag_x1042_1170_y120_236": [
+          1049,
+          140,
+          1164,
+          203
+        ],
+        "cmd_slot_x1180_1620": null,
+        "minimap_x1620_2060": null,
+        "song_text_x1180_1620_y120_236": null,
+        "time_center_x2300_2780": [
+          2360,
+          82,
+          2713,
+          222
+        ],
+        "weather_x3100_3450": [
+          3121,
+          87,
+          3414,
+          221
+        ],
+        "energy_x3460_3650": [
+          3471,
+          92,
+          3648,
+          220
+        ],
+        "ac_or_cover_x3650_3900": [
+          3660,
+          56,
+          3867,
+          231
+        ],
+        "avatr_x1180_1700_y48_100": [
+          1440,
+          61,
+          1591,
+          73
+        ]
+      },
+      "mode_tag": {
+        "bbox": [
+          1049,
+          140,
+          1164,
+          203
+        ],
+        "center_x": 1106.5,
+        "gap_from_seam_px": 7,
+        "inside_40px_seam_band": true,
+        "baseline_y_locked": 172
+      },
+      "space_utilization": {
+        "overlay_ink_pct_of_band": 4.829,
+        "sr_ink_pct_of_slot": 0.0,
+        "colA_1042_1180_ink_px": 1567,
+        "colA_1042_1180_ink_pct": 6.04,
+        "colB_1180_2300_ink_px": 556,
+        "colB_1180_2300_ink_pct": 0.26,
+        "colC_2300_3000_ink_px": 7624,
+        "colC_2300_3000_ink_pct": 5.79,
+        "colD_3000_3944_ink_px": 16600,
+        "colD_3000_3944_ink_pct": 9.35,
+        "largest_blank_run_px": {
+          "width": 768,
+          "x_range": [
+            1592,
+            2359
+          ]
+        }
+      },
+      "contrast": {
+        "band_bg_rgb": [
+          10,
+          12,
+          16
+        ],
+        "main_text_ratio": 17.87,
+        "secondary_ratio": 11.23
+      },
+      "light_vs_lane_x_overlap_px": 0
+    },
+    "cruise": {
+      "sample": "samples/night-A-triple-v2-cruise-4032x284.png",
+      "state": "cruise",
+      "info_ink_px": {
+        "sr_region": 7056,
+        "overlay_region": 25741
+      },
+      "sr_vs_baseline": {
+        "diff_px": 8548,
+        "diff_bbox": [
+          428,
+          48,
+          904,
+          120
+        ],
+        "retained_pct": 97.111
+      },
+      "sr_ink_overlap_px": {
+        "self_car": 0,
+        "car_left_mid": 0,
+        "car_right": 0,
+        "cars_top_row": 5829,
+        "label_50": 0,
+        "label_46cm": 0,
+        "label_115cm": 0,
+        "icon_round": 0,
+        "speed_box_padded": 0
+      },
+      "self_car_padded_ink_px": 0,
+      "sr_light_bbox": [
+        857,
+        50,
+        901,
+        117
+      ],
+      "sr_lane_bbox": [
+        428,
+        48,
+        621,
+        83
+      ],
+      "seam_delta_luma_x1041_1042": {
+        "full_height_mean_abs": 0.076,
+        "content_band_mean_abs": 0.0
+      },
+      "hairline": {
+        "px_in_sr_region": 0,
+        "row_y172_mean_luma_overlay": 43.08,
+        "row_y171_mean_luma_overlay": 14.11
+      },
+      "overlay_ink_outside_band_px": {
+        "y_lt_48": 0,
+        "y_ge_236": 0
+      },
+      "elements": {
+        "mode_tag_x1042_1170_y120_236": [
+          1049,
+          140,
+          1164,
+          203
+        ],
+        "cmd_slot_x1180_1620": null,
+        "minimap_x1620_2060": null,
+        "song_text_x1180_1620_y120_236": null,
+        "time_center_x2300_2780": [
+          2353,
+          82,
+          2721,
+          222
+        ],
+        "weather_x3100_3450": [
+          3121,
+          87,
+          3414,
+          221
+        ],
+        "energy_x3460_3650": [
+          3471,
+          92,
+          3648,
+          220
+        ],
+        "ac_or_cover_x3650_3900": [
+          3660,
+          56,
+          3867,
+          231
+        ],
+        "avatr_x1180_1700_y48_100": null
+      },
+      "mode_tag": {
+        "bbox": [
+          1049,
+          140,
+          1164,
+          203
+        ],
+        "center_x": 1106.5,
+        "gap_from_seam_px": 7,
+        "inside_40px_seam_band": true,
+        "baseline_y_locked": 172
+      },
+      "space_utilization": {
+        "overlay_ink_pct_of_band": 4.718,
+        "sr_ink_pct_of_slot": 2.384,
+        "colA_1042_1180_ink_px": 1567,
+        "colA_1042_1180_ink_pct": 6.04,
+        "colB_1180_2300_ink_px": 0,
+        "colB_1180_2300_ink_pct": 0.0,
+        "colC_2300_3000_ink_px": 7574,
+        "colC_2300_3000_ink_pct": 5.76,
+        "colD_3000_3944_ink_px": 16600,
+        "colD_3000_3944_ink_pct": 9.35,
+        "largest_blank_run_px": {
+          "width": 1188,
+          "x_range": [
+            1165,
+            2352
+          ]
+        }
+      },
+      "contrast": {
+        "band_bg_rgb": [
+          10,
+          12,
+          16
+        ],
+        "main_text_ratio": 17.87,
+        "secondary_ratio": 11.23
+      },
+      "light_vs_lane_x_overlap_px": 0
+    },
+    "nav-lightA": {
+      "sample": "samples/night-A-triple-v2-nav-lightA-4032x284.png",
+      "state": "nav",
+      "info_ink_px": {
+        "sr_region": 18652,
+        "overlay_region": 39390
+      },
+      "sr_vs_baseline": {
+        "diff_px": 20375,
+        "diff_bbox": [
+          237,
+          48,
+          904,
+          120
+        ],
+        "retained_pct": 93.115
+      },
+      "sr_ink_overlap_px": {
+        "self_car": 0,
+        "car_left_mid": 0,
+        "car_right": 0,
+        "cars_top_row": 17385,
+        "label_50": 0,
+        "label_46cm": 0,
+        "label_115cm": 0,
+        "icon_round": 0,
+        "speed_box_padded": 0
+      },
+      "self_car_padded_ink_px": 0,
+      "sr_light_bbox": [
+        857,
+        50,
+        901,
+        117
+      ],
+      "sr_lane_bbox": [
+        237,
+        48,
+        812,
+        85
+      ],
+      "seam_delta_luma_x1041_1042": {
+        "full_height_mean_abs": 0.076,
+        "content_band_mean_abs": 0.0
+      },
+      "hairline": {
+        "px_in_sr_region": 0,
+        "row_y172_mean_luma_overlay": 43.39,
+        "row_y171_mean_luma_overlay": 14.47
+      },
+      "overlay_ink_outside_band_px": {
+        "y_lt_48": 0,
+        "y_ge_236": 0
+      },
+      "elements": {
+        "mode_tag_x1042_1170_y120_236": [
+          1049,
+          140,
+          1164,
+          203
+        ],
+        "cmd_slot_x1180_1620": [
+          1201,
+          56,
+          1598,
+          158
+        ],
+        "minimap_x1620_2060": [
+          1640,
+          74,
+          2045,
+          208
+        ],
+        "song_text_x1180_1620_y120_236": null,
+        "time_center_x2300_2780": [
+          2353,
+          82,
+          2721,
+          222
+        ],
+        "weather_x3100_3450": [
+          3121,
+          87,
+          3414,
+          221
+        ],
+        "energy_x3460_3650": [
+          3471,
+          92,
+          3648,
+          220
+        ],
+        "ac_or_cover_x3650_3900": [
+          3660,
+          56,
+          3867,
+          231
+        ],
+        "avatr_x1180_1700_y48_100": null
+      },
+      "mode_tag": {
+        "bbox": [
+          1049,
+          140,
+          1164,
+          203
+        ],
+        "center_x": 1106.5,
+        "gap_from_seam_px": 7,
+        "inside_40px_seam_band": true,
+        "baseline_y_locked": 172
+      },
+      "space_utilization": {
+        "overlay_ink_pct_of_band": 7.22,
+        "sr_ink_pct_of_slot": 6.303,
+        "colA_1042_1180_ink_px": 1567,
+        "colA_1042_1180_ink_pct": 6.04,
+        "colB_1180_2300_ink_px": 13649,
+        "colB_1180_2300_ink_pct": 6.48,
+        "colC_2300_3000_ink_px": 7574,
+        "colC_2300_3000_ink_pct": 5.76,
+        "colD_3000_3944_ink_px": 16600,
+        "colD_3000_3944_ink_pct": 9.35,
+        "largest_blank_run_px": {
+          "width": 399,
+          "x_range": [
+            2722,
+            3120
+          ]
+        }
+      },
+      "contrast": {
+        "band_bg_rgb": [
+          10,
+          12,
+          16
+        ],
+        "main_text_ratio": 17.87,
+        "secondary_ratio": 11.23
+      },
+      "light_vs_lane_x_overlap_px": 0
+    },
+    "nav-lightB": {
+      "sample": "samples/night-A-triple-v2-nav-lightB-4032x284.png",
+      "state": "nav",
+      "info_ink_px": {
+        "sr_region": 18657,
+        "overlay_region": 39390
+      },
+      "sr_vs_baseline": {
+        "diff_px": 20348,
+        "diff_bbox": [
+          237,
+          48,
+          904,
+          224
+        ],
+        "retained_pct": 93.124
+      },
+      "sr_ink_overlap_px": {
+        "self_car": 0,
+        "car_left_mid": 0,
+        "car_right": 0,
+        "cars_top_row": 17385,
+        "label_50": 0,
+        "label_46cm": 0,
+        "label_115cm": 0,
+        "icon_round": 0,
+        "speed_box_padded": 0
+      },
+      "self_car_padded_ink_px": 0,
+      "sr_light_bbox": [
+        857,
+        130,
+        901,
+        221
+      ],
+      "sr_lane_bbox": [
+        237,
+        48,
+        812,
+        85
+      ],
+      "seam_delta_luma_x1041_1042": {
+        "full_height_mean_abs": 0.076,
+        "content_band_mean_abs": 0.0
+      },
+      "hairline": {
+        "px_in_sr_region": 0,
+        "row_y172_mean_luma_overlay": 43.39,
+        "row_y171_mean_luma_overlay": 14.47
+      },
+      "overlay_ink_outside_band_px": {
+        "y_lt_48": 0,
+        "y_ge_236": 0
+      },
+      "elements": {
+        "mode_tag_x1042_1170_y120_236": [
+          1049,
+          140,
+          1164,
+          203
+        ],
+        "cmd_slot_x1180_1620": [
+          1201,
+          56,
+          1598,
+          158
+        ],
+        "minimap_x1620_2060": [
+          1640,
+          74,
+          2045,
+          208
+        ],
+        "song_text_x1180_1620_y120_236": null,
+        "time_center_x2300_2780": [
+          2353,
+          82,
+          2721,
+          222
+        ],
+        "weather_x3100_3450": [
+          3121,
+          87,
+          3414,
+          221
+        ],
+        "energy_x3460_3650": [
+          3471,
+          92,
+          3648,
+          220
+        ],
+        "ac_or_cover_x3650_3900": [
+          3660,
+          56,
+          3867,
+          231
+        ],
+        "avatr_x1180_1700_y48_100": null
+      },
+      "mode_tag": {
+        "bbox": [
+          1049,
+          140,
+          1164,
+          203
+        ],
+        "center_x": 1106.5,
+        "gap_from_seam_px": 7,
+        "inside_40px_seam_band": true,
+        "baseline_y_locked": 172
+      },
+      "space_utilization": {
+        "overlay_ink_pct_of_band": 7.22,
+        "sr_ink_pct_of_slot": 6.305,
+        "colA_1042_1180_ink_px": 1567,
+        "colA_1042_1180_ink_pct": 6.04,
+        "colB_1180_2300_ink_px": 13649,
+        "colB_1180_2300_ink_pct": 6.48,
+        "colC_2300_3000_ink_px": 7574,
+        "colC_2300_3000_ink_pct": 5.76,
+        "colD_3000_3944_ink_px": 16600,
+        "colD_3000_3944_ink_pct": 9.35,
+        "largest_blank_run_px": {
+          "width": 399,
+          "x_range": [
+            2722,
+            3120
+          ]
+        }
+      },
+      "contrast": {
+        "band_bg_rgb": [
+          10,
+          12,
+          16
+        ],
+        "main_text_ratio": 17.87,
+        "secondary_ratio": 11.23
+      },
+      "light_vs_lane_x_overlap_px": 0
+    },
+    "media": {
+      "sample": "samples/night-A-triple-v2-media-4032x284.png",
+      "state": "media",
+      "info_ink_px": {
+        "sr_region": 6121,
+        "overlay_region": 61831
+      },
+      "sr_vs_baseline": {
+        "diff_px": 8065,
+        "diff_bbox": [
+          429,
+          49,
+          904,
+          120
+        ],
+        "retained_pct": 97.275
+      },
+      "sr_ink_overlap_px": {
+        "self_car": 0,
+        "car_left_mid": 0,
+        "car_right": 0,
+        "cars_top_row": 4894,
+        "label_50": 0,
+        "label_46cm": 0,
+        "label_115cm": 0,
+        "icon_round": 0,
+        "speed_box_padded": 0
+      },
+      "self_car_padded_ink_px": 0,
+      "sr_light_bbox": [
+        857,
+        50,
+        901,
+        117
+      ],
+      "sr_lane_bbox": [
+        429,
+        49,
+        620,
+        83
+      ],
+      "seam_delta_luma_x1041_1042": {
+        "full_height_mean_abs": 0.076,
+        "content_band_mean_abs": 0.0
+      },
+      "hairline": {
+        "px_in_sr_region": 0,
+        "row_y172_mean_luma_overlay": 43.52,
+        "row_y171_mean_luma_overlay": 16.05
+      },
+      "overlay_ink_outside_band_px": {
+        "y_lt_48": 0,
+        "y_ge_236": 0
+      },
+      "elements": {
+        "mode_tag_x1042_1170_y120_236": [
+          1049,
+          140,
+          1164,
+          203
+        ],
+        "cmd_slot_x1180_1620": null,
+        "minimap_x1620_2060": null,
+        "song_text_x1180_1620_y120_236": [
+          1200,
+          122,
+          1424,
+          223
+        ],
+        "time_center_x2300_2780": [
+          2312,
+          63,
+          2779,
+          223
+        ],
+        "weather_x3100_3450": [
+          3121,
+          87,
+          3414,
+          221
+        ],
+        "energy_x3460_3650": [
+          3471,
+          92,
+          3648,
+          220
+        ],
+        "ac_or_cover_x3650_3900": [
+          3720,
+          60,
+          3867,
+          207
+        ],
+        "avatr_x1180_1700_y48_100": null
+      },
+      "mode_tag": {
+        "bbox": [
+          1049,
+          140,
+          1164,
+          203
+        ],
+        "center_x": 1106.5,
+        "gap_from_seam_px": 7,
+        "inside_40px_seam_band": true,
+        "baseline_y_locked": 172
+      },
+      "lyric_main": {
+        "bbox": [
+          2082,
+          62,
+          2980,
+          159
+        ],
+        "ink_height": 98,
+        "ink_width": 899,
+        "center_x": 2531.0
+      },
+      "lyric_next": {
+        "bbox": [
+          2376,
+          184,
+          2692,
+          223
+        ]
+      },
+      "space_utilization": {
+        "overlay_ink_pct_of_band": 11.333,
+        "sr_ink_pct_of_slot": 2.068,
+        "colA_1042_1180_ink_px": 1567,
+        "colA_1042_1180_ink_pct": 6.04,
+        "colB_1180_2300_ink_px": 9574,
+        "colB_1180_2300_ink_pct": 4.55,
+        "colC_2300_3000_ink_px": 19863,
+        "colC_2300_3000_ink_pct": 15.09,
+        "colD_3000_3944_ink_px": 30827,
+        "colD_3000_3944_ink_pct": 17.37,
+        "largest_blank_run_px": {
+          "width": 657,
+          "x_range": [
+            1425,
+            2081
+          ]
+        }
+      },
+      "contrast": {
+        "band_bg_rgb": [
+          10,
+          12,
+          16
+        ],
+        "main_text_ratio": 19.57,
+        "secondary_ratio": 11.23
+      },
+      "light_vs_lane_x_overlap_px": 0
+    },
+    "both": {
+      "sample": "samples/night-A-triple-v2-both-4032x284.png",
+      "state": "both",
+      "info_ink_px": {
+        "sr_region": 18652,
+        "overlay_region": 72430
+      },
+      "sr_vs_baseline": {
+        "diff_px": 20375,
+        "diff_bbox": [
+          237,
+          48,
+          904,
+          120
+        ],
+        "retained_pct": 93.115
+      },
+      "sr_ink_overlap_px": {
+        "self_car": 0,
+        "car_left_mid": 0,
+        "car_right": 0,
+        "cars_top_row": 17385,
+        "label_50": 0,
+        "label_46cm": 0,
+        "label_115cm": 0,
+        "icon_round": 0,
+        "speed_box_padded": 0
+      },
+      "self_car_padded_ink_px": 0,
+      "sr_light_bbox": [
+        857,
+        50,
+        901,
+        117
+      ],
+      "sr_lane_bbox": [
+        237,
+        48,
+        812,
+        85
+      ],
+      "seam_delta_luma_x1041_1042": {
+        "full_height_mean_abs": 0.076,
+        "content_band_mean_abs": 0.0
+      },
+      "hairline": {
+        "px_in_sr_region": 0,
+        "row_y172_mean_luma_overlay": 43.83,
+        "row_y171_mean_luma_overlay": 16.41
+      },
+      "overlay_ink_outside_band_px": {
+        "y_lt_48": 0,
+        "y_ge_236": 0
+      },
+      "elements": {
+        "mode_tag_x1042_1170_y120_236": [
+          1049,
+          140,
+          1164,
+          203
+        ],
+        "cmd_slot_x1180_1620": [
+          1201,
+          56,
+          1598,
+          158
+        ],
+        "minimap_x1620_2060": [
+          1640,
+          74,
+          2045,
+          208
+        ],
+        "song_text_x1180_1620_y120_236": null,
+        "time_center_x2300_2780": [
+          2312,
+          63,
+          2779,
+          223
+        ],
+        "weather_x3100_3450": [
+          3121,
+          87,
+          3414,
+          221
+        ],
+        "energy_x3460_3650": [
+          3471,
+          92,
+          3648,
+          220
+        ],
+        "ac_or_cover_x3650_3900": [
+          3720,
+          60,
+          3867,
+          207
+        ],
+        "avatr_x1180_1700_y48_100": null
+      },
+      "mode_tag": {
+        "bbox": [
+          1049,
+          140,
+          1164,
+          203
+        ],
+        "center_x": 1106.5,
+        "gap_from_seam_px": 7,
+        "inside_40px_seam_band": true,
+        "baseline_y_locked": 172
+      },
+      "lyric_main": {
+        "bbox": [
+          2082,
+          62,
+          2980,
+          159
+        ],
+        "ink_height": 98,
+        "ink_width": 899,
+        "center_x": 2531.0
+      },
+      "lyric_next": {
+        "bbox": [
+          2376,
+          184,
+          2692,
+          223
+        ]
+      },
+      "space_utilization": {
+        "overlay_ink_pct_of_band": 13.276,
+        "sr_ink_pct_of_slot": 6.303,
+        "colA_1042_1180_ink_px": 1567,
+        "colA_1042_1180_ink_pct": 6.04,
+        "colB_1180_2300_ink_px": 20173,
+        "colB_1180_2300_ink_pct": 9.58,
+        "colC_2300_3000_ink_px": 19863,
+        "colC_2300_3000_ink_pct": 15.09,
+        "colD_3000_3944_ink_px": 30827,
+        "colD_3000_3944_ink_pct": 17.37,
+        "largest_blank_run_px": {
+          "width": 164,
+          "x_range": [
+            3868,
+            4031
+          ]
+        }
+      },
+      "contrast": {
+        "band_bg_rgb": [
+          10,
+          12,
+          16
+        ],
+        "main_text_ratio": 19.57,
+        "secondary_ratio": 11.23
+      },
+      "light_vs_lane_x_overlap_px": 0
+    }
+  },
+  "redline_check": {
+    "alpha_linear_only": true,
+    "delta_alpha_per_frame": {
+      "140ms": 0.1191,
+      "160ms": 0.1042,
+      "200ms": 0.0833,
+      "240ms": 0.0694,
+      "300ms": 0.0556,
+      "360ms": 0.0463,
+      "480ms": 0.0347
+    },
+    "max_translate_px_per_frame": 40,
+    "only_translate": "歌词 translateY 8px/360ms ≈1.01px/帧",
+    "min_crossfade_overlap_ms": 60,
+    "no_hard_cut": true
+  }
+}
