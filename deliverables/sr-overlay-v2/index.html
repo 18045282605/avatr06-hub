@@ -76,7 +76,30 @@
   </div>
 </header>
 
-<h2>★★★ 最新：日间正极性版（版式沿用 v6，只换皮 · 未实车/色值待校准）</h2>
+<h2>★★★ 最新：概念片 v1（夜 v6 + 日 v7 定稿样张合成 · 不重新设计视觉）</h2>
+<div class="card rec" style="margin-bottom:14px">
+  <div class="sub" style="margin-bottom:8px"><b>4032×284 / 24fps / 15.0s / 360 帧 / 一镜到底 / H.264 High / yuv420p / 无音轨</b>。时间线：夜 idle 2s → 夜音乐 3s → 夜导航 3s → 夜共存 3s → 日夜交叉 1s + 日导航 1s → 日 idle 2s。轻动态：时间 21:47→21:48、红绿灯 9→8、歌词 translateY 8→0、能耗曲线开场绘出 + 日 idle ±2px 缓动。洞 baseline 夜/日内部 0 差（不闪），仅日夜交叉整帧交叉；转场 360ms / 日夜 1000ms 线性（Δα/帧 0.1157 / 0.0417）。<b>先出一版，不送验收</b>。</div>
+  <div class="grid g2">
+    <div>
+      <div class="k" style="margin-bottom:4px">封面（t=9.50s 夜共存）</div>
+      <div class="strip-wrap"><img class="strip" src="film/sr-overlay-concept-v1-cover-4032x284.png" onclick="zoom(this)" alt="film cover"></div>
+      <div class="cap"><span>sr-overlay-concept-v1-cover-4032x284.png</span><span><a href="film/sr-overlay-concept-v1-cover-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">文件（film/）</div>
+      <div class="k" style="margin-top:6px">
+        · <a href="film/sr-overlay-concept-v1-4032x284-24fps.mp4" target="_blank">sr-overlay-concept-v1-4032x284-24fps.mp4</a>（729 KB，全分辨率正片）<br>
+        · <a href="film/sr-overlay-concept-v1-2016x142-24fps-preview.mp4" target="_blank">sr-overlay-concept-v1-2016x142-24fps-preview.mp4</a>（276 KB，半幅预览）<br>
+        · <a href="film/sr-overlay-concept-v1-cover-4032x284.png" target="_blank">sr-overlay-concept-v1-cover-4032x284.png</a>（封面）<br>
+        · <a href="film/sr-overlay-concept-v1.sha256" target="_blank">sr-overlay-concept-v1.sha256</a>（sha256）<br>
+        · <a href="film/D-32-film-v1-notes.md" target="_blank">D-32-film-v1-notes.md</a>（一页说明：定稿 / 模拟 / 未验）
+      </div>
+    </div>
+  </div>
+  <div class="cap" style="margin-top:10px"><span>自检：洞 clean 区对 baseline 最大差 夜 0 / 日 0；逐帧差最大 9.38（日夜交叉内）中位 0.001，无硬切；发丝线断点 nav 态保持</span><span>定稿 = 夜 v6 四态 + 日 v7 两态；模拟 = 变体帧（环 8 / 21:48）+ 整帧交叉 + 区域位移；未验 = 实车色值 / 60fps 分元素淡变 / 日间动态帧</span></div>
+</div>
+
+<h2>★★ 日间正极性版（版式沿用 v6，只换皮 · 未实车/色值待校准）</h2>
 <div class="card rec" style="margin-bottom:14px">
   <div class="sub" style="margin-bottom:8px"><b>v7（日间验收 PASS 后四小项）</b>：① <code>绿灯</code> 标签 → 核心 (2,70,57.5) ≤(10,70,58) <b>9.04:1</b>，灯环保持 <b>5.03:1</b>（≥3）；② <code>能耗</code> / <code>kWh/100km</code> / <code>能耗曲线·占位</code> / <code>未接</code>×2 → <code>#232F40</code> <b>11.23</b>；③ <code>seam_from</code> 用 P 缘色 <code>[232,234,238]</code> → <b>P 全高 0.007（去发丝线行 0.000）</b>、D 0.650；④ 模式标 <code>#2B2925</code>→<code>#23211E</code> <b>13.33</b>（原 12.05）。全高亮底不变；R5 下一句 / R1 不加安全带不变。<b>未实车 / 色值待校准</b>。</div>
   <div class="grid g2">
