@@ -14,8 +14,13 @@
   const state = {
     form: 'T0', caseName: 'default', skin: 'night',
     transition: null, t: 0, ready: false, lastFrame: null, logs: [], ambient: 'on',
-    hostMode: 'off'
+    hostMode: 'off', overlayMode: 'full'
   };
+  /* 实车叠层预览（仅预览宿主）：洞 [0,0,1042,284] 暗底占位，信息层裁到 x≥1042，
+   * 发丝线从 x=1042 起 32px α 0→0.12 渐入；不影响 surge-film.html 与 __frame(t)。 */
+  const OVERLAY_HOLE_W = 1042;
+  const OVERLAY_HAIR_FADE = 32;
+  const OVERLAY_DARK = '#0a0a0a';
   const hostSim = { mode: 'off', bridge: null, origin: null, seq: 0, lastSend: 0, timer: null };
 
   let cv = null, ctx = null, coverCv = null;
@@ -180,6 +185,33 @@
     c.globalAlpha = 1;
     c.fillStyle = HL.rgba;
     c.fillRect(HL.x0, HL.y, HL.x1 - HL.x0, HL.lw || 1);
+    c.restore();
+  }
+  /* 实车叠层专用发丝线：从 x=1042 起，32px 内 α 0→0.12 渐入（洞内不画） */
+  function drawHairlineOverlay(c) {
+    const HL = C.HAIRLINE || { x1: 3944, y: 172, lw: 1, rgba: 'rgba(255,255,255,0.12)' };
+    const x0 = OVERLAY_HOLE_W, fade = OVERLAY_HAIR_FADE, y = HL.y, lw = HL.lw || 1;
+    const x1 = HL.x1;
+    c.save();
+    c.shadowBlur = 0;
+    c.shadowColor = 'transparent';
+    c.globalAlpha = 1;
+    const g = c.createLinearGradient(x0, 0, x0 + fade, 0);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(1, HL.rgba || 'rgba(255,255,255,0.12)');
+    c.fillStyle = g;
+    c.fillRect(x0, y, fade, lw);
+    c.fillStyle = HL.rgba || 'rgba(255,255,255,0.12)';
+    c.fillRect(x0 + fade, y, Math.max(0, x1 - (x0 + fade)), lw);
+    c.restore();
+  }
+  function applyOverlayHole(c) {
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = 'source-over';
+    c.globalAlpha = 1;
+    c.fillStyle = OVERLAY_DARK;
+    c.fillRect(0, 0, OVERLAY_HOLE_W, H);
     c.restore();
   }
 
@@ -1016,6 +1048,7 @@
   function renderScene(t, opts) {
     opts = opts || {};
     const infoOn = opts.info !== false;
+    const realCarOverlay = opts.realCarOverlay === true;
     const tr = state.transition;
     const targetForm = tr ? tr.to : state.form;
     /* opts.signal 允许外部注入任意 InfoSignalV1（采样/门禁用）；缺省仍走内置 signalFor */
@@ -1090,8 +1123,9 @@
         ctx.restore();
       }
     }
-    /* 信息层发丝线：锁死常量；任何形态都绘制，与信息层开关无关（有/无信息层差集里自消） */
-    drawHairline(ctx);
+    /* 信息层发丝线：锁死常量；任何形态都绘制，与信息层开关无关（有/无信息层差集里自消）
+     * 实车叠层预览：从 x≥1042 起 32px α 0→0.12 渐入，洞内不画 */
+    if (realCarOverlay) drawHairlineOverlay(ctx); else drawHairline(ctx);
     /* z0 光场底（连同发丝线）亮度倍率：CHG 稳态 0.35；过渡按 baseLight 轨道线性，不再一帧跳变 */
     if (baseLight < 0.9999) {
       ctx.save();
@@ -1102,10 +1136,12 @@
     const microMode = (drawForm === 'T2' || drawForm === 'IMM' || drawForm === 'T3' || drawForm === 'R');
     if (!infoOn) {
       if (opts.occlusion) drawOcclusion(ctx, occlusionBoxes(pos, A, microMode, drawForm, drawFrame, drawPair, drawMs));
+      if (realCarOverlay) applyOverlayHole(ctx);
       return frame;
     }
     if (!tr && frame.form === 'CHG') {
       /* CHG 稳态净屏：z0 0.35 + 发丝线，z1–z6 ink 0 */
+      if (realCarOverlay) applyOverlayHole(ctx);
       return frame;
     }
     const boxes = occlusionBoxes(pos, A, microMode, drawForm, drawFrame, drawPair, drawMs);
@@ -1130,6 +1166,7 @@
 
     const dOpts = Object.assign({}, opts, { runtimeClockMs: rtClock0, lyricProgress: opts.lyricProgress != null ? opts.lyricProgress : state.lyricProgress });
     drawInfoContent(ctx, { frame: drawFrame, pos, A, targetForm: drawForm, microMode, pair: drawPair, ms: drawMs, t, opts: dOpts });
+    if (realCarOverlay) applyOverlayHole(ctx);
     return frame;
   }
 
@@ -1618,24 +1655,39 @@
     else if (m === 'unaligned') { state.form = 'T0'; state.caseName = 'default'; }
     else if (m === 'loading' || m === 'link-down') { state.form = 'T1-nav'; state.caseName = 'default'; }
     state.transition = null;
+    /* 切换宿主状态时重置 runtime，释放上一状态的 wake/alert/门边沿等残留 */
+    if (INFO.runtime && typeof INFO.runtime.reset === 'function') INFO.runtime.reset();
     const tabs = document.getElementById('tabs');
     if (tabs) Array.from(tabs.children).forEach(x => x.classList.toggle('on', x.textContent === state.form));
     syncHostButtons();
     updateHostHud();
     draw();
   }
+  function syncOverlayButtons() {
+    const box = document.getElementById('overlaymodes');
+    if (!box) return;
+    Array.from(box.children).forEach(x => {
+      x.classList.toggle('on', x.getAttribute('data-overlay') === state.overlayMode);
+    });
+  }
+  function setOverlayMode(mode) {
+    state.overlayMode = mode === 'car' ? 'car' : 'full';
+    syncOverlayButtons();
+    draw();
+  }
 
   function draw() {
     if (!state.ready) return null;
     const nowLocal = nowMs();
+    const realCarOverlay = state.overlayMode === 'car';
     let frame;
     if (hostSim.mode !== 'off' && INFO.HostBridge) {
       const base = signalFor(state.form, state.caseName);
       const sig = hostSignalFor(base, nowLocal);
-      frame = renderScene(state.t, { info: true, clockMs: nowLocal, runtimeClockMs: nowLocal, signal: sig });
+      frame = renderScene(state.t, { info: true, clockMs: nowLocal, runtimeClockMs: nowLocal, signal: sig, realCarOverlay });
       updateHostHud();
     } else {
-      frame = renderScene(state.t, { info: true, clockMs: nowLocal });
+      frame = renderScene(state.t, { info: true, clockMs: nowLocal, realCarOverlay });
     }
     if (frame) updateHud(frame);
     return frame;
@@ -1647,7 +1699,30 @@
     const flags = Object.keys(frame.visibility).filter(k => frame.visibility[k]);
     el.textContent = `${frame.form}${state.caseName !== 'default' ? ' · ' + state.caseName : ''} | source=${frame.source} | valid=${frame.valid} age=${frame.ageMs}ms` +
       ` | vis=${flags.join(',') || 'none'} | lane α=${(frame.alpha.lane || 0).toFixed(2)} ring α=${(frame.alpha.ring || 0).toFixed(2)}` +
+      ` | overlay=${state.overlayMode}` +
       (state.logs.length ? ' | log=' + state.logs.join('; ') : '');
+  }
+
+  /* 36 项自检面板：逐项显示 PASS/FAIL（不只在 console） */
+  function renderSelfTestPanel(checks) {
+    const box = document.getElementById('selftest');
+    if (!box) return;
+    const keys = Object.keys(checks || {});
+    const pass = keys.filter(k => checks[k]).length;
+    box.innerHTML = '';
+    const head = document.createElement('div');
+    head.className = 'st-summary' + (pass === keys.length ? ' pass' : ' fail');
+    head.textContent = `自检 ${pass}/${keys.length} PASS` + (pass === keys.length ? '' : ` · ${keys.length - pass} FAIL`);
+    box.appendChild(head);
+    for (const k of keys) {
+      const ok = !!checks[k];
+      const row = document.createElement('div');
+      row.className = 'st-item ' + (ok ? 'pass' : 'fail');
+      row.setAttribute('data-check', k);
+      row.setAttribute('data-status', ok ? 'PASS' : 'FAIL');
+      row.textContent = `${ok ? 'PASS' : 'FAIL'} ${k}`;
+      box.appendChild(row);
+    }
   }
 
   async function init() {
@@ -1664,6 +1739,7 @@
     if (q.get('from') && q.get('to')) state.transition = { from: q.get('from'), to: q.get('to'), ms: parseFloat(q.get('ms') || '0') };
     state.t = parseFloat(q.get('t') || '0');
     const test = selfTest();
+    renderSelfTestPanel(test.checks);
     draw();
     return { ok: true, size: [W, H], checks: test.checks, metrics: test, logs: state.logs };
   }
@@ -1704,6 +1780,19 @@
     }
     const skinBtn = document.getElementById('skin');
     if (skinBtn) skinBtn.onclick = () => { state.skin = state.skin === 'day' ? 'night' : 'day'; skinBtn.textContent = state.skin === 'day' ? '日间皮' : '夜间皮'; draw(); };
+    const ovBox = document.getElementById('overlaymodes');
+    if (ovBox) {
+      const modes = [['full', '全幅母版'], ['car', '实车叠层']];
+      for (const [m, label] of modes) {
+        const b = document.createElement('button');
+        b.id = 'overlay-' + m;
+        b.className = 'overlaymode' + (m === state.overlayMode ? ' on' : '');
+        b.textContent = label;
+        b.setAttribute('data-overlay', m);
+        b.onclick = () => setOverlayMode(m);
+        ovBox.appendChild(b);
+      }
+    }
     const hostBox = document.getElementById('hoststates');
     if (hostBox && INFO.HostBridge) {
       const addHostBtn = (mode, label) => {
@@ -1738,10 +1827,29 @@
   }
 
   /* ---------- 暴露给 capture-film.mjs / 调试 ---------- */
-  root.__init = async function () {
-    installPage();
-    return await init();
-  };
+  let bootPromise = null;
+  async function bootInfo() {
+    if (bootPromise) return bootPromise;
+    bootPromise = (async () => {
+      installPage();
+      return await init();
+    })();
+    return bootPromise;
+  }
+  root.__init = bootInfo;
+  /* 预览页打开即自动初始化（仅 surge-info.html；surge-film.html 有自己的 __init，不受影响） */
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    const autoBoot = () => {
+      if (root.__init !== bootInfo) return;
+      if (!document.getElementById('hud')) return;
+      bootInfo().catch(err => {
+        const el = document.getElementById('hud');
+        if (el) el.textContent = '初始化失败：' + (err && err.message ? err.message : err);
+      });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', autoBoot, { once: true });
+    else setTimeout(autoBoot, 0);
+  }
   root.__frame = function (t) {
     state.t = t || 0;
     renderScene(state.t, { info: true, clockMs: (state.t || 0) * 1000 });
@@ -1763,7 +1871,8 @@
   root.__setCase = c => { state.caseName = c; draw(); };
   root.__setSkin = s => { state.skin = s; draw(); };
   root.__setHostState = m => { setHostState(m); };
+  root.__setOverlayMode = m => { setOverlayMode(m); };
   root.__probe = () => selfTest();
-  root.__info = () => ({ state: { form: state.form, caseName: state.caseName, skin: state.skin, transition: state.transition, hostMode: hostSim.mode }, host: hostSim.bridge ? hostSim.bridge.getState() : null, logs: state.logs, frame: state.lastFrame });
-  root.INFO_PREVIEW = { renderScene, selfTest, signalFor, state, setCanvas, laneSwap, resolveLanes, LANE_SETS, LANES5, setHostState };
+  root.__info = () => ({ state: { ready: state.ready, form: state.form, caseName: state.caseName, skin: state.skin, transition: state.transition, hostMode: hostSim.mode, overlayMode: state.overlayMode }, host: hostSim.bridge ? hostSim.bridge.getState() : null, logs: state.logs, frame: state.lastFrame });
+  root.INFO_PREVIEW = { renderScene, selfTest, signalFor, state, setCanvas, laneSwap, resolveLanes, LANE_SETS, LANES5, setHostState, setOverlayMode };
 })(typeof window !== 'undefined' ? window : globalThis);

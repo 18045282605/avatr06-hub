@@ -60,6 +60,7 @@
 - **唤醒中途条件破坏**：不瞬回 `α=1`，进入 `releaseMs=240ms` 从当前各层 α 平滑回升，结束后再退出；`reset()` 清释放态。
 - **speed=null**：低速冻结态必须退出并结算 `heldMs`（偏移固定、不随 clock 增长），车道/光场相位连续；离线成片无 speed 时不启用速度光场，速度光场仍归 `RUNTIME.speedField`。
 - **宿主桥**：`render/surge/info/host-bridge.js` 接收 `{snapshotJson, nowLocal, hostDomain}`（或等价入参），按帧喂 `toSignal`，维护首帧 offset/心跳/stale/清字段；预览页 `render/surge-info.html` 提供可切换模拟快照流四态：加载/空/断链/未校准。
+- **预览宿主（仅 surge-info.html，不影响 surge-film.html 与 `__frame(t)`）**：打开自动 `__init()` 并显示 36 项自检 PASS/FAIL 面板；`全幅母版 / 实车叠层` 切换默认全幅母版，实车叠层把信息层裁到 x≥1042，洞 `[0,0,1042,284]` 用 `#0a0a0a` 暗底占位，发丝线从 x=1042 起 32px α 0→0.12 渐入，车速光场/刻度/斑块洞内差分 0；切换宿主状态时重置 runtime，断链清空 base 导航距离/绿灯/时间/座舱数据。
 
 ## 4. 主屏 3 条映射（surge）
 
@@ -80,7 +81,7 @@
 
 ## 6. 验证与未验
 
-- hub：`node scripts/check-linkage.mjs`（29/29 PASS：原 19 项保持 PASS；新增 9 首帧锁存/心跳不重算/丢包 stale/未校准、10 字段级 stale 与 link down 清理、11 压暗优先级、12 唤醒中途释放不闪帧、13 speed=null 解冻、14 开关投影与预演不变式、15 预览四态）。
+- hub：`node scripts/check-linkage.mjs`（35/35 PASS：原 19 项保持 PASS；9–15 为首帧锁存/心跳/字段级 stale/压暗/开关/四态；16 预览自动初始化与 36 项自检面板、17 断链清值、18 唤醒 releasing 中途续接、19 告示条件消失即释放、20 宿主切换无残留、21 实车叠层预览洞内暗底/0 墨与发丝线渐入）。
 - hub 构建：`scripts/build.mjs` 的 `manifest.updated` 由条目 frontmatter 最大 `updated` 日期派生，不同 `SOURCE_DATE_EPOCH` 跨日生成值一致，CI 仅忽略 `generated_at` 仍通过。
 - hub 回归：`check-ideas-p0.mjs` 20/20、`check-ideas-p1.mjs` 22/22、`check-lane-arrow-v3.mjs` 25/25、`check-redlines.mjs` 5/5。
 - 预览：`render/surge-info.html` 本地静态服务可访问，宿主桥模拟流四态（加载/空/断链/未校准）可切换。

@@ -81,7 +81,7 @@ async function waitReady(cdp, url, cond, timeoutMs = 30000) {
   throw new Error('页面未就绪：' + url);
 }
 
-const PAGE_TESTS = `(function(){
+const PAGE_TESTS = `(async function(){
   const W=4032,H=284;
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
   const ctx=cv.getContext('2d');
@@ -710,6 +710,151 @@ const PAGE_TESTS = `(function(){
     out.t15=o;
   })();
 
+  /* ============ 16 预览页自动初始化 + 36 项自检面板 ============ */
+  (function test16(){
+    const o={};
+    const inf=window.__info?window.__info():null;
+    o.ready=!!(inf&&inf.state&&inf.state.ready);
+    const hud=document.getElementById('hud');
+    o.hud=hud?hud.textContent:'';
+    const rows=Array.from(document.querySelectorAll('#selftest .st-item'));
+    o.items=rows.length;
+    o.pass=rows.filter(x=>x.getAttribute('data-status')==='PASS').length;
+    o.fail=rows.filter(x=>x.getAttribute('data-status')==='FAIL').length;
+    const sum=document.querySelector('#selftest .st-summary');
+    o.summary=sum?sum.textContent:'';
+    o.overlayButtons=Array.from(document.querySelectorAll('#overlaymodes button')).map(b=>({id:b.id,text:b.textContent,overlay:b.getAttribute('data-overlay'),on:b.classList.contains('on')}));
+    o.overlayMode=inf&&inf.state?inf.state.overlayMode:null;
+    out.t16=o;
+  })();
+
+  /* ============ 17 断链态清空 base 导航/绿灯/时间/座舱 ============ */
+  (function test17(){
+    const o={};
+    const base=baseSig('T1-nav');
+    INFO.runtime.reset();
+    const normal=renderInfo('T1-nav', base, 0.5, 1000);
+    const merged=INFO.VehState.toSignal(base, snap({link:'down'}), {sameClockDomain:true});
+    const f=INFO.signal.normalize(merged,1000);
+    INFO.runtime.reset();
+    const down=renderInfo('T1-nav', merged, 0.5, 1000);
+    o.merged={nav:merged.nav==null?null:merged.nav,light:merged.light==null?null:merged.light,clock:merged.clock==null?null:merged.clock,cabin:merged.cabin==null?null:merged.cabin,guideState:merged.guideState==null?null:merged.guideState};
+    o.vis={navCard:!!f.visibility.navCard,ring:!!f.visibility.ring,time:!!f.visibility.time,cabinWing:!!f.visibility.cabinWing};
+    o.diff=diffPixels(normal,down,0,0,W,H);
+    o.regionDiff={
+      time:diffPixels(normal,down,1850,70,2190,165),
+      navCard:diffPixels(normal,down,1600,72,2416,224),
+      ring:diffPixels(normal,down,1100,132,1210,212),
+      cabin:diffPixels(normal,down,3080,40,3920,244)
+    };
+    out.t17=o;
+  })();
+
+  /* ============ 18 唤醒 releasing 中途重新触发：续接斜坡不闪帧（3 轮，均保持半途） ============ */
+  (function test18(){
+    const o={};
+    INFO.runtime.reset();
+    const sOn=baseSig('T0',{gear:'D',speedKmh:30,ready:true,door:{row1Left:false}});
+    const sOff=baseSig('T0',{gear:'D',speedKmh:30,ready:true,door:{row1Left:true}});
+    const obs=(s,c)=>INFO.runtime.observe(INFO.signal.normalize(s,c),c);
+    let clock=1000;
+    const snapAlpha=()=>{const w=INFO.runtime.wakeState(clock);return w?{wing:w.alpha.wing,mode:w.alpha.mode,time:w.alpha.time,releasing:!!w.releasing,startAt:w.startAt}:null;};
+    let maxDelta=0; const rounds=[];
+    const stepDelta=(a,b)=>{if(!a||!b)return;for(const l of ['wing','mode','time'])maxDelta=Math.max(maxDelta,Math.abs(b[l]-a[l]));};
+    for(let r=0;r<3;r++){
+      INFO.runtime.reset(); clock=1000; obs(sOn,clock);
+      for(let f=0;f<4;f++){const p=snapAlpha();clock+=1000/60;obs(sOn,clock);stepDelta(p,snapAlpha());}
+      const before=snapAlpha();
+      obs(sOff,clock);
+      const atBreak=snapAlpha();
+      for(let f=0;f<3;f++){const p=snapAlpha();clock+=1000/60;obs(sOff,clock);stepDelta(p,snapAlpha());}
+      const pre=snapAlpha();
+      obs(sOn,clock);
+      const at=snapAlpha();
+      stepDelta(pre,at);
+      rounds.push({before,atBreak,pre,at});
+      for(let f=0;f<2;f++){const p=snapAlpha();clock+=1000/60;obs(sOn,clock);stepDelta(p,snapAlpha());}
+    }
+    o.wakeResume={maxDelta:+maxDelta.toFixed(4),rounds};
+    out.t18=o;
+  })();
+
+  /* ============ 19 告示牌条件消失立即释放 ============ */
+  (function test19(){
+    const o={};
+    INFO.runtime.reset();
+    const base=baseSig('T1-cruise',{gear:'D'});
+    const cond=baseSig('T1-cruise',{gear:'D',tires:{fl:{kpa:240},fr:{kpa:240},rl:{kpa:190},rr:{kpa:240}}});
+    renderInfo('T1-cruise', cond, 0.5, 1000);
+    const on=INFO.runtime.alertState(1200);
+    renderInfo('T1-cruise', base, 0.5, 1200);
+    const off=INFO.runtime.alertState(1200);
+    const st=INFO.runtime.getState().p1.alert;
+    const dOff=renderInfo('T1-cruise', base, 0.5, 1216);
+    INFO.runtime.reset();
+    renderInfo('T1-cruise', base, 0.5, 500);
+    const dBase=renderInfo('T1-cruise', base, 0.5, 1216);
+    const afterDiff=diffPixels(dOff,dBase,0,0,W,H);
+    o.alertClear={on:!!on,off:off==null?null:off,active:st.active,cond:st.cond,key:st.key,afterDiff};
+    out.t19=o;
+  })();
+
+  /* ============ 20 宿主状态切换无残留（unaligned→empty，60ms 后） ============ */
+  await (async function test20(){
+    const o={};
+    window.__setHostState('empty');
+    await new Promise(r=>setTimeout(r,80));
+    const ref=pageData().slice();
+    window.__setHostState('unaligned');
+    await new Promise(r=>setTimeout(r,420));
+    window.__setHostState('empty');
+    await new Promise(r=>setTimeout(r,60));
+    const after=pageData().slice();
+    let diff=0;
+    for(let i=0;i<ref.length;i+=4){
+      if(ref[i]!==after[i]||ref[i+1]!==after[i+1]||ref[i+2]!==after[i+2]||ref[i+3]!==after[i+3]) diff++;
+    }
+    o.hostSwitch={diff,state:window.__info().state};
+    window.__setHostState('off');
+    await new Promise(r=>setTimeout(r,20));
+    out.t20=o;
+  })();
+
+  /* ============ 21 实车叠层预览：洞内暗底/0 墨、光场差分 0、发丝线渐入、__frame 不变 ============ */
+  (function test21(){
+    const o={};
+    const base0=baseSig('T1-cruise',{gear:'D',ready:true,speedKmh:0});
+    const base60=baseSig('T1-cruise',{gear:'D',ready:true,speedKmh:60});
+    INFO.runtime.reset();
+    INFO_PREVIEW.renderScene(1.0,{info:true, signal:base0, runtimeClockMs:1000, realCarOverlay:true});
+    const d0=pageData().slice();
+    INFO.runtime.reset();
+    INFO_PREVIEW.renderScene(1.0,{info:true, signal:base60, runtimeClockMs:1000, realCarOverlay:true});
+    const d60=pageData().slice();
+    let holeDiff=0, holeNonDark=0;
+    for(let y=0;y<H;y++) for(let x=0;x<1042;x++){
+      const i=(y*W+x)*4;
+      if(d0[i]!==d60[i]||d0[i+1]!==d60[i+1]||d0[i+2]!==d60[i+2]||d0[i+3]!==d60[i+3]) holeDiff++;
+      if(d0[i]!==10||d0[i+1]!==10||d0[i+2]!==10) holeNonDark++;
+    }
+    INFO.runtime.reset();
+    INFO_PREVIEW.renderScene(1.0,{info:true, signal:base60, runtimeClockMs:1000});
+    const dFull=pageData().slice();
+    const lumaAtPx=(d,x,y)=>{const i=(y*W+x)*4;return 0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2];};
+    const hair={
+      full1042:+lumaAtPx(dFull,1042,172).toFixed(2), ov1042:+lumaAtPx(d60,1042,172).toFixed(2),
+      full1074:+lumaAtPx(dFull,1074,172).toFixed(2), ov1074:+lumaAtPx(d60,1074,172).toFixed(2),
+      ov1058:+lumaAtPx(d60,1058,172).toFixed(2)
+    };
+    window.__setOverlayMode('full');
+    const fA=window.__frame(1.0);
+    window.__setOverlayMode('car');
+    const fB=window.__frame(1.0);
+    window.__setOverlayMode('full');
+    o.overlay={holeDiff,holeNonDark,hair,fadeW:32,frameSame:fA===fB};
+    out.t21=o;
+  })();
+
   return out;
 })()`;
 
@@ -723,9 +868,10 @@ function record(name, ok, actual, expected) { return { name, ok: !!ok, actual, e
     cdp = await connect(chrome.port);
     await cdp.send('Page.enable');
     await waitReady(cdp, `http://127.0.0.1:${httpPort}/surge-info.html`,
-      'typeof window.__init === "function" && typeof INFO !== "undefined" && !!INFO.runtime && !!INFO.VehState');
-    await cdp.evalJs('window.__init()', true);
-    const R = await cdp.evalJs(PAGE_TESTS);
+      'typeof window.__init === "function" && typeof INFO !== "undefined" && !!INFO.runtime && !!INFO.VehState && !!(window.__info && window.__info().state && window.__info().state.ready)');
+    const autoInit = await cdp.evalJs('(function(){const i=window.__info?window.__info():null;const rows=Array.from(document.querySelectorAll("#selftest .st-item"));return {ready:!!(i&&i.state&&i.state.ready),hud:document.getElementById("hud")?document.getElementById("hud").textContent:"",items:rows.length,pass:rows.filter(x=>x.getAttribute("data-status")==="PASS").length};})()');
+    const initRes = await cdp.evalJs('window.__init()', true);
+    const R = await cdp.evalJs(PAGE_TESTS, true);
 
     const A = [], B = [];
     /* 1 */
@@ -956,6 +1102,74 @@ function record(name, ok, actual, expected) { return { name, ok: !!ok, actual, e
       t15.unaligned.domain === 'wallClock' && t15.unaligned.aligned === false && t15.unaligned.wake === null,
       JSON.stringify(t15), '四态按钮与信号语义齐全'));
     B.push({ name: '15-B 模拟流四态', value: t15 });
+
+    /* 16 */
+    const t16 = R.t16;
+    A.push(record('16-A1 预览页打开自动 __init（不调用手动初始化）且 36 项自检面板逐项显示 PASS/FAIL',
+      autoInit.ready === true && autoInit.hud !== '初始化…' && autoInit.items === 36 && autoInit.pass === 36 &&
+      initRes && initRes.ok === true && t16.ready === true &&
+      t16.items === 36 && t16.pass === 36 && t16.fail === 0 && /36\/36 PASS/.test(t16.summary) &&
+      t16.overlayButtons.length === 2 && t16.overlayMode === 'full' &&
+      t16.overlayButtons[0].overlay === 'full' && t16.overlayButtons[1].overlay === 'car' &&
+      t16.overlayButtons[0].on === true,
+      JSON.stringify({ autoInit, t16 }),
+      '自动初始化 ready；HUD 非初始化…；36/36 PASS；全幅母版/实车叠层按钮默认全幅'));
+    B.push({ name: '16-B 自动初始化与自检面板', value: { autoInit, t16 } });
+
+    /* 17 */
+    const t17 = R.t17;
+    A.push(record('17-A1 断链态清空 base 的导航距离/绿灯/时间/座舱：无 266m/21:47 残留，画面与正常 T1-nav 明显不同',
+      t17.merged.nav === null && t17.merged.light === null && t17.merged.clock === null && t17.merged.cabin === null && t17.merged.guideState === null &&
+      t17.vis.navCard === false && t17.vis.ring === false && t17.vis.time === false && t17.vis.cabinWing === false &&
+      t17.diff > 5000 && t17.regionDiff.time > 0 && t17.regionDiff.navCard > 0 && t17.regionDiff.ring > 0 && t17.regionDiff.cabin > 0,
+      JSON.stringify(t17),
+      'nav/light/clock/cabin 全 null；四区可见性 false；与正常 T1-nav 差异大'));
+    B.push({ name: '17-B 断链清值', value: t17 });
+
+    /* 18 */
+    const t18 = R.t18;
+    const wr = t18.wakeResume;
+    const roundOk = wr.rounds.length === 3 && wr.rounds.every(r =>
+      r.atBreak && r.atBreak.releasing === true &&
+      r.pre && r.at &&
+      Math.abs(r.at.wing - r.pre.wing) < 1e-9 && Math.abs(r.at.mode - r.pre.mode) < 1e-9 && Math.abs(r.at.time - r.pre.time) < 1e-9 &&
+      r.at.startAt !== undefined && r.at.startAt !== null);
+    A.push(record('18-A1 唤醒 releasing 中途重新触发：按当前各层 α 反算 startAt 续接，3 轮单帧 Δα 不突跳',
+      roundOk && wr.maxDelta < 0.12,
+      JSON.stringify(wr),
+      '3 轮 retrigger 同刻 α 连续；maxDelta<0.12'));
+    B.push({ name: '18-B 唤醒续接', value: wr });
+
+    /* 19 */
+    const t19 = R.t19;
+    A.push(record('19-A1 告示牌条件消失（ck=null）立即清 cond/active，关门即释放（不等 4s hold）',
+      t19.alertClear.on === true && t19.alertClear.off === null &&
+      t19.alertClear.active === false && t19.alertClear.cond === null && t19.alertClear.key === null &&
+      t19.alertClear.afterDiff === 0,
+      JSON.stringify(t19.alertClear),
+      'cond 消失同帧 alertState=null，active/cond/key 全清，画面回基准 0 差异'));
+    B.push({ name: '19-B 告示释放', value: t19 });
+
+    /* 20 */
+    const t20 = R.t20;
+    A.push(record('20-A1 宿主状态切换（unaligned→empty）重置 runtime，60ms 后无千像素级残留',
+      t20.hostSwitch.state.hostMode === 'empty' && t20.hostSwitch.diff < 1000,
+      JSON.stringify(t20.hostSwitch),
+      '60ms 后与干净 empty 基准差异 <1000 px'));
+    B.push({ name: '20-B 宿主切换', value: t20 });
+
+    /* 21 */
+    const t21 = R.t21;
+    const ov = t21.overlay;
+    A.push(record('21-A1 实车叠层预览：洞 [0,0,1042,284] 暗底 0 墨且车速光场洞内差分 0；发丝线 32px 渐入；__frame 不变',
+      ov.holeNonDark === 0 && ov.holeDiff === 0 && ov.fadeW === 32 &&
+      ov.hair.full1042 - ov.hair.ov1042 > 10 &&
+      Math.abs(ov.hair.ov1074 - ov.hair.full1074) < 1.5 &&
+      ov.hair.ov1058 > ov.hair.ov1042 + 5 && ov.hair.ov1058 < ov.hair.ov1074 &&
+      ov.frameSame === true,
+      JSON.stringify(ov),
+      '洞内全 RGB(10,10,10) 且差分 0；y172 x1042 无发丝线、x1074 恢复 0.12；__frame 前后一致'));
+    B.push({ name: '21-B 实车叠层', value: t21 });
 
     /* 可选：保存远端项样片/截图到 deliverables/linkage */
     if (OUT) {

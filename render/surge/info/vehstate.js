@@ -215,12 +215,21 @@
     raw.vehStateSync = sync;
 
     if (!linkOk) {
-      /* link down：清空所有 VehState 字段与旧投影，不残留 D/33 / mode / guideState / linkSettings / timestamps */
+      /* link down：清空所有 VehState 字段与旧投影，并清掉 base 的导航距离/绿灯/时间/座舱数据，
+       * 保证断链画面与正常 T1-nav 可辨识（不残留 266m / 21:47 / 绿灯 / 座舱数据） */
       raw.mode = null;
       raw.guideState = null;
       raw.timestamps = null;
       raw.linkSettings = null;
       raw.vehState = null;
+      raw.nav = null;
+      raw.light = null;
+      raw.clock = null;
+      raw.cabin = null;
+      raw.lanes = null;
+      raw.music = { playing: false };
+      raw.voice = { mode: 'idle', text: null };
+      raw.event = null;
       return raw;
     }
 
