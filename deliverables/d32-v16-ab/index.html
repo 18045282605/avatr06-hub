@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D-32 夜导航 · v16 背景/元素/发光回补对照（A / A+）</title>
+<style>
+  @font-face { font-family:'SairaLocal'; src:url('assets/saira-latin-standard-normal.woff2') format('woff2'); font-weight:100 900; font-display:swap; }
+  :root{
+    --bg:#080b10; --panel:#0e131b; --panel2:#111823; --line:#1d2836; --line2:#263445;
+    --text:#e8eef6; --muted:#8d9aab; --dim:#5d6b7c;
+    --green:#7ee7b0; --amber:#ffc75a; --red:#ff6b6b; --cyan:#7fd7ff; --grey:#9aa4b2; --blue:#8db9ff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.65 "Noto Sans CJK SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;}
+  a{color:var(--cyan);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1560px;margin:0 auto;padding:28px 28px 80px}
+  header{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:24px}
+  .kicker{font:600 12px/1.4 "SairaLocal",sans-serif;letter-spacing:.18em;color:var(--cyan);text-transform:uppercase;margin-bottom:10px}
+  h1{font-size:26px;line-height:1.35;margin:0 0 10px;letter-spacing:.01em}
+  .sub{color:var(--muted);max-width:1120px}
+  .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .tag{border:1px solid var(--line2);background:var(--panel);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--muted)}
+  .tag.ok{color:var(--green);border-color:rgba(126,231,176,.35)}
+  .tag.warn{color:var(--amber);border-color:rgba(255,199,90,.35)}
+  .tag.red{color:var(--red);border-color:rgba(255,107,107,.4)}
+  h2{font-size:18px;margin:34px 0 12px;padding-left:10px;border-left:3px solid var(--cyan);letter-spacing:.02em}
+  h3{font-size:14px;margin:18px 0 8px;color:var(--blue)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .lead{background:linear-gradient(135deg,rgba(126,231,176,.07),rgba(127,215,255,.05));border:1px solid rgba(126,231,176,.25);border-radius:10px;padding:15px 18px;margin-bottom:20px}
+  .lead b{color:#fff}
+  .lead .em{color:var(--green)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:1100px){.grid2{grid-template-columns:1fr}}
+  .shot{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .shot .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px}
+  .shot .hd b{font-size:14px}
+  .shot .thumb{background:#000;padding:8px 0;overflow-x:auto}
+  .shot .thumb img{display:block;width:100%;height:auto}
+  .shot .cap{padding:9px 14px;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}
+  .scroll-x{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#000}
+  .scroll-x img{display:block;max-width:none;height:auto}
+  .crops{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:12px}
+  .crop{background:#000;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .crop img{display:block;width:100%;height:auto}
+  .crop .c{font-size:12px;color:var(--muted);padding:7px 10px;border-top:1px solid var(--line);background:var(--panel)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}
+  th{background:var(--panel2);color:#cdd8e6;font-weight:600;position:sticky;top:0;z-index:1}
+  tr.grp td{background:#0b1118;color:var(--blue);font-weight:600;letter-spacing:.04em}
+  td.c{white-space:nowrap;text-align:center}
+  .badge{display:inline-block;border-radius:4px;padding:2px 7px;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid}
+  .b-ok{color:var(--green);border-color:rgba(126,231,176,.4);background:rgba(126,231,176,.07)}
+  .b-move{color:var(--amber);border-color:rgba(255,199,90,.4);background:rgba(255,199,90,.07)}
+  .b-del{color:var(--red);border-color:rgba(255,107,107,.4);background:rgba(255,107,107,.07)}
+  .b-keep{color:var(--grey);border-color:rgba(154,164,178,.35);background:rgba(154,164,178,.06)}
+  .reason{color:var(--muted)}
+  .reason b{color:#c6d2e2;font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{font-size:12px;padding:2px 7px;border-radius:4px;border:1px solid var(--line2);background:#0b1017;color:var(--muted)}
+  .chip.h{color:var(--blue);border-color:rgba(141,185,255,.35)}
+  .chips-wrap{display:flex;flex-wrap:wrap;gap:8px}
+  ul{margin:8px 0 0;padding-left:20px}
+  li{margin:4px 0}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:1000px){.two-col{grid-template-columns:1fr}}
+  .small{font-size:12px;color:var(--muted)}
+  code{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#0a0f16;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:#cfe0f5}
+  .metric{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+  .metric .m{background:#0b1017;border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:170px}
+  .metric .m .v{font:600 18px/1.3 "SairaLocal",sans-serif;color:#fff}
+  .metric .m .k{font-size:11px;color:var(--muted)}
+  .ask li{margin:7px 0}
+  .ask .q{color:#fff}
+  footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);color:var(--dim);font-size:12px}
+  .thumb-strip{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:1100px){.thumb-strip{grid-template-columns:1fr}}
+  .ref{background:#000;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .ref img{display:block;width:100%;height:auto}
+  .shot .thumb a{display:block}
+  .ref .c{padding:8px 12px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);background:var(--panel)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">avatr06 · remote screen · D-32 night nav</div>
+  <h1>D-32 夜导航：v16 背景 / 元素 / 发光回补对照（A / A+）</h1>
+  <div class="sub">方向已定：<b>走 A</b>——布局用现在的 D-32，坐标 / 字号 / 间距 / 四态一律不动；只补 v16 的原背景、元素与发光，SR 洞 <code>[0,0,1042,284]</code> 保留。A+ 只在 A 上做接缝压暗对比（α 0.15–0.3），并标清会压暗 SR。B（v16 全屏）不出，只作背景参考。</div>
+  <div class="tags">
+    <span class="tag warn">供圈选 · 非验收</span>
+    <span class="tag">2026-12-18</span>
+    <span class="tag">基准：v16 @ 11e6a4d / D-32 A‴ v6</span>
+    <span class="tag ok">背景：sr-old-bg 纯底板 t=13.000s</span>
+    <span class="tag">仓库只读 · 未 commit / push</span>
+  </div>
+</header>
+
+<div class="lead">
+  <b>先说结论：</b>夜导航 9 个 D-32 模块中，己方复画的部分 <span class="em">几乎全部能在原位保留</span>；A 只做三件事——① 洞外铺回 v16 纯底板；② 给模式标、266 m 补回 v16 发光（微地图回补 v16 画法）；③ 把 v16 仍缺的「体感 / 湿度 / 风力」补在气候组下方空档。D-32 的坐标、字号、间距、四态<span class="em">一处未动</span>。<b>SR 洞内一律不改</b>：旧图里自带的导引 / 红绿灯保持原样，v16 灯环的 GO 柔光受洞限制未重绘，列为仍缺待裁。
+</div>
+
+<h2>1 · 样张：A / A+（4032×284；总览缩略，点击看原图，局部见裁切）</h2>
+<div class="grid2">
+  <div class="shot">
+    <div class="hd"><b>A · D-32 布局 + v16 背景/元素/发光（SR 洞保留）</b><span><a href="night-nav-A-4032x284.png">原图 4032×284</a> · <a href="night-nav-A-annotated-4032x416.png">标注版</a></span></div>
+    <div class="thumb"><a href="night-nav-A-4032x284.png"><img src="night-nav-A-4032x284.png" alt="A 夜导航样张 4032×284"></a></div>
+    <div class="cap">洞外：纯底板 + 模式标柔光 + 266 蓝柔光 + v16 微地图画法 + 体感/湿度/风力两行；洞内：旧图占位（含原车 SR / 旧导引 / 旧红绿灯），不改。</div>
+  </div>
+  <div class="shot">
+    <div class="hd"><b>A+ · A + 接缝压暗（叠层侧 x1042–1082，α 0.30→0）</b><span><a href="night-nav-Aplus-4032x284.png">原图 4032×284</a> · <a href="night-nav-Aplus-annotated-4032x416.png">标注版</a></span></div>
+    <div class="thumb"><a href="night-nav-Aplus-4032x284.png"><img src="night-nav-Aplus-4032x284.png" alt="A+ 夜导航样张 4032×284"></a></div>
+    <div class="cap">40px 接缝渐变模拟「套滤镜」，<b>不是真滤镜</b>：真滤镜会连 SR 一起压暗；本样张只压叠层侧接缝，不改 SR。图顶已烘焙说明。</div>
+  </div>
+</div>
+
+<div class="crops">
+  <div class="crop"><img src="assets/crop-A-left.png" alt="A 左侧细节"><div class="c">A 左段：模式标柔光 / 能耗 / 指令槽 + 266 蓝柔光（D-32 原位）</div></div>
+  <div class="crop"><img src="assets/crop-A-mid.png" alt="A 中段细节"><div class="c">A 中段：v16 微地图画法落在 D-32 槽 1895,74（带局部暗衬）+ 时间原位</div></div>
+  <div class="crop"><img src="assets/crop-A-right.png" alt="A 右翼细节"><div class="c">A 右翼：D-32 原位 + 补 v16 体感 / 湿度 / 风力（基线 190 / 220）</div></div>
+  <div class="crop"><img src="assets/crop-A-mode.png" alt="模式标发光细节"><div class="c">模式标 cx1110：舒适色 + 双层柔光（近 5px / 远 14px），坐标不动</div></div>
+  <div class="crop"><img src="assets/crop-A-seam.png" alt="A 接缝"><div class="c">A 接缝（SR 洞右缘 x1042）：硬接缝，无压暗</div></div>
+  <div class="crop"><img src="assets/crop-Aplus-seam.png" alt="A+ 接缝"><div class="c">A+ 接缝：叠层侧 40px 压暗（α0.30→0）；SR 侧未动</div></div>
+</div>
+
+<h3>标注版（图内编号 + 底部图例）</h3>
+<div class="scroll-x"><a href="night-nav-A-annotated-4032x416.png"><img src="night-nav-A-annotated-4032x416.png" alt="A 标注版" style="width:100%"></a></div>
+<div class="scroll-x" style="margin-top:12px"><a href="night-nav-Aplus-annotated-4032x416.png"><img src="night-nav-Aplus-annotated-4032x416.png" alt="A+ 标注版" style="width:100%"></a></div>
+
+<h3>参考对照（非本次产出）</h3>
+<div class="thumb-strip">
+  <div class="ref"><img src="assets/d32-ref-v5-nav-4032x284.png" alt="D-32 现状"><div class="c"><b>D-32 现状（A‴ v5 夜导航样张）</b>：v6 仅改导引左缘渐隐（x304 α0→x352）与下一句基线 210，主版式一致。平底 <code>#0A0C10</code>，无背景光场、无 266/模式标柔光，微地图为简化占位。</div></div>
+  <div class="ref"><img src="assets/v16-ref-t1-nav-4032x284.png" alt="v16 原样张"><div class="c"><b>v16 原样张（T1-nav）</b>：仅作背景 / 发光 / 元素参考；含用户已删的「星澜路」，本版未恢复。v16 布局为另一套锚点，不用于 A。</div></div>
+</div>
+
+<h2>2 · A vs A+：保留 / 丢失 / 接缝观感 / 实现成本</h2>
+<table>
+  <thead><tr><th style="width:120px">项</th><th>A</th><th>A+</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><b>做法</b></td>
+      <td>D-32 现状墨层（坐标 / 字号 / 间距 / 四态全不动）+ 洞外铺 sr-old-bg 纯底板 + 回补模式标柔光 / 266 蓝柔光 / v16 微地图画法 / 体感·湿度·风力；SR 洞内旧图占位。</td>
+      <td>A + 叠层侧接缝渐变：<code>x1042→1082（40px）</code> 黑色 α <b>0.30→0</b>；不动 SR 侧。</td>
+    </tr>
+    <tr>
+      <td><b>保留</b></td>
+      <td>
+        <div class="chips-wrap">
+          <span class="chip h">D-32 全部坐标/字号/间距/四态</span><span class="chip h">SR 洞 [0,0,1042,284]</span><span class="chip h">洞外 v16 纯底板（极光/地平线/刻度）</span><span class="chip h">模式标舒适色 + 柔光</span><span class="chip h">266 m 蓝柔光 18px</span><span class="chip h">v16 微地图 3×SS 路网/路线</span><span class="chip h">体感 17° / 湿度 72% / 东北风 2 级</span><span class="chip h">D-32 能耗/时间/空气组/气候组原位</span>
+        </div>
+      </td>
+      <td>同 A 全部；额外保留接缝处的层次过渡（视觉上压住亮底板与 SR 的硬切）。</td>
+    </tr>
+    <tr>
+      <td><b>丢失 / 代价</b></td>
+      <td>
+        <ul>
+          <li>洞内原 v16 内容不可恢复：原左背景、模式标原槽 404–604、时间小号 404、发丝线 x336–1042。</li>
+          <li>v16 灯环 cx1153 / GO 柔光 14px：D-32 已把红绿灯放进 SR 右上角 1012,72（洞内），本版不改 SR，<b>未重绘</b>。</li>
+          <li>旧纯底板亮带中心≈2016 与 D-32 锚 2537 <b>错位≈521px</b>；亮带 y172 行均≈106 / 峰 239，直接叠在 D-32 平底假设上有可读性风险。</li>
+          <li>体感 / 湿度 / 风力因 D-32 无原槽，分成两行补在气候组下空档（非 v16 单行）。</li>
+          <li>道路名 / 胎压 / 续航 / 歌名卡 / 巡航设定车速 / 常驻挡位：用户明确删除，未恢复。</li>
+        </ul>
+      </td>
+      <td>同 A，且接缝右侧 40px 叠层被压暗：内容带右条均值 <b>20.44 → 18.13</b>（约 −11%）；A+ 不是真滤镜，<b>不会也不能压暗 SR</b>；若扩宽压暗带到灯环/标签（x≥1083）会压暗绿灯文字与微地图左缘。</td>
+    </tr>
+    <tr>
+      <td><b>接缝观感</b></td>
+      <td>硬接缝：SR 旧图右缘直接切到叠层纯底板。样张实测跨缝 <code>|Δluma|</code>（x1041 vs x1042，内容带）：<b>均值 5.06</b> / 最大 90.3（峰值在 y172 光带）。</td>
+      <td>暗带柔化：同口径 <b>均值 3.86</b> / 最大 60.7；40px 暗带肉眼可见但不突兀。接缝两侧色温/亮度仍不同，不是真正融合。</td>
+    </tr>
+    <tr>
+      <td><b>实现成本</b></td>
+      <td><b>中</b>。复用 D-32 叠层与洞；主要成本：① 背景从平底换成旧底板/动态光场（本样张为静态纯底板占位）；② 模式标/266 柔光（Canvas shadow 或模糊层）；③ 微地图 3×SS 画法 + 局部暗衬；④ 两行体感文字。坐标零改动，风险集中在「旧底板亮带与 D-32 锚错位」。</td>
+      <td><b>中 + 极小</b>。在 A 上多一段 40px 水平渐变（叠层侧），不碰 SR，无权限/窗口变化；唯一成本是控制 40px 上限与 α≤0.30，避免压暗灯环/标签。</td>
+    </tr>
+    <tr>
+      <td><b>适用</b></td>
+      <td>要完整恢复 v16 氛围与元素，且接受先按旧底板直接叠（错位问题另行圈选处理）。</td>
+      <td>在 A 上进一步柔化接缝，接受叠层侧轻微压暗；<b>不建议真滤镜</b>（会压暗 SR，且洞内不可控）。</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="metric">
+  <div class="m"><div class="v">5.06 → 3.86</div><div class="k">跨缝 |Δluma| 均值（内容带；A → A+）</div></div>
+  <div class="m"><div class="v">90.3 → 60.7</div><div class="k">跨缝 |Δluma| 最大（y172 光带处）</div></div>
+  <div class="m"><div class="v">20.44 → 18.13</div><div class="k">接缝右 40px 均值 luma（A → A+，约 −11%）</div></div>
+  <div class="m"><div class="v">0 px → 0 px</div><div class="k">SR 侧改动（A+ 只压叠层侧）</div></div>
+  <div class="m"><div class="v">≈521 px</div><div class="k">旧底板亮带中心 2016 vs D-32 锚 2537 错位</div></div>
+</div>
+
+<h2>3 · v16 → D-32 差异对照（含 A 回补处置）</h2>
+<div class="small" style="margin-bottom:8px">分类：<span class="badge b-ok">可原样恢复</span> / <span class="badge b-move">需改位</span> / <span class="badge b-del">必须删除</span>；D-32 保持不动项标 <span class="badge b-keep">D-32 不动</span>。原因四类：SR 洞让位 / 对比度 / 用户明确删除 / 过度简化。</div>
+<table>
+  <thead>
+    <tr>
+      <th style="width:150px">v16 原元素 / 原样式</th>
+      <th style="width:290px">D-32 现状</th>
+      <th style="width:180px">差异原因</th>
+      <th style="width:110px">分类</th>
+      <th style="width:290px">A 版回补处置（D-32 布局不动）</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr class="grp"><td colspan="5">背景 · 氛围 · 装饰</td></tr>
+    <tr>
+      <td><b>z0 背景</b>：<code>#0A0C10</code> + 三道极光 + 地平线光带 + 湿地面反射（只反射背景光场，材质隔离）；亮度预算中位比 ≤1.6（实测 1.52）。</td>
+      <td>夜平底 <code>#0A0C10</code>；日全高亮底 <code>#E8EAEE</code>；仅 40px 接缝过渡；无极光 / 光带 / 倒影。</td>
+      <td class="reason"><b>过度简化</b><br>叠层先做平底保接缝</td>
+      <td class="c"><span class="badge b-ok">可原样恢复</span></td>
+      <td><b>已回补（洞外）</b>：sr-old-bg 纯底板 t=13.000s（无闪电、无烤入模式标），SR 洞内保留旧图占位。旧亮带与 D-32 锚错位 521px 列为待圈选。</td>
+    </tr>
+    <tr>
+      <td><b>z1 光场结构</b>：刻度 / 光流 / 光斑 / 量程 x1496–2536 / 闪电 / 速度线；物后轻压 0.90±0.03。</td>
+      <td>无；仅留发丝线与元素，无物后轻压。</td>
+      <td class="reason"><b>过度简化</b></td>
+      <td class="c"><span class="badge b-ok">可原样恢复</span></td>
+      <td>随纯底板恢复刻度 / 地平线 / 光斑；量程 / 闪电属爆表动态，本静帧不含；物后轻压待动态验收。</td>
+    </tr>
+    <tr>
+      <td><b>发丝线</b>：y=172 / 1px / 白 12% / <code>shadowBlur=0</code> / 物后断开；v16 唯一发丝线。</td>
+      <td>y172 / 1px 同；洞内 0 px、x1042 起 40px 淡入；nav 在微地图 x1886–2307 断开；日间改深墨 α.52。</td>
+      <td class="reason"><b>SR 洞让位</b>（起点/淡入）<br><b>对比度</b>（日间）</td>
+      <td class="c"><span class="badge b-ok">可原样恢复</span></td>
+      <td>夜间参数一致，沿用 D-32 现状发丝线 + 纯底板自带光带；洞内 x&lt;1042 不发墨。</td>
+    </tr>
+    <tr>
+      <td><b>材质隔离</b>：文字 / 卡片不得有镜像倒影；湿地面只反射背景光场；歌词下方圆点短线 v16 已删。</td>
+      <td>平底无反射，无此规则体现。</td>
+      <td class="reason"><b>过度简化</b></td>
+      <td class="c"><span class="badge b-ok">可原样恢复</span></td>
+      <td>纯底板只含背景光场，无文字镜像（静帧）；动态倒影门禁待验。</td>
+    </tr>
+    <tr>
+      <td><b>日间皮</b>：v16 §11 正极性亮底深墨（D-22 A 版）。</td>
+      <td>D-32 §11.7 全高 <code>#E8EAEE</code> / <code>#0A111E</code> / <code>#232F40</code> / <code>#536274</code>，色值待实车。</td>
+      <td class="reason"><b>对比度</b>（强光可读）<br>叠层日间适配</td>
+      <td class="c"><span class="badge b-move">需改位</span></td>
+      <td>本样张仅夜导航；日间另行实车校准，不在本次回补范围。</td>
+    </tr>
+
+    <tr class="grp"><td colspan="5">驾驶模式 · 发光 · 灰阶字号</td></tr>
+    <tr>
+      <td><b>单色四档灰阶</b>：白 100% / 76% / 40% / 12%；可读信息最低 76 档；禁止自造中间 α 表达次要。</td>
+      <td>夜沿用四档白；日映射 <code>#0A111E</code> / <code>#232F40</code> / <code>#536274</code> + 线档；实测主 17.87–19.57 / 次 11.23。</td>
+      <td class="reason"><b>对比度</b>（日间）<br>夜间沿用</td>
+      <td class="c"><span class="badge b-ok">可原样恢复</span></td>
+      <td>沿用 D-32 夜间四档；新增体感两行用 76% 档。</td>
+    </tr>
+    <tr>
+      <td><b>光晕分级</b>：<code>shadowBlur</code> 只许主文字（266 蓝 18px / 歌词 96 琥珀 24px / IMM 34px / 时间 / R）+ 灯环亮弧 14px；次级一律 0。</td>
+      <td>去发光：266 / 时间 / 歌词无柔光，灯环无 GO 柔光；日间仅灯环轻投影 dy1 σ2 α.22。</td>
+      <td class="reason"><b>过度简化</b><br>为叠层清晰去发光</td>
+      <td class="c"><span class="badge b-ok">可原样恢复</span></td>
+      <td><b>已回补</b>：266 蓝柔光 18px、模式标双层柔光；灯环在 SR 槽内未加（受洞限制，列仍缺）；次级保持 0。</td>
+    </tr>
+    <tr>
+      <td><b>驾驶模式色板 + 发光（D-16）</b>：舒适 <code>rgb(170,198,202)</code> 188°；运动 22.5° / 节能 84° / 智能 217.5°；模式标按目标色相 ±6° 且 S≥15%；切换色晕峰值 <code>rgb(244,136,88)</code> α≤.35、≤24px、0–120ms 升 / 120–400ms 回落；常驻色晕 α0；T3 时 ×1.6 + 三三角 + 涟漪 r0→520。</td>
+      <td>模式标移到 bbox <code>[1049,140,1164,203]</code>（cx1110，距接缝 7px），已用舒适青色（亮部实测≈161,187,191）；<b>无柔光</b>；无切换色晕 / T3 高亮 / 涟漪；背景无模式色弥漫。</td>
+      <td class="reason"><b>SR 洞让位</b>（原 404–604 在洞内）<br><b>过度简化</b>（发光/色晕删）</td>
+      <td class="c"><span class="badge b-move">需改位</span></td>
+      <td><b>已回补发光</b>：坐标保持 cx1110（D-32 不动），补舒适色 + 近 5px / 远 14px 双层柔光；切换色晕与 T3 涟漪属动态，规则可恢复。</td>
+    </tr>
+    <tr>
+      <td><b>主角字号层级</b>：数字主角 ink ≥65%（时间 100 Saira 500 wdth125）；文字主角 ≥44%（歌词 96 Noto 300，墨高 85）；T1-nav 距离 88（墨高约 67，卡内例外）；主次比 ≥1.6:1；下一句 42。</td>
+      <td>歌词主句改 <b>104</b>（白名单例外，墨高 98 / 宽 899 / 中心 2531）；下一句 <b>34</b> 基线 210（线距 8 / 带底 23）；T0 大字时间 100、距离 266 仍大；非 D-32 形态仍 96。</td>
+      <td class="reason"><b>用户明确裁定</b>（104 例外）<br>重排分层</td>
+      <td class="c"><span class="badge b-ok">可原样恢复</span></td>
+      <td>D-32 字号一律不动（含 104 / 34）；v16 96 / 42 记录为可回退项，待圈选。本夜导航样张不含歌词。</td>
+    </tr>
+    <tr>
+      <td><b>模式标字体</b>：36 / 500 + Saira 16 / 500 +.42em；英文后缀仅 ≤200 时出；T2 微标签 20 基线 71。</td>
+      <td>模式标 36 / 16 保留在 1049–1164×140–203，y 基线锁 172；T2 形态不在本样张。</td>
+      <td class="reason"><b>SR 洞让位</b>（位置）<br>字体沿用</td>
+      <td class="c"><span class="badge b-move">需改位</span></td>
+      <td>保持 D-32 位置与字号；只加柔光。</td>
+    </tr>
+
+    <tr class="grp"><td colspan="5">导航元素（T1-nav 夜）</td></tr>
+    <tr>
+      <td><b>时间小号</b>：<code>21:47</code> x404 基线 74，Saira 20 / 400，76%。</td>
+      <td>无（原槽 404 在洞内）；导航时间由大字 <code>21:47</code> [2353,82,2721,222] + 副行「12月18日 周五 · 预计 21:58 到达」承担。</td>
+      <td class="reason"><b>SR 洞让位</b><br>重排</td>
+      <td class="c"><span class="badge b-del">必须让位</span></td>
+      <td>不补（原槽在洞内；D-32 大字时间已保留时间信息）。</td>
+    </tr>
+    <tr>
+      <td><b>导航卡框</b> 640×152 @1696,72（落位框无壳）；<br><b>转向箭头</b> 88×88 @1720,77（线宽 2 圆头圆角 3×SS）；<br><b>距离 266 m</b> 右对齐 2312 基线 152 Saira 88/500 + 蓝柔光 18px；<br><b>前方 · 右转</b> 20/400 +.42em @1836 基线 100 76%；<br><b>路名</b> 34/400 @1836 基线 216。</td>
+      <td>改为<b>指令槽</b> [1553,56,1870,158]：前方·右转 / 箭头 / 266 m 合槽（266 仍大、尖括号 m 20/400）；无卡框；<b>路名已删</b>；无蓝柔光。</td>
+      <td class="reason"><b>重排</b>（非洞直接冲突）<br><b>用户明确删除</b>（路名）<br><b>过度简化</b>（去柔光）</td>
+      <td class="c"><span class="badge b-ok">可原样恢复</span><br><span class="badge b-del" style="margin-top:4px">路名必须删除</span></td>
+      <td><b>已回补</b>：指令槽 / 箭头 / 266m 全部保持 D-32 原位字号，补 266 蓝柔光 18px；道路名不恢复。</td>
+    </tr>
+    <tr>
+      <td><b>微地图</b>：406×135 @1249,74，3×SS 三级路网（1.0/.09、1.4/.16、2.0/.28）、主干虚线 1px 实5空5 α.22、3 条斑马线 + 停止线、路线 6px 外衬 α.10 + 3px 主线 α.92 圆角 r10、起终点；墨框 1255–1649×80–202。</td>
+      <td>移到 <b>1895,74</b>；简化为直路网格占位 + 「静态占位 · MAP」标注；共存态删微地图（P1）。</td>
+      <td class="reason"><b>重排</b>（非洞冲突）<br><b>过度简化</b>（占位化）</td>
+      <td class="c"><span class="badge b-ok">可原样恢复</span></td>
+      <td><b>已回补 v16 画法</b>：槽位仍为 D-32 的 1895,74（406×135），重绘 3×SS 路网 / 路线 / 起终点，保留「静态占位·MAP」标注；加局部暗衬 0.58 压旧底板亮带（待圈选）。</td>
+    </tr>
+    <tr>
+      <td><b>灯环</b>：cx1153 cy172 r36；亮弧 4.5px + GO 柔光 <code>shadowBlur 14</code>；暗轨 3.6px 白 30%；顶缺口 24° / 336° 域；数字 Saira 42/500；<code>绿灯</code> 30 @基线130、<code>前方路口</code> 30 @基线232；<b>HUD 距离分级</b>（&gt;200 只距离 / 50–200 加路口名 / &lt;50 加倒计时与绿灯文字）。</td>
+      <td>环移到 SR 右上角 <b>(1012,72)</b>（bbox 990–1033×50–117，距接缝 9px）；无 GO 柔光；无距离分级表，红绿灯四态常驻。</td>
+      <td class="reason"><b>SR 洞让位</b>（挤入 SR 角）<br><b>过度简化</b>（去分级/柔光）</td>
+      <td class="c"><span class="badge b-move">需改位</span><br><span class="chip" style="margin-top:4px">落 SR 洞内</span></td>
+      <td>D-32 环位 1012 在 SR 洞内：A 不改洞，由旧图占位承载；<b>GO 柔光未重绘</b>，列为仍缺待裁（原车 SR 提供或特例叠画）。HUD 分级逻辑可恢复。</td>
+    </tr>
+    <tr>
+      <td><b>导引 / 车道指示</b>：v16 信息层不自绘，由原车 SR 承担（v16 仅登记车速覆盖区 X57–243 y87–184、BAR x40–404 y≥218 禁墨）。</td>
+      <td>D-32 在 SR 区叠画导引 [313,48,812,85]（左缘 x304 α0→x352），红绿灯 1012 同落 SR 区；样张由旧底图 + 叠画共同呈现。</td>
+      <td class="reason"><b>SR 洞让位</b><br>SR 复合元素</td>
+      <td class="c"><span class="badge b-del">必须让位</span></td>
+      <td>保持 D-32 旧图占位自带，不重绘、不移动；洞内 0 改动。</td>
+    </tr>
+    <tr>
+      <td><b>SR 洞 / 车速覆盖区 / BAY·BAR</b>：v16 无洞；车速覆盖区 X57–243×y87–184 禁可读文字；BAY 已取消；BAR x40–404 y≥218 禁墨。</td>
+      <td>SR 洞 <code>[0,0,1042,284]</code>（实车已核：差集 bbox 严格、洞内保留率 93.6–100%、6 帧无闪）；洞内可读文字 0。</td>
+      <td class="reason"><b>SR 洞让位</b>（原车 SR 槽）</td>
+      <td class="c"><span class="badge b-del">必须让位</span></td>
+      <td>洞保留；旧图占位（原车 SR + 旧导引/红绿灯）；洞外背景/文字不再受 BAY/BAR 限制。</td>
+    </tr>
+    <tr>
+      <td><b>时间大字（T0）</b>：<code>21:47</code> Saira 100/500 wdth125，居中 2016，基线 152，框 1776–2256；T1-nav 无大字时间。</td>
+      <td>T0 / 导航态均出大字时间；导航锚 <b>2537</b>，bbox [2353,82,2721,222] / 空闲 [2360,82,2713,222] + 副行日期/到达时间。</td>
+      <td class="reason"><b>重排</b>（非洞冲突）<br>常驻时间</td>
+      <td class="c"><span class="badge b-move">需改位</span></td>
+      <td>保持 D-32 锚 2537 与副行不动（布局不动）。</td>
+    </tr>
+
+    <tr class="grp"><td colspan="5">右翼 · 卡片 · 状态元素</td></tr>
+    <tr>
+      <td><b>右侧座舱翼</b>：包络 3120–3868×56–232，四行基线 116/148/182/210，左缘 3120。<br><b>天气卡</b> 3120–3680：图标 36×36 @3120,86；天况名 34@3168,116；今日 11°–24° 20 右对齐3680；室外 18°C 20@3120,148；体感 17° · 湿度 72% · 东北风 2 级 20@3260,148；AQI 轨 560×1@y182 + 比例段；AQI 42·优 20@3120,210。<br><b>空调卡</b> 3720–3868×60–208：设定 21°（标签20 + 数字34/500）@3720,116；风量 3 20@3720,148；5 柱 20宽/间距12/高8·16·24·32·40/底 y208；亮 .92 / 暗 .24。</td>
+      <td>三组：<br><b>天气 W2</b> [3121,87,3414,221]：小雨 + 18°C + 最低 12° · 最高 21°（今日温区被替代；<b>体感/湿度/风删除</b>）；<br><b>气候组</b> [3481,92,3683,151]：设定 21° / 风量 3 + 5 柱（紧凑至 y151）；<br><b>空气组</b> [3721,97,3943,231]：香氛 未接 / 净化 未接 / AQI 42·优，20×20 1.5px 线性图标 + 8px 贴附，AQI 轨 y182；间距 天气→气候 66 / 气候→空气 37；气候光斑删，空气光斑 200×14 @y218–231 α.03。</td>
+      <td class="reason"><b>对比度</b>（α↑、亮柱 196、日间深墨）<br>评审重排（24/32/48/64 档）<br><b>过度简化</b>（删体感等/光斑）</td>
+      <td class="c"><span class="badge b-ok">可原样恢复</span><br><span class="badge b-move" style="margin-top:4px">体感需改位</span></td>
+      <td>右翼 D-32 全部原位不动；<b>已补回</b> v16「体感 17° · 湿度 72%」与「东北风 2 级」于气候组下空档（x3481，基线 190/220，20号 76%，分两行）；今日温区不重复（D-32 已有最低/最高）。</td>
+    </tr>
+    <tr>
+      <td><b>音乐侧翼 / 歌名卡 / 封面</b>：封面 148×148@3720,60 圆角 8；曲名 34/500@3120,116；歌手 20/400@3120,148；进度轨 560×1@y182 + 已播 76%；时间码 20@3120,210；电平柱 11 根 8×22 @3497–3680 y210–232；与座舱翼互斥 240ms 交叉淡变。</td>
+      <td><b>歌名卡 / 封面删除</b>（封面降级不出）；只留<b>歌名纯文字</b> 74 轨 [3120,52,3330,76]；歌手 / 进度 / 时间码 / 电平柱在 D-32 样张未见。</td>
+      <td class="reason"><b>用户明确删除</b>（歌名卡 / 封面）<br><b>过度简化</b></td>
+      <td class="c"><span class="badge b-del">歌名卡/封面 必须删除</span><br><span class="badge b-move" style="margin-top:4px">音乐翼其余 需改位</span></td>
+      <td>歌名卡 / 封面不恢复；其余音乐翼元素属洞外可恢复项，但 D-32 未留槽位，列待圈选（不在夜导航样张）。</td>
+    </tr>
+    <tr>
+      <td><b>问候行 / AVATR 06（T0）</b>：AVATR 06 x404 基线74 Saira20 +.42em 76%；问候居中 2016 基线220，25号 76%，框 1216–2816。</td>
+      <td>AVATR 06 移到 [1236,61,1387,99]；问候 / 副行 [2360,198,2713,222]（洞外右侧）。</td>
+      <td class="reason"><b>SR 洞让位</b>（404 → 1236）<br>重排</td>
+      <td class="c"><span class="badge b-move">需改位</span></td>
+      <td>保持 D-32 改位后的坐标（T0 状态另行样张；本夜导航不含）。</td>
+    </tr>
+    <tr>
+      <td><b>其余形态</b>：T2 歌词 96 + 下一句 42、IMM 96 + v15 氛围层、R 档 L2、CHG 退场、语音占位、T3 执行窗口。</td>
+      <td>D-32 §4.10.5 状态表全部保留；非 D-32 形态仍按 v16 字号（96）；坐标 / 字号按 D-32 状态表不动。</td>
+      <td class="reason">非本样张范围<br>沿用 v16</td>
+      <td class="c"><span class="badge b-keep">D-32 不动</span></td>
+      <td>本版只出夜导航 A / A+；其余形态沿用 D-32，背景 / 发光回补规则同 A。</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="two-col" style="margin-top:16px">
+  <div class="panel">
+    <h3 style="margin-top:0">D-32 新增 / 改排（保留现状，不回填 v16）</h3>
+    <ul>
+      <li><b>能耗 + 曲线占位</b>：14.2 kWh/100km + 曲线 y180–208 + 「能耗曲线 · 占位（信号未接）」；v16 T1-nav 无此模块，A 保持 D-32 原位。</li>
+      <li><b>大字时间 21:47 + 副行</b>：「12月18日 周五 · 预计 21:58 到达」；锚 2537，D-32 新增常驻信息。</li>
+      <li><b>空气组线性图标</b>：香氛 / 净化 / AQI 20×20 1.5px 线图标 + 「未接」显式占位；v16 为 20 号文字读数，A 保持 D-32。</li>
+      <li><b>模式标位 cx1110</b>（原 404→1049–1164）：D-32 已改位，A 不动坐标，只补发光。</li>
+    </ul>
+  </div>
+  <div class="panel" style="border-color:rgba(255,107,107,.35)">
+    <h3 style="margin-top:0;color:var(--red)">用户明确删除（不列入恢复）</h3>
+    <div class="chips-wrap">
+      <span class="chip" style="color:var(--red);border-color:rgba(255,107,107,.4)">道路名（星澜路）</span>
+      <span class="chip" style="color:var(--red);border-color:rgba(255,107,107,.4)">胎压</span>
+      <span class="chip" style="color:var(--red);border-color:rgba(255,107,107,.4)">续航</span>
+      <span class="chip" style="color:var(--red);border-color:rgba(255,107,107,.4)">歌名卡</span>
+      <span class="chip" style="color:var(--red);border-color:rgba(255,107,107,.4)">巡航设定车速</span>
+      <span class="chip" style="color:var(--red);border-color:rgba(255,107,107,.4)">常驻挡位</span>
+    </div>
+    <div class="small" style="margin-top:10px">以上六项在 A / A+ 均未出现；v16 原样张中的「星澜路」仅作样式参考，未回填。</div>
+  </div>
+</div>
+
+<h2>4 · 仍缺 / 必须让位 / 待圈选</h2>
+<div class="two-col">
+  <div class="panel">
+    <h3 style="margin-top:0">仍缺（A / A+ 未补或受洞限制）</h3>
+    <ul>
+      <li><b>灯环 GO 柔光 14px</b>：D-32 红绿灯在 SR 右上角 1012,72（洞内），本版不改 SR → 未重绘；需原车 SR 提供或另裁特例。</li>
+      <li><b>导引 / 车道指示</b>：随旧图占位保留，未按 v16 细化；洞内 0 改动。</li>
+      <li><b>T3 模式高亮 / 模式切换色晕 / 模式涟漪</b>：动态规则未在静帧体现，可恢复。</li>
+      <li><b>HUD 距离分级</b>：D-32 常驻完整信息；v16 的分级显隐逻辑未改 D-32 状态表。</li>
+      <li><b>音乐翼其余元素</b>（歌手 / 进度 / 时间码 / 电平柱）：D-32 未留槽位。</li>
+      <li><b>v16 歌词 96 / 下一句 42</b>：D-32 已改 104 / 34（用户裁定），未回退。</li>
+    </ul>
+  </div>
+  <div class="panel">
+    <h3 style="margin-top:0">必须让位（SR 洞 [0,0,1042,284]）</h3>
+    <ul>
+      <li>洞内原 v16 内容：原左背景、原模式标槽 404–604、时间小号 404、发丝线 x336–1042、原车速覆盖区 / BAY / BAR 规则。</li>
+      <li>D-32 红绿灯 1012,72 与导引 313–812：按 D-32 现状落洞内，由旧图占位 / 原车 SR 承载，不重绘。</li>
+      <li>用户明确删除六项：道路名 / 胎压 / 续航 / 歌名卡 / 巡航设定车速 / 常驻挡位（不是让位，是不可恢复）。</li>
+    </ul>
+  </div>
+</div>
+
+<div class="panel ask" style="margin-top:16px">
+  <h3 style="margin-top:0">请用户圈选（先选，不送验收）</h3>
+  <ol>
+    <li class="q"><b>A 还是 A+？</b> A = 硬接缝、无叠层压暗；A+ = 叠层侧 40px 接缝压暗（α0.30→0，均值 luma −11%，不压 SR）。</li>
+    <li><b>旧纯底板亮带错位（≈521px）怎么处理？</b> 纯底板亮带 / 底座中心≈2016，D-32 锚点 2537；可选：接受现状 / 允许底板水平平移 521px / 允许局部暗衬 / 换爆点帧（需盖掉烤入的「运动 SPORT」模式标）。</li>
+    <li><b>微地图槽局部暗衬 0.58</b>（压住旧底板亮带，避免穿过微地图）是否保留？去掉则完全无壳，但 y172 亮带会穿过地图。</li>
+    <li><b>体感 / 湿度 / 风力</b> 补在气候组下方空档（3481，基线 190/220，分两行，20号 76%）是否接受？或改为不做（回到 D-32 现状）。</li>
+    <li><b>灯环 GO 柔光</b>：接受留在洞内不补（原车 SR 承担），还是要另裁特例 / 改位？</li>
+    <li><b>旧底板下 y172 亮带对比度</b>：D-32 元素跨 y172（模式标底部、微地图）需实车/静态复测；是否允许在跨带模块加局部暗衬？</li>
+  </ol>
+</div>
+
+<footer>
+  文件：<a href="night-nav-A-4032x284.png">night-nav-A-4032x284.png</a> · <a href="night-nav-Aplus-4032x284.png">night-nav-Aplus-4032x284.png</a> · <a href="night-nav-A-annotated-4032x416.png">A 标注版</a> · <a href="night-nav-Aplus-annotated-4032x416.png">A+ 标注版</a> · 渲染源 <a href="render.html">render.html</a><br>
+  基准：v16 规格 @ <code>spec/info-layer-v16</code> / <code>11e6a4d</code>；D-32 规格（§4.10 / §11.7）与 v5/v6 样张；背景：<code>sr-old-bg/source.md</code> 指向的纯底板 <code>plate-v13-t13-4032x284.png</code>（t=13.000s，无闪电/无烤入模式标）。<br>
+  本页为供圈选草案，不是验收；仓库源码未改动、未 commit / push。微地图 / 能耗曲线为显式占位数据。
+</footer>
+
+</div>
+</body>
+</html>
