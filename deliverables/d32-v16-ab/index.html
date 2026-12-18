@@ -270,10 +270,62 @@
   </div>
 </div>
 
+
+<h2>6 · 缺失清单（定稿 A++ vs v16 完全自绘）与本地模型交接包</h2>
+<p class="small" style="margin:0 0 10px 0">对比口径：本次定稿夜/日 A++（静态底板占位 + 代码层矢量/墨层合成）逐层对 v16 完全自绘版本。归属只分两类：<b>背景渲染</b>（交本地模型）与<b>代码层</b>（渲染/叠层实现）；优先级 P0 = 定稿最影响氛围质感、先补，P1 = 值得补但可控，P2 = 锦上添花/可不动。样张为静态 2D，不含动态成本。</p>
+
+<h3>6.1 背景氛围层（按层）</h3>
+<table>
+  <thead><tr><th style="width:56px">优先级</th><th style="width:150px">层</th><th style="width:150px">现状</th><th>缺什么</th><th style="width:170px">值不值得补</th><th style="width:100px">归属</th></tr></thead>
+  <tbody>
+    <tr><td><span class="badge b-red">P0</span></td><td><b>背景远景</b></td><td>部分：静态旧底板占位，仅模糊夜景/暗块</td><td>清晰远景光源、天际/城市地平线、大气透视、景深梯度；v16 的远处发光体与体积雾几乎没有</td><td>值得，优先补（决定氛围第一眼）</td><td><b>背景渲染</b></td></tr>
+    <tr><td><span class="badge b-red">P0</span></td><td><b>背景中景</b></td><td>部分：底板有模糊车/建筑轮廓与暗带</td><td>中景层次分离、明暗节奏、老人认可的「星河/夜景」纵深；当前亮带仅作时间锚（中心 2511）且偏平</td><td>值得，优先补</td><td><b>背景渲染</b></td></tr>
+    <tr><td><span class="badge b-move">P1</span></td><td><b>背景近景</b></td><td>无（洞外无近景；SR 洞内由原车 SR 车景承担）</td><td>洞外近景路沿/车漆/地面反光/微前景遮挡；注意 x&lt;900 为 SR 原画，不可覆盖</td><td>可补但仅限 x≥900 背景层，别怼到 UI 墨框</td><td>背景渲染</td></tr>
+    <tr><td><span class="badge b-red">P0</span></td><td><b>光晕 / 内发光</b></td><td>部分：模式双柔光、266 蓝柔光、灯环 GO 柔光、歌词暖光、旧图零星光点</td><td>背景舞台光/体积 bloom 场、时间/天气/能耗内发光、空调/air 微光、全局光滚降；当前光只贴在字上、不进入环境</td><td>值得，优先补背景 bloom，元素内发光按需</td><td>背景渲染 + 代码层</td></tr>
+    <tr><td><span class="badge b-move">P1</span></td><td><b>材质（玻璃/磨砂/金属/路面反光）</b></td><td>无：底色纯黑/纯灰，元素无玻璃磨砂底托、金属高光、路面反光；微地图只有暗衬</td><td>玻璃/磨砂透光底、金属拉丝高光、路面湿反光；注：卡片底属代码层，路面/金属/环境反光属背景渲染</td><td>值得补，但不要加可见卡片边（既有口径）</td><td>背景渲染 + 代码层</td></tr>
+    <tr><td><span class="badge b-move">P1</span></td><td><b>投影与接触阴影</b></td><td>无：文字/图标直接浮在背景上，无落地/接触暗</td><td>文字微投影（夜）、元素与背景接触阴影、底板上的柔和落影</td><td>值得，轻量补；重影会糊字</td><td>代码层（字）+ 背景渲染（环境）</td></tr>
+    <tr><td><span class="badge b-move">P1</span></td><td><b>颗粒 / 噪点</b></td><td>无控制：矢量+合成过干净，旧底板仅有不可控噪声</td><td>统一细颗粒（film grain 约 2–4%）、暗部防 banding 抖动</td><td>值得，成本低、提质感明显</td><td>背景渲染 / 统一后处理</td></tr>
+    <tr><td><span class="badge b-red">P0</span></td><td><b>色彩分级</b></td><td>部分：夜冷蓝黑 + 青绿灯环；日 v7 浅灰蓝；缺统一 LUT</td><td>统一冷暖对比、高光滚降、暗部青蓝倾向、日间空气感；v16 的整幅色彩气质目前只靠零散色值</td><td>值得，优先补统一 LUT</td><td>背景渲染 / 后处理</td></tr>
+    <tr><td><span class="badge b-move">P1</span></td><td><b>边缘光（rim light）</b></td><td>无：元素无内亮边/轮廓光；灯环/箭头只有柔光</td><td>元素/环境轮廓光、车模/建筑边光、发丝线微辉光</td><td>适度补；别改元素墨框/颜色对比</td><td>背景渲染 + 代码层</td></tr>
+    <tr><td><span class="badge b-keep">P2</span></td><td><b>粒子 / 流光</b></td><td>无：动态粒子、流光、星点轨迹全无</td><td>体积粒子/星屑、路线流光、雨滴/雾气流光（静态可轻量）</td><td>锦上添花；动效成本高，静态样张可轻粒子，勿压字</td><td>背景渲染</td></tr>
+  </tbody>
+</table>
+
+<h3>6.2 逐元素：各自丢了什么</h3>
+<table>
+  <thead><tr><th style="width:88px">元素</th><th style="width:190px">现状（定稿已有）</th><th>丢了什么</th><th style="width:160px">值不值得补</th><th style="width:100px">归属</th><th style="width:56px">优先级</th></tr></thead>
+  <tbody>
+    <tr><td><b>模式标</b></td><td>「舒适」48px + COMFORT 13px + 双层柔光（#8EE9BF 系），墨框 920–1035</td><td>玻璃/磨砂底托、接触阴影、边缘光、微纹理；v16 的发光底座感</td><td>小补；主墨与柔光已够，别破坏 920 接缝锚</td><td>代码层</td><td><span class="badge b-keep">P2</span></td></tr>
+    <tr><td><b>能耗</b></td><td>14.2 / 能耗 / kWh/100km + 底部占位曲线；x1260–1521</td><td>真实能耗曲线（现显式占位、信号未接）、曲线渐变描边/内发光、曲线下暗衬</td><td>数据接入值得；纯视觉微光可缓</td><td>代码层</td><td><span class="badge b-move">P1</span></td></tr>
+    <tr><td><b>合并导航块</b></td><td>500×114 单块：箭头 56×56 + 266 64px + m 26px + 3×SS 微地图 + 夜蓝柔光 + 暗衬 0.58；无道路名</td><td>玻璃/磨砂底托、路线流光/渐变、箭头内发光、边缘光、真实路网纹理、玻璃高光；缺可见卡片边（按口径不做）</td><td>路线渐变/流光与箭头微光值得补；磨砂底需与背景联动，不做可见边</td><td>代码层（微地图/箭头）+ 背景渲染（环境反光）</td><td><span class="badge b-move">P1</span></td></tr>
+    <tr><td><b>时间</b></td><td>21:47 + 日期/到站预告（2 行），x2472–2840</td><td>数字内发光/高光滚降、冒号呼吸/细节、日期分隔微纹理</td><td>轻补即可，现状已清晰</td><td>代码层</td><td><span class="badge b-keep">P2</span></td></tr>
+    <tr><td><b>歌词</b></td><td>主句 104px 暖光（blur 24）+ 下一句 34px + 歌名 20px；12 字墨宽 1353</td><td>逐字高亮/流光、局部暗衬或渐变蒙版（长句压亮带时）、字面微高光；无底托</td><td>局部暗衬/逐字渐变值得补（最坏共存压亮带时可读性）</td><td>代码层</td><td><span class="badge b-move">P1</span></td></tr>
+    <tr><td><b>天气</b></td><td>18°C / 小雨 / 最低最高 / 雨雾图标 / 夜间·雾屿，x3065–3358</td><td>图标微光、雨滴粒子/雾气流光、温度高光、图标磨砂/玻璃感；v16 天气区的空气感</td><td>雨雾氛围值得（背景渲染），图标微光可选</td><td>背景渲染 + 代码层</td><td><span class="badge b-move">P1</span></td></tr>
+    <tr><td><b>空调</b></td><td>170px：设定 20 + 21° 34px + 风量 3 + 5 柱（12/19/26/33/40，前 3 亮）</td><td>风柱渐变高光/内发光、温度数字微光、柱体玻璃底托、接触阴影</td><td>轻补风柱高光可选；参数已冻结不乱缩</td><td>代码层</td><td><span class="badge b-keep">P2</span></td></tr>
+    <tr><td><b>air 行</b></td><td>360px 丝线下三图标（骑 y=172）+ 标签基线 210 均分</td><td>图标微发光、未接态语义化弱化（斜线/虚线）、AQI 语义色、与丝线的微接触影</td><td>AQI 语义色/未接弱化可选；勿改 360 均分与 y</td><td>代码层</td><td><span class="badge b-keep">P2</span></td></tr>
+    <tr><td><b>红绿灯</b></td><td>环心 (781,72)，透明环 #60E2BE 夜 / #0A6F5C 日 + 克制 GO 柔光；9/绿灯</td><td>立体玻璃环质感、外圈 bloom 呼吸、环内高光细节；当前是 v16 墨层着色+克制柔光，非立体灯</td><td>轻 bloom 可选；透明环/压 SR 1,114 像素/环色冻结</td><td>代码层</td><td><span class="badge b-move">P1</span></td></tr>
+    <tr><td><b>发丝线</b></td><td>y=172.5 1px：夜白 .12 / 日深 .52，穿过右端簇</td><td>沿线微辉光/渐变、刻度/节点质感、与 air 图标接触处的微光</td><td>微辉光可交背景层轻补；位置/粗细/颜色冻结</td><td>代码层 + 背景渲染</td><td><span class="badge b-keep">P2</span></td></tr>
+  </tbody>
+</table>
+
+<div class="notice"><b>结论要点：</b>缺得最多、最影响「氛围感」的是<b>背景渲染层</b>——远景/中景纵深、统一 bloom/光场、玻璃金属路面材质、统一色彩分级（P0）；元素层多数是「已可读、缺立体微光与底托」（P1/P2）。优先把背景层交本地模型自由发挥；代码层先补<b>歌词局部暗衬、导航路线渐变/流光、能耗真数据</b>三项即可。</div>
+
+<h3>6.3 本地模型交接包（zip 已放工作区）</h3>
+<div class="panel">
+  <p style="margin:0 0 8px 0"><b>zip 绝对路径：</b><code>/workspace/avatr06-hub-7bqy4iuh/deliverables/d32-v16-ab/v16-aplusplus-handoff.zip</code>（约 1.5 MB）</p>
+  <ul>
+    <li><a href="handoff/定稿参数表.md">定稿参数表.md</a>（全部坐标/字号/颜色/间距/降级顺序/洞 mask 900+40px/接缝 900–940，标冻结项）</li>
+    <li><a href="handoff/底图_夜_4032x284.png">底图_夜_4032x284.png</a> · <a href="handoff/底图_日_4032x284.png">底图_日_4032x284.png</a></li>
+    <li><a href="handoff/参考_夜_定稿合成_4032x284.png">参考_夜_定稿合成_4032x284.png</a> · <a href="handoff/参考_日_定稿合成_4032x284.png">参考_日_定稿合成_4032x284.png</a></li>
+    <li><a href="handoff/提示词.md">提示词.md</a>（只给硬约束；方法/风格/模型/参数全放开） · <a href="handoff/回执模板.md">回执模板.md</a></li>
+  </ul>
+  <p class="small" style="margin:8px 0 0 0">提示词硬约束：4032×284、sRGB、内容带 y∈[48,236)、发丝线 y=172.5、SR 洞区 x&lt;900 透明或可被覆盖、不得移动元素位置、不得改字号与冻结值。底图已含当前占位背景与 SR 1:1；参考合成图含实拍 SR 帧。</p>
+</div>
+
 <footer>
   文件：<a href="night-nav-Aplusplus-4032x284.png">夜导航 v3 4032×284</a> · <a href="night-nav-coex-worst-4032x284.png">夜歌词+导航共存（最坏 12 字）</a> · <a href="night-nav-coex-worst-marked-4032x396.png">共存最坏标记版</a> · <a href="day-nav-Aplusplus-4032x284.png">日间 v3 4032×284</a> · 渲染源 <a href="render-v3.html">render-v3.html</a><br>
   基准：v16 规格 @ <code>spec/info-layer-v16</code> / <code>11e6a4d</code>；D-32 规格 §4.10 / §11.7 + v5/v6/v7 样张；背景：<code>sr-old-bg/source.md</code> 指向纯底板 t=13.000s；r4 baseline：内容 bbox≈803，934–1041 恒 RGB(8,10,10)。<br>
-  旧 A / 旧 A+（x1042 压暗）已作废；本页为 v3 供圈选草案。
+  旧 A / 旧 A+（x1042 压暗）已作废；A++ v3 排布已定稿（「暂时就这样排布」）；缺失清单与交接包见 §6。
 </footer>
 
 </div>
