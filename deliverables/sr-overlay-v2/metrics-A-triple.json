@@ -1,0 +1,833 @@
+{
+  "generated_for": "A‴ (v3)",
+  "canvas": [
+    4032,
+    284
+  ],
+  "sr_slot": [
+    0,
+    0,
+    1042,
+    284
+  ],
+  "note": "几何假设：车道导引 cx=525 / y_vp=-59 / k=0.5625 / y∈[48,112]，baseline 帧为车位场景，无道路车道线可量。",
+  "sr_lane_forensics": {
+    "source": "assets/sr-baseline-slot-1042x284-night.png",
+    "bright_px_luma_gt_140": 5286,
+    "bright_share_pct": 1.786,
+    "hough_top_peaks": [
+      {
+        "count": 173,
+        "theta_deg": 89,
+        "rho": 160.6
+      },
+      {
+        "count": 165,
+        "theta_deg": 90,
+        "rho": 152.0
+      },
+      {
+        "count": 164,
+        "theta_deg": 88,
+        "rho": 169.2
+      },
+      {
+        "count": 148,
+        "theta_deg": 91,
+        "rho": 193.3
+      },
+      {
+        "count": 143,
+        "theta_deg": 87,
+        "rho": 177.8
+      },
+      {
+        "count": 140,
+        "theta_deg": 86,
+        "rho": 185.3
+      },
+      {
+        "count": 138,
+        "theta_deg": 92,
+        "rho": 186.6
+      },
+      {
+        "count": 134,
+        "theta_deg": 97,
+        "rho": 137.3
+      }
+    ],
+    "hough_max_peak_px": 173,
+    "hough_peak_mass_share_pct": {
+      "near_horizontal_0_6deg": 5.9,
+      "near_vertical_84_96deg": 14.9,
+      "oblique_20_70_110_160deg": 49.9
+    },
+    "narrow_runs_rows_40_270": {
+      "rows_total": 231,
+      "rows_without_any_narrow_run": 89,
+      "empty_rows_sample": [
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63
+      ]
+    },
+    "longest_continuous_narrow_track_rows": 35,
+    "verdict": "该帧 SR 为斜俯视车位/停车场场景：白色线为车位框线，无道路透视车道线；无跨行连续的细亮线轨迹（最长 35 行），霍夫最强峰仅 173 px。因此 AR-HUD 车道导引几何无法从本帧量出，样张几何为设计假设（待实车道路帧校准）。"
+  },
+  "states": {
+    "cruise": {
+      "sample": "samples/night-A3-cruise-4032x284.png",
+      "info_ink_px": {
+        "sr_region": 7032,
+        "overlay_region": 18685
+      },
+      "sr_vs_baseline": {
+        "diff_px": 8509,
+        "diff_bbox": [
+          428,
+          48,
+          1012,
+          120
+        ],
+        "max_diff": 216,
+        "retained_pct": 97.125
+      },
+      "sr_ink_overlap_px": {
+        "self_car": 0,
+        "car_left_mid": 0,
+        "car_right": 0,
+        "cars_top_row": 5829,
+        "label_50": 0,
+        "label_46cm": 0,
+        "label_115cm": 0,
+        "icon_round": 0,
+        "speed_box_padded": 0,
+        "sr_content_columns_x107_933": 5829,
+        "sr_right_dark_margin_x934_1041": 1203
+      },
+      "sr_ink_bbox": [
+        428,
+        48,
+        1009,
+        117
+      ],
+      "sr_ink_rows": {
+        "min_y": 48,
+        "max_y": 117
+      },
+      "sr_light_bbox": [
+        966,
+        50,
+        1009,
+        117
+      ],
+      "sr_lane_bbox": [
+        428,
+        48,
+        621,
+        83
+      ],
+      "self_car_padded_ink_px": 0,
+      "seam_delta_luma_x1041_1042": {
+        "full_height_mean_abs": 0.076,
+        "content_band_mean_abs": 0.0
+      },
+      "hairline": {
+        "px_in_sr_region": 0,
+        "bbox": [
+          1043,
+          172,
+          3943,
+          172
+        ],
+        "row_y172_mean_luma_overlay": 43.43,
+        "row_y171_mean_luma_overlay": 14.51,
+        "row_y173_mean_luma_overlay": 14.14
+      },
+      "overlay_ink_outside_band_px": {
+        "y_lt_48": 0,
+        "y_ge_236": 0
+      },
+      "elements": {
+        "mode_tag_x1130_1345": [
+          1169,
+          140,
+          1284,
+          203
+        ],
+        "cmd_slot_x1380_1790": [
+          1400,
+          56,
+          1556,
+          153
+        ],
+        "time_center_x2085_2990": [
+          2353,
+          82,
+          2721,
+          222
+        ],
+        "weather_x3120_3440": [
+          3121,
+          87,
+          3414,
+          221
+        ],
+        "ac_x3700_3900": [
+          3720,
+          92,
+          3867,
+          207
+        ],
+        "song_card_x3120_3440": [
+          3121,
+          87,
+          3414,
+          221
+        ],
+        "cover_x3700_3900": [
+          3720,
+          92,
+          3867,
+          207
+        ],
+        "eq_x3480_3700": null
+      },
+      "mode_tag": {
+        "bbox": [
+          1169,
+          140,
+          1284,
+          203
+        ],
+        "center_x": 1226.5,
+        "baseline_y_locked": 172,
+        "ink_bottom_y": 203
+      },
+      "gaps_px": {
+        "seam_to_mode": 127,
+        "mode_to_cmd": 115,
+        "cmd_to_time": 796,
+        "time_to_weather": 399,
+        "weather_to_ac": 305
+      },
+      "contrast": {
+        "band_bg_rgb": [
+          10,
+          12,
+          16
+        ],
+        "main_text_rgb_p90": [
+          255,
+          243,
+          226
+        ],
+        "main_text_ratio": 17.87,
+        "secondary_rgb_p90": [
+          196,
+          196,
+          197
+        ],
+        "secondary_ratio": 11.23
+      }
+    },
+    "nav": {
+      "sample": "samples/night-A3-nav-4032x284.png",
+      "info_ink_px": {
+        "sr_region": 18628,
+        "overlay_region": 22220
+      },
+      "sr_vs_baseline": {
+        "diff_px": 20336,
+        "diff_bbox": [
+          237,
+          48,
+          1012,
+          120
+        ],
+        "max_diff": 216,
+        "retained_pct": 93.128
+      },
+      "sr_ink_overlap_px": {
+        "self_car": 0,
+        "car_left_mid": 0,
+        "car_right": 0,
+        "cars_top_row": 17385,
+        "label_50": 0,
+        "label_46cm": 0,
+        "label_115cm": 0,
+        "icon_round": 0,
+        "speed_box_padded": 0,
+        "sr_content_columns_x107_933": 17425,
+        "sr_right_dark_margin_x934_1041": 1203
+      },
+      "sr_ink_bbox": [
+        237,
+        48,
+        1009,
+        117
+      ],
+      "sr_ink_rows": {
+        "min_y": 48,
+        "max_y": 117
+      },
+      "sr_light_bbox": [
+        966,
+        50,
+        1009,
+        117
+      ],
+      "sr_lane_bbox": [
+        237,
+        48,
+        812,
+        85
+      ],
+      "self_car_padded_ink_px": 0,
+      "seam_delta_luma_x1041_1042": {
+        "full_height_mean_abs": 0.076,
+        "content_band_mean_abs": 0.0
+      },
+      "hairline": {
+        "px_in_sr_region": 0,
+        "bbox": [
+          1043,
+          172,
+          3943,
+          172
+        ],
+        "row_y172_mean_luma_overlay": 43.43,
+        "row_y171_mean_luma_overlay": 14.51,
+        "row_y173_mean_luma_overlay": 14.14
+      },
+      "overlay_ink_outside_band_px": {
+        "y_lt_48": 0,
+        "y_ge_236": 0
+      },
+      "elements": {
+        "mode_tag_x1130_1345": [
+          1169,
+          140,
+          1284,
+          203
+        ],
+        "cmd_slot_x1380_1790": [
+          1381,
+          56,
+          1778,
+          158
+        ],
+        "time_center_x2085_2990": [
+          2353,
+          82,
+          2721,
+          222
+        ],
+        "weather_x3120_3440": [
+          3121,
+          87,
+          3414,
+          221
+        ],
+        "ac_x3700_3900": [
+          3720,
+          92,
+          3867,
+          207
+        ],
+        "song_card_x3120_3440": [
+          3121,
+          87,
+          3414,
+          221
+        ],
+        "cover_x3700_3900": [
+          3720,
+          92,
+          3867,
+          207
+        ],
+        "eq_x3480_3700": null
+      },
+      "mode_tag": {
+        "bbox": [
+          1169,
+          140,
+          1284,
+          203
+        ],
+        "center_x": 1226.5,
+        "baseline_y_locked": 172,
+        "ink_bottom_y": 203
+      },
+      "gaps_px": {
+        "seam_to_mode": 127,
+        "mode_to_cmd": 96,
+        "cmd_to_time": 574,
+        "time_to_weather": 399,
+        "weather_to_ac": 305
+      },
+      "contrast": {
+        "band_bg_rgb": [
+          10,
+          12,
+          16
+        ],
+        "main_text_rgb_p90": [
+          255,
+          243,
+          226
+        ],
+        "main_text_ratio": 17.87,
+        "secondary_rgb_p90": [
+          196,
+          196,
+          197
+        ],
+        "secondary_ratio": 11.23
+      }
+    },
+    "media": {
+      "sample": "samples/night-A3-media-4032x284.png",
+      "info_ink_px": {
+        "sr_region": 6097,
+        "overlay_region": 91408
+      },
+      "sr_vs_baseline": {
+        "diff_px": 8026,
+        "diff_bbox": [
+          429,
+          49,
+          1012,
+          120
+        ],
+        "max_diff": 216,
+        "retained_pct": 97.288
+      },
+      "sr_ink_overlap_px": {
+        "self_car": 0,
+        "car_left_mid": 0,
+        "car_right": 0,
+        "cars_top_row": 4894,
+        "label_50": 0,
+        "label_46cm": 0,
+        "label_115cm": 0,
+        "icon_round": 0,
+        "speed_box_padded": 0,
+        "sr_content_columns_x107_933": 4894,
+        "sr_right_dark_margin_x934_1041": 1203
+      },
+      "sr_ink_bbox": [
+        429,
+        49,
+        1009,
+        117
+      ],
+      "sr_ink_rows": {
+        "min_y": 49,
+        "max_y": 117
+      },
+      "sr_light_bbox": [
+        966,
+        50,
+        1009,
+        117
+      ],
+      "sr_lane_bbox": [
+        429,
+        49,
+        620,
+        83
+      ],
+      "self_car_padded_ink_px": 0,
+      "seam_delta_luma_x1041_1042": {
+        "full_height_mean_abs": 0.076,
+        "content_band_mean_abs": 0.0
+      },
+      "hairline": {
+        "px_in_sr_region": 0,
+        "bbox": [
+          1043,
+          172,
+          3943,
+          172
+        ],
+        "row_y172_mean_luma_overlay": 40.73,
+        "row_y171_mean_luma_overlay": 16.51,
+        "row_y173_mean_luma_overlay": 16.16
+      },
+      "overlay_ink_outside_band_px": {
+        "y_lt_48": 0,
+        "y_ge_236": 0
+      },
+      "elements": {
+        "mode_tag_x1130_1345": [
+          1169,
+          140,
+          1284,
+          203
+        ],
+        "cmd_slot_x1380_1790": null,
+        "time_center_x2085_2990": [
+          2085,
+          62,
+          2980,
+          223
+        ],
+        "weather_x3120_3440": [
+          3120,
+          110,
+          3439,
+          235
+        ],
+        "ac_x3700_3900": [
+          3720,
+          60,
+          3867,
+          207
+        ],
+        "song_card_x3120_3440": [
+          3120,
+          110,
+          3439,
+          235
+        ],
+        "cover_x3700_3900": [
+          3720,
+          60,
+          3867,
+          207
+        ],
+        "eq_x3480_3700": [
+          3497,
+          210,
+          3679,
+          231
+        ]
+      },
+      "mode_tag": {
+        "bbox": [
+          1169,
+          140,
+          1284,
+          203
+        ],
+        "center_x": 1226.5,
+        "baseline_y_locked": 172,
+        "ink_bottom_y": 203
+      },
+      "lyric_main": {
+        "bbox": [
+          2082,
+          62,
+          2980,
+          159
+        ],
+        "ink_height": 98,
+        "ink_width": 899,
+        "center_x": 2531.0
+      },
+      "lyric_next": {
+        "bbox": [
+          2376,
+          184,
+          2692,
+          223
+        ]
+      },
+      "song_card": {
+        "bbox": [
+          3120,
+          110,
+          3439,
+          235
+        ],
+        "w": 320,
+        "h": 126,
+        "center_y": 172.5
+      },
+      "gaps_px": {
+        "seam_to_mode": 127,
+        "mode_to_cmd": null,
+        "cmd_to_time": null,
+        "time_to_weather": 139,
+        "weather_to_ac": 280
+      },
+      "contrast": {
+        "band_bg_rgb": [
+          10,
+          12,
+          16
+        ],
+        "main_text_rgb_p90": [
+          255,
+          255,
+          255
+        ],
+        "main_text_ratio": 19.57,
+        "secondary_rgb_p90": [
+          196,
+          196,
+          197
+        ],
+        "secondary_ratio": 11.23
+      }
+    }
+  },
+  "weather_variants": {
+    "W1_cruise": {
+      "sample": "samples/night-A3-cruise-W1-4032x284.png",
+      "info_ink_px": {
+        "sr_region": 7032,
+        "overlay_region": 15877
+      },
+      "sr_vs_baseline": {
+        "diff_px": 8509,
+        "diff_bbox": [
+          428,
+          48,
+          1012,
+          120
+        ],
+        "max_diff": 216,
+        "retained_pct": 97.125
+      },
+      "sr_ink_overlap_px": {
+        "self_car": 0,
+        "car_left_mid": 0,
+        "car_right": 0,
+        "cars_top_row": 5829,
+        "label_50": 0,
+        "label_46cm": 0,
+        "label_115cm": 0,
+        "icon_round": 0,
+        "speed_box_padded": 0,
+        "sr_content_columns_x107_933": 5829,
+        "sr_right_dark_margin_x934_1041": 1203
+      },
+      "sr_ink_bbox": [
+        428,
+        48,
+        1009,
+        117
+      ],
+      "sr_ink_rows": {
+        "min_y": 48,
+        "max_y": 117
+      },
+      "sr_light_bbox": [
+        966,
+        50,
+        1009,
+        117
+      ],
+      "sr_lane_bbox": [
+        428,
+        48,
+        621,
+        83
+      ],
+      "self_car_padded_ink_px": 0,
+      "seam_delta_luma_x1041_1042": {
+        "full_height_mean_abs": 0.076,
+        "content_band_mean_abs": 0.0
+      },
+      "hairline": {
+        "px_in_sr_region": 0,
+        "bbox": [
+          1043,
+          172,
+          3943,
+          172
+        ],
+        "row_y172_mean_luma_overlay": 43.43,
+        "row_y171_mean_luma_overlay": 14.51,
+        "row_y173_mean_luma_overlay": 14.14
+      },
+      "overlay_ink_outside_band_px": {
+        "y_lt_48": 0,
+        "y_ge_236": 0
+      },
+      "elements": {
+        "mode_tag_x1130_1345": [
+          1169,
+          140,
+          1284,
+          203
+        ],
+        "cmd_slot_x1380_1790": [
+          1400,
+          56,
+          1556,
+          153
+        ],
+        "time_center_x2085_2990": [
+          2353,
+          82,
+          2721,
+          222
+        ],
+        "weather_x3120_3440": [
+          3122,
+          63,
+          3191,
+          85
+        ],
+        "ac_x3700_3900": [
+          3720,
+          92,
+          3867,
+          207
+        ],
+        "song_card_x3120_3440": [
+          3122,
+          63,
+          3191,
+          85
+        ],
+        "cover_x3700_3900": [
+          3720,
+          92,
+          3867,
+          207
+        ],
+        "eq_x3480_3700": null
+      },
+      "mode_tag": {
+        "bbox": [
+          1169,
+          140,
+          1284,
+          203
+        ],
+        "center_x": 1226.5,
+        "baseline_y_locked": 172,
+        "ink_bottom_y": 203
+      },
+      "gaps_px": {
+        "seam_to_mode": 127,
+        "mode_to_cmd": 115,
+        "cmd_to_time": 796,
+        "time_to_weather": 400,
+        "weather_to_ac": 528
+      },
+      "contrast": {
+        "band_bg_rgb": [
+          10,
+          12,
+          16
+        ],
+        "main_text_rgb_p90": [
+          255,
+          243,
+          226
+        ],
+        "main_text_ratio": 17.87,
+        "secondary_rgb_p90": [
+          196,
+          196,
+          197
+        ],
+        "secondary_ratio": 11.23
+      }
+    }
+  },
+  "font_compare_lyrics_104": {
+    "hos": {
+      "ink_bbox_w": 899,
+      "ink_bbox_h": 98,
+      "ink_px": 22188,
+      "equivalent_stroke_px": 3.53,
+      "ink_bbox": [
+        2082,
+        40,
+        2980,
+        137
+      ]
+    },
+    "mi": {
+      "ink_bbox_w": 894,
+      "ink_bbox_h": 98,
+      "ink_px": 22685,
+      "equivalent_stroke_px": 3.62,
+      "ink_bbox": [
+        2084,
+        190,
+        2977,
+        287
+      ]
+    },
+    "noto": {
+      "ink_bbox_w": 897,
+      "ink_bbox_h": 97,
+      "ink_px": 17657,
+      "equivalent_stroke_px": 2.81,
+      "ink_bbox": [
+        2084,
+        342,
+        2980,
+        438
+      ]
+    }
+  },
+  "lane_geometry_assumption": {
+    "cx": 525,
+    "y_vp": -59,
+    "k_halfwidth_per_px": 0.6713,
+    "y_far": 48,
+    "y_near": 84,
+    "halfwidth_at_y48": 71.8,
+    "halfwidth_at_y84": 96.0,
+    "self_car_box": [
+      440,
+      120,
+      610,
+      270
+    ],
+    "clearance_to_self_car_px": 36,
+    "why_y_near_84": "本帧 SR 在 y95–120 有 46cm 读数、y85–125 有圆形图标；收到 y84 后对 SR 读数/图标/自车均为 0 压叠。",
+    "relax_condition": "实车道路帧若 y48–112 为纯路面（无读数/图标），可放宽到 y_near=112（自车框顶 −8px），k 回到 0.5625。",
+    "lanes_nav": [
+      "left",
+      "self",
+      "right"
+    ],
+    "lanes_cruise": [
+      "self"
+    ]
+  },
+  "redline_check": {
+    "alpha_linear_only": true,
+    "min_fade_ms": 140,
+    "max_delta_alpha_per_frame_at_140ms": 0.1191,
+    "max_delta_alpha_per_frame_at_160ms": 0.1042,
+    "max_delta_alpha_per_frame_at_200ms": 0.0833,
+    "max_delta_alpha_per_frame_at_240ms": 0.0694,
+    "max_delta_alpha_per_frame_at_300ms": 0.0556,
+    "max_translate_px_per_frame": 40,
+    "min_crossfade_overlap_ms": 60,
+    "no_hard_cut_no_fullscreen_crossfade_no_z_flip": true
+  }
+}
