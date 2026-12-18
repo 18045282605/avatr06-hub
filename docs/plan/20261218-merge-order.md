@@ -3,6 +3,7 @@
 **性质**：草案。本文件不执行任何合并、不改 main、不 rebase、不 force push。
 **方法**：`git merge-tree --write-tree --name-only <A> <B>`（git 2.47.3，只算树、不落工作区）；门禁用 `node scripts/check-redlines.mjs`、`node scripts/check-visual-gates.mjs`（node v22.23.4）。
 **时点**：hub `main=fbddf16`、surge `main=da5edda`；本轮收口分支 `chore/consolidation-v0`（hub 基于 `2cb0c2d`，surge 基于 `5b899a2`）。
+**对账更新（2026-12-18）**：H5 tip `bf6f332` → `b17bdad`，H12 tip `a361b27` → `157f990`（按远端实际刷新）；其余 tip 未变。
 
 ---
 
@@ -24,21 +25,21 @@
 | H2 | `chore/consolidation-v0`（本轮） | 本分支 | 0（H1 之后为快进） | — | 同 H1（**与基线逐项一致**，见 §3） |
 | H3 | `lab/day-bg-v2` | `0d522b5` | 0 | 0 | 仅 `docs/qa/**` + 样张，未跑门禁（不涉 render/content） |
 | H4 | `feat/aplus-code-layer` | `46e3ff8` | 0 | 与 H1 **0** 冲突（只加 `deliverables/d32-v16-ab/`） | 未跑（纯交付目录） |
-| H5 | `feat/linkage-sync`（PR#5） | `bf6f332` | 0 | 与 H1 **7 文件冲突**：`fs-info-layer.md` + 5 个 `data/*` + `llms.txt`；与 H2 在 `docs/vehstate-linkage-contract-v2.md` **add/add** | 分支自带 `check-linkage.mjs` 35/35 PASS（该脚本随本分支进来） |
+| H5 | `feat/linkage-sync`（PR#5） | `b17bdad` | 0 | 与 H1 **7 文件冲突**：`fs-info-layer.md` + 5 个 `data/*` + `llms.txt`；与 H2 在 `docs/vehstate-linkage-contract-v2.md` **add/add** | 分支自带 `check-linkage.mjs` 35/35 PASS（该脚本随本分支进来） |
 | H6 | `feat/ideas-p1`（已含 `ideas-p0`） | `331d110` | 0 | 与 H1 **7 文件冲突**（同 H5 的 `fs-info-layer.md` + 生成物） | 分支自带 `check-ideas-p0/1.mjs` 20/20、22/22 |
 | H7 | `render/film-info-unify` | `66c4ea4` | 0 | 0 | 未跑（render 线无 gate 脚本） |
 | H8 | `fix/d18-align` | `c5af926` | 0 | 与 H7 **1 文件**：`render/surge/info/ring.js` | 未跑 |
 | H9 | `render/lane-arrow-v3` | `70afc62` | 0 | 与 H7 **2 文件**：`lane.js`、`ring.js` | 分支自带 `check-lane-arrow-v3.mjs` 25/25 |
 | H10 | `render/film-lanes`（**暂缓**） | `b4c3517` | 0 | 与 H7 **3 文件**：`info/config.js`、`info/lane.js`、`surge/main.js` | 未跑；先由人确认是否已被 H7 覆盖，否则整支丢 |
 | H11 | `ci/redlines-gate-v2`（**暂缓**） | `eaddbf7` | **6 文件**：`data/entries.json`、`data/files.json`、`data/index.json`、`data/manifest.json`、`llms.txt`、`scripts/check-redlines.mjs`（add/add） | — | 未跑；需先裁决"机器 token 移到 sidecar"是否采纳 |
-| H12 | `review/pr5-linkage-fix`（**不合，改补丁**） | `a361b27` | 0 | 与 H5 **10 文件冲突**：`docs/vehstate-linkage-contract-v2.md`、`deliverables/linkage/*`、`render/surge/info/{config,main,runtime,signal,vehstate}.js`、`scripts/check-linkage.mjs` | — |
+| H12 | `review/pr5-linkage-fix`（**不合，改补丁**） | `157f990` | 0 | 与 H5 **10 文件冲突**：`docs/vehstate-linkage-contract-v2.md`、`deliverables/linkage/*`、`render/surge/info/{config,main,runtime,signal,vehstate}.js`、`scripts/check-linkage.mjs` | — |
 | — | `feat/ideas-p0`、`ci/redlines-gate`、`content-entries-fix(-2)`、`p3/info-layer-v10.1`、`p3-edge-cases`、`local/info-layer-v14`、`spec/info-layer-v14-local`、`fix/spec-writeback`、`handoff/v8-review-20261217` | — | 已合/被覆盖 | — | **不合**，归档（见 `docs/branches/20261218-branch-inventory.md`） |
 
 **H1 必须先于 H5/H6**：`spec/d32-sr-overlay` 是 `content/entries/remote-screen/fs-info-layer.md` 的当前最完整版本（v15 + v16 + D-32）；反过来先合 H5/H6 会让 D-32 章节整段被顶回旧文本。
 
 **H5 的生成物处置**：`git merge --no-commit` 后 `git checkout --ours data llms.txt` → 解 `fs-info-layer.md` → `node scripts/build.mjs` → 只提交重建后的 `data/`、`llms.txt`。**不要**把两侧生成物一起合。
 
-**H12 为什么不整支合**：`review/pr5-linkage-fix` 与 `feat/linkage-sync` 分叉于同一诉求（PR#5 修订），10 个文件全冲突，说明两条线各自改过同一批文件。合并等于重写；建议以 `bf6f332` 为基线，把它的独有改动（"按架构契约收敛 VehState 边界、补边界状态与同拍迁移"）重做成一个补丁 PR，落在 H5 之后。
+**H12 为什么不整支合**：`review/pr5-linkage-fix` 与 `feat/linkage-sync` 分叉于同一诉求（PR#5 修订），10 个文件全冲突，说明两条线各自改过同一批文件。合并等于重写；建议以 `b17bdad` 为基线，把它的独有改动（"按架构契约收敛 VehState 边界、补边界状态与同拍迁移"）重做成一个补丁 PR，落在 H5 之后。
 
 ## 2. surge 合并顺序
 
