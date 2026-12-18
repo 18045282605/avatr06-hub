@@ -1,10 +1,35 @@
 # 交接包对账表 · 2026-12-18
 
-- 对账对象：`avatr06-hub` / `avatr06-surge` 的 `docs/handoff-20261218`（hub `62a2ddc`、surge `9f76ba4`）中三份文件：`docs/handoff/20261218-to-team.md`、`20261218-notes-to-team.md`、`20261218-evidence-record.md`。
-- 对账方法：两仓 `git fetch origin '+refs/heads/*:refs/remotes/origin/*' --prune --tags` 后，逐条用 `git show` / `git grep` 核对远端分支实际内容；不改 `main`、不改 `docs/handoff-20261218`。
+- 对账对象（定稿）：`avatr06-hub` / `avatr06-surge` 的 `docs/handoff-20261218`（hub `7985ab9d`、surge `c1ef41c2`）中三份文件：`docs/handoff/20261218-to-team.md`、`20261218-notes-to-team.md`、`20261218-evidence-record.md`，以及证据目录 `docs/handoff/evidence-20261218/`。
+- 底稿沿革：初版逐条对账基于 hub `62a2ddc` / surge `9f76ba4`，原 31 条保留在 §1（受影响行加「定稿」注记）；定稿增量核验见 §0。
+- 对账方法：两仓 `git fetch origin '+refs/heads/*:refs/remotes/origin/*' --prune --tags` 后，逐条用 `git show` / `git grep` / `git archive` + `sha256sum` 核对远端分支实际内容；不改 `main`、不改 `docs/handoff-20261218`。
 - 判定口径：**采纳**＝仓库事实支持；**修正**＝仓库事实与交接包不符，以仓库为准；**待对方确认**＝仓库内无法证真/证伪，或需协调会话裁定。
 - 结论见 §6。
-- **对账期间远端更新（2026-12-18 20:11–20:14）**：`docs/handoff-20261218` 又前进 2 个提交（hub `62a2ddc`→`bb714bc`、surge `9f76ba4`→`4e288d8`，含 `f5d41e5 test: verify MCP connection` 与 hub 侧 `tmp-test.md` 杂物）。新提交把 12-18 精选证据入库 `docs/handoff/evidence-20261218/`（31 文件 / 1,667,709 B，带 `manifest.sha256`），`20261218-evidence-record.md` 升为 r4 版（以 A 级为主）。本表逐条仍按指定的 `@62a2ddc` 对账；受影响条目（#12/#13/#14、§3 问题 5、§6）已在原处加注「20:14 更新」。全量包 `r4-slim.tar.gz`（17MB / 279 项，sha256 `10aa709d…`）与 41MB 原始 logcat 仍未入库。
+
+---
+
+## 0. 定稿增量核验（hub `7985ab9d` / surge `c1ef41c2`）
+
+### 0.1 证据目录 `docs/handoff/evidence-20261218/`
+
+| 核验项 | 结果 | 依据 |
+|---|---|---|
+| 文件数 | **39 件**（含 `manifest.sha256`；清单条目 38） | `git archive 7985ab9 docs/handoff/evidence-20261218` 解包 `find -type f` |
+| 字节数 | 实测 **1,873,098 B**（1.79 MiB）；`evidence-record.md:18,130` 写 1,689,494 B，差 183,604 B | `find -printf '%s'` 求和；文档口径与实测不一致（「1.69MB」来自文档，不是磁盘实测） |
+| manifest 匹配 | **37/38 OK，1 件 FAIL**：`logcat-sample.txt` 清单期望 `f7e5a838…`，实际文件 `210b9f25…`（731,244 B，base64）；期望值恰等于 `base64 -d` 后 548,432 B 的 sha256 | `sha256sum -c manifest.sha256`；解码后 `sha256sum` 复算 |
+| rawlogs 8 份 | 与 `s2-signals/*/conclusion.md` **8/8 同 blob**（逐对 `git rev-parse` 相等，例 01-turn `a2a46148…`、08-odo `a2c8bede…`），纯副本 | `git rev-parse origin/docs/handoff-20261218:<path>` |
+| 有效新增 | **有效新增证据 31 件**（39 − 8 份副本 = 31，含 manifest；不含清单为 30 件） | 同上 |
+| 两仓一致性 | 证据目录树（路径 + blob sha）两仓完全一致；三份主文档 blob sha 也逐字一致：`to-team` `8b69dc91…`、`notes` `ed443292…`、`evidence-record` `80304706…` | `diff <(git ls-tree -r ...)`；逐文件 `git rev-parse` |
+
+**结论**：`manifest.sha256` 不是 38/38 全绿；`logcat-sample.txt` 一条需对方重算清单（或把清单口径改为解码前并注明）。其余可核；8 份 rawlogs 为纯副本，对外统一写「有效新增证据 31 件」。
+
+### 0.2 定稿头相对 `62a2ddc` 的差异
+
+- 提交数：hub 相对 main 共 **6** 个（`07d6af0` / `268879e` / `62a2ddc` / `f5d41e5` / `bb714bc` / `7985ab9`，其中 `f5d41e5` 是测试提交）；surge 相对 main **5** 个（`9d13dc6` / `77a55d1` / `9f76ba4` / `4e288d8` / `c1ef41c`）。按实质提交计两仓各 5 个。
+- 相对 `62a2ddc`（hub）：**42 文件 = 新增 40 + 修改 2 + 删除 0**；surge 相对 `9f76ba4`：**41 = 新增 39 + 修改 2 + 删除 0**。
+- 新增：`evidence-20261218/` 39 件（`bb714bc` 的 31 件 + `7985ab9` 的 8 份 rawlogs 副本）；**hub 另有 `tmp-test.md`（`f5d41e5`，内容 `test content`），定稿头仍在、未清掉**；surge 无此文件。
+- 修改：`20261218-evidence-record.md`（r4 重写，+133/−53）、`20261218-to-team.md`（+1/−1，仅 §4.4 证据说明改「含 A=已入库」）；`20261218-notes-to-team.md` **零改动**（三组冲突原样保留）。
+- 另：hub `chore/consolidation-v0` 在 20:17 到 `c7801a7`（联动基线冻结：surge PR#1 不关不合、hub PR#5 不合，等 r3 A1–A8 原始件），原 §3 问题 7 据此关闭。
 
 ---
 
@@ -30,9 +55,9 @@
 | 9 | §3（L76）D-32 规格真源 `fs-info-layer.md` 在 hub `main@fbddf16` | main 停在 v15，无 D-32；D-32 在 `spec/d32-sr-overlay@2cb0c2d`（§4.10 L937–1112、§7 第 52 条 L1486、§11.7 L1623 起），`chore/consolidation-v0` 基于该提交 | **修正** | 真源路径对，分支写错 |
 | 10 | §3（L79）`render/surge/info/config.js` 在 main 也有 | main 存在同名文件 | **采纳** | `git show origin/main:render/surge/info/config.js` |
 | 11 | §3（L87）`deliverables/d32-v16-ab` 仓库中不存在 | hub `feat/aplus-code-layer@46e3ff8` 存在该目录全套（渲染源、样张、metrics） | **修正** | 只在 main 不存在，不是仓库不存在 |
-| 12 | §4（L128）12-18 实车四证/原始件仓库内 0 件 | 截至 `62a2ddc` 两仓确实 0 件原始件；**20:14 更新**：新提交 `bb714bc` 已入库 `docs/handoff/evidence-20261218/` 31 个精选文件（1,667,709 B + `manifest.sha256`），显示/叠层/启动/性能/安全/信号/权限升 A 级；全量 `r4-slim.tar.gz` 17MB 与 41MB logcat 仍未入库 | **修正**（截至 62a2ddc 采纳，现已被新提交更新） | 依据 `bb714bc` / `4e288d8`；见 §3 问题 5 |
+| 12 | §4（L128）12-18 实车四证/原始件仓库内 0 件 | **定稿已推翻**：`7985ab9d` / `c1ef41c2` 入库 `docs/handoff/evidence-20261218/` 39 文件（有效新增 31，见 §0.1），显示/叠层/启动/性能/安全/信号/权限 A 级；`to-team.md:131` 已改「含 A=已入库」。全量 `r4-slim.tar.gz`（17MB/279 项）与 41MB 原始 logcat 仍未入库；manifest 有 1 条 FAIL、文档字节数与实测差 183,604 B | **修正**（已入库） | 见 §0.1；`evidence-record.md:18,130` |
 | 13 | `evidence-record.md:22` SR 像素 bbox（L>40）= `[220,0,803,277]` | 该值仅描述 SR 内容像素范围，不是接缝位置；r4 版 1.4 仍保留同值 | **采纳**（数值）+ 注 | 交接包 notes 把 803 误当接缝（见 §2.3） |
-| 14 | `evidence-record.md:58,61` 安全层仅 display0、只测夜间 | 截至 `62a2ddc` 仓库无原始帧；**20:14 更新**：r4 版 §五 已将 R 档倒车影像（display1 恒纯黑、无新层）、转向灯弹层、ADAS 实例重建升为 A 级；开门/胎压/语音/电话仍 C（未触发），日间整屏叠层+SR 同跑仍 `[未验]` | **修正**（原 C 级已升 A） | `docs/handoff/evidence-20261218/s3-safety/conclusion.md`、`s4-sr/conclusion.md` |
+| 14 | `evidence-record.md:58,61` 安全层仅 display0、只测夜间 | **定稿 r4 §五（A 级）**：R 档倒车影像 display1 恒纯黑、转向灯弹层仅 display0、ADAS 实例重建（不新建 SF 层）；开门/胎压/语音/电话仍 C（未触发）；日间整屏叠层+SR 60fps 仍 `[未验]`（§9.2 L159） | **修正**（原 C 级已升 A） | `s3-safety/conclusion.md`、`s4-sr/conclusion.md`、`evidence-record.md:91-99` |
 
 ### 1.3 契约、权限、冻结值与未决事项（`to-team.md` §5–§8）
 
@@ -60,15 +85,15 @@
 
 | # | 交接包说法 | 仓库实际 | 判定 | 依据 |
 |---|---|---|---|---|
-| 27 | `notes:28-29,109`（裁 1）接缝在 x=803、渐隐带 x900–940 | `spec/d32-sr-overlay` §4.10.1（L949）接缝 x=1042 首列纯色 + 40px 过渡；§4.10.3（L985 起）发丝线 x1042 起 40px 淡入；§7-52（L1486）、§11.7（L1626）同 | **修正** | 见 §2.3；803 是 SR 内容 bbox 右缘 |
-| 28 | `notes:39,115`（裁 7）背景采用 B 放开版，最差对比 6.73:1 / 8.89:1 | 仓库无对应文件；`spec/d32-sr-overlay` §11.6（L1613–1621）写 A 版 13.69:1 / 10.19:1「不得重开」；§4.10.2 / §11.7 日间 v7 写 15.68 / 11.23 | **待对方确认** | 见 §2.1；三套数值并存 |
-| 29 | `notes:46,65,68,85` 60fps；`notes:66` 24/60 混合未验 | `spec/d32-sr-overlay` §4.10.6 为 24fps 口径 + 条件性 60fps 双口径；`feat/overlay-ui` 24fps；`feat/lean-linkage@1def5cd` 叠层切 60fps | **待对方确认** | 见 §2.2 |
-| 30 | `notes:46` 称 overlay-ui「洞/实心/隐藏三态 + move-stack 回退已在实车验过」 | `feat/overlay-ui` 的 `docs/changes/20261218-overlay-ui.md` §3 明列「display 1 挂载、result=102、move-stack 回退、5.1s 瞬态」均未实车，仅模拟器 | **待对方确认** | 实车三态可能来自旧 `holetest` 包，不是 `com.avatar06.overlay` |
+| 27 | `notes:28-29,109`（裁 1）接缝在 x=803、渐隐带 x900–940 | 规格 §4.10.1（L949）接缝 x=1042 首列纯色 + 40px 过渡；**定稿证据坐实**：`s4-sr/conclusion.md:15,17-20` 表头「接缝 x=1042」，hole 列 0/1041=284、1042/1043=0，日间硬边 Δluma 223.86、夜间 0.23；`evidence-record.md:55` A 级 | **修正（已坐实）** | 见 §2.3；803 是 SR 内容 bbox 右缘 |
+| 28 | `notes:39,115`（裁 7）背景采用 B 放开版，最差对比 6.73:1 / 8.89:1 | 仓库无对应文件；`spec/d32-sr-overlay` §11.6（L1613–1621）写 A 版 13.69:1 / 10.19:1「不得重开」；§4.10.2 / §11.7 日间 v7 写 15.68 / 11.23。**定稿证据**无这三套设计值实测，只有日间宿主文字 P 13.45:1 / D 13.01:1（`s4-sr/conclusion.md:17-18`、`evidence-record.md:56`） | **待对方确认** | 见 §2.1；三套数值仍并存 |
+| 29 | `notes:46,65,68,85` 60fps；`notes:66` 24/60 混合未验 | `spec/d32-sr-overlay` §4.10.6 为 24fps 口径 + 条件性 60fps 双口径；`feat/overlay-ui` 24fps；`feat/lean-linkage@1def5cd` 叠层切 60fps。**定稿证据** `s4-sr/perf/perf-summary.json` `avg_fps=24.01` 测的是 **SR 层**（`s4-sr/conclusion.md:26-30`），非叠层；`notes:98` 坑 6 自述「SR 约 24fps，overlay 可 60fps」 | **待对方确认**（SR 24fps 已实测，叠层口径未裁） | 见 §2.2 |
+| 30 | `notes:46` 称 overlay-ui「洞/实心/隐藏三态 + move-stack 回退已在实车验过」 | `feat/overlay-ui` 的 `docs/changes/20261218-overlay-ui.md` §3 明列「display 1 挂载、result=102、move-stack 回退、5.1s 瞬态」均未实车，仅模拟器；定稿 perf 条件仍写 `HoleTest mode=1`（`s4-sr/conclusion.md:26`），非 `com.avatar06.overlay` | **待对方确认** | 实车三态来自旧 `holetest` 包，不是 `com.avatar06.overlay` |
 | 31 | `notes:9-19` 口径红线、冻结值、只读/PR 规则 | 与仓库结构及收口包一致 | **采纳** | `content/entries/**` 唯一真源等 |
 
 ---
 
-## 2. 三组冲突单列
+## 2. 冲突与补充核验（三组冲突 + BAY / v17 两处补充）
 
 ### 2.1 日间亮度三套数值
 
@@ -78,6 +103,8 @@
 | ② 团队台账「B 版」/ 验收门槛 | **12.99:1 / 8.90:1**（另有发丝线暗度差 202.3、带外 0） | 协调会话台账（未入库）；仓库内同数值仅作**门槛**：`lab/day-bg-v2:docs/qa/day-bg-v2.md:25-27` 写 `≥12.99 / ≥8.90`，A 版实测 13.69 / 10.19 | 仓库内是门槛不是 B 版实测；B 版样张/实测未入库 |
 | ③ 规格日间 v7（D-32） | **15.68:1 / 11.23:1**（模式标 13.33、绿灯标签 9.04、GO `#0A6F5C`、底 `#E8EAEE`、主 `#0A111E`、次 `#232F40`） | `spec/d32-sr-overlay:content/entries/remote-screen/fs-info-layer.md` §4.10.2（L972–983）、§11.7（L1623–1626）、§7-52（L1486）；`deliverables/sr-overlay-v2/D-32-day-A-triple-v6-states.md:16,29` | 已写进规格，但全部标「未实车/色值待校准」 |
 | 附 | A 版大气弥散 13.69:1 / 10.19:1 | `spec/d32-sr-overlay` §11.6（L1613–1621）；`lab/day-bg-v2:docs/qa/day-bg-v2.md:25-27` | §11.6 写「钉住，不得重开」 |
+
+**定稿证据复核**：证据目录内无 6.73/8.89、12.99/8.90、15.68/11.23 任何一套的实测；只有日间宿主文字对比 P 13.45:1 / D 13.01:1（`s4-sr/conclusion.md:17-18`，`evidence-record.md:56`）与日间接缝 Δluma 223.86（`s4-sr/conclusion.md:17-18`，`evidence-record.md:55`），属实车宿主区度量，不是日间皮设计对比 → **仍待裁决**。
 
 **冲突点**：交接包 notes 的 ① 与 §11.6 的 A 版裁决、与 ③ 的规格 v7、与台账 ② 四者不一致；且「B 放开版」在仓库里没有图、没有 metrics、没有落档文件。**影响面**：日间实现与验收门禁、§11.6 的「不得重开」是否已被新裁决覆盖、`lab/day-bg-v2` 样张能否作为真源。
 
@@ -90,6 +117,8 @@
 | `feat/lean-linkage@1def5cd`（single-apk） | 提交标题与 diff：「叠层切 **60fps**」，`OverlayView` `FRAME_NS=16666667` 常驻 60fps | commit `1def5cd` 标题及 `OverlayView.java` 改动；交接包 `notes:46,65,68,85` 也按 60fps 写 |
 | 交接包 | P0-3 把「P/D 切换与 24fps/60fps 混合观感」标 `[未验]` | `notes-to-team.md:66` |
 
+**定稿证据复核**：`s4-sr/perf/perf-summary.json` `avg_fps=24.01`、desired p50 41.63ms；`s4-sr/conclusion.md:26-30` 明写测的是 **SR 层** `AdsViewActivity`（HoleTest mode=1 同屏，172.16s，无叠层对照）→ **SR 24fps 已实测；叠层自身 24 vs 60 仍待裁决**。`notes:98` 坑 6 自述「SR 约 24fps，overlay 可 60fps」也未给 overlay 实测。
+
 **冲突点**：两条叠层实现线（`overlay-ui` 24fps vs `lean-linkage` 60fps）口径不同；规格要求「实测叠层 fps 后再选口径」，但叠层自身 fps 未测（只测了 SR 层 24.01fps，样本 172.16s，未满 10 分钟、无叠层对照）。**影响面**：转场时长表、交叠/位移验收、实车测试单、性能长稳判据；选错会导致 24fps 版淡变过短破 Δα 红线或 60fps 版被按 24fps 验收。
 
 ### 2.3 接缝位置：x=803 / 渐隐 900–940 vs x=1042 / 40px 淡入
@@ -101,24 +130,49 @@
 | 交接包 evidence | SR 像素 bbox（L>40）= `[220,0,803,277]` | `evidence-record.md:22` |
 | 协调会话台账（2026-12-18 实车定方向） | 只留 SR 槽 `[0,0,1042,284]`；发丝线不压洞，只在 x≥1042、接缝前 24–40px 渐隐 | 与规格一致 |
 
+**定稿证据复核（已解决）**：`s4-sr/conclusion.md:15,17-20` 表头即「接缝 x=1042（Δluma jump 对 baseline）」；hole 差集列 0/1041=284、列 1042/1043=0；日间 P/D 在 x=1042 硬边 Δluma 223.86 / max 224.5、夜间 0.23；`evidence-record.md:55` A 级 → **接缝位置 x=1042 已坐实，notes 的 x=803 / x900–940 被推翻**。40px 淡入本身未单独实测（实车是 HoleTest 硬边），需按规格实现后再验。
+
 **冲突点**：notes 的 x=803 / x900–940 与它自己引用的 `spec/d32-sr-overlay@2cb0c2d` 正文相反；803 恰好是 SR 内容像素 bbox 的右缘（`evidence-record.md:22`），疑似把内容右缘误当接缝。**影响面**：叠层绘制接缝/发丝线断点、模式标落位、实车像素验收（列 1042/1043 diff 判据）。
+
+### 2.4 BAY 口径：x≤300 / y60–200 vs 取消后车速区 57–243 / 87–184
+
+| 方 | 口径 | 出处 |
+|---|---|---|
+| 旧 BAY 让位窗（已废） | x ≤ 300、y 60–200 零墨禁区 | 仅作历史；`spec/d32-sr-overlay:content/entries/remote-screen/fs-info-layer.md:73`（旧 v8 清单仍列「让位窗」）、`:119` 划删除线「v10 取消」 |
+| 现行（v10 起） | **BAY 取消**，`const BAY = null`；改为**车速覆盖区 X 57–243、y 87–184**（数字 y87–154 + km/h 169–184；一位数 X120–180、三位数按居中外推 57–243，X ±20 容差）；左端安全边放开到 0；BAR x40–404、y≥218 保留 | `fs-info-layer.md:57,112,114,119-121,183`；`.audit/20261215-v10-bay.md:9,41-42`（删除 BAY 常量，判据改车速覆盖区） |
+
+**判定**：**已解决（以规格 v10 后口径为准）**：BAY x≤300 / y60–200 不再是零墨禁区或冻结值，约束改为车速覆盖区 X 57–243 / y 87–184；`fs-info-layer.md:73` 仍把它列在「不动」清单里是旧文残留。定稿 notes 未提 BAY，证据目录无 BAY 实测。
+
+### 2.5 两个 v17 变体：`render/film-info-unify` vs `feat/linkage-sync`
+
+两分支的 `content/entries/remote-screen/fs-info-layer.md` 标题都写「v17」，但 blob 不同：
+
+| 文件 | `render/film-info-unify` | `feat/linkage-sync` | 差异 |
+|---|---|---|---|
+| `content/entries/remote-screen/fs-info-layer.md` | `c1fbac10…`（止于 v17） | `53fe5596…`（+6 行） | linkage-sync 多出 §7 第 49 条（灵感 P0 四条，v18）与第 52–56 条（灵感 P1 五条，v19），来自 `6a5bc73` / `07f3a04` / `331d110`；标题与 summary 仍写 v17 |
+| `render/surge-info.html` | `ee6628cf…` | `d70dc9d3…` | linkage-sync 加宿主桥模拟流、叠层预览、自测面板，并多引 `runtime.js` / `host-bridge.js` / `vehstate.js` |
+| `render/surge/info/config.js` / `main.js` | `7e475c5e…` / `1160df69…` | `327e29bb…` / `0c2cb51a…` | 均不同 |
+| `render/surge/info/{runtime,host-bridge,vehstate}.js` | 不存在 | 存在（`4f558fda…` / `50d38d2e…` / `d0d075fd…`） | 仅 linkage-sync |
+| `render/surge/core.js` | `c64fb947…` | `c64fb947…` | 相同 |
+
+**判定**：**仍待裁决**（哪条作为信息层/渲染基线）；不能把两分支的 v17 当同一文件，`content/entries/**` 合入前必须二选一并重建 `data/` / `llms.txt`。
 
 ---
 
-## 3. 需要对方回答（10 条）
+## 3. 需要对方回答（定稿收敛为 6 条）
 
 | # | 问题 | 背景 | 影响面 |
 |---|---|---|---|
-| 1 | 日间皮最终以哪套数值为准：6.73/8.89（notes B 放开版）、12.99/8.90（台账 B 版/门槛）、还是 15.68/11.23（规格 v7）？ | 三套并存，且 B 放开版在仓库无样张/metrics；§11.6 又写 A 版 13.69/10.19 不得重开 | 日间实现、门禁阈值、验收签字 |
-| 2 | §11.6「A 版钉住、不得重开」是否已被 B 版裁决取代？取代后规格正文（§11.6/§4.10.2/§11.7）由谁改、何时改？ | 交接包 notes 裁 7 与规格正文直接冲突 | 规格真源合法性；接手方能否改 content/entries |
-| 3 | 叠层帧率口径定 24 还是 60？以 `overlay-ui` 还是 `lean-linkage` 的实现为基线？是否已有叠层自身实测 fps？ | 两条实现线分别 24fps / 60fps；规格要求实测后再选口径，当前只有 SR 层 24.01fps | 转场时长表、验收单、性能长稳 |
-| 4 | 接缝/发丝线确认以 x=1042 + 40px 淡入为准？notes 的 x=803 / x900–940 是否笔误（是否把 SR 像素 bbox 右缘 803 当接缝）？ | notes 裁 1 与其引用规格相反；实车像素差集 bbox 支持 x=1042 | 叠层几何、模式标安全带、像素验收 |
-| 5 | 20:14 入库的 31 个精选文件是否足够作验收基线？全量 `r4-slim.tar.gz`（17MB / 279 项）与 41MB 原始 logcat 何时入库？ | 精选集已入库（`bb714bc` / `4e288d8`，带 `manifest.sha256`）；全量包与 41MB logcat 仍在用户本机；团队台账另称「三包已核」 | 证据可追溯性、SR 槽/安全层/信号结论能否升 A 级引用 |
-| 6 | surge `single-apk` 契约实现进度：`switches`、`switchesPreview`、分组 `fields`、`aligned` 谁补、何时补？`navStartMono` 无源怎么处理？文件名是否统一？ | `lean-linkage` 仅有 `linkSettings`；契约 §6 自标未实现；两仓文件名一英一中 | hub PR#5 合并条件、两仓契约同步 |
-| 7 | surge PR#1（`feat/linkage-sync@65caf75`）关闭还是按 merge-order S6 合入？`lean-linkage` 与 `linkage-sync` 15 文件冲突以谁为准？ | 交接包 §2.2 建议关闭；merge-order S6/S7 要顺序合并 | surge 合并顺序与分支清理 |
-| 8 | overlay 构建/回滚以 `feat/overlay-ui` 的 4 个脚本为准？实车验证包是否就是 `sr-overlay-proto-debug.apk`（49,541 B，sha256 `410f9b7d…`）？ | 交接包只看到 `feat/overlay-proto` 的 1 个脚本；APK 未入库 | 实车复现、回滚与验收 |
-| 9 | r3 补测单与信号单修正后是否直接执行？信号单 §9 氛围灯最小写测试、§10 星河屏权限来源是否已获用户授权？ | r3 单原包名 `com.avatr06.holetest` 已改 `com.avatar06.overlay`；信号单实际 10 节，含唯一获授权的写车控测试 | 下一轮实车排期与红线授权 |
-| 10 | 合并主分支的责任与节奏：交接包说「main 由当前团队合、接手方不碰 main」，接手后由谁合 H1–H12 / S1–S9？H1 带入的 3 条既有门禁 FAIL 接受还是先修？ | 交接包 §10 与收口包 `20261218-team-request.md` §10 都写当前团队合 main；合并单 H1 门禁 8 PASS/3 FAIL | 合并排期、CI 形态、责任边界 |
+> 已关闭：原问题 4（接缝 x=1042 已由证据坐实，只剩 40px 淡入实现后复验，并入 Q4）、原问题 7（PR#1/PR#5 已由 `c7801a7` 冻结为「不关不合」，等 r3 A1–A8）。以下 6 条为最小集。
+
+| # | 问题 | 背景 | 影响面 |
+|---|---|---|---|
+| 1 | 日间皮最终数值选哪套：6.73/8.89（notes B 放开版）、12.99/8.90（台账 B 版）、还是 15.68/11.23（规格 v7）？§11.6「A 版 13.69/10.19 钉住不得重开」是否被取代、规格由谁改？ | 三套并存；定稿证据无设计值实测，只有日间宿主文字 13.45:1 / 13.01:1（`s4-sr/conclusion.md:17-18`）；notes 裁 7 与 §11.6 冲突 | 日间实现、门禁阈值、验收签字、规格真源合法性 |
+| 2 | 叠层帧率口径定 24 还是 60？实现基线用 `overlay-ui`（24fps）还是 `lean-linkage`（60fps）？叠层自身 fps 谁补测？ | 定稿 `perf-summary.json` 的 24.01fps 测的是 SR 层；`notes:98` 称 overlay 可 60fps；规格 §4.10.6 要求实测叠层后选口径 | 转场时长表、验收单、性能长稳 |
+| 3 | 证据包三处：`logcat-sample.txt` manifest FAIL（期望值是解码后 hash）怎么修？hub `tmp-test.md` 是否删？全量 `r4-slim.tar.gz`（17MB/279 项）与 41MB 原始 logcat 何时补？ | §0.1/§0.2：manifest 37/38、文档字节数 1,689,494 与实测 1,873,098 差 183,604 B；`tmp-test.md` 在定稿头未清 | 证据可复核、CI 校验、A 级引用范围 |
+| 4 | 两个 v17 变体以谁为基线：`render/film-info-unify` 还是 `feat/linkage-sync`（多 v18/v19、surge-info.html/runtime/host-bridge/vehstate）？BAY 按 v10 取消、改用车速区 57–243/87–184 是否确认无异议？ | §2.4/§2.5；notes 仍写 x=803 接缝（已被证据推翻），`fs-info-layer.md:73` 仍列旧 BAY | `content/entries/**` 真源、`data/`/`llms.txt` 重建、接缝 40px 淡入复验 |
+| 5 | surge 契约字段 `switches` / 分组 `fields` / `aligned` 谁补、何时补？`navStartMono` 无源怎么处理、文件名是否统一？接手后 main 由谁合、H1 3 条既有门禁 FAIL 接受还是先修？ | `lean-linkage` 只有 `linkSettings`，契约 §6 自标未实现；PR#1/PR#5 已冻结（`c7801a7`），但 H1 与契约落地不冻结 | hub PR#5 解冻条件、两仓契约同步、合并排期 |
+| 6 | overlay 实车验证包是否就是 `feat/overlay-ui` 4 脚本 + APK（49,541 B，`410f9b7d…`）？r3 补测单/信号单（含 §9 写测试）是否执行？权限方案 A/B/C 与 appop 预置路径？ | 定稿 perf 仍是 `HoleTest` 包；notes 称 overlay-ui 实车三态与分支文档矛盾；权限稿未复跑 | 下一轮实车排期、权限对接、回滚 |
 
 ---
 
@@ -131,14 +185,15 @@
 | r3 测试单包名 | surge `chore/consolidation-v0:probe/第三轮-SR在场补测单.md` | `com.avatr06.holetest`→`com.avatar06.overlay`，`.HoleActivity`→`.OverlayActivity`；头部注明当前实装 `feat/overlay-ui@284f4c3`、日志 tag `SrOverlayProto`、旧 `--ei left/top/right/bottom` 新包不读 | `4c8ae1f`（surge `chore/consolidation-v0`） |
 | 信号单 8 项 vs 10 节 | surge `chore/consolidation-v0:probe/信号挖掘单.md:3,5,132` | 改为「10 项（第 1–8 节 8 类信号 + 第 9 节氛围灯最小写测试 + 第 10 节星河屏权限来源）」，回传口径同步 | `4c8ae1f`（同上） |
 
-> 说明：以上四份文件不在 `docs/handoff-20261218` 分支（该分支基于 main，不含收口包与 probe 文档），因此按各自原分支做最小修正并推送；未改 main，未改 `docs/handoff-20261218`。本对账表自身在 hub `docs/handoff-reconcile-20261218` 分支。
+> 说明：以上四份文件不在 `docs/handoff-20261218` 分支（该分支基于 main，不含收口包与 probe 文档），因此按各自原分支做最小修正并推送；未改 main，未改 `docs/handoff-20261218`。本对账表自身在 hub `docs/handoff-reconcile-20261218` 分支。另：hub `chore/consolidation-v0` 已到 `c7801a7`（含 `1516c40`，新增联动基线冻结：PR#1 不关不合、PR#5 不合，等 r3 A1–A8）。
 
 ---
 
 ## 5. 对账后仍建议接手前补读
 
-- `docs/plan/20261218-merge-order.md`（已刷新 tip 的合并顺序草案）
+- `docs/plan/20261218-merge-order.md`（已刷新 tip；顶部有 `c7801a7` 冻结裁决）
 - `docs/branches/20261218-branch-inventory.md`（分支存废，只列不删）
+- `docs/handoff/evidence-20261218/`（定稿 39 件，有效新增 31；先看 `00-总汇总.md`、`s4-sr/conclusion.md`、`s4-sr/perf/perf-summary.json`、`s2-signals/*/conclusion.md`）
 - `docs/vehstate-linkage-contract-v2.md` / surge `docs/双屏联动契约_VehState_v2.md`（v2.1，正文 hash 一致）
 - `spec/d32-sr-overlay:content/entries/remote-screen/fs-info-layer.md` §4.10 / §7-52 / §11.7
 - surge `feat/overlay-ui`：`overlay-proto/docs/oncar-test-checklist.md` + 4 个脚本 + `docs/changes/20261218-overlay-ui.md`
@@ -149,4 +204,4 @@
 
 ## 6. 结论
 
-**这份交接包（`@62a2ddc`）不能直接作为接手基线**：事实核对约六成可用（分支 tip、冻结值、证据缺口、分工红线基本准确），但存在 4 类硬伤——① 把 surge 分支误记到 hub 名下并标「未推」；② 只查 `feat/overlay-proto` 漏掉 `feat/overlay-ui` 的 4 个脚本与测试单；③ 契约/真源分支写成 main 或旧提交，漏掉 `chore/consolidation-v0` 的 v2.1 与 D-32 真源；④ notes 的接缝 x=803、日间 B 版 6.73/8.89、overlay 实车三态与规格/实现直接冲突。**20:14 新提交（`bb714bc`/`4e288d8`）已把精选证据入库、证据等级升至 A，但没改 notes 的三组冲突，且夹带 `tmp-test.md` 杂物。** 目前仍缺：**全量 `r4-slim.tar.gz` 与 41MB logcat、日间皮唯一数值裁决、叠层帧率与实现基线裁决、surge 契约字段（switches/aligned/fields）落地、PR#1/PR#5 合并口径与 main 合并责任人**。建议以本对账表 §1–§3 修正、并补看 `bb714bc` 后再作为接手基线；§3 十条回答齐后即可开工。
+**定稿（hub `7985ab9d` / surge `c1ef41c2`）可作为接手基线（有条件）**：三份主文档两仓同 blob，证据已入库 39 件（有效新增 31 件，A 级为主），接缝 x=1042 与 BAY 口径已由证据/规格坐实；但需先按本对账表 §1 修正，并只差 4 条裁决——**① 日间皮唯一数值（含 §11.6 是否重开）；② 叠层 24/60 与实现基线（`overlay-ui` vs `lean-linkage`）；③ v17 变体基线（`film-info-unify` vs `linkage-sync`）；④ 契约字段 `switches`/`aligned`/`fields` 补齐与 main 合并责任（PR#1/PR#5 已由 `c7801a7` 冻结至 r3 原始件）**；另需对方修 `logcat-sample.txt` manifest 一条、删 hub `tmp-test.md`、补全量 `r4-slim.tar.gz` 与 41MB logcat。
