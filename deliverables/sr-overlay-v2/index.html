@@ -76,7 +76,57 @@
   </div>
 </header>
 
-<h2>★★★ 最新：A‴ v5（验收修复 + 用户补条）</h2>
+<h2>★★★ 最新：A‴ v6（两处非阻断收口 · v5 验收 PASS）</h2>
+<div class="card rec" style="margin-bottom:14px">
+  <div class="sub" style="margin-bottom:8px">v5 验收 <b>PASS</b> 后只补两处：① 导引左裁切由硬 <code>clipPath</code> 改为横向 α 渐隐（<b>x304 处 0 → x352 满</b>），<b>BAY 仍 0</b>、<b>硬边消失</b>（x304 列墨/稳态 0.971→<b>0.000</b>；y66 单行最大阶跃仅 13.3%）；② 下一句基线 208→<b>210</b>（线距 <b>8</b>、带底 <b>23</b>，均 ≥16）。其余版式、坐标、字号一律未动。</div>
+  <div class="grid g2">
+    <div>
+      <div class="k" style="margin-bottom:4px">只导航 · 导引左缘渐隐</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v6-nav-4032x284.png" onclick="zoom(this)" alt="v6 nav"></div>
+      <div class="cap"><span>night-A-triple-v6-nav-4032x284.png</span><span><a href="crops/triple-v6-lane-left-edge-1x.png" target="_blank">导引左缘 1×</a> · <a href="samples/night-A-triple-v6-nav-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">只音乐 · 下一句基线 210</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v6-music-4032x284.png" onclick="zoom(this)" alt="v6 music"></div>
+      <div class="cap"><span>night-A-triple-v6-music-4032x284.png</span><span><a href="crops/triple-v6-lyric-baseline-1x.png" target="_blank">歌词下线 1×</a> · <a href="samples/night-A-triple-v6-music-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">空闲态 · 时间居中 2537</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v6-idle-4032x284.png" onclick="zoom(this)" alt="v6 idle"></div>
+      <div class="cap"><span>night-A-triple-v6-idle-4032x284.png</span><span><a href="samples/night-A-triple-v6-idle-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">导航 + 音乐共存</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v6-both-4032x284.png" onclick="zoom(this)" alt="v6 both"></div>
+      <div class="cap"><span>night-A-triple-v6-both-4032x284.png</span><span><a href="samples/night-A-triple-v6-both-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+  </div>
+  <div class="grid g4" style="margin-top:12px">
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">导引左缘 · 硬边消失</div>
+      <div class="v good">x304 列墨 0.971 → 0.000</div>
+      <div class="k" style="margin-top:6px">v5 硬裁切：x304 列墨 33/34 = 0.971 → 判硬边；v6 渐隐：x304 列墨 <b>0</b>，导引 bbox 左缘 304→<b>313</b>；y66 单行 Δ 剖面 0→15 单调上升，最大相邻阶跃仅 <b>13.3%</b>。BAY(x0–300) <b>0</b>、BAR <b>0</b>（四态）。<a href="crops/triple-v6-lane-left-edge-1x.png" target="_blank">1× 裁切</a></div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">下一句 · 线距 8 / 带底 23</div>
+      <div class="v mono">基线 208 → 210</div>
+      <div class="k" style="margin-top:6px">下一句墨 <code>[2407,181,2662,212]</code>；发丝线 y172 ↔ 墨上缘 181 = <b>8</b>；墨下缘 212 ↔ 带下界 236 = <b>23</b>；上留白 159→181 = 21；全部 ≥16。<a href="crops/triple-v6-lyric-baseline-1x.png" target="_blank">1× 裁切</a></div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">其余全部未动</div>
+      <div class="v mono">70 · 56 · 24 · 52</div>
+      <div class="k" style="margin-top:6px">模式标 <code>[1049,140,1164,203]</code>｜能耗 <code>[1235,92,1496,234]</code>｜指令槽 <code>[1553,56,1870,158]</code>｜微地图 <code>[1895,74,2299,208]</code>｜歌词 104 <code>[2082,62,2980,159]</code>｜空气组 <code>[3721,97,3943,231]</code>｜红绿灯 <code>[990,50,1033,117]</code>；α、亮柱、光斑、图标、发丝线断开一律不变。</div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">红线 / 压叠</div>
+      <div class="v good">BAY 0 · BAR 0 · 带外 0</div>
+      <div class="k" style="margin-top:6px">自车框+8px / 车速框 / 左右车辆 / 读数 / 圆形图标 <b>0</b>；上排车辆区压叠 16,273→<b>15,786</b>（渐隐后更少）；接缝内容带 Δluma 0.00；发丝线落 SR 0 px；Δα/帧 ≤0.119、唯一位移歌词 1.01px/帧、交叠 60ms、无硬切。</div>
+    </div>
+  </div>
+  <div class="cap" style="margin-top:10px"><span>文件：<a href="D-32-A-triple-v6-states.md" target="_blank">D-32-A-triple-v6-states.md</a> · <a href="metrics-A-triple-v6.json" target="_blank">metrics-A-triple-v6.json</a></span><span>改动未超出这两处，按要求不再送验收</span></div>
+</div>
+
+<h2>★★ 上一版：A‴ v5（验收修复 + 用户补条）</h2>
 <div class="card rec" style="margin-bottom:14px">
   <div class="sub" style="margin-bottom:8px">① 能耗右挪：模式标→能耗 <b>70</b>（目标 64–80）、能耗→指令槽 <b>56</b>（≥48）、指令槽右移、微地图→时间 <b>52</b>；② 导引裁到 <b>x≥304</b>，<b>BAY(x0–300) 0 / BAR(x40–404,y≥218) 0</b>，已重跑 diff；③ 歌词 104 保留（白名单例外），下一句回 <b>34</b>、基线 208，上下留白 <b>19 / 25 px</b>（≥16）；④ AQI/“未接” α→<b>.76</b>，风量亮柱 235→<b>196</b>；⑤ 空气三图标统一 <b>20×20</b>、左缘 3721、文字 3749（香氛 16×18、AQI 弧高 16）；⑥ 删气候光斑，空气光斑 200×14 @y218–231、α .03；⑦ 能耗曲线下移避开发丝线 y172（y180–208），微地图段发丝线 <b>x1886–2307 断开</b>。</div>
   <div class="grid g2">
@@ -126,7 +176,7 @@
   <div class="cap" style="margin-top:10px"><span>文件：<a href="D-32-A-triple-v5-states.md" target="_blank">D-32-A-triple-v5-states.md</a> · <a href="metrics-A-triple-v5.json" target="_blank">metrics-A-triple-v5.json</a> · <a href="crops/triple-v5-light-corner-1x.png" target="_blank">红绿灯 1×</a></span><span>待裁：歌词 104 白名单例外需在 v16 记条 · 能耗曲线信号未接 · 图标线宽定版 · 沉浸式红绿灯是否归零</span></div>
 </div>
 
-<h2>★★ 上一版：A‴ v4（收口）</h2>
+<h2>★ 更早：A‴ v4（收口）</h2>
 <div class="card rec" style="margin-bottom:14px">
   <div class="sub" style="margin-bottom:8px">① 红绿灯移到 <b>SR 右上角</b>：环心 (1012,72)、标签基线 116，实测 <code>[990,50,1033,117]</code>，最右不越 x1042（距接缝 9px）、最上仍 y≥48，<b>0 压叠、无冲突</b>；② <b>间距规范 24/32/48/64</b>，模式标→能耗 34→<b>46</b>（档 48），全模块按档重排；③ 香氛/净化/AQI 加 <b>1.5px 线性图标</b>（24×24、圆头、无填充，与发丝线同一套语言）；④ 状态表/显隐优先级更新。</div>
   <div class="grid g2">
@@ -176,7 +226,7 @@
   <div class="cap" style="margin-top:10px"><span>文件：<a href="D-32-A-triple-v4-states.md" target="_blank">D-32-A-triple-v4-states.md</a> · <a href="metrics-A-triple-v4.json" target="_blank">metrics-A-triple-v4.json</a> · <a href="crops/triple-v4-ac-two-groups-2x.png" target="_blank">空调两组 2×</a></span><span>待裁：图标线宽 1.5 vs 2.0 · 能耗曲线信号未接 · 共存删微地图 · 歌词 104 超白名单 · 间距四档是否全屏通用</span></div>
 </div>
 
-<h2>★ 更早：A‴ v3（第三轮裁决）</h2>
+<h2>· 归档：A‴ v3（第三轮裁决）</h2>
 <div class="card rec" style="margin-bottom:14px">
   <div class="sub" style="margin-bottom:8px">① 空闲态时间居中 2537；② 只音乐歌词居中、<b>歌名移右翼顶部 74 轨</b>（纯文字、无卡片）；③ <b>能耗移到驾驶侧</b>（模式标右边 x1200–1480）、<b>续航删除</b>、加<b>能耗曲线</b>；④ <b>空调卡放大分两组</b>（气候组 + 空气质量组，组间 20px）；⑤ 共存态按优先级<b>删微地图</b>（P1，406px 无位），能耗保留；⑥ 红绿灯 A 位微调：环心 (880,74)、标签基线 118；⑦ 天气 W2 不改。</div>
   <div class="grid g2">
@@ -581,7 +631,11 @@
 <h2>7 · 文件索引</h2>
 <div class="card">
   <ul>
-    <li><a href="D-32-A-triple-v5-states.md">D-32-A-triple-v5-states.md</a> — <b>A‴ v5 最新（验收修复）</b>：BAY/BAR 归零、间距重排（70/56/24/52）、歌词 104+下一句 34、图标 20×20、α/亮柱/光斑、发丝线断开、状态表与红线</li>
+    <li><a href="D-32-A-triple-v6-states.md">D-32-A-triple-v6-states.md</a> — <b>A‴ v6 最新（两处非阻断收口）</b>：导引左缘横向 α 渐隐（硬边消失，BAY 仍 0）、下一句基线 210（线距 8 / 带底 23）；其余未动</li>
+    <li><a href="metrics-A-triple-v6.json">metrics-A-triple-v6.json</a> — A‴ v6 四态量测 + BAY/BAR + 导引左缘硬边判据 + 红线</li>
+    <li>samples（A‴ v6）：<a href="samples/night-A-triple-v6-idle-4032x284.png">空闲</a> · <a href="samples/night-A-triple-v6-music-4032x284.png">只音乐</a> · <a href="samples/night-A-triple-v6-nav-4032x284.png">只导航</a> · <a href="samples/night-A-triple-v6-both-4032x284.png">共存</a></li>
+    <li>crops（A‴ v6 · 1×）：<a href="crops/triple-v6-lane-left-edge-1x.png">导引左缘渐隐</a> · <a href="crops/triple-v6-lyric-baseline-1x.png">歌词下线</a></li>
+    <li><a href="D-32-A-triple-v5-states.md">D-32-A-triple-v5-states.md</a> — A‴ v5（验收 PASS）：BAY/BAR 归零、间距重排（70/56/24/52）、歌词 104+下一句 34、图标 20×20、α/亮柱/光斑、发丝线断开、状态表与红线</li>
     <li><a href="metrics-A-triple-v5.json">metrics-A-triple-v5.json</a> — A‴ v5 四态量测 + BAY/BAR + 空间利用率 + 红线</li>
     <li>samples（A‴ v5）：<a href="samples/night-A-triple-v5-idle-4032x284.png">空闲</a> · <a href="samples/night-A-triple-v5-music-4032x284.png">只音乐</a> · <a href="samples/night-A-triple-v5-nav-4032x284.png">只导航</a> · <a href="samples/night-A-triple-v5-both-4032x284.png">共存</a></li>
     <li>annotated（A‴ v5）：<a href="annotated/night-A-triple-v5-idle-annotated.png">空闲</a> · <a href="annotated/night-A-triple-v5-music-annotated.png">只音乐</a> · <a href="annotated/night-A-triple-v5-nav-annotated.png">只导航</a> · <a href="annotated/night-A-triple-v5-both-annotated.png">共存</a></li>
