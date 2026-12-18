@@ -683,6 +683,19 @@ const PAGE_TESTS = `(async function(){
     o.previewInvariant={a1:m1.switchesPreviewActive,p1:m1.switchesPreview,nav1:m1.switches.nav,
       a2:m2.switchesPreviewActive,p2:m2.switchesPreview,a3:m3.switchesPreviewActive,p3:m3.switchesPreview&&m3.switchesPreview.lyrics,
       imm3:m3.switches.immersive};
+    // v2 仅 switches（surge 实发形态）：linkSettings 7 项由生效 switches 派生，后三项缺数 null
+    const onlySw=snap({switches:{nav:true,cruise:false,lyrics:true,immersive:true,'music-wing':false,voice:true,'mode-tag':false}});
+    const mOnly=INFO.VehState.toSignal(base,onlySw,{sameClockDomain:true});
+    // 预演态 sanitize：!lyrics ⇒ immersive=false 同步到 switches/switchesPreview/linkSettings
+    const prevBad=snap({switches:{nav:true,cruise:true,lyrics:true,immersive:false,'music-wing':true,voice:true,'mode-tag':true},
+      switchesPreviewActive:true,switchesPreview:{nav:true,cruise:true,lyrics:false,immersive:true,'music-wing':true,voice:true,'mode-tag':true}});
+    const mPrev=INFO.VehState.toSignal(base,prevBad,{sameClockDomain:true});
+    // 非法快照：清空 base 旧投影（含 linkSettings/timestamps/mode/guideState）
+    const dirtyBase=Object.assign({},base,{gear:'D',mode:'运动',guideState:'navigating',linkSettings:{nav:false,dayNight:'night'},timestamps:{navStartMono:1}});
+    const mBad=INFO.VehState.toSignal(dirtyBase,'{bad',{sameClockDomain:true});
+    o.onlySwitches={switches:mOnly.switches,linkSettings:mOnly.linkSettings};
+    o.previewSanitized={switches:mPrev.switches,switchesPreview:mPrev.switchesPreview,linkSettings:mPrev.linkSettings};
+    o.invalidClears={linkSettings:mBad.linkSettings,timestamps:mBad.timestamps,mode:mBad.mode,guideState:mBad.guideState,gear:mBad.gear==null?null:mBad.gear};
     out.t14=o;
   })();
 
@@ -1087,8 +1100,16 @@ function record(name, ok, actual, expected) { return { name, ok: !!ok, actual, e
       t14.v2Authoritative.linkSettings.mapLaneMode === 'lane' &&
       t14.previewInvariant.a1 === false && t14.previewInvariant.p1 === null && t14.previewInvariant.nav1 === true &&
       t14.previewInvariant.a2 === false && t14.previewInvariant.p2 === null &&
-      t14.previewInvariant.a3 === true && t14.previewInvariant.p3 === false && t14.previewInvariant.imm3 === false,
-      JSON.stringify(t14), '投影一致；不变式成立；imm 双层兜底 false'));
+      t14.previewInvariant.a3 === true && t14.previewInvariant.p3 === false && t14.previewInvariant.imm3 === false &&
+      t14.onlySwitches.linkSettings && t14.onlySwitches.linkSettings.nav === true &&
+      t14.onlySwitches.linkSettings.cruise === false && t14.onlySwitches.linkSettings.musicWing === false &&
+      t14.onlySwitches.linkSettings.modeTag === false && t14.onlySwitches.linkSettings.dayNight === null &&
+      t14.onlySwitches.linkSettings.dayNightSource === null && t14.onlySwitches.linkSettings.mapLaneMode === null &&
+      t14.previewSanitized.switches.immersive === false && t14.previewSanitized.switchesPreview.immersive === false &&
+      t14.previewSanitized.linkSettings.immersive === false &&
+      t14.invalidClears.linkSettings === null && t14.invalidClears.timestamps === null &&
+      t14.invalidClears.mode === null && t14.invalidClears.guideState === null && t14.invalidClears.gear === null,
+      JSON.stringify(t14), '投影一致；不变式成立；imm 双层兜底 false；仅 switches 可派生；非法快照清旧投影'));
     B.push({ name: '14-B 开关投影', value: t14 });
 
     /* 15 */

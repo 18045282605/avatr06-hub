@@ -193,8 +193,9 @@
   /* VehState 快照 → 合并进 InfoSignalV1；不修改 base。 */
   function toSignal(base, input, opts) {
     const snap = parse(input);
+    /* 缺数铁律：非法/缺快照同样先清空 base 上 VehState 旧值（含 linkSettings/timestamps/mode/guideState） */
+    if (!snap) return clearVehicle(base);
     const raw = Object.assign({}, base || {});
-    if (!snap) return raw;
     const o = opts || {};
     const linkOk = snap.link == null || snap.link === 'ok';
     const sync = alignClock(snap, o);
@@ -208,7 +209,8 @@
     const previewActive = !!(linkOk && snap.switchesPreviewActive === true && isObj(snap.switchesPreview));
     raw.switches = sw;
     raw.switchesPreviewActive = previewActive;
-    raw.switchesPreview = previewActive ? Object.assign({}, snap.switchesPreview) : null;
+    /* 预演态输出与生效值同源（已 sanitize：!lyrics ⇒ immersive=false），保持 switches==switchesPreview */
+    raw.switchesPreview = previewActive ? Object.assign({}, sw) : null;
 
     const age = freshnessAge(snap, o, sync);
     raw.ageMs = age;
