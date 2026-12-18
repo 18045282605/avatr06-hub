@@ -20,17 +20,17 @@ const params = new URLSearchParams(location.search);
 const MODE = params.get('mode') || 'night';         // night | night-before | night-1012 | day | base880 | base1012 | baseday
 const ANNOT = params.get('annot') === '1';
 const NO_RING = params.get('ring') === 'none';
+const NO_UI = params.get('ui') === 'none';
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 
 const CFG = {
-  night:        { base: 'night', layout: 'after',  ringX: 880,  seam0: 906, seam1: 946, weights: true  },
-  'night-before':{ base: 'night', layout: 'before', ringX: 880,  seam0: 906, seam1: 946, weights: false },
-  'night-1012': { base: 'night', layout: 'after',  ringX: 1012, seam0: 900, seam1: 940, weights: true  },
-  day:          { base: 'day',   layout: 'after',  ringX: 880,  seam0: 906, seam1: 946, weights: false },
-  base880:      { base: 'night', layout: 'after',  ringX: 880,  seam0: 906, seam1: 946, weights: true, baseOnly: true },
-  base1012:     { base: 'night', layout: 'after',  ringX: 1012, seam0: 900, seam1: 940, weights: true, baseOnly: true },
-  baseday:      { base: 'day',   layout: 'after',  ringX: 880,  seam0: 906, seam1: 946, weights: false, baseOnly: true },
+  night:        { base: 'night', layout: 'after',  ringX: 781, bgShift: 428, seam0: 900, seam1: 940, weights: true  },
+  'night-before':{ base: 'night', layout: 'before', ringX: 781, bgShift: 521, seam0: 900, seam1: 940, weights: false },
+  day:          { base: 'day',   layout: 'after',  ringX: 781, bgShift: 0,   seam0: 900, seam1: 940, weights: false },
+  base880:      { base: 'night', layout: 'after',  ringX: 781, bgShift: 428, seam0: 900, seam1: 940, weights: true, baseOnly: true },
+  basebefore:   { base: 'night', layout: 'before', ringX: 781, bgShift: 521, seam0: 900, seam1: 940, weights: false, baseOnly: true },
+  baseday:      { base: 'day',   layout: 'after',  ringX: 781, bgShift: 0,   seam0: 900, seam1: 940, weights: false, baseOnly: true },
 };
 const C = CFG[MODE] || CFG.night;
 
@@ -49,7 +49,8 @@ function buildNightInk(sampleImg) {
   const img = x.getImageData(0, 0, W, H); const d = img.data;
   for (let py = 0; py < H; py++) {
     const inBand = py >= 48 && py < 236;
-    const br = inBand ? 10 : 0, bg = inBand ? 12 : 0, bb = inBand ? 16 : 0;
+    if (!inBand) { for (let px = 0; px < W; px++) { const i=(py*W+px)*4; d[i]=d[i+1]=d[i+2]=d[i+3]=0; } continue; }
+    const br = 10, bg = 12, bb = 16;
     for (let px = 0; px < 940; px++) { const i = (py*W+px)*4; d[i]=d[i+1]=d[i+2]=d[i+3]=0; }
     for (let px = 940; px < W; px++) {
       if (px >= 1880 && px < 2310 && py >= 48 && py < 236) { const i=(py*W+px)*4; d[i]=d[i+1]=d[i+2]=d[i+3]=0; continue; }
@@ -66,11 +67,13 @@ function buildNightInk(sampleImg) {
 
 const MOVES = {
   after: [
-    { key:'mode',    src:[1040,125,160,100], dx:-35 },
-    { key:'energy',  src:[1225,50,280,190],  dx:-42 },
-    { key:'cmd',     src:[1545,48,335,120],  dx:-35 },
-    { key:'weather', src:[3100,48,330,190],  dx:-7  },
-    { key:'climate', src:[3465,48,230,190],  dx:-26 },
+    { key:'mode',    src:[1040,125,160,100], dx:-129 }, // ink left 1049→920（压进 900–940 接缝带）
+    { key:'energy',  src:[1225,50,280,190],  dx:-136 }, // 1235→1099；mode↔energy 64
+    { key:'cmd',     src:[1545,48,335,120],  dx:-129 }, // 1553→1424；energy↔cmd 64
+    { key:'time',    src:[2335,70,400,165],  dx:-94  }, // 2353→2259；minimap↔time 64；锚 2537→2443
+    { key:'weather', src:[3100,48,330,190],  dx:-430 }, // 3121→2691；time↔weather 64
+    { key:'climate', src:[3465,48,230,190],  dx:-449 }, // 3481→3032；weather↔climate 48
+    { key:'air',     src:[3705,60,250,180],  dx:-423 }, // 3721→3298；climate↔air 64
   ],
   before: []
 };
@@ -101,13 +104,13 @@ function buildNightLayered(inkBase) {
   const moves = MOVES[C.layout] || [];
   if (moves.length) {
     const snaps = moves.map(m => ({ m, snap: snapshotRegion(inkBase, m.src) }));
-    for (const { m } of snaps) clearRegion(lay, m.src);
+    for (const { m } of snaps) lc.clearRect(m.src[0], m.src[1], m.src[2], m.src[3]);
     for (const { m, snap } of snaps) lc.drawImage(snap, m.src[0] + m.dx, m.src[1]);
   }
   if (C.weights) {
     // 一组只留一个视觉重心：天气组焦点 18°C，小雨/图标降到 76 档；气候组焦点 设定 21°，风量/柱降半档
-    scaleAlphaRegion(lay, [3100 - 7, 48, 330, 80], 0.78);
-    scaleAlphaRegion(lay, [3465 - 26, 128, 230, 34], 0.85);
+    scaleAlphaRegion(lay, [3100 - 430, 48, 330, 80], 0.78);
+    scaleAlphaRegion(lay, [3465 - 449, 128, 230, 34], 0.85);
   }
   return { lay, ringSnap, ringBox };
 }
@@ -115,7 +118,8 @@ function buildNightLayered(inkBase) {
 /* ---------- 底板 / 背景 ---------- */
 function drawShiftedPlate(plate) {
   ctx.fillStyle = '#010203'; ctx.fillRect(0, 0, W, H);
-  ctx.drawImage(plate, 521, 0, W, H); // 右移 521：亮带 2015.5 → 2536.5≈2537
+  const dx = C.bgShift || 0;
+  ctx.drawImage(plate, dx, 0, W, H); // after: +428 → 亮带 2443.5 对齐新时间锚 2443；before: +521 → 2536.5
 }
 function drawMaskedSR(img, x0, x1, sw) {
   const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H;
@@ -194,23 +198,22 @@ function drawNightRing(ringSnap, ringBox, ringX) {
   const dx = ringX - 1012;
   const [bx, by, bw, bh] = ringBox;
   const dstX = bx + dx;
-  // 克制 GO 柔光：近晕 6px α.38 + 远晕 16px α.10（透明环，不铺底）
-  const makeSnapAt = (x) => {
-    const t = document.createElement('canvas'); t.width = bw; t.height = bh;
-    const tc = t.getContext('2d');
-    tc.drawImage(ringSnap, 0, 0);
-    return t;
-  };
-  for (const [blur, alpha] of [[16, .10], [6, .38]]) {
+  // 克制 GO 柔光：近晕 6px α.36 + 远晕 14px α.08（透明环，不铺底）
+  // 墨层右缘 ≤803（ringX=781 → 原墨右缘 1033-231=802）：柔光也裁到 x≤803，避免越出 SR 内容 bbox
+  for (const [blur, alpha] of [[14, .08], [6, .36]]) {
     const tmp = document.createElement('canvas'); tmp.width = bw; tmp.height = bh;
     const tc = tmp.getContext('2d');
     tc.drawImage(ringSnap, 0, 0);
     tc.globalCompositeOperation = 'source-in';
     tc.fillStyle = 'rgb(96,226,190)'; tc.fillRect(0, 0, bw, bh);
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.filter = `blur(${blur}px)`; ctx.globalAlpha = alpha;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, 804, H); ctx.clip();
+    ctx.globalCompositeOperation = 'lighter'; ctx.filter = `blur(${blur}px)`; ctx.globalAlpha = alpha;
     ctx.drawImage(tmp, dstX, by); ctx.restore();
   }
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, 804, H); ctx.clip();
+  ctx.globalCompositeOperation = 'lighter';
   ctx.drawImage(ringSnap, dstX, by);
   ctx.restore();
 }
@@ -225,9 +228,10 @@ function drawDayRing(cx, cy) {
   // 轨 #5B6F85
   ctx.strokeStyle = 'rgba(91,111,133,.80)'; ctx.lineWidth = 3.6; ctx.lineCap = 'butt';
   ctx.beginPath(); ctx.arc(cx, cy, r, start, start + sweep); ctx.stroke();
-  // 亮弧 #0A6F5C + 克制柔光
-  ctx.strokeStyle = '#0A6F5C'; ctx.lineWidth = 4.2;
-  ctx.shadowColor = 'rgba(10,111,92,.42)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 1;
+  // 亮弧 #0A6F5C + 克制柔光（墨层右缘 ≤803：整环裁到 x≤803）
+  ctx.beginPath(); ctx.rect(0, 0, 804, H); ctx.clip();
+  ctx.strokeStyle = '#0A6F5C'; ctx.lineWidth = 4.0;
+  ctx.shadowColor = 'rgba(10,111,92,.42)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1;
   ctx.beginPath(); ctx.arc(cx, cy, r, start, start + sweep); ctx.stroke();
   ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
   // 数字 9
@@ -246,20 +250,23 @@ async function drawNight(images) {
 
   drawShiftedPlate(images.plate);
   drawMaskedSR(images.srOld, C.seam0, C.seam1, 1042);
+  if (NO_UI) return;
 
   if (!C.baseOnly) {
-    // 模式标柔光（新位置：cx ≈ 1072，ink box 1014..1129；取 1000..1150, 125..225）
-    glowFromCanvas(lay, 1000, 125, 155, 100, 'rgb(170,198,202)', 14, .38);
-    glowFromCanvas(lay, 1000, 125, 155, 100, 'rgb(170,198,202)', 5, .72);
-    // 266 蓝柔光（指令槽左移 35：1655→1620）
-    glowFromCanvas(lay, 1620, 78, 240, 95, 'rgb(190,216,255)', 9, .60);
+    // 模式标柔光（after：模式标墨层 920..1034；before：原 1049..1163；统一取移位后区域）
+    const modeDx = (C.layout === 'after') ? -129 : 0;
+    glowFromCanvas(lay, 1040 + modeDx - 10, 125, 175, 100, 'rgb(170,198,202)', 14, .38);
+    glowFromCanvas(lay, 1040 + modeDx - 10, 125, 175, 100, 'rgb(170,198,202)', 5, .72);
+    // 266 蓝柔光（after 指令槽 -129：原区域 1655→1526）
+    const cmdDx = (C.layout === 'after') ? -129 : 0;
+    glowFromCanvas(lay, 1655 + cmdDx, 78, 240, 95, 'rgb(190,216,255)', 9, .60);
   }
 
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(lay, 0, 0); ctx.restore();
 
   if (!C.baseOnly) drawNightRing(ringSnap, ringBox, C.ringX);
 
-  const mapX = (C.layout === 'after') ? 1883 : 1895;
+  const mapX = (C.layout === 'after') ? 1789 : 1895;
   drawV16Minimap(mapX, 74, false);
 }
 
@@ -268,30 +275,49 @@ function drawDay(images) {
   const DAY_BG = '#E8EAEE';
   ctx.fillStyle = DAY_BG; ctx.fillRect(0, 0, W, H);
   const day = images.dayRef;
-  // SR 可见区 0..906 + 906..946 渐隐 -> #E8EAEE
+  // SR 可见区 0..900 + 900..940 渐隐 -> #E8EAEE
   drawMaskedSR(day, C.seam0, C.seam1, 1042);
+  if (NO_UI) return;
 
   // 右翼 / 左簇按 after 布局从 day 样张平移贴片（底色 #E8EAEE 一致）
   const patches = [
-    [2320, 0, 745, 284, 0],      // 时间 + 副行 + 背景
-    [3700, 0, 332, 284, 0],      // 空气组
-    [3465, 48, 230, 190, -26],   // 气候组
-    [3100, 48, 330, 190, -7],    // 天气 W2
-    [1040, 125, 160, 100, -35],  // 模式标
-    [1225, 50, 280, 190, -42],   // 能耗 + 曲线
-    [1545, 48, 335, 120, -35],   // 指令槽
+    [2320, 0, 745, 284, -94],     // 时间 + 副行（锚 2537→2443）
+    [3100, 48, 330, 190, -430],   // 天气 W2 3121→2691
+    [3465, 48, 230, 190, -449],   // 气候组 3481→3032
+    [3700, 0, 332, 284, -423],    // 空气组 3721→3298
+    [1040, 125, 160, 100, -129],  // 模式标 1049→920（压进 900–940 接缝带）
+    [1225, 50, 280, 190, -136],   // 能耗+曲线 1235→1099
+    [1545, 48, 335, 120, -129],   // 指令槽 1553→1424
   ];
   for (const [sx, sy, sw, sh, dx] of patches) {
     ctx.drawImage(day, sx, sy, sw, sh, sx + dx, sy, sw, sh);
   }
-  // 补齐贴片之间的发丝线（y172；日间深墨 α.52），微地图槽断开
-  const covered = patches.map(([sx, , sw, , dx]) => [sx + dx, sx + dx + sw]);
-  const gaps = [[946, 1005], [1165, 1183], [1463, 1510], [1845, 1883], [2289, 2320], [3065, 3093], [3423, 3439], [3669, 3700]];
+  // 补齐贴片之间及右端留白的发丝线（y172；日间深墨 α.52），微地图槽 1789–2195 断开
+  const ivs = patches.map(([sx, , sw, , dx]) => [sx + dx, sx + dx + sw]).sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const [a, b] of ivs) {
+    if (!merged.length || a > merged[merged.length - 1][1]) merged.push([a, b]);
+    else merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], b);
+  }
+  const gaps = [];
+  let cur = 946;
+  for (const [a, b] of merged) {
+    if (a > cur) gaps.push([cur, Math.min(a, 3944)]);
+    cur = Math.max(cur, b);
+  }
+  if (cur < 3944) gaps.push([cur, 3944]);
   ctx.save(); ctx.strokeStyle = 'rgba(11,18,32,.52)'; ctx.lineWidth = 1; ctx.shadowBlur = 0;
-  for (const [a, b] of gaps) { ctx.beginPath(); ctx.moveTo(a, 172.5); ctx.lineTo(b, 172.5); ctx.stroke(); }
+  for (const [a, b] of gaps) {
+    // 跳过硬地图槽 1789–2195
+    if (b <= 1789 || a >= 2195) { ctx.beginPath(); ctx.moveTo(a, 172.5); ctx.lineTo(b, 172.5); ctx.stroke(); }
+    else {
+      if (a < 1789) { ctx.beginPath(); ctx.moveTo(a, 172.5); ctx.lineTo(1789, 172.5); ctx.stroke(); }
+      if (b > 2195) { ctx.beginPath(); ctx.moveTo(2195, 172.5); ctx.lineTo(b, 172.5); ctx.stroke(); }
+    }
+  }
   ctx.restore();
 
-  drawV16Minimap(1883, 74, true);
+  drawV16Minimap(1789, 74, true);
   if (!C.baseOnly) drawDayRing(C.ringX, 72);
 }
 
@@ -312,72 +338,66 @@ function drawAnnotations(mode) {
   cv.height = H + extra; ctx.fillStyle = '#07090c'; ctx.fillRect(0, 0, W, H + extra); ctx.drawImage(base, 0, 0);
   const GREEN = '#7EE7B0', AMBER = '#FFC75A', RED = '#FF6B6B', CYAN = '#7FD7FF', GREY = '#9AA4B2';
   let items = [];
-  if (mode === 'night' || mode === 'night-1012' || mode === 'day') {
-    const is880 = C.ringX === 880;
+  if (mode === 'night' || mode === 'day') {
     const isDay = (mode === 'day');
-    // SR 可见区 & 接缝
-    box(0.5, 0.5, C.seam0 - 1, 283, RED, [10, 6]); badge(1, 26, 28, RED);
-    box(C.seam0, 2, C.seam1 - C.seam0, 280, AMBER, [4, 4]); badge(2, C.seam0 + 20, 26, AMBER);
-    // 红绿灯
-    const rx = C.ringX;
-    if (is880) { box(846, 38, 68, 86, GREEN); badge(3, 832, 34, GREEN); }
-    else { box(982, 42, 58, 84, GREEN); badge(3, 970, 34, GREEN); }
-    // 模式标
-    box(1000, 130, 135, 86, GREEN); badge(4, 1010, 120, GREEN);
-    // 能耗
-    box(1186, 52, 278, 188, GREY, [4,4]); badge(5, 1208, 44, GREY);
-    // 指令槽
-    box(1512, 52, 322, 112, GREEN); badge(6, 1534, 42, GREEN);
-    // 微地图
-    box(1880, 70, 410, 142, GREEN); badge(7, 1898, 60, GREEN);
-    // 时间
-    box(2346, 76, 382, 152, GREY, [4,4]); badge(8, 2362, 65, GREY);
-    // 右翼
-    box(3090, 48, 856, 190, GREEN); badge(9, 3110, 38, GREEN);
-    // 删除项
+    box(0.5, 0.5, 899, 283, RED, [10, 6]); badge(1, 26, 28, RED);
+    box(900, 2, 40, 280, AMBER, [4, 4]); badge(2, 920, 26, AMBER);
+    box(746, 38, 68, 86, GREEN); badge(3, 730, 34, GREEN);
+    box(912, 132, 132, 84, GREEN); badge(4, 922, 122, GREEN);
+    box(1086, 52, 280, 188, GREY, [4,4]); badge(5, 1108, 44, GREY);
+    box(1410, 52, 325, 112, GREEN); badge(6, 1432, 42, GREEN);
+    box(1785, 70, 414, 142, GREEN); badge(7, 1803, 60, GREEN);
+    box(2245, 76, 386, 152, GREY, [4,4]); badge(8, 2262, 65, GREY);
+    box(2660, 48, 870, 190, GREEN); badge(9, 2680, 38, GREEN);
     box(1834, 186, 380, 42, GREY, [4,4]); badge(10, 1850, 174, GREY);
+    badge(11, 2443, 30, CYAN);
 
-    const seamNote = is880
-      ? '新接缝随 880 灯位右移：x906→946（环+柔光右缘≈910，留余量；暗边 934–946 部分覆盖、946–1041 满盖）'
-      : '接缝 900→940（灯 1012 全落在 940–1042 已覆盖背景上，安全线不变）';
     items = isDay ? [
-      [1, RED,   '日间 A++：SR 可见 0–906（日 D/P 基线 900–1041 无内容，安全线同夜）'],
-      [2, AMBER, '接缝 x906→946（同 A++ 880 主案）· 底色 v7 #E8EAEE 全高亮底'],
-      [3, GREEN, '红绿灯 (880,72) 主案：日间 v7 色 #0A6F5C / 轨 #5B6F85 / 绿灯 #044438；克制柔光'],
-      [4, GREEN, '模式标平移 -35（cx≈1072）· v7 #23211E 13.33:1'],
-      [5, GREY,  '能耗 + 曲线占位：同布局平移 -42；v7 #232F40 11.23'],
-      [6, GREEN, '指令槽平移 -35（266m 蓝柔光仅夜间；日间 v7 主色 #0A111E）'],
-      [7, GREEN, '微地图 1883,74（D-32 槽位随减压布局左移 12px）· 日间深墨线 · 无卡片边'],
-      [8, GREY,  '时间 21:47 + 副行：原位不动（锚 2537）'],
-      [9, GREEN, '右翼减压：天气→气候 48、气候→空气 64；v7 色值；体感/湿度/风力不加'],
+      [1, RED,   '日间 A++：SR 可见 0–900；日 D/P baseline x900–1041 无内容；洞收到 900 + 40px α 羽化'],
+      [2, AMBER, '接缝 900→940 与驾驶模式一体：模式墨层左缘 920 压进接缝带；背景渐隐跟随，不留空带'],
+      [3, GREEN, '红绿灯 (781,72) 主案：墨层右缘 802 ≤ 803（落在 SR 内容 bbox 上）；透明环透底；日间 v7 色 #0A6F5C / 轨 #5B6F85 / 绿灯 #044438；克制柔光'],
+      [4, GREEN, '模式标左缘 920（入 900–940 接缝带）；v7 #23211E 13.33:1；墨层右缘 1034'],
+      [5, GREY,  '能耗 + 曲线占位：1235→1099（-136）；v7 #232F40 11.23；一组一个重心：14.2'],
+      [6, GREEN, '指令槽 1553→1424（-129）；与能耗间距 64；一组一个重心：266'],
+      [7, GREEN, '微地图 1789,74（-106）；与指令槽间距 48；暗衬仅夜间、无可见卡片边'],
+      [8, GREY,  '时间 2259–2627（-94，锚 2443）；与微地图间距 64'],
+      [9, GREEN, '右翼整组左收：天气 2691 / 气候 3032 / 空气 3298；天气→气候 48、气候→空气 64；体感/湿度/风力不加；右端留白透气'],
       [10, GREY, '用户明确删除（未恢复）：道路名 · 胎压 · 续航 · 歌名卡 · 巡航设定车速 · 常驻挡位'],
+      [11, CYAN, '日间 v7 全高亮底 #E8EAEE；主 #0A111E / 次 #232F40 / 装饰 #536274；发丝线 y172 深墨 α.52 为构图轴'],
     ] : [
-      [1, RED,   'SR 可见区 0–' + C.seam0 + '（旧图占位）；SR 窗口仍 [0,0,1042,284]，洞收到 ' + C.seam0 + ' + 40px α 羽化'],
-      [2, AMBER, seamNote],
-      [3, GREEN, '红绿灯 (' + rx + ',72) ' + (is880 ? '主案：压在 SR 内容上，透明环透底；保留底图；克制 GO 柔光（近6px α.38 / 远16px α.10）' : '对照：落在原暗边位置（现铺底板）；透明环透底；同款克制 GO 柔光')],
-      [4, GREEN, '减压排版：模式标左移 -35（用回右端让出的带子）→ 与能耗间距 64'],
-      [5, GREY,  '能耗 + 曲线平移 -42 → 指令槽间距 64'],
-      [6, GREEN, '指令槽平移 -35 → 微地图间距 48（原 24/25）；266 蓝柔光 18px 保留'],
-      [7, GREEN, '微地图 1883,74（左移 12）→ 时间间距 64；暗衬 0.58 保留、无边框/无卡片边'],
-      [8, GREY,  '时间 21:47 + 副行不动（锚 2537；底板亮带 2537 对齐）'],
-      [9, GREEN, '右翼减压：天气 -7 / 气候 -26；天气→气候 48、气候→空气 64（原 37）；小雨降 76 档、风量降半档；体感不加'],
+      [1, RED,   'SR 可见区 0–900（旧图占位）；SR 窗口仍 [0,0,1042,284]；洞 mask 收到 900 + 900–940 α 羽化'],
+      [2, AMBER, '接缝 = 驾驶模式本身：模式墨层左缘 920 压进 900–940 接缝带；背景渐隐 900→940 跟随；无单独空带'],
+      [3, GREEN, '红绿灯 (781,72)：墨层右缘 802 ≤ 803（真的落在 SR 内容 bbox 上）；透明环保留 SR 底图；克制 GO 柔光（近6px α.36 / 远14px α.08，裁到 x≤803）'],
+      [4, GREEN, '模式标 1049→920（-129）+ 舒适色双层柔光；与能耗间距 64；是 SR→灯→模式→信息 连续过渡的接缝'],
+      [5, GREY,  '能耗 + 曲线 1235→1099（-136）；与指令槽间距 64；一组一个重心：14.2（曲线/占位文案为次级）'],
+      [6, GREEN, '指令槽 1553→1424（-129）；与微地图间距 48（原 24/26）；266 蓝柔光 18px 保留；一组一个重心：266'],
+      [7, GREEN, '微地图 1895→1789（-106）；与时间间距 64；暗衬 0.58 保留、无边框/无卡片边；占位数据显式标注'],
+      [8, GREY,  '时间 2353→2259（-94，锚 2537→2443）；底板右移 428，亮带中心 2443.5 对齐时间'],
+      [9, GREEN, '右翼整组左收：天气 3121→2691、气候 3481→3032、空气 3721→3298；天气→气候 48、气候→空气 64（原 37/38）；一组一个重心：天气 18°C / 气候 设定 21° / 空气 AQI；小雨降 76 档、风量降半档；体感/湿度/风力不加；右端留白透气'],
       [10, GREY, '用户明确删除（未恢复）：道路名 · 胎压 · 续航 · 歌名卡 · 巡航设定车速 · 常驻挡位'],
+      [11, CYAN, '底板右移 428（原 521）：亮带/底座中心 2015.5→2443.5，对齐新时间锚 2443；旧暗边 934–1041 由 900→940 渐隐 + 940 后满铺覆盖'],
     ];
   } else {
-    // before 标注（减压前）
-    box(1878, 70, 414, 142, AMBER, [4,4]);
-    badge(1, 1895, 60, AMBER);
-    box(3090, 48, 856, 190, AMBER, [4,4]);
-    badge(2, 3110, 38, AMBER);
-    box(1545, 50, 330, 115, AMBER, [4,4]);
-    badge(3, 1565, 42, AMBER);
-    box(0.5, 0.5, 905, 283, RED, [10,6]);
-    badge(4, 26, 28, RED);
+    // before（减压前，D-32 现间距；同一 A++ 灯位/接缝底）
+    box(0.5, 0.5, 899, 283, RED, [10, 6]); badge(1, 26, 28, RED);
+    box(900, 2, 40, 280, AMBER, [4, 4]); badge(2, 920, 26, AMBER);
+    box(746, 38, 68, 86, GREEN); badge(3, 730, 34, GREEN);
+    box(1040, 132, 132, 84, AMBER); badge(4, 1050, 122, AMBER);
+    box(1230, 52, 275, 188, AMBER, [4,4]); badge(5, 1250, 44, AMBER);
+    box(1548, 52, 325, 112, AMBER); badge(6, 1570, 42, AMBER);
+    box(1888, 70, 415, 142, AMBER); badge(7, 1905, 60, AMBER);
+    box(2346, 76, 382, 152, GREY, [4,4]); badge(8, 2362, 65, GREY);
+    box(3110, 48, 850, 190, AMBER); badge(9, 3130, 38, AMBER);
     items = [
-      [1, AMBER, '减压前：指令槽→微地图 24/25（最挤）；微地图→时间 52–54'],
-      [2, AMBER, '减压前：气候→空气 37（过挤）；天气→气候 66/67'],
-      [3, AMBER, '减压前：模式→能耗 70；能耗→指令槽 56'],
-      [4, RED,   '同一 A++ 底：880 红灯 + 接缝 906→946 + 底板右移 521 与本样张一致，仅间距/视觉重量不同'],
+      [1, RED,   '减压前底：与 after 相同 A++ 灯位 (781,72) + 接缝 900→940'],
+      [3, GREEN, '红绿灯 (781,72)：墨层右缘 802 ≤ 803，透明环 + 克制 GO 柔光（before/after 同灯同光，仅比排版）'],
+      [4, AMBER, '减压前：模式标 1049（未压接缝）→ 与背景间留出 940–1049 约 109px 空带'],
+      [5, AMBER, '减压前：模式→能耗 72；能耗→指令槽 57'],
+      [6, AMBER, '减压前：指令槽 1553→微地图 1895 间距 26（最挤）'],
+      [7, AMBER, '减压前：微地图→时间 53；时间→天气 400（中间最大空档）'],
+      [8, GREY,  '减压前：时间锚 2537，底板右移 521 对齐亮带'],
+      [9, AMBER, '减压前：天气→气候 68；气候→空气 38（拥挤）；视觉重量未分层'],
+      [2, AMBER, '同接缝 900→940，但模式未压入接缝带 → 仍是“接缝 + 空带 + 元素”'],
     ];
   }
   ctx.save();
