@@ -36,8 +36,24 @@ jobs:
 
       - name: Verify build output is committed
         run: |
-          # 只忽略构建时间戳那一行（generated_at / llms.txt 的「生成时间」），其余逐字节严格比。
-          if ! git diff -I'"generated_at"' -I'生成时间' --exit-code; then
+          # 只忽略构建时间戳（generated_at / llms.txt 的「生成时间」/ manifest 顶层 updated），其余逐字节严格比。
+          # manifest 单独比对：剔除 generated_at 与顶层 updated 后严格比较，避免误忽略各条目内容里的 updated。
+          node - <<'NODE'
+          const { execFileSync } = require("node:child_process");
+          const fs = require("node:fs");
+          const committed = JSON.parse(execFileSync("git", ["show", "HEAD:data/manifest.json"], { encoding: "utf8" }));
+          const built = JSON.parse(fs.readFileSync("data/manifest.json", "utf8"));
+          for (const key of ["generated_at", "updated"]) {
+            delete committed[key];
+            delete built[key];
+          }
+          if (JSON.stringify(committed) !== JSON.stringify(built)) {
+            console.error("::error::data/manifest.json 除 generated_at / updated 外与构建结果不一致");
+            process.exit(1);
+          }
+          NODE
+
+          if ! git diff -I'"generated_at"' -I'生成时间' --exit-code -- . ':(exclude)data/manifest.json'; then
             echo "::error::构建产物与提交内容不一致（上方为差异）。可能原因只有两类："
             echo "::error::  1. 改了 content/entries 或 content/files 但忘记提交重建后的 data/ 与 llms.txt；"
             echo "::error::  2. 手工修改了 data/*.json 或 llms.txt，未经 node scripts/build.mjs 重建。"
