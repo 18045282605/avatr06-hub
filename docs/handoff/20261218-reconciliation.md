@@ -1,7 +1,7 @@
 # 交接包对账表 · 2026-12-18
 
-- 对账对象（定稿）：`avatr06-hub` / `avatr06-surge` 的 `docs/handoff-20261218`（hub `7985ab9d`、surge `c1ef41c2`）中三份文件：`docs/handoff/20261218-to-team.md`、`20261218-notes-to-team.md`、`20261218-evidence-record.md`，以及证据目录 `docs/handoff/evidence-20261218/`。
-- 底稿沿革：初版逐条对账基于 hub `62a2ddc` / surge `9f76ba4`，原 31 条保留在 §1（受影响行加「定稿」注记）；定稿增量核验见 §0。
+- 对账对象（定稿）：`avatr06-hub` / `avatr06-surge` 的 `docs/handoff-20261218`（hub `4dcf460`、surge `da28f68`）中三份文件：`docs/handoff/20261218-to-team.md`、`20261218-notes-to-team.md`、`20261218-evidence-record.md`，以及证据目录 `docs/handoff/evidence-20261218/`。
+- 底稿沿革：初版逐条对账基于 hub `62a2ddc` / surge `9f76ba4`，原 31 条保留在 §1（受影响行加「定稿」注记）；定稿增量核验见 §0.1–§0.2（原口径 `7985ab9d` / `c1ef41c2`），第六个 commit 增量见 §0.3（`4dcf460` / `da28f68`）。
 - 对账方法：两仓 `git fetch origin '+refs/heads/*:refs/remotes/origin/*' --prune --tags` 后，逐条用 `git show` / `git grep` / `git archive` + `sha256sum` 核对远端分支实际内容；不改 `main`、不改 `docs/handoff-20261218`。
 - 判定口径：**采纳**＝仓库事实支持；**修正**＝仓库事实与交接包不符，以仓库为准；**待对方确认**＝仓库内无法证真/证伪，或需协调会话裁定。
 - 结论见 §6。
@@ -30,6 +30,41 @@
 - 新增：`evidence-20261218/` 39 件（`bb714bc` 的 31 件 + `7985ab9` 的 8 份 rawlogs 副本）；**hub 另有 `tmp-test.md`（`f5d41e5`，内容 `test content`），定稿头仍在、未清掉**；surge 无此文件。
 - 修改：`20261218-evidence-record.md`（r4 重写，+133/−53）、`20261218-to-team.md`（+1/−1，仅 §4.4 证据说明改「含 A=已入库」）；`20261218-notes-to-team.md` **零改动**（三组冲突原样保留）。
 - 另：hub `chore/consolidation-v0` 在 20:17 到 `c7801a7`（联动基线冻结：surge PR#1 不关不合、hub PR#5 不合，等 r3 A1–A8 原始件），原 §3 问题 7 据此关闭。
+
+### 0.3 第六个 commit 增量（hub `4dcf460` / surge `da28f68`）
+
+- 增量提交：hub `4dcf460`（父 `7985ab9`）、surge `da28f68`（父 `c1ef41c2`），标题同为 `docs(handoff): 补协作机制（next/main/批次制/契约同文/冲突）`；只改两份 md：`20261218-to-team.md`（+73/−27）、`20261218-notes-to-team.md`（+8/−6）。
+- 提交数校正：hub `07d6af0..4dcf460` 为 **6** 个（含 `07d6af0` 共 7）；surge `9d13dc6..da28f68` 为 **5** 个（含 `9d13dc6` 共 6）。差额来自 hub 独有的 `f5d41e5 test: verify MCP connection`（带 `tmp-test.md`）；「两仓各 6 个」若按不含基线计，surge 少 1 个。
+- 两仓逐字一致：`20261218-to-team.md` blob `25291cc8…`（sha256 `c795256b…`）、`20261218-notes-to-team.md` blob `d23ca951…`（sha256 `4917562e…`）两仓同 blob、同 sha256；`20261218-evidence-record.md` 仍为 `80304706…`（本轮未改）；hub `tmp-test.md` 仍在、surge 无。
+- §6 原文要点（`20261218-to-team.md`）：
+  - **四道门禁（§6.1，任一红灯 PR 不可合）**：① `scripts/check-linkage.mjs`（hub）或 surge 侧联动门禁脚本（待补）；② `scripts/check-redlines.mjs`（hub）或等价红线门禁；③ 构建产物一致性：CI 成功产出 APK / dist zip，SHA256 上传到 PR comments；④ 契约同文校验：两仓同名契约文件 sha256 一致（§6.4）。
+  - **`next` 合入规则（§6.1–§6.2）**：接手方所有 PR base 设为 `next`，对 `next` 有合并权；`next` 允许 squash / rebase merge，**禁用 create merge commit**；`main` 只做发布口（仅接受 PR、禁 force push、状态检查全绿），当前方每天或每批一次把 `next` 快进或合并到 `main`，commit message `chore(release): merge next@<sha>`；接手方不直接推 main。
+  - **hotfix 回灌条件（§6.5）**：紧急修复走 `hotfix/*`（base=main），合入 main 后**立即回灌 `next`**（merge main→next），避免 hotfix 与 next 分叉。
+  - 其余：§6.3 批次 md `docs/changes/YYYYMMDD-<泳道>.md` 随 PR 提交，合入 next 即交接完成；§6.4 建议脚本 `scripts/check-contract-sync.mjs`、CI job `contract-sync`，改契约必须两仓同步 commit；§6.5 PR 第一行 `Exclusive-file: <path>` 单写声明。
+- `next` 远端核查：**两仓远端均不存在 `next` 分支**（hub 109 个 heads、surge 74 个 heads 核对，`next` 404）；本轮未创建。
+- 四道门禁齐备度：
+
+| 门禁 | §6 要求 | 仓库现状 | 齐备 |
+|---|---|---|---|
+| ① 联动 | hub `scripts/check-linkage.mjs` / surge 侧待补 | 仅 hub `feat/linkage-sync@0da48f9` 有 `scripts/check-linkage.mjs`（本地实跑 35/35 PASS）；main/handoff/consolidation/qa/reconcile 均无；surge 侧无脚本 | **否** |
+| ② 红线 | `scripts/check-redlines.mjs` / 等价 | hub 有，且 `.github/workflows/ci.yml` 的 `Check project redlines` 步骤会跑；surge 无红线脚本、无 `.github/workflows` | **hub 是 / surge 否** |
+| ③ 产物 | CI 产出 APK / dist zip，SHA256 上传 PR comments | hub `ci.yml` 只构建 `data/`、`llms.txt`，校验生成物已提交并上传 `build-data` artifact；无 APK/dist zip、无 PR comments；surge 无 CI | **否** |
+| ④ 契约同文 | 两仓同名契约文件 sha256 一致 + `contract-sync` job | 两仓均无 `check-contract-sync.mjs` / `contract-sync`；契约文件不在 main/handoff，只在 consolidation/linkage-sync；文件名不同（hub `docs/vehstate-linkage-contract-v2.md` / surge `docs/双屏联动契约_VehState_v2.md`），整文件 sha 不同（`a580c977…` vs `dec6fc42…`，仅 2 行文件头不同），正文 `BODY-SHA256=2b32047e…30a9abc` 一致 | **否（仅正文可手工核）** |
+
+- 门禁实跑（hub，git worktree 内非浅层复跑）：main `5 PASS / 0 FAIL`；qa 工具分支 `5 PASS / 0 FAIL`；linkage-sync `5 PASS / 0 FAIL` + `check-linkage` `35/35 PASS`；handoff-reconcile `5 PASS / 0 FAIL`；consolidation `8 PASS / 3 FAIL`（FAIL 规则 7 v16 发丝线 / 9 y≥210 无正文镜像 / 11 D-13·D-16 模式色，属已知项），另有 `check-visual-gates` `2 PASS / 3 FAIL`。surge 无门禁脚本（`build.ps1` 需 Windows/7z，未跑）。
+- §6 文本待澄清：§6.1 写「`next` 允许的合并方式：squash / rebase merge；禁用 create merge commit」，notes §六 #2 却写「`next` 合入 main 走 squash/rebase merge，禁用 create merge commit」，§6.2 又写 `chore(release): merge next@<sha>`（形态像 merge commit）；需确认「禁用 merge commit」约束的是 PR→`next` 还是 `next`→main。
+- `main` 分支保护 API 返回 403（`Resource not accessible by integration`），未能复核；当前 §6 的 `next`/main 保护与门禁仍属文本约定。
+- 分支重定向结论（按 next 机制；冲突为 `git merge-tree` 实测）：
+
+| 仓库 | 分支 @ sha | 目标 | rebase | 冲突预估 | 过的门禁 |
+|---|---|---|---|---|---|
+| hub | `chore/consolidation-v0@1516c40`（远端 tip `c7801a7`，多 1 个冻结裁决提交） | next | 否 | 对 main/handoff 0；与 hub `feat/linkage-sync` 7 文件（`fs-info-layer.md`、`data/entries.json`、`entries.jsonl`、`files.json`、`index.json`、`manifest.json`、`llms.txt`） | ② 8/3 FAIL（7/9/11）；①③④ 未齐 |
+| hub | `docs/handoff-reconcile-20261218@e3eb0ad`（+ 本提交） | handoff | 否（合 `docs/handoff-20261218` 0 冲突） | 0 | ② 5/0 PASS；①③④ N/A 或未齐 |
+| hub | `feat/qa-v040-acceptance-tool@dcd5e44` | next | 否（基于 main `fbddf16`，1 提交） | 0 | ② 5/0 PASS；①③④ 未齐 |
+| hub | `feat/linkage-sync@0da48f9` | 保持（PR#5 冻结） | 解冻后再定 | 对 main 0；与 consolidation 7 文件 | ① 35/35 PASS、② 5/0 PASS；③④ 未齐；PR#5 CI `build & verify artifacts are committed` SUCCESS |
+| surge | `chore/consolidation-v0@4c8ae1f` | next | 否（含 `feat/readonly-probe` 祖先，共 9 提交） | 对 main/handoff/permission/linkage 均 0 | 无 CI/门禁脚本；④ 正文手工同 hash |
+| surge | `docs/permission-request-20261218@601c0a8` | handoff | 否（对 `da28f68` 0 冲突） | 0 | 纯文档；无 CI/门禁脚本 |
+| surge | `feat/linkage-sync@eab98db` | 保持（PR#1 draft 冻结） | 否（冻结；解冻后 base 由 `feat/lean-ui` 改 next） | 对 main/consolidation 0（契约同 blob，旧 add/add 冲突已消失） | 无 CI（0 check runs）；④ 正文手工同 hash |
 
 ---
 
