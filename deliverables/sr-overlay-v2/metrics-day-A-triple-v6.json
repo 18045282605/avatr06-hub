@@ -1,5 +1,5 @@
 {
-  "generated_for": "D-32 日间正极性版（版式沿用 v6，只换皮）",
+  "generated_for": "D-32 日间正极性版 v2（上下 48px 系统带也改亮，全高亮底）",
   "status": "未实车 / 色值待校准",
   "canvas": [
     4032,
@@ -11,46 +11,115 @@
     1042,
     284
   ],
-  "measured_sr_right_edge": {
-    "x934_1041_D": {
-      "mean_luma": 234.48,
-      "std": 0.17,
-      "rgb": [
-        232,
-        235,
-        237
-      ]
+  "measured_sr_right_edge_per_band": {
+    "D": {
+      "top_y0_48": {
+        "row_median_rgb": [
+          232,
+          235,
+          237
+        ],
+        "luma": 234.51,
+        "std": 0.15
+      },
+      "content_y48_236": {
+        "row_median_rgb": [
+          232,
+          235,
+          237
+        ],
+        "luma": 234.51,
+        "std": 0.0
+      },
+      "bottom_y236_284": {
+        "row_median_rgb": [
+          232,
+          235,
+          237
+        ],
+        "luma": 234.51,
+        "std": 0.36
+      },
+      "col1042": {
+        "rgb": [
+          232,
+          234,
+          238
+        ],
+        "luma": 233.86
+      }
     },
-    "x934_1041_P": {
-      "mean_luma": 233.86,
-      "std": 0.0,
-      "rgb": [
-        232,
-        234,
-        238
-      ]
+    "P": {
+      "top_y0_48": {
+        "row_median_rgb": [
+          232,
+          234,
+          238
+        ],
+        "luma": 233.86,
+        "std": 0.0
+      },
+      "content_y48_236": {
+        "row_median_rgb": [
+          232,
+          234,
+          238
+        ],
+        "luma": 233.86,
+        "std": 0.0
+      },
+      "bottom_y236_284": {
+        "row_median_rgb": [
+          232,
+          234,
+          238
+        ],
+        "luma": 233.86,
+        "std": 0.0
+      },
+      "col1042": {
+        "rgb": [
+          232,
+          234,
+          238
+        ],
+        "luma": 233.86
+      }
     },
-    "verdict": "平色（非动态画面）→ 采用单套「实测色起点渐变收口」，无需最小安全色备选"
+    "verdict": "三带同色平色（逐行中位一致）；上下带不是黑带，和内容带右缘同色"
   },
-  "seam_gradient": {
-    "from_rgb": [
+  "design": {
+    "band_base_rgb": [
       232,
       234,
       238
     ],
-    "to_band": "#CFD9E4",
-    "to_out_band": "#000000",
-    "width_px": 40
+    "band_base_luma": 233.86,
+    "seam_from_rgb": [
+      232,
+      235,
+      237
+    ],
+    "seam_from_luma": 234.51,
+    "seam_width_px": 40,
+    "seam_first_px_pure": true,
+    "all_bands_same_bg": true,
+    "note": "全高 284 同一亮底；x1042 首列 = 实测 D 档 SR 右缘色，1–41px 线性过渡到底色"
   },
   "palette": {
-    "band_bg": "#CFD9E4",
-    "band_grad": "linear-gradient(90deg,#D9E1EA 0%,#CFD9E4 45%,#C9D4E0 100%)",
-    "out_band": "#000000",
-    "main_ink": "#0B1220",
-    "secondary_ink": "#253345",
+    "band_bg": "#E8EAEE",
+    "band_bg_rgb": [
+      232,
+      234,
+      238
+    ],
+    "out_band": "同带内（全高亮底）",
+    "main_ink": "#0A111E",
+    "secondary_ink": "#232F40",
     "hairline": "rgba(11,18,32,.52)",
     "go": "#0A6F5C"
   },
+  "risk": "系统栏图标/状态栏可能压在上下带上，实车需确认",
   "states": {
     "D-idle": {
       "sample": "samples/day-D-A-triple-v6-idle-4032x284.png",
@@ -89,15 +158,61 @@
         "hard_edge": false
       },
       "seam_delta_luma_x1041_1042": {
-        "full_height_mean_abs": 0.65,
-        "content_band_y48_236_mean_abs": 0.654,
-        "top_band_y0_48_mean_abs": 0.643,
-        "bottom_band_y236_284_mean_abs": 0.643,
-        "max_abs": 2.643
+        "full_height_mean_abs": 0.007,
+        "content_band_y48_236_mean_abs": 0.011,
+        "top_band_y0_48_mean_abs": 0.0,
+        "bottom_band_y236_284_mean_abs": 0.0,
+        "max_abs": 2.0,
+        "by_band": {
+          "top_y0_48": {
+            "mean_abs": 0.0,
+            "max_abs": 0.0,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 234.51
+          },
+          "content_y48_236": {
+            "mean_abs": 0.011,
+            "max_abs": 2.0,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 234.5
+          },
+          "bottom_y236_284": {
+            "mean_abs": 0.0,
+            "max_abs": 0.0,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 234.51
+          }
+        }
+      },
+      "overlay_band_bg": {
+        "top_y0_48": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "content_y48_236": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "bottom_y236_284": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        }
       },
       "seam_columns": {
         "col1041_mean_luma": 234.51,
-        "col1042_mean_luma": 233.86,
+        "col1042_mean_luma": 234.5,
         "col1041_rgb": [
           232.0,
           235.0,
@@ -105,25 +220,30 @@
         ],
         "col1042_rgb": [
           232.0,
-          234.0,
-          238.0
+          235.0,
+          237.0
         ]
       },
       "hairline": {
         "px_in_sr_region": 0,
         "px_in_overlay": 2902,
-        "mean_delta_luma_on_line": -106.35,
+        "mean_delta_luma_on_line": -112.78,
         "note": "深墨 rgba(11,18,32,.52) 压在亮底上；数值为发丝线相对底色的亮度差（负值=变暗）"
       },
       "overlay_ink_outside_band_px": {
         "y_lt_48": 0,
         "y_ge_236": 0
       },
+      "band_ink_px": {
+        "top_y0_48": 0,
+        "content_y48_236": 27563,
+        "bottom_y236_284": 0
+      },
       "contrast": {
         "band_bg_rgb": [
-          206,
-          216,
-          227
+          232,
+          234,
+          238
         ],
         "main_ink_rgb": [
           10,
@@ -135,8 +255,8 @@
           47,
           64
         ],
-        "main_ratio": 13.09,
-        "secondary_ratio": 9.38
+        "main_ratio": 15.68,
+        "secondary_ratio": 11.23
       },
       "space_utilization": {
         "overlay_ink_pct_of_band": 5.052
@@ -194,15 +314,61 @@
         "hard_edge": false
       },
       "seam_delta_luma_x1041_1042": {
-        "full_height_mean_abs": 0.65,
-        "content_band_y48_236_mean_abs": 0.654,
-        "top_band_y0_48_mean_abs": 0.643,
-        "bottom_band_y236_284_mean_abs": 0.643,
-        "max_abs": 2.643
+        "full_height_mean_abs": 0.007,
+        "content_band_y48_236_mean_abs": 0.011,
+        "top_band_y0_48_mean_abs": 0.0,
+        "bottom_band_y236_284_mean_abs": 0.0,
+        "max_abs": 2.0,
+        "by_band": {
+          "top_y0_48": {
+            "mean_abs": 0.0,
+            "max_abs": 0.0,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 234.51
+          },
+          "content_y48_236": {
+            "mean_abs": 0.011,
+            "max_abs": 2.0,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 234.5
+          },
+          "bottom_y236_284": {
+            "mean_abs": 0.0,
+            "max_abs": 0.0,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 234.51
+          }
+        }
+      },
+      "overlay_band_bg": {
+        "top_y0_48": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "content_y48_236": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "bottom_y236_284": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        }
       },
       "seam_columns": {
         "col1041_mean_luma": 234.51,
-        "col1042_mean_luma": 233.86,
+        "col1042_mean_luma": 234.5,
         "col1041_rgb": [
           232.0,
           235.0,
@@ -210,25 +376,30 @@
         ],
         "col1042_rgb": [
           232.0,
-          234.0,
-          238.0
+          235.0,
+          237.0
         ]
       },
       "hairline": {
         "px_in_sr_region": 0,
         "px_in_overlay": 2902,
-        "mean_delta_luma_on_line": -106.35,
+        "mean_delta_luma_on_line": -112.78,
         "note": "深墨 rgba(11,18,32,.52) 压在亮底上；数值为发丝线相对底色的亮度差（负值=变暗）"
       },
       "overlay_ink_outside_band_px": {
         "y_lt_48": 0,
         "y_ge_236": 0
       },
+      "band_ink_px": {
+        "top_y0_48": 0,
+        "content_y48_236": 45995,
+        "bottom_y236_284": 0
+      },
       "contrast": {
         "band_bg_rgb": [
-          206,
-          216,
-          227
+          232,
+          234,
+          238
         ],
         "main_ink_rgb": [
           10,
@@ -240,8 +411,8 @@
           47,
           64
         ],
-        "main_ratio": 13.09,
-        "secondary_ratio": 9.38
+        "main_ratio": 15.68,
+        "secondary_ratio": 11.23
       },
       "space_utilization": {
         "overlay_ink_pct_of_band": 8.431
@@ -299,15 +470,61 @@
         "hard_edge": false
       },
       "seam_delta_luma_x1041_1042": {
-        "full_height_mean_abs": 0.65,
-        "content_band_y48_236_mean_abs": 0.654,
-        "top_band_y0_48_mean_abs": 0.643,
-        "bottom_band_y236_284_mean_abs": 0.643,
-        "max_abs": 2.643
+        "full_height_mean_abs": 0.007,
+        "content_band_y48_236_mean_abs": 0.011,
+        "top_band_y0_48_mean_abs": 0.0,
+        "bottom_band_y236_284_mean_abs": 0.0,
+        "max_abs": 2.0,
+        "by_band": {
+          "top_y0_48": {
+            "mean_abs": 0.0,
+            "max_abs": 0.0,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 234.51
+          },
+          "content_y48_236": {
+            "mean_abs": 0.011,
+            "max_abs": 2.0,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 234.5
+          },
+          "bottom_y236_284": {
+            "mean_abs": 0.0,
+            "max_abs": 0.0,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 234.51
+          }
+        }
+      },
+      "overlay_band_bg": {
+        "top_y0_48": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "content_y48_236": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "bottom_y236_284": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        }
       },
       "seam_columns": {
         "col1041_mean_luma": 234.51,
-        "col1042_mean_luma": 233.86,
+        "col1042_mean_luma": 234.5,
         "col1041_rgb": [
           232.0,
           235.0,
@@ -315,25 +532,30 @@
         ],
         "col1042_rgb": [
           232.0,
-          234.0,
-          238.0
+          235.0,
+          237.0
         ]
       },
       "hairline": {
         "px_in_sr_region": 0,
         "px_in_overlay": 2480,
-        "mean_delta_luma_on_line": -106.35,
+        "mean_delta_luma_on_line": -112.78,
         "note": "深墨 rgba(11,18,32,.52) 压在亮底上；数值为发丝线相对底色的亮度差（负值=变暗）"
       },
       "overlay_ink_outside_band_px": {
         "y_lt_48": 0,
         "y_ge_236": 0
       },
+      "band_ink_px": {
+        "top_y0_48": 0,
+        "content_y48_236": 40608,
+        "bottom_y236_284": 0
+      },
       "contrast": {
         "band_bg_rgb": [
-          206,
-          216,
-          227
+          232,
+          234,
+          238
         ],
         "main_ink_rgb": [
           10,
@@ -345,8 +567,8 @@
           47,
           64
         ],
-        "main_ratio": 13.09,
-        "secondary_ratio": 9.38
+        "main_ratio": 15.68,
+        "secondary_ratio": 11.23
       },
       "space_utilization": {
         "overlay_ink_pct_of_band": 7.443
@@ -404,15 +626,61 @@
         "hard_edge": false
       },
       "seam_delta_luma_x1041_1042": {
-        "full_height_mean_abs": 0.65,
-        "content_band_y48_236_mean_abs": 0.654,
-        "top_band_y0_48_mean_abs": 0.643,
-        "bottom_band_y236_284_mean_abs": 0.643,
-        "max_abs": 2.643
+        "full_height_mean_abs": 0.007,
+        "content_band_y48_236_mean_abs": 0.011,
+        "top_band_y0_48_mean_abs": 0.0,
+        "bottom_band_y236_284_mean_abs": 0.0,
+        "max_abs": 2.0,
+        "by_band": {
+          "top_y0_48": {
+            "mean_abs": 0.0,
+            "max_abs": 0.0,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 234.51
+          },
+          "content_y48_236": {
+            "mean_abs": 0.011,
+            "max_abs": 2.0,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 234.5
+          },
+          "bottom_y236_284": {
+            "mean_abs": 0.0,
+            "max_abs": 0.0,
+            "col1041_mean_luma": 234.51,
+            "col1042_mean_luma": 234.51
+          }
+        }
+      },
+      "overlay_band_bg": {
+        "top_y0_48": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "content_y48_236": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "bottom_y236_284": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        }
       },
       "seam_columns": {
         "col1041_mean_luma": 234.51,
-        "col1042_mean_luma": 233.86,
+        "col1042_mean_luma": 234.5,
         "col1041_rgb": [
           232.0,
           235.0,
@@ -420,25 +688,30 @@
         ],
         "col1042_rgb": [
           232.0,
-          234.0,
-          238.0
+          235.0,
+          237.0
         ]
       },
       "hairline": {
         "px_in_sr_region": 0,
         "px_in_overlay": 2902,
-        "mean_delta_luma_on_line": -106.35,
+        "mean_delta_luma_on_line": -112.78,
         "note": "深墨 rgba(11,18,32,.52) 压在亮底上；数值为发丝线相对底色的亮度差（负值=变暗）"
       },
       "overlay_ink_outside_band_px": {
         "y_lt_48": 0,
         "y_ge_236": 0
       },
+      "band_ink_px": {
+        "top_y0_48": 0,
+        "content_y48_236": 52047,
+        "bottom_y236_284": 0
+      },
       "contrast": {
         "band_bg_rgb": [
-          205,
-          216,
-          227
+          232,
+          234,
+          238
         ],
         "main_ink_rgb": [
           10,
@@ -450,8 +723,8 @@
           47,
           64
         ],
-        "main_ratio": 13.07,
-        "secondary_ratio": 9.36
+        "main_ratio": 15.68,
+        "secondary_ratio": 11.23
       },
       "space_utilization": {
         "overlay_ink_pct_of_band": 9.54
@@ -509,15 +782,61 @@
         "hard_edge": false
       },
       "seam_delta_luma_x1041_1042": {
-        "full_height_mean_abs": 0.007,
-        "content_band_y48_236_mean_abs": 0.011,
-        "top_band_y0_48_mean_abs": 0.0,
-        "bottom_band_y236_284_mean_abs": 0.0,
-        "max_abs": 2.0
+        "full_height_mean_abs": 0.646,
+        "content_band_y48_236_mean_abs": 0.647,
+        "top_band_y0_48_mean_abs": 0.643,
+        "bottom_band_y236_284_mean_abs": 0.643,
+        "max_abs": 1.357,
+        "by_band": {
+          "top_y0_48": {
+            "mean_abs": 0.643,
+            "max_abs": 0.643,
+            "col1041_mean_luma": 233.86,
+            "col1042_mean_luma": 234.51
+          },
+          "content_y48_236": {
+            "mean_abs": 0.647,
+            "max_abs": 1.357,
+            "col1041_mean_luma": 233.86,
+            "col1042_mean_luma": 234.5
+          },
+          "bottom_y236_284": {
+            "mean_abs": 0.643,
+            "max_abs": 0.643,
+            "col1041_mean_luma": 233.86,
+            "col1042_mean_luma": 234.51
+          }
+        }
+      },
+      "overlay_band_bg": {
+        "top_y0_48": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "content_y48_236": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "bottom_y236_284": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        }
       },
       "seam_columns": {
         "col1041_mean_luma": 233.86,
-        "col1042_mean_luma": 233.86,
+        "col1042_mean_luma": 234.5,
         "col1041_rgb": [
           232.0,
           234.0,
@@ -525,25 +844,30 @@
         ],
         "col1042_rgb": [
           232.0,
-          234.0,
-          238.0
+          235.0,
+          237.0
         ]
       },
       "hairline": {
         "px_in_sr_region": 0,
         "px_in_overlay": 2480,
-        "mean_delta_luma_on_line": -106.35,
+        "mean_delta_luma_on_line": -112.78,
         "note": "深墨 rgba(11,18,32,.52) 压在亮底上；数值为发丝线相对底色的亮度差（负值=变暗）"
       },
       "overlay_ink_outside_band_px": {
         "y_lt_48": 0,
         "y_ge_236": 0
       },
+      "band_ink_px": {
+        "top_y0_48": 0,
+        "content_y48_236": 40608,
+        "bottom_y236_284": 0
+      },
       "contrast": {
         "band_bg_rgb": [
-          206,
-          216,
-          227
+          232,
+          234,
+          238
         ],
         "main_ink_rgb": [
           10,
@@ -555,8 +879,8 @@
           47,
           64
         ],
-        "main_ratio": 13.09,
-        "secondary_ratio": 9.38
+        "main_ratio": 15.68,
+        "secondary_ratio": 11.23
       },
       "space_utilization": {
         "overlay_ink_pct_of_band": 7.443
@@ -599,15 +923,61 @@
         "hard_edge": false
       },
       "seam_delta_luma_x1041_1042": {
-        "full_height_mean_abs": 0.007,
-        "content_band_y48_236_mean_abs": 0.011,
-        "top_band_y0_48_mean_abs": 0.0,
-        "bottom_band_y236_284_mean_abs": 0.0,
-        "max_abs": 2.0
+        "full_height_mean_abs": 0.646,
+        "content_band_y48_236_mean_abs": 0.647,
+        "top_band_y0_48_mean_abs": 0.643,
+        "bottom_band_y236_284_mean_abs": 0.643,
+        "max_abs": 1.357,
+        "by_band": {
+          "top_y0_48": {
+            "mean_abs": 0.643,
+            "max_abs": 0.643,
+            "col1041_mean_luma": 233.86,
+            "col1042_mean_luma": 234.51
+          },
+          "content_y48_236": {
+            "mean_abs": 0.647,
+            "max_abs": 1.357,
+            "col1041_mean_luma": 233.86,
+            "col1042_mean_luma": 234.5
+          },
+          "bottom_y236_284": {
+            "mean_abs": 0.643,
+            "max_abs": 0.643,
+            "col1041_mean_luma": 233.86,
+            "col1042_mean_luma": 234.51
+          }
+        }
+      },
+      "overlay_band_bg": {
+        "top_y0_48": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "content_y48_236": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        },
+        "bottom_y236_284": {
+          "rgb_median": [
+            232,
+            234,
+            238
+          ],
+          "luma": 233.86
+        }
       },
       "seam_columns": {
         "col1041_mean_luma": 233.86,
-        "col1042_mean_luma": 233.86,
+        "col1042_mean_luma": 234.5,
         "col1041_rgb": [
           232.0,
           234.0,
@@ -615,25 +985,30 @@
         ],
         "col1042_rgb": [
           232.0,
-          234.0,
-          238.0
+          235.0,
+          237.0
         ]
       },
       "hairline": {
         "px_in_sr_region": 0,
         "px_in_overlay": 2902,
-        "mean_delta_luma_on_line": -106.35,
+        "mean_delta_luma_on_line": -112.78,
         "note": "深墨 rgba(11,18,32,.52) 压在亮底上；数值为发丝线相对底色的亮度差（负值=变暗）"
       },
       "overlay_ink_outside_band_px": {
         "y_lt_48": 0,
         "y_ge_236": 0
       },
+      "band_ink_px": {
+        "top_y0_48": 0,
+        "content_y48_236": 27563,
+        "bottom_y236_284": 0
+      },
       "contrast": {
         "band_bg_rgb": [
-          206,
-          216,
-          227
+          232,
+          234,
+          238
         ],
         "main_ink_rgb": [
           10,
@@ -645,8 +1020,8 @@
           47,
           64
         ],
-        "main_ratio": 13.09,
-        "secondary_ratio": 9.38
+        "main_ratio": 15.68,
+        "secondary_ratio": 11.23
       },
       "space_utilization": {
         "overlay_ink_pct_of_band": 5.052

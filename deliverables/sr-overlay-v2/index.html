@@ -78,7 +78,7 @@
 
 <h2>★★★ 最新：日间正极性版（版式沿用 v6，只换皮 · 未实车/色值待校准）</h2>
 <div class="card rec" style="margin-bottom:14px">
-  <div class="sub" style="margin-bottom:8px">版式/坐标/字号/间距/渐隐/发丝线断开 <b>100% 沿用 v6</b>，只换皮：亮底深墨正极性（底 <code>#CFD9E4</code> 带渐变，<b>非纯白</b>）；接缝渐变起点按<b>实测日间 SR 右缘色 rgb(232,234,238)</b>；<b>SR 右缘实测为平色</b>（D std 0.17 / P std 0.00）→ 单套渐变收口，无需最小安全色备选。</div>
+  <div class="sub" style="margin-bottom:8px"><b>全高亮底</b>：上下 48px 系统带也改亮，和 SR 连成一片。实测 SR 右缘三带同色（D <code>[232,235,237]</code> luma 234.51 / P <code>[232,234,238]</code> 233.86，逐行中位）→ x≥1042 用<b>同色做全高底</b>（<code>#E8EAEE</code>）+ 40px 短渐变；<b>横向接缝 Δluma D 0.007 / P 0.646</b>（≤1）。信息层仍只落 y∈[48,236)，上下带 <b>0 墨</b>；发丝线、洞、版式坐标全不动。<b>未实车 / 色值待校准</b>。</div>
   <div class="grid g2">
     <div>
       <div class="k" style="margin-bottom:4px">D 档 · 空闲（洞内 0 墨，diff 0）</div>
@@ -103,7 +103,7 @@
   </div>
   <div class="grid g2" style="margin-top:10px">
     <div>
-      <div class="k" style="margin-bottom:4px">P 档对照 · 只导航（Δluma 0.007）</div>
+      <div class="k" style="margin-bottom:4px">P 档对照 · 只导航（Δluma 0.646）</div>
       <div class="strip-wrap"><img class="strip" src="samples/day-P-A-triple-v6-nav-4032x284.png" onclick="zoom(this)" alt="day P nav"></div>
       <div class="cap"><span>day-P-A-triple-v6-nav-4032x284.png</span><span><a href="crops/day-seam-P-3x.png" target="_blank">接缝 3×</a> · <a href="crops/day-seam-DP-3x.png" target="_blank">D/P 对照</a></span></div>
     </div>
@@ -115,27 +115,27 @@
   </div>
   <div class="grid g4" style="margin-top:12px">
     <div class="card" style="background:var(--panel2)">
-      <div class="k">SR 右缘实测（平色）</div>
-      <div class="v mono">234.48 / 233.86</div>
-      <div class="k" style="margin-top:6px">D 档 luma 234.48 <b>std 0.17</b> RGB(232,235,237)；P 档 233.86 <b>std 0.00</b> RGB(232,234,238)；逐列逐行无起伏 → <b>平色、非动态画面</b>，单套渐变收口即可（波动只在 x&lt;900 的 SR 内容区）。</div>
+      <div class="k">SR 右缘实测（三带同色）</div>
+      <div class="v mono">D 234.51 · P 233.86</div>
+      <div class="k" style="margin-top:6px">逐行中位（x934–1041）：D 上带 <code>[232,235,237]</code> std 0.15 / 内容带 0.00 / 下带 0.36；P 三带均 <code>[232,234,238]</code> std 0.00。<b>上下带不是黑带</b>，和内容带右缘同色；baseline col1042 两档均 <code>[232,234,238]</code>。</div>
     </div>
     <div class="card" style="background:var(--panel2)">
-      <div class="k">跨缝 Δluma（实测）</div>
-      <div class="v good">D 0.650 · P 0.007</div>
-      <div class="k" style="margin-top:6px">内容带 D 0.654 / P 0.011；带外 D 0.643 / P 0.000；单像素 max 2.64（D，来自 baseline 自身行内波动）。渐变 40px + <b>0–1px 纯色段</b>（修前带外 3.64 / 内容带 1.05）。<a href="crops/day-seam-DP-3x.png" target="_blank">D/P 3× 对照</a></div>
+      <div class="k">跨缝 Δluma（实测 · 含上下带）</div>
+      <div class="v good">D 0.007 · P 0.646</div>
+      <div class="k" style="margin-top:6px">上带 D 0.000 / P 0.643｜内容带 D 0.011 / P 0.647｜下带 D 0.000 / P 0.643。单像素 max 2.0（D）/ 1.36（P）均出现在 y=172 发丝线首列淡入，去掉该行后 max = <b>0.000</b>（D）/ 0.643（P）。渐变 40px + 1px 纯色段，起点 <code>[232,235,237]</code> → 底 <code>[232,234,238]</code>。<a href="crops/day-seam-DP-3x.png" target="_blank">D/P 3× 对照（含上下带）</a></div>
     </div>
     <div class="card" style="background:var(--panel2)">
-      <div class="k">正极性皮 / 对比度</div>
-      <div class="v good">13.09 · 9.38</div>
-      <div class="k" style="margin-top:6px">主墨 <code>#0A111E</code>（≥12.99 ✓）、次墨 <code>#232F40</code>（≥8.9 ✓）；v1 的 #0B1220/#253345 实测 12.98/8.89 差 0.01，故各加深一级。发丝线深墨 α.52，相对底 <b>−106.35 luma</b>，SR 区 0 px；带外墨 0。</div>
+      <div class="k">正极性皮 / 对比度（亮底加深）</div>
+      <div class="v good">15.68 · 11.23</div>
+      <div class="k" style="margin-top:6px">全高底 <code>#E8EAEE</code>（rgb 232,234,238）；主墨 <code>#0A111E</code> 对比度 <b>15.68</b>（≥12.99 ✓）、次墨 <code>#232F40</code> <b>11.23</b>（≥8.9 ✓）——比 v1 日间（13.09/9.38）更高。发丝线深墨 α.52 相对底 <b>−112.78 luma</b>，SR 区 0 px。</div>
     </div>
     <div class="card" style="background:var(--panel2)">
-      <div class="k">洞内保留 / 0 墨</div>
-      <div class="v good">空闲 diff 0 · BAY/BAR 0</div>
-      <div class="k" style="margin-top:6px">空闲态洞内与 baseline 逐像素差 <b>0</b>；其余三态 diff 仅来自导引（x≥304）+ 红绿灯，保留率 96.8% / 93.2%；自车/车速/车辆/读数/图标 <b>0</b>、BAY/BAR <b>0</b>、导引左缘无硬边（x304 列墨 0）。P/D 两档都验。</div>
+      <div class="k">带内 0 墨 / 洞内保留 / 风险</div>
+      <div class="v good">上 0 · 下 0 · 空闲 diff 0</div>
+      <div class="k" style="margin-top:6px">信息层只落 y∈[48,236)：上带 0 墨、下带 0 墨、带外墨 0；空闲态洞内 diff <b>0</b>，其余三态保留率 96.8% / 93.2%；自车/车速/车辆/读数/图标 0、BAY/BAR 0。<b>风险：系统栏图标/状态栏可能压在亮带上（白图标在亮底不可见），实车需确认。</b></div>
     </div>
   </div>
-  <div class="cap" style="margin-top:10px"><span>文件：<a href="D-32-day-A-triple-v6-states.md" target="_blank">D-32-day-A-triple-v6-states.md</a> · <a href="metrics-day-A-triple-v6.json" target="_blank">metrics-day-A-triple-v6.json</a></span><span>待裁：带外是否也改亮底 · 墨色加深一级是否定稿 · 发丝线 α.52 可见度 · 灯环轻投影；<b>未实车 / 色值待校准，不送验收</b></span></div>
+  <div class="cap" style="margin-top:10px"><span>文件：<a href="D-32-day-A-triple-v6-states.md" target="_blank">D-32-day-A-triple-v6-states.md</a> · <a href="metrics-day-A-triple-v6.json" target="_blank">metrics-day-A-triple-v6.json</a></span><span>待裁：系统栏图标压带风险 · 全高平亮底 vs 原厂上下渐变观感 · 发丝线 α.52 可见度；<b>未实车 / 色值待校准，不送验收</b></span></div>
 </div>
 
 <h2>★★ 夜间收口：A‴ v6（两处非阻断收口 · v5 验收 PASS）</h2>
