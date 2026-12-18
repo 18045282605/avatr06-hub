@@ -1,0 +1,924 @@
+{
+  "speed_protection": {
+    "user_box": [
+      120,
+      78,
+      170,
+      177
+    ],
+    "padded_box": [
+      108,
+      66,
+      186,
+      190
+    ]
+  },
+  "samples": {
+    "nav": {
+      "sample": "samples/night-A-prime-v2-nav-4032x284.png",
+      "sr_composite_zone": {
+        "sr_pixels_total": 295928,
+        "sr_pixels_changed": 10112,
+        "sr_pixels_unchanged_pct": 96.58,
+        "changed_bbox": [
+          8,
+          56,
+          968,
+          223
+        ],
+        "sr_bright_gt35_covered_px": 0,
+        "sr_bright_gt45_covered_px": 0,
+        "speed_protect_baseline": {
+          "user_box": {
+            "box": [
+              120,
+              78,
+              170,
+              177
+            ],
+            "mean_luma": 9.59,
+            "median_luma": 9.57,
+            "max_luma": 11.4,
+            "px_gt20": 0
+          },
+          "padded_box": {
+            "box": [
+              108,
+              66,
+              186,
+              190
+            ],
+            "mean_luma": 9.72,
+            "median_luma": 9.57,
+            "max_luma": 14.4,
+            "px_gt20": 0
+          },
+          "note": "本 baseline 帧内该框为平暗 RGB(8,10,10)，未见车速数字；仍按硬保护框执行"
+        },
+        "protected_overlap_px": {
+          "ego_car_guidelines": 0,
+          "mid_left_cars": 0,
+          "right_car": 0,
+          "top_row_cars": 0,
+          "label_50": 0,
+          "label_46cm": 0,
+          "label_115cm": 0,
+          "icon_arrow": 0,
+          "speed_user_box": 0
+        },
+        "elements": {
+          "nav_micro": {
+            "label": "导航·微标签 前方右转（20/400，白76%）",
+            "search_box": [
+              0,
+              50,
+              108,
+              82
+            ],
+            "measured_changed_bbox": [
+              8,
+              56,
+              94,
+              78
+            ],
+            "changed_px": 1523,
+            "sr_bg_luma": {
+              "mean": 9.57,
+              "median": 9.57,
+              "p95": 9.6,
+              "max": 9.6
+            },
+            "contrast_median_bg": 11.39,
+            "contrast_worst_bg": 11.39,
+            "sr_bright_gt35_covered_px": 0,
+            "speed_protect_overlap_px": 0,
+            "gap_to_speed_pad_px": 14
+          },
+          "nav_arrow": {
+            "label": "转向箭头 88×88 @8,80（白100%）",
+            "search_box": [
+              0,
+              76,
+              108,
+              172
+            ],
+            "measured_changed_bbox": [
+              9,
+              76,
+              91,
+              163
+            ],
+            "changed_px": 1289,
+            "sr_bg_luma": {
+              "mean": 9.57,
+              "median": 9.57,
+              "p95": 9.6,
+              "max": 9.6
+            },
+            "contrast_median_bg": 19.85,
+            "contrast_worst_bg": 19.85,
+            "sr_bright_gt35_covered_px": 0,
+            "speed_protect_overlap_px": 0,
+            "gap_to_speed_pad_px": 17
+          },
+          "nav_distance": {
+            "label": "距离 266 m（Saira 36/500 + m 16/400，白100%/76%）",
+            "search_box": [
+              0,
+              184,
+              108,
+              228
+            ],
+            "measured_changed_bbox": [
+              12,
+              193,
+              100,
+              223
+            ],
+            "changed_px": 2067,
+            "sr_bg_luma": {
+              "mean": 9.57,
+              "median": 9.57,
+              "p95": 9.6,
+              "max": 9.6
+            },
+            "contrast_median_bg": 19.85,
+            "contrast_worst_bg": 19.85,
+            "sr_bright_gt35_covered_px": 0,
+            "speed_protect_overlap_px": 0,
+            "gap_to_speed_pad_px": 8
+          },
+          "cruise_label": {
+            "label": "巡航·设定车速（20/400，白76%）",
+            "search_box": [
+              806,
+              124,
+              970,
+              152
+            ],
+            "measured_changed_bbox": [
+              811,
+              128,
+              968,
+              150
+            ],
+            "changed_px": 2563,
+            "sr_bg_luma": {
+              "mean": 10.22,
+              "median": 9.57,
+              "p95": 13.4,
+              "max": 14.7
+            },
+            "contrast_median_bg": 11.39,
+            "contrast_worst_bg": 11.16,
+            "sr_bright_gt35_covered_px": 0,
+            "speed_protect_overlap_px": 0,
+            "gap_to_speed_pad_px": null
+          },
+          "cruise_speed": {
+            "label": "100 km/h（Saira 42/500 + 20/400）",
+            "search_box": [
+              806,
+              158,
+              970,
+              200
+            ],
+            "measured_changed_bbox": [
+              810,
+              163,
+              935,
+              197
+            ],
+            "changed_px": 2769,
+            "sr_bg_luma": {
+              "mean": 11.1,
+              "median": 9.57,
+              "p95": 16.5,
+              "max": 24.5
+            },
+            "contrast_median_bg": 19.85,
+            "contrast_worst_bg": 17.66,
+            "sr_bright_gt35_covered_px": 0,
+            "speed_protect_overlap_px": 0,
+            "gap_to_speed_pad_px": null
+          }
+        },
+        "local_shadow": {
+          "type": "feDropShadow",
+          "dx": 0,
+          "dy": 1,
+          "stdDeviation": 2.2,
+          "flood_opacity": 0.65,
+          "plate": "none"
+        }
+      },
+      "right_side": {
+        "elements": {
+          "mode": {
+            "search_box": [
+              1120,
+              132,
+              1345,
+              212
+            ],
+            "measured_bbox": [
+              1169,
+              140,
+              1284,
+              203
+            ],
+            "changed_px": 1573
+          },
+          "time_block": {
+            "search_box": [
+              2290,
+              48,
+              2790,
+              240
+            ],
+            "measured_bbox": [
+              2353,
+              82,
+              2721,
+              222
+            ],
+            "changed_px": 7613
+          },
+          "weather": {
+            "search_box": [
+              3100,
+              48,
+              3600,
+              200
+            ],
+            "measured_bbox": [
+              3122,
+              87,
+              3240,
+              147
+            ],
+            "changed_px": 1766
+          },
+          "ac": {
+            "search_box": [
+              3700,
+              48,
+              3900,
+              240
+            ],
+            "measured_bbox": [
+              3720,
+              92,
+              3867,
+              207
+            ],
+            "changed_px": 3743
+          }
+        },
+        "gaps_between_elements": [
+          {
+            "from": "mode",
+            "to": "time_block",
+            "gap_px": 1069
+          },
+          {
+            "from": "time_block",
+            "to": "weather",
+            "gap_px": 401
+          },
+          {
+            "from": "weather",
+            "to": "ac",
+            "gap_px": 480
+          }
+        ],
+        "seam_to_first_ink_px": 127,
+        "last_ink_to_screen_right_px": 165,
+        "seam_buffer_40px_ink_px": 0,
+        "out_of_band_info_ink_px": 0
+      },
+      "seam": {
+        "dluma_x1041_to_1042": {
+          "mean_abs": 0.076,
+          "max_abs": 1.0,
+          "band_mean_abs": 0.0,
+          "band_max_abs": 0.0
+        }
+      },
+      "hairline": {
+        "rows": [
+          172
+        ],
+        "x_range": [
+          1043,
+          3943
+        ],
+        "in_sr_zone_px": 0
+      }
+    },
+    "cruise": {
+      "sample": "samples/night-A-prime-v2-cruise-4032x284.png",
+      "sr_composite_zone": {
+        "sr_pixels_total": 295928,
+        "sr_pixels_changed": 5332,
+        "sr_pixels_unchanged_pct": 98.2,
+        "changed_bbox": [
+          810,
+          128,
+          968,
+          197
+        ],
+        "sr_bright_gt35_covered_px": 0,
+        "sr_bright_gt45_covered_px": 0,
+        "speed_protect_baseline": {
+          "user_box": {
+            "box": [
+              120,
+              78,
+              170,
+              177
+            ],
+            "mean_luma": 9.59,
+            "median_luma": 9.57,
+            "max_luma": 11.4,
+            "px_gt20": 0
+          },
+          "padded_box": {
+            "box": [
+              108,
+              66,
+              186,
+              190
+            ],
+            "mean_luma": 9.72,
+            "median_luma": 9.57,
+            "max_luma": 14.4,
+            "px_gt20": 0
+          },
+          "note": "本 baseline 帧内该框为平暗 RGB(8,10,10)，未见车速数字；仍按硬保护框执行"
+        },
+        "protected_overlap_px": {
+          "ego_car_guidelines": 0,
+          "mid_left_cars": 0,
+          "right_car": 0,
+          "top_row_cars": 0,
+          "label_50": 0,
+          "label_46cm": 0,
+          "label_115cm": 0,
+          "icon_arrow": 0,
+          "speed_user_box": 0
+        },
+        "elements": {
+          "cruise_label": {
+            "label": "巡航·设定车速（20/400，白76%）",
+            "search_box": [
+              806,
+              124,
+              970,
+              152
+            ],
+            "measured_changed_bbox": [
+              811,
+              128,
+              968,
+              150
+            ],
+            "changed_px": 2563,
+            "sr_bg_luma": {
+              "mean": 10.22,
+              "median": 9.57,
+              "p95": 13.4,
+              "max": 14.7
+            },
+            "contrast_median_bg": 11.39,
+            "contrast_worst_bg": 11.16,
+            "sr_bright_gt35_covered_px": 0,
+            "speed_protect_overlap_px": 0,
+            "gap_to_speed_pad_px": null
+          },
+          "cruise_speed": {
+            "label": "100 km/h（Saira 42/500 + 20/400）",
+            "search_box": [
+              806,
+              158,
+              970,
+              200
+            ],
+            "measured_changed_bbox": [
+              810,
+              163,
+              935,
+              197
+            ],
+            "changed_px": 2769,
+            "sr_bg_luma": {
+              "mean": 11.1,
+              "median": 9.57,
+              "p95": 16.5,
+              "max": 24.5
+            },
+            "contrast_median_bg": 19.85,
+            "contrast_worst_bg": 17.66,
+            "sr_bright_gt35_covered_px": 0,
+            "speed_protect_overlap_px": 0,
+            "gap_to_speed_pad_px": null
+          }
+        },
+        "local_shadow": {
+          "type": "feDropShadow",
+          "dx": 0,
+          "dy": 1,
+          "stdDeviation": 2.2,
+          "flood_opacity": 0.65,
+          "plate": "none"
+        }
+      },
+      "right_side": {
+        "elements": {
+          "mode": {
+            "search_box": [
+              1120,
+              132,
+              1345,
+              212
+            ],
+            "measured_bbox": [
+              1169,
+              140,
+              1284,
+              203
+            ],
+            "changed_px": 1573
+          },
+          "time_block": {
+            "search_box": [
+              2290,
+              48,
+              2790,
+              240
+            ],
+            "measured_bbox": [
+              2353,
+              82,
+              2721,
+              222
+            ],
+            "changed_px": 7613
+          },
+          "weather": {
+            "search_box": [
+              3100,
+              48,
+              3600,
+              200
+            ],
+            "measured_bbox": [
+              3122,
+              87,
+              3240,
+              147
+            ],
+            "changed_px": 1766
+          },
+          "ac": {
+            "search_box": [
+              3700,
+              48,
+              3900,
+              240
+            ],
+            "measured_bbox": [
+              3720,
+              92,
+              3867,
+              207
+            ],
+            "changed_px": 3743
+          }
+        },
+        "gaps_between_elements": [
+          {
+            "from": "mode",
+            "to": "time_block",
+            "gap_px": 1069
+          },
+          {
+            "from": "time_block",
+            "to": "weather",
+            "gap_px": 401
+          },
+          {
+            "from": "weather",
+            "to": "ac",
+            "gap_px": 480
+          }
+        ],
+        "seam_to_first_ink_px": 127,
+        "last_ink_to_screen_right_px": 165,
+        "seam_buffer_40px_ink_px": 0,
+        "out_of_band_info_ink_px": 0
+      },
+      "seam": {
+        "dluma_x1041_to_1042": {
+          "mean_abs": 0.076,
+          "max_abs": 1.0,
+          "band_mean_abs": 0.0,
+          "band_max_abs": 0.0
+        }
+      },
+      "hairline": {
+        "rows": [
+          172
+        ],
+        "x_range": [
+          1043,
+          3943
+        ],
+        "in_sr_zone_px": 0
+      }
+    },
+    "media": {
+      "sample": "samples/night-A-prime-v2-media-T2-4032x284.png",
+      "sr_composite_zone": {
+        "sr_pixels_total": 295928,
+        "sr_pixels_changed": 7233,
+        "sr_pixels_unchanged_pct": 97.56,
+        "changed_bbox": [
+          8,
+          56,
+          902,
+          223
+        ],
+        "sr_bright_gt35_covered_px": 0,
+        "sr_bright_gt45_covered_px": 0,
+        "speed_protect_baseline": {
+          "user_box": {
+            "box": [
+              120,
+              78,
+              170,
+              177
+            ],
+            "mean_luma": 9.59,
+            "median_luma": 9.57,
+            "max_luma": 11.4,
+            "px_gt20": 0
+          },
+          "padded_box": {
+            "box": [
+              108,
+              66,
+              186,
+              190
+            ],
+            "mean_luma": 9.72,
+            "median_luma": 9.57,
+            "max_luma": 14.4,
+            "px_gt20": 0
+          },
+          "note": "本 baseline 帧内该框为平暗 RGB(8,10,10)，未见车速数字；仍按硬保护框执行"
+        },
+        "protected_overlap_px": {
+          "ego_car_guidelines": 0,
+          "mid_left_cars": 0,
+          "right_car": 0,
+          "top_row_cars": 0,
+          "label_50": 0,
+          "label_46cm": 0,
+          "label_115cm": 0,
+          "icon_arrow": 0,
+          "speed_user_box": 0
+        },
+        "elements": {
+          "nav_micro": {
+            "label": "导航·微标签 前方右转（20/400，白76%）",
+            "search_box": [
+              0,
+              50,
+              108,
+              82
+            ],
+            "measured_changed_bbox": [
+              8,
+              56,
+              94,
+              78
+            ],
+            "changed_px": 1523,
+            "sr_bg_luma": {
+              "mean": 9.57,
+              "median": 9.57,
+              "p95": 9.6,
+              "max": 9.6
+            },
+            "contrast_median_bg": 11.39,
+            "contrast_worst_bg": 11.39,
+            "sr_bright_gt35_covered_px": 0,
+            "speed_protect_overlap_px": 0,
+            "gap_to_speed_pad_px": 14
+          },
+          "nav_arrow": {
+            "label": "转向箭头 88×88 @8,80（白100%）",
+            "search_box": [
+              0,
+              76,
+              108,
+              172
+            ],
+            "measured_changed_bbox": [
+              9,
+              76,
+              91,
+              163
+            ],
+            "changed_px": 1289,
+            "sr_bg_luma": {
+              "mean": 9.57,
+              "median": 9.57,
+              "p95": 9.6,
+              "max": 9.6
+            },
+            "contrast_median_bg": 19.85,
+            "contrast_worst_bg": 19.85,
+            "sr_bright_gt35_covered_px": 0,
+            "speed_protect_overlap_px": 0,
+            "gap_to_speed_pad_px": 17
+          },
+          "nav_distance": {
+            "label": "距离 266 m（Saira 36/500 + m 16/400，白100%/76%）",
+            "search_box": [
+              0,
+              184,
+              108,
+              228
+            ],
+            "measured_changed_bbox": [
+              12,
+              193,
+              100,
+              223
+            ],
+            "changed_px": 2067,
+            "sr_bg_luma": {
+              "mean": 9.57,
+              "median": 9.57,
+              "p95": 9.6,
+              "max": 9.6
+            },
+            "contrast_median_bg": 19.85,
+            "contrast_worst_bg": 19.85,
+            "sr_bright_gt35_covered_px": 0,
+            "speed_protect_overlap_px": 0,
+            "gap_to_speed_pad_px": 8
+          },
+          "traffic_ring": {
+            "label": "红绿灯 r20@834,88 + 数字 9（GO 25/500）",
+            "search_box": [
+              806,
+              62,
+              858,
+              114
+            ],
+            "measured_changed_bbox": [
+              809,
+              65,
+              857,
+              113
+            ],
+            "changed_px": 1601,
+            "sr_bg_luma": {
+              "mean": 13.08,
+              "median": 11.65,
+              "p95": 23.5,
+              "max": 37.4
+            },
+            "contrast_median_bg": 12.25,
+            "contrast_worst_bg": 9.53,
+            "sr_bright_gt35_covered_px": 0,
+            "speed_protect_overlap_px": 0,
+            "gap_to_speed_pad_px": null
+          },
+          "traffic_label": {
+            "label": "绿灯（20/400，GO α0.92）",
+            "search_box": [
+              858,
+              76,
+              912,
+              102
+            ],
+            "measured_changed_bbox": [
+              858,
+              77,
+              902,
+              100
+            ],
+            "changed_px": 852,
+            "sr_bg_luma": {
+              "mean": 9.69,
+              "median": 9.57,
+              "p95": 10.4,
+              "max": 13.4
+            },
+            "contrast_median_bg": 10.53,
+            "contrast_worst_bg": 10.32,
+            "sr_bright_gt35_covered_px": 0,
+            "speed_protect_overlap_px": 0,
+            "gap_to_speed_pad_px": null
+          }
+        },
+        "local_shadow": {
+          "type": "feDropShadow",
+          "dx": 0,
+          "dy": 1,
+          "stdDeviation": 2.2,
+          "flood_opacity": 0.65,
+          "plate": "none"
+        }
+      },
+      "right_side": {
+        "elements": {
+          "mode_micro": {
+            "search_box": [
+              1120,
+              48,
+              1200,
+              80
+            ],
+            "measured_bbox": [
+              1130,
+              53,
+              1169,
+              72
+            ],
+            "changed_px": 424
+          },
+          "lyrics": {
+            "search_box": [
+              2100,
+              48,
+              3000,
+              236
+            ],
+            "measured_bbox": [
+              2118,
+              70,
+              2946,
+              223
+            ],
+            "changed_px": 26312
+          },
+          "music_wing": {
+            "search_box": [
+              3100,
+              48,
+              3900,
+              240
+            ],
+            "measured_bbox": [
+              3120,
+              60,
+              3867,
+              231
+            ],
+            "changed_px": 26786
+          }
+        },
+        "gaps_between_elements": [
+          {
+            "from": "mode_micro",
+            "to": "lyrics",
+            "gap_px": 949
+          },
+          {
+            "from": "lyrics",
+            "to": "music_wing",
+            "gap_px": 174
+          }
+        ],
+        "seam_to_first_ink_px": 88,
+        "last_ink_to_screen_right_px": 165,
+        "seam_buffer_40px_ink_px": 0,
+        "out_of_band_info_ink_px": 0
+      },
+      "seam": {
+        "dluma_x1041_to_1042": {
+          "mean_abs": 0.076,
+          "max_abs": 1.0,
+          "band_mean_abs": 0.0,
+          "band_max_abs": 0.0
+        }
+      },
+      "hairline": {
+        "rows": [
+          172
+        ],
+        "x_range": [
+          1043,
+          3943
+        ],
+        "in_sr_zone_px": 0
+      }
+    }
+  },
+  "hairline_sr_linkage": {
+    "decision": "breakpoint_alignment（断点对齐）",
+    "reason": "SR y=172 无同高度暗带/地平线：内容区 x108–933 行均 luma 58.7、median 57.4、p90 105.0、max 255、>60 像素 48.5%、亮列 241–701；仅右平暗边 x934–1041（108px）恒 RGB(8,10,10) luma 9.57",
+    "baseline_y172": {
+      "overall": {
+        "mean": 48.54,
+        "median": 17.61,
+        "p10": 9.6,
+        "p90": 105.0,
+        "max": 255.0
+      },
+      "left_margin_0_107": {
+        "mean": 9.57,
+        "max": 9.57,
+        "dark_lt15_pct": 100.0
+      },
+      "content_108_933": {
+        "mean": 58.73,
+        "median": 57.38,
+        "p90": 109.1,
+        "max": 255.0,
+        "bright_gt60_pct": 48.5,
+        "bright_cols_gt60": [
+          241,
+          701
+        ]
+      },
+      "right_margin_934_1041": {
+        "mean": 9.57,
+        "max": 9.57,
+        "width_px": 108,
+        "flat_rgb": [
+          8,
+          10,
+          10
+        ]
+      },
+      "row_means_x108_933_y160_184": {
+        "160": 56.6,
+        "161": 55.7,
+        "162": 56.8,
+        "163": 57.2,
+        "164": 56.9,
+        "165": 56.2,
+        "166": 54.5,
+        "167": 56.6,
+        "168": 60.5,
+        "169": 60.2,
+        "170": 59.3,
+        "171": 58.5,
+        "172": 58.7,
+        "173": 58.3,
+        "174": 57.4,
+        "175": 56.4,
+        "176": 55.4,
+        "177": 54.3,
+        "178": 52.2,
+        "179": 52.0,
+        "180": 51.5,
+        "181": 50.7,
+        "182": 50.1,
+        "183": 50.1,
+        "184": 49.9
+      },
+      "same_height_dark_band": false,
+      "same_height_horizon": false
+    },
+    "chosen_scheme": {
+      "name": "断点对齐",
+      "taper": {
+        "x0": 1042,
+        "x1": 1082,
+        "px": 40,
+        "alpha0": 0.0,
+        "alpha1": 0.12,
+        "width_px": 1,
+        "color": "rgba(255,255,255,.12)"
+      },
+      "cross_seam_y172": {
+        "x1041_luma": 9.57,
+        "x1042_luma": 9.57,
+        "delta_luma": 0.0,
+        "target_lt": 0.1,
+        "pass": true
+      },
+      "overlay_x1042_bg_rgb": [
+        8,
+        10,
+        10
+      ],
+      "sr_zone_ink_px": 0,
+      "protected_overlap_px": 0,
+      "note": "线在 x=1042 α=0、不跨入 SR；叠层 x=1042 底色 rgb(8,10,10) 与 SR 右平暗边同色，跨缝 Δluma=0.00"
+    },
+    "connect_scheme_rejected": {
+      "name": "接上（不采用）",
+      "full_line_luma_at_x1042": 39.03,
+      "cross_seam_delta_luma": 29.45,
+      "reason": "满线在缝处 luma≈39 vs SR 9.57 → Δ≈+29（远超 <0.1）；且 SR y=172 无同高暗带/地平线可接"
+    }
+  }
+}

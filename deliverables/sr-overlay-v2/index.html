@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D-32 SR 槽覆盖模式 · 规格草案 + 版式候选</title>
+<style>
+  :root{
+    --bg:#0b0d11; --panel:#12151b; --panel2:#171b23; --line:#262c37;
+    --fg:#e8ecf2; --muted:#9aa4b2; --dim:#6c7684;
+    --red:#ff6b6b; --orange:#ffb454; --green:#6be38a; --cyan:#5cd6ff; --purple:#c9a7ff; --yellow:#ffe66b;
+    --go:#60e2be;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.65 "Noto Sans CJK SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;}
+  a{color:var(--cyan);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1680px;margin:0 auto;padding:28px 24px 80px}
+  header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:22px}
+  h1{font-size:24px;margin:0 0 8px;letter-spacing:.02em}
+  h2{font-size:18px;margin:34px 0 12px;padding-left:10px;border-left:3px solid var(--cyan)}
+  h3{font-size:15px;margin:18px 0 8px}
+  .sub{color:var(--muted);font-size:13px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;border:1px solid var(--line);background:var(--panel)}
+  .chip.ok{color:var(--green);border-color:#234b32}
+  .chip.assume{color:var(--cyan);border-color:#1d4152}
+  .chip.todo{color:var(--orange);border-color:#4c3a1d}
+  .chip.decide{color:var(--purple);border-color:#3d3159}
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  @media(max-width:1100px){.g2,.g3,.g4{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .card h3{margin-top:0}
+  .k{color:var(--muted);font-size:12px}
+  .v{font-size:15px;font-weight:600}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .strip{width:100%;height:auto;display:block;border-radius:6px;border:1px solid var(--line);background:#000;cursor:zoom-in}
+  .strip-wrap{margin:10px 0 6px}
+  .cap{color:var(--dim);font-size:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border:1px solid var(--line);padding:6px 9px;vertical-align:top;text-align:left}
+  th{background:var(--panel2);color:var(--muted);font-weight:600}
+  td.num{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .good{color:var(--green)}
+  .warn{color:var(--orange)}
+  .bad{color:var(--red)}
+  .tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:4px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);margin-right:4px}
+  .tag.a{color:var(--yellow);border-color:#4a421f}
+  .tag.b{color:var(--cyan);border-color:#1d4152}
+  .tag.c{color:var(--purple);border-color:#3d3159}
+  .rec{border-color:#2d6b4a;box-shadow:0 0 0 1px #2d6b4a inset}
+  .rec .badge{display:inline-block;background:#1c3a2a;color:var(--green);border:1px solid #2d6b4a;border-radius:4px;padding:1px 7px;font-size:12px;margin-left:8px}
+  .day-warn{background:#2a2412;border:1px solid #5a4a1d;color:var(--yellow);border-radius:8px;padding:10px 14px;font-size:13px;margin:10px 0}
+  ul{margin:6px 0 6px 18px;padding:0}
+  li{margin:3px 0}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;background:#0e1116;border:1px solid var(--line);padding:1px 5px;border-radius:4px}
+  .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;z-index:99;padding:20px;cursor:zoom-out}
+  .lightbox img{max-width:100%;max-height:100%;object-fit:contain}
+  .lightbox.on{display:flex}
+  footer{margin-top:40px;color:var(--dim);font-size:12px;border-top:1px solid var(--line);padding-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>D-32「SR 槽覆盖模式」· 规格草案 + 版式候选</h1>
+  <div class="sub">2026-12-18 ｜ 依据 <code>avatr06-hub</code> <code>spec/info-layer-v16</code> @ <code>11e6a4d</code> 的 <code>fs-info-layer.md</code> ｜ 真实夜间 baseline（4032×284，D 档 SR）｜ 仓库只读，未 commit / push ｜ 仅版式与规格草案，不做代码实现 ｜ 含 A-prime 增量（洞 → 复合区）与 <b>最新 A‴（九点重排 + 追加裁决）</b></div>
+  <div class="chips">
+    <span class="chip ok">实车已证：洞 [0,0,1042,284] / P·D 共洞 / 原厂一镜到底</span>
+    <span class="chip assume">设计假设：P 档车模与动态 SR 边缘色 / 日间接缝与色值</span>
+    <span class="chip todo">待验：日间实车 / 日夜切换信号 / 安全层 / 60fps / 集成瞬态</span>
+    <span class="chip decide">待裁：A/B/C · 主角位 2537 · D-26 在 D-32 下废止</span>
+  </div>
+</header>
+
+<h2>★★★ 最新：概念片 v1（夜 v6 + 日 v7 定稿样张合成 · 不重新设计视觉）</h2>
+<div class="card rec" style="margin-bottom:14px">
+  <div class="sub" style="margin-bottom:8px"><b>4032×284 / 24fps / 15.0s / 360 帧 / 一镜到底 / H.264 High / yuv420p / 无音轨</b>。时间线：夜 idle 2s → 夜音乐 3s → 夜导航 3s → 夜共存 3s → 日夜交叉 1s + 日导航 1s → 日 idle 2s。轻动态：时间 21:47→21:48、红绿灯 9→8、歌词 translateY 8→0、能耗曲线开场绘出 + 日 idle ±2px 缓动。洞 baseline 夜/日内部 0 差（不闪），仅日夜交叉整帧交叉；转场 360ms / 日夜 1000ms 线性（Δα/帧 0.1157 / 0.0417）。<b>先出一版，不送验收</b>。</div>
+  <div class="grid g2">
+    <div>
+      <div class="k" style="margin-bottom:4px">封面（t=9.50s 夜共存）</div>
+      <div class="strip-wrap"><img class="strip" src="film/sr-overlay-concept-v1-cover-4032x284.png" onclick="zoom(this)" alt="film cover"></div>
+      <div class="cap"><span>sr-overlay-concept-v1-cover-4032x284.png</span><span><a href="film/sr-overlay-concept-v1-cover-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">文件（film/）</div>
+      <div class="k" style="margin-top:6px">
+        <b>24fps 版</b>：<a href="film/sr-overlay-concept-v1-4032x284-24fps.mp4" target="_blank">sr-overlay-concept-v1-4032x284-24fps.mp4</a>（729 KB，全分辨率正片）<br>
+        · <a href="film/sr-overlay-concept-v1-2016x142-24fps-preview.mp4" target="_blank">sr-overlay-concept-v1-2016x142-24fps-preview.mp4</a>（276 KB，半幅预览）<br>
+        <b>60fps 对比片</b>（UI 60 / SR 24 按 3:2 重复）：<a href="film/sr-overlay-concept-v1-60fps-4032x284.mp4" target="_blank">sr-overlay-concept-v1-60fps-4032x284.mp4</a>（1.17 MB，900 帧）<br>
+        · <a href="film/sr-overlay-concept-v1-60fps-2016x142-preview.mp4" target="_blank">sr-overlay-concept-v1-60fps-2016x142-preview.mp4</a>（419 KB，半幅预览）<br>
+        · <a href="film/sr-overlay-concept-v1-cover-4032x284.png" target="_blank">sr-overlay-concept-v1-cover-4032x284.png</a>（封面，60fps 版复用）<br>
+        · <a href="film/sr-overlay-concept-v1.sha256" target="_blank">sr-overlay-concept-v1.sha256</a> · <a href="film/sr-overlay-concept-v1-60fps.sha256" target="_blank">sr-overlay-concept-v1-60fps.sha256</a><br>
+        · <a href="film/D-32-film-v1-notes.md" target="_blank">D-32-film-v1-notes.md</a>（24fps 说明）· <a href="film/D-32-film-v1-60fps-notes.md" target="_blank">D-32-film-v1-60fps-notes.md</a>（60fps 说明：3:2 重复方式 / UI 60 · SR 24 分层 / 不是实车录屏）
+      </div>
+    </div>
+  </div>
+  <div class="cap" style="margin-top:10px"><span>自检：洞 clean 区对 baseline 最大差 夜 0 / 日 0；逐帧差最大 9.38（日夜交叉内）中位 0.001，无硬切；发丝线断点 nav 态保持</span><span>定稿 = 夜 v6 四态 + 日 v7 两态；模拟 = 变体帧（环 8 / 21:48）+ 整帧交叉 + 区域位移；未验 = 实车色值 / 60fps 分元素淡变 / 日间动态帧</span></div>
+</div>
+
+<h2>★★ 日间正极性版（版式沿用 v6，只换皮 · 未实车/色值待校准）</h2>
+<div class="card rec" style="margin-bottom:14px">
+  <div class="sub" style="margin-bottom:8px"><b>v7（日间验收 PASS 后四小项）</b>：① <code>绿灯</code> 标签 → 核心 (2,70,57.5) ≤(10,70,58) <b>9.04:1</b>，灯环保持 <b>5.03:1</b>（≥3）；② <code>能耗</code> / <code>kWh/100km</code> / <code>能耗曲线·占位</code> / <code>未接</code>×2 → <code>#232F40</code> <b>11.23</b>；③ <code>seam_from</code> 用 P 缘色 <code>[232,234,238]</code> → <b>P 全高 0.007（去发丝线行 0.000）</b>、D 0.650；④ 模式标 <code>#2B2925</code>→<code>#23211E</code> <b>13.33</b>（原 12.05）。全高亮底不变；R5 下一句 / R1 不加安全带不变。<b>未实车 / 色值待校准</b>。</div>
+  <div class="grid g2">
+    <div>
+      <div class="k" style="margin-bottom:4px">D 档 · 空闲（洞内 0 墨，diff 0）</div>
+      <div class="strip-wrap"><img class="strip" src="samples/day-D-A-triple-v6-idle-4032x284.png" onclick="zoom(this)" alt="day idle"></div>
+      <div class="cap"><span>day-D-A-triple-v6-idle-4032x284.png</span><span><a href="samples/day-D-A-triple-v6-idle-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">D 档 · 只音乐</div>
+      <div class="strip-wrap"><img class="strip" src="samples/day-D-A-triple-v6-music-4032x284.png" onclick="zoom(this)" alt="day music"></div>
+      <div class="cap"><span>day-D-A-triple-v6-music-4032x284.png</span><span><a href="samples/day-D-A-triple-v6-music-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">D 档 · 只导航</div>
+      <div class="strip-wrap"><img class="strip" src="samples/day-D-A-triple-v6-nav-4032x284.png" onclick="zoom(this)" alt="day nav"></div>
+      <div class="cap"><span>day-D-A-triple-v6-nav-4032x284.png</span><span><a href="crops/day-seam-D-3x.png" target="_blank">接缝 3×</a> · <a href="samples/day-D-A-triple-v6-nav-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">D 档 · 共存</div>
+      <div class="strip-wrap"><img class="strip" src="samples/day-D-A-triple-v6-both-4032x284.png" onclick="zoom(this)" alt="day both"></div>
+      <div class="cap"><span>day-D-A-triple-v6-both-4032x284.png</span><span><a href="samples/day-D-A-triple-v6-both-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+  </div>
+  <div class="grid g2" style="margin-top:10px">
+    <div>
+      <div class="k" style="margin-bottom:4px">P 档对照 · 只导航（Δluma 0.007）</div>
+      <div class="strip-wrap"><img class="strip" src="samples/day-P-A-triple-v6-nav-4032x284.png" onclick="zoom(this)" alt="day P nav"></div>
+      <div class="cap"><span>day-P-A-triple-v6-nav-4032x284.png</span><span><a href="crops/day-seam-P-3x.png" target="_blank">接缝 3×</a> · <a href="crops/day-seam-DP-3x.png" target="_blank">D/P 对照</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">P 档对照 · 空闲（洞内 diff 0）</div>
+      <div class="strip-wrap"><img class="strip" src="samples/day-P-A-triple-v6-idle-4032x284.png" onclick="zoom(this)" alt="day P idle"></div>
+      <div class="cap"><span>day-P-A-triple-v6-idle-4032x284.png</span><span><a href="samples/day-P-A-triple-v6-idle-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+  </div>
+  <div class="grid g4" style="margin-top:12px">
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">SR 右缘实测（三带同色）</div>
+      <div class="v mono">D 234.51 · P 233.86</div>
+      <div class="k" style="margin-top:6px">逐行中位（x934–1041）：D 上带 <code>[232,235,237]</code> std 0.15 / 内容带 0.00 / 下带 0.36；P 三带均 <code>[232,234,238]</code> std 0.00。<b>上下带不是黑带</b>，和内容带右缘同色；baseline col1042 两档均 <code>[232,234,238]</code>。</div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">跨缝 Δluma（v7 · 含上下带）</div>
+      <div class="v good">D 0.650 · P 0.007</div>
+      <div class="k" style="margin-top:6px">上带 D 0.643 / P 0.000｜内容带 D 0.654 / P 0.011｜下带 D 0.643 / P 0.000。去 y=172 发丝线行后：D mean 0.643 / max 0.643，<b>P mean 0.000 / max 0.000</b>。seam_from = <code>[232,234,238]</code>（P 缘色 = 底），40px + 1px 纯色段。<a href="crops/day-seam-DP-3x.png" target="_blank">D/P 3× 对照（含上下带）</a></div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">正极性皮 / 元素对比度（v7）</div>
+      <div class="v good">15.68 · 11.23 · 13.33 · 9.04</div>
+      <div class="k" style="margin-top:6px">主墨 <code>#0A111E</code> <b>15.68</b>｜次墨 <code>#232F40</code> <b>11.23</b>｜模式标 <code>#23211E</code> <b>13.33</b>（原 12.05）｜<code>绿灯</code> 核心 (2,70,57.5) <b>9.04</b>（灯环 5.03）｜<code>能耗</code>/<code>kWh/100km</code>/占位/<code>未接</code>×2 均 <b>11.23</b>。发丝线深墨 α.52 相对底 −112.78 luma，SR 区 0 px。</div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">带内 0 墨 / 洞内保留 / 风险</div>
+      <div class="v good">上 0 · 下 0 · 空闲 diff 0</div>
+      <div class="k" style="margin-top:6px">信息层只落 y∈[48,236)：上带 0 墨、下带 0 墨、带外墨 0；空闲态洞内 diff <b>0</b>，其余三态保留率 96.8% / 93.2%；自车/车速/车辆/读数/图标 0、BAY/BAR 0。<b>风险：系统栏图标/状态栏可能压在亮带上（白图标在亮底不可见），实车需确认。</b></div>
+    </div>
+  </div>
+  <div class="cap" style="margin-top:10px"><span>文件：<a href="D-32-day-A-triple-v6-states.md" target="_blank">D-32-day-A-triple-v6-states.md</a> · <a href="metrics-day-A-triple-v6.json" target="_blank">metrics-day-A-triple-v6.json</a></span><span>待裁：系统栏图标压带风险 · 全高平亮底 vs 原厂上下渐变观感 · 发丝线 α.52 可见度；<b>未实车 / 色值待校准，不送验收</b></span></div>
+</div>
+
+<h2>★★ 夜间收口：A‴ v6（两处非阻断收口 · v5 验收 PASS）</h2>
+<div class="card rec" style="margin-bottom:14px">
+  <div class="sub" style="margin-bottom:8px">v5 验收 <b>PASS</b> 后只补两处：① 导引左裁切由硬 <code>clipPath</code> 改为横向 α 渐隐（<b>x304 处 0 → x352 满</b>），<b>BAY 仍 0</b>、<b>硬边消失</b>（x304 列墨/稳态 0.971→<b>0.000</b>；y66 单行最大阶跃仅 13.3%）；② 下一句基线 208→<b>210</b>（线距 <b>8</b>、带底 <b>23</b>，均 ≥16）。其余版式、坐标、字号一律未动。</div>
+  <div class="grid g2">
+    <div>
+      <div class="k" style="margin-bottom:4px">只导航 · 导引左缘渐隐</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v6-nav-4032x284.png" onclick="zoom(this)" alt="v6 nav"></div>
+      <div class="cap"><span>night-A-triple-v6-nav-4032x284.png</span><span><a href="crops/triple-v6-lane-left-edge-1x.png" target="_blank">导引左缘 1×</a> · <a href="samples/night-A-triple-v6-nav-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">只音乐 · 下一句基线 210</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v6-music-4032x284.png" onclick="zoom(this)" alt="v6 music"></div>
+      <div class="cap"><span>night-A-triple-v6-music-4032x284.png</span><span><a href="crops/triple-v6-lyric-baseline-1x.png" target="_blank">歌词下线 1×</a> · <a href="samples/night-A-triple-v6-music-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">空闲态 · 时间居中 2537</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v6-idle-4032x284.png" onclick="zoom(this)" alt="v6 idle"></div>
+      <div class="cap"><span>night-A-triple-v6-idle-4032x284.png</span><span><a href="samples/night-A-triple-v6-idle-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">导航 + 音乐共存</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v6-both-4032x284.png" onclick="zoom(this)" alt="v6 both"></div>
+      <div class="cap"><span>night-A-triple-v6-both-4032x284.png</span><span><a href="samples/night-A-triple-v6-both-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+  </div>
+  <div class="grid g4" style="margin-top:12px">
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">导引左缘 · 硬边消失</div>
+      <div class="v good">x304 列墨 0.971 → 0.000</div>
+      <div class="k" style="margin-top:6px">v5 硬裁切：x304 列墨 33/34 = 0.971 → 判硬边；v6 渐隐：x304 列墨 <b>0</b>，导引 bbox 左缘 304→<b>313</b>；y66 单行 Δ 剖面 0→15 单调上升，最大相邻阶跃仅 <b>13.3%</b>。BAY(x0–300) <b>0</b>、BAR <b>0</b>（四态）。<a href="crops/triple-v6-lane-left-edge-1x.png" target="_blank">1× 裁切</a></div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">下一句 · 线距 8 / 带底 23</div>
+      <div class="v mono">基线 208 → 210</div>
+      <div class="k" style="margin-top:6px">下一句墨 <code>[2407,181,2662,212]</code>；发丝线 y172 ↔ 墨上缘 181 = <b>8</b>；墨下缘 212 ↔ 带下界 236 = <b>23</b>；上留白 159→181 = 21；全部 ≥16。<a href="crops/triple-v6-lyric-baseline-1x.png" target="_blank">1× 裁切</a></div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">其余全部未动</div>
+      <div class="v mono">70 · 56 · 24 · 52</div>
+      <div class="k" style="margin-top:6px">模式标 <code>[1049,140,1164,203]</code>｜能耗 <code>[1235,92,1496,234]</code>｜指令槽 <code>[1553,56,1870,158]</code>｜微地图 <code>[1895,74,2299,208]</code>｜歌词 104 <code>[2082,62,2980,159]</code>｜空气组 <code>[3721,97,3943,231]</code>｜红绿灯 <code>[990,50,1033,117]</code>；α、亮柱、光斑、图标、发丝线断开一律不变。</div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">红线 / 压叠</div>
+      <div class="v good">BAY 0 · BAR 0 · 带外 0</div>
+      <div class="k" style="margin-top:6px">自车框+8px / 车速框 / 左右车辆 / 读数 / 圆形图标 <b>0</b>；上排车辆区压叠 16,273→<b>15,786</b>（渐隐后更少）；接缝内容带 Δluma 0.00；发丝线落 SR 0 px；Δα/帧 ≤0.119、唯一位移歌词 1.01px/帧、交叠 60ms、无硬切。</div>
+    </div>
+  </div>
+  <div class="cap" style="margin-top:10px"><span>文件：<a href="D-32-A-triple-v6-states.md" target="_blank">D-32-A-triple-v6-states.md</a> · <a href="metrics-A-triple-v6.json" target="_blank">metrics-A-triple-v6.json</a></span><span>改动未超出这两处，按要求不再送验收</span></div>
+</div>
+
+<h2>★★ 上一版：A‴ v5（验收修复 + 用户补条）</h2>
+<div class="card rec" style="margin-bottom:14px">
+  <div class="sub" style="margin-bottom:8px">① 能耗右挪：模式标→能耗 <b>70</b>（目标 64–80）、能耗→指令槽 <b>56</b>（≥48）、指令槽右移、微地图→时间 <b>52</b>；② 导引裁到 <b>x≥304</b>，<b>BAY(x0–300) 0 / BAR(x40–404,y≥218) 0</b>，已重跑 diff；③ 歌词 104 保留（白名单例外），下一句回 <b>34</b>、基线 208，上下留白 <b>19 / 25 px</b>（≥16）；④ AQI/“未接” α→<b>.76</b>，风量亮柱 235→<b>196</b>；⑤ 空气三图标统一 <b>20×20</b>、左缘 3721、文字 3749（香氛 16×18、AQI 弧高 16）；⑥ 删气候光斑，空气光斑 200×14 @y218–231、α .03；⑦ 能耗曲线下移避开发丝线 y172（y180–208），微地图段发丝线 <b>x1886–2307 断开</b>。</div>
+  <div class="grid g2">
+    <div>
+      <div class="k" style="margin-bottom:4px">空闲态 · 时间居中 2537</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v5-idle-4032x284.png" onclick="zoom(this)" alt="v5 idle"></div>
+      <div class="cap"><span>night-A-triple-v5-idle-4032x284.png</span><span><a href="annotated/night-A-triple-v5-idle-annotated.png" target="_blank">标注图</a> · <a href="crops/triple-v5-idle-center-1x.png" target="_blank">时间 1×</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">只音乐 · 歌词 104 + 下一句 34（留白 19/25）</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v5-music-4032x284.png" onclick="zoom(this)" alt="v5 music"></div>
+      <div class="cap"><span>night-A-triple-v5-music-4032x284.png</span><span><a href="annotated/night-A-triple-v5-music-annotated.png" target="_blank">标注图</a> · <a href="crops/triple-v5-lyric-1x.png" target="_blank">歌词 1×</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">只导航 · 导引 x≥304 + 发丝线断开</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v5-nav-4032x284.png" onclick="zoom(this)" alt="v5 nav"></div>
+      <div class="cap"><span>night-A-triple-v5-nav-4032x284.png</span><span><a href="annotated/night-A-triple-v5-nav-annotated.png" target="_blank">标注图</a> · <a href="crops/triple-v5-minimap-hair-1x.png" target="_blank">发丝线 1×</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">导航 + 音乐共存</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v5-both-4032x284.png" onclick="zoom(this)" alt="v5 both"></div>
+      <div class="cap"><span>night-A-triple-v5-both-4032x284.png</span><span><a href="annotated/night-A-triple-v5-both-annotated.png" target="_blank">标注图</a> · <a href="samples/night-A-triple-v5-both-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+  </div>
+  <div class="grid g4" style="margin-top:12px">
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">BAY / BAR 归零</div>
+      <div class="v good">0 / 0（四态）</div>
+      <div class="k" style="margin-top:6px">导引 <code>clipPath x≥304</code>，bbox <code>[304,48,812,85]</code>；BAY(x0–300 全高) 0、BAR(x40–404, y≥218) 0（定义取自 v16）；自车/车速/车辆/读数/图标仍全 0；上排车辆区压叠 17,385→16,273。<a href="crops/triple-v5-lane-clip-1x.png" target="_blank">裁剪边界 1×</a></div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">间距（重排后实测）</div>
+      <div class="v mono">70 · 56 · 24 · 52</div>
+      <div class="k" style="margin-top:6px">模式标→能耗 46→<b>70</b>｜能耗→指令槽 64→<b>56</b>（≥48）｜指令槽→微地图 33→<b>24</b>｜微地图→时间 59→<b>52</b>｜气候组→空气组 31→<b>37</b>｜天气→气候组 66 不变。<a href="crops/triple-v5-mode-energy-1x.png" target="_blank">模式/能耗 1×</a> · <a href="crops/triple-v5-energy-cmd-1x.png" target="_blank">能耗/指令槽 1×</a></div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">图标 20×20 / α / 光斑</div>
+      <div class="v mono">左缘 3721 · 文字 3749</div>
+      <div class="k" style="margin-top:6px">香氛 16×18（精油滴+双弧）、净化三风线、AQI 弧 r8+底座（弧高 16）；线宽 1.5px、描边 α .76；AQI/“未接” α→.76；风量亮柱 235→196；气候光斑已删，空气光斑 200×14 @y218–231、α .03。<a href="crops/triple-v5-air-icons-1x.png" target="_blank">空气组 1×</a></div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">歌词 / 发丝线 / 红线</div>
+      <div class="v mono">104 + 34 · 留白 19/25</div>
+      <div class="k" style="margin-top:6px">歌词 104 保留（白名单例外）；下一句 34 基线 208，上留白 19、下留白 25（≥16）。能耗曲线 y180–208 避开发丝线；nav 态发丝线 x1886–2307 断开（该段像素 0）。Δα/帧 ≤0.119、唯一位移歌词 1.01px/帧、交叠 60ms、带外墨 0、接缝内容带 Δluma 0.00。</div>
+    </div>
+  </div>
+  <div class="cap" style="margin-top:10px"><span>文件：<a href="D-32-A-triple-v5-states.md" target="_blank">D-32-A-triple-v5-states.md</a> · <a href="metrics-A-triple-v5.json" target="_blank">metrics-A-triple-v5.json</a> · <a href="crops/triple-v5-light-corner-1x.png" target="_blank">红绿灯 1×</a></span><span>待裁：歌词 104 白名单例外需在 v16 记条 · 能耗曲线信号未接 · 图标线宽定版 · 沉浸式红绿灯是否归零</span></div>
+</div>
+
+<h2>★ 更早：A‴ v4（收口）</h2>
+<div class="card rec" style="margin-bottom:14px">
+  <div class="sub" style="margin-bottom:8px">① 红绿灯移到 <b>SR 右上角</b>：环心 (1012,72)、标签基线 116，实测 <code>[990,50,1033,117]</code>，最右不越 x1042（距接缝 9px）、最上仍 y≥48，<b>0 压叠、无冲突</b>；② <b>间距规范 24/32/48/64</b>，模式标→能耗 34→<b>46</b>（档 48），全模块按档重排；③ 香氛/净化/AQI 加 <b>1.5px 线性图标</b>（24×24、圆头、无填充，与发丝线同一套语言）；④ 状态表/显隐优先级更新。</div>
+  <div class="grid g2">
+    <div>
+      <div class="k" style="margin-bottom:4px">空闲态（无歌无导航）· 时间居中 2537</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v4-idle-4032x284.png" onclick="zoom(this)" alt="v4 idle"></div>
+      <div class="cap"><span>night-A-triple-v4-idle-4032x284.png</span><span><a href="annotated/night-A-triple-v4-idle-annotated.png" target="_blank">标注图</a> · <a href="samples/night-A-triple-v4-idle-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">只音乐 · 歌词居中 + 歌名右置纯文字</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v4-music-4032x284.png" onclick="zoom(this)" alt="v4 music"></div>
+      <div class="cap"><span>night-A-triple-v4-music-4032x284.png</span><span><a href="annotated/night-A-triple-v4-music-annotated.png" target="_blank">标注图</a> · <a href="samples/night-A-triple-v4-music-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">只导航 · 红绿灯右上角 + 间距规范化</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v4-nav-4032x284.png" onclick="zoom(this)" alt="v4 nav"></div>
+      <div class="cap"><span>night-A-triple-v4-nav-4032x284.png</span><span><a href="annotated/night-A-triple-v4-nav-annotated.png" target="_blank">标注图</a> · <a href="crops/triple-v4-light-corner-3x.png" target="_blank">红绿灯 3×</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">导航 + 音乐共存 · 按优先级删微地图</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v4-both-4032x284.png" onclick="zoom(this)" alt="v4 both"></div>
+      <div class="cap"><span>night-A-triple-v4-both-4032x284.png</span><span><a href="annotated/night-A-triple-v4-both-annotated.png" target="_blank">标注图</a> · <a href="crops/triple-v4-both-cmd-lyric-2x.png" target="_blank">指令槽→歌词 2×</a></span></div>
+    </div>
+  </div>
+  <div class="grid g4" style="margin-top:12px">
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">红绿灯 · SR 右上角</div>
+      <div class="v good">0 压叠 · 无冲突</div>
+      <div class="k" style="margin-top:6px">环心 (1012,72)，墨 <code>[990,50,1033,117]</code>；落在 SR 右平暗边 x934–1041（恒 <code>RGB(8,10,10)</code>）；对自车/车速框/左右车辆/读数/圆形图标全 0，与车道导引 x 向交叠 0。备用安全位 (1012,96) → v3 位 (880,74)。<a href="crops/triple-v4-light-corner-3x.png" target="_blank">3× 裁切</a></div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">间距规范 24/32/48/64</div>
+      <div class="v mono">模式标→能耗 34→46</div>
+      <div class="k" style="margin-top:6px">24 模块内元素｜32 同栏模块（指令槽→微地图 33、气候→空气 31）｜48 跨栏模块（模式标→能耗 46、微地图→时间 59）｜64 大模块呼吸（能耗→指令槽 64、天气→气候 66）。接缝→模式标 7px 为安全带约束，不参与四档。<a href="crops/triple-v4-mode-energy-2x.png" target="_blank">2× 裁切</a></div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">线性图标（香氛/净化/AQI）</div>
+      <div class="v mono">24×24 · 1.5px 线</div>
+      <div class="k" style="margin-top:6px">圆头圆角、无填充、描边取 76 档，与发丝线同一套线性语言；香氛=精油滴+飘散弧，净化=三条风线，AQI=仪表弧+指针。备选 2.0px 更重。<a href="crops/triple-v4-icon-sheet.png" target="_blank">方案对比</a> · <a href="crops/triple-v4-air-icons-3x.png" target="_blank">实装 3×</a></div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">空间利用率 / 红线</div>
+      <div class="v mono">6.1 · 9.7 · 8.4 · 10.8%</div>
+      <div class="k" style="margin-top:6px">空闲/只音乐/只导航/共存；最大空白 887/609/399/227 px。0 压叠全 0、带外墨 0、接缝内容带 Δluma 0.00、发丝线落 SR 0 px；Δα/帧 ≤0.119、唯一位移歌词 1.01px/帧、交叠 60ms、无硬切。</div>
+    </div>
+  </div>
+  <div class="cap" style="margin-top:10px"><span>文件：<a href="D-32-A-triple-v4-states.md" target="_blank">D-32-A-triple-v4-states.md</a> · <a href="metrics-A-triple-v4.json" target="_blank">metrics-A-triple-v4.json</a> · <a href="crops/triple-v4-ac-two-groups-2x.png" target="_blank">空调两组 2×</a></span><span>待裁：图标线宽 1.5 vs 2.0 · 能耗曲线信号未接 · 共存删微地图 · 歌词 104 超白名单 · 间距四档是否全屏通用</span></div>
+</div>
+
+<h2>· 归档：A‴ v3（第三轮裁决）</h2>
+<div class="card rec" style="margin-bottom:14px">
+  <div class="sub" style="margin-bottom:8px">① 空闲态时间居中 2537；② 只音乐歌词居中、<b>歌名移右翼顶部 74 轨</b>（纯文字、无卡片）；③ <b>能耗移到驾驶侧</b>（模式标右边 x1200–1480）、<b>续航删除</b>、加<b>能耗曲线</b>；④ <b>空调卡放大分两组</b>（气候组 + 空气质量组，组间 20px）；⑤ 共存态按优先级<b>删微地图</b>（P1，406px 无位），能耗保留；⑥ 红绿灯 A 位微调：环心 (880,74)、标签基线 118；⑦ 天气 W2 不改。</div>
+  <div class="grid g2">
+    <div>
+      <div class="k" style="margin-bottom:4px">空闲态（无歌无导航）· 时间居中 2537</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v3-idle-4032x284.png" onclick="zoom(this)" alt="v3 idle"></div>
+      <div class="cap"><span>night-A-triple-v3-idle-4032x284.png</span><span><a href="annotated/night-A-triple-v3-idle-annotated.png" target="_blank">标注图</a> · <a href="samples/night-A-triple-v3-idle-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">只音乐 · 歌词居中 + 歌名右置纯文字</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v3-music-4032x284.png" onclick="zoom(this)" alt="v3 music"></div>
+      <div class="cap"><span>night-A-triple-v3-music-4032x284.png</span><span><a href="annotated/night-A-triple-v3-music-annotated.png" target="_blank">标注图</a> · <a href="crops/triple-v3-song-right-2x.png" target="_blank">歌名 3×</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">只导航 · 能耗曲线 + 指令槽 + 微地图</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v3-nav-4032x284.png" onclick="zoom(this)" alt="v3 nav"></div>
+      <div class="cap"><span>night-A-triple-v3-nav-4032x284.png</span><span><a href="annotated/night-A-triple-v3-nav-annotated.png" target="_blank">标注图</a> · <a href="crops/triple-v3-energy-curve-2x.png" target="_blank">能耗曲线 2×</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">导航 + 音乐共存 · 按优先级删微地图</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v3-both-4032x284.png" onclick="zoom(this)" alt="v3 both"></div>
+      <div class="cap"><span>night-A-triple-v3-both-4032x284.png</span><span><a href="annotated/night-A-triple-v3-both-annotated.png" target="_blank">标注图</a> · <a href="samples/night-A-triple-v3-both-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+  </div>
+  <div class="grid g4" style="margin-top:12px">
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">能耗 + 能耗曲线（驾驶侧）</div>
+      <div class="v mono">x1200–1480 · 续航已删</div>
+      <div class="k" style="margin-top:6px">读数 20/400 + 34/500 + 20/400（基线 116）；曲线 x1200–1460 × y168–212，线宽 2、α0.55；下方轻光带 α0.05；占位标注基线 232（<b>信号未接</b>）。<a href="crops/triple-v3-energy-curve-2x.png" target="_blank">2× 裁切</a></div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">空调两组布局</div>
+      <div class="v mono">气候 230 · 空气 234</div>
+      <div class="k" style="margin-top:6px">气候组 x3460–3690：设定 21° / 风量 3 + 5 柱 + 氛围光带；空气质量组 x3710–3944：香氛<code>未接</code> / 净化<code>未接</code> / AQI 轨 / AQI 读数 + 光带；组间 20px、组内不挤。<a href="crops/triple-v3-ac-two-groups-2x.png" target="_blank">2× 裁切</a></div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">空间利用率</div>
+      <div class="v mono">6.1 · 9.7 · 8.5 · 10.8%</div>
+      <div class="k" style="margin-top:6px">空闲 / 只音乐 / 只导航 / 共存；最大空白 899 / 621 / 399 / 243 px。共存最满但未挤压：指令槽→歌词 243px、歌词→天气 140px。净空：能耗→指令槽 60、指令槽→微地图 31、微地图→时间 77、天气→气候组 45。</div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">优先级 / 0 压叠 / 红线</div>
+      <div class="v good">P0 导航·歌词·红绿灯·模式</div>
+      <div class="k" style="margin-top:6px">P1 微地图·能耗（共存删微地图）；P2 问候·AVATR 06·AQI·香氛·净化·封面（封面降级不出）。四态对自车/车速框/车辆/读数/图标 <b>0 压叠</b>；红绿灯微调后 <code>[857,52,901,119]</code>；接缝内容带 Δluma 0.00；带外墨 0；Δα/帧 ≤0.119、唯一位移歌词 1.01px/帧。</div>
+    </div>
+  </div>
+  <div class="cap" style="margin-top:10px"><span>文件：<a href="D-32-A-triple-v3-states.md" target="_blank">D-32-A-triple-v3-states.md</a> · <a href="metrics-A-triple-v3.json" target="_blank">metrics-A-triple-v3.json</a> · <a href="crops/triple-v3-light-tuned-3x.png" target="_blank">红绿灯微调 3×</a></span><span>待裁：封面降级 · 能耗曲线信号未接 · 共存删微地图是否改 0.72 保留 · 歌词 104 超白名单</span></div>
+</div>
+
+<h2>· 归档：A‴ v2（第二轮裁决）</h2>
+<div class="card rec" style="margin-bottom:14px">
+  <div class="sub" style="margin-bottom:8px">① 红绿灯移入 SR 画面内，给 2 个候选位（<b>A (880,72) 推荐</b> / B (880,152)），两者对车速/自车/车辆/读数/图标<b>全 0 压叠</b>；② <b>删除</b>巡航设定车速与常驻挡位（原车 SR 自带）；③ 驾驶模式向 SR 靠到 <b>cx1110</b>（距接缝 7px，落 40px 安全带内，y=172 锁死，不压 SR）；④ <b>删除</b>歌名卡，歌名改纯文字无底板；⑤ 胎压删除，能耗+续航保留并加轻量弧/光带氛围；⑥ AQI 并入空调卡，新增香氛、空气净化（<b>信号未接已标注</b>）+ 氛围光带；⑦ 三种空间分配；⑧ 状态表更新，转场守红线。</div>
+  <div class="grid g3">
+    <div>
+      <div class="k" style="margin-bottom:4px">① 歌词 + 导航微地图共存（最满 13.276%）</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v2-both-4032x284.png" onclick="zoom(this)" alt="v2 both"></div>
+      <div class="cap"><span>night-A-triple-v2-both-4032x284.png</span><span><a href="annotated/night-A-triple-v2-both-annotated.png" target="_blank">标注图</a> · <a href="samples/night-A-triple-v2-both-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">② 只导航不音乐（7.220%）· 红绿灯候选 A</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v2-nav-4032x284.png" onclick="zoom(this)" alt="v2 nav"></div>
+      <div class="cap"><span>night-A-triple-v2-nav-4032x284.png</span><span><a href="annotated/night-A-triple-v2-nav-annotated.png" target="_blank">标注图</a> · <a href="samples/night-A-triple-v2-nav-lightB-4032x284.png" target="_blank">候选 B 对照</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">③ 只音乐不导航（11.333%）· 歌名纯文字</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v2-media-4032x284.png" onclick="zoom(this)" alt="v2 media"></div>
+      <div class="cap"><span>night-A-triple-v2-media-4032x284.png</span><span><a href="annotated/night-A-triple-v2-media-annotated.png" target="_blank">标注图</a> · <a href="samples/night-A-triple-v2-media-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+  </div>
+  <div class="grid g4" style="margin-top:12px">
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">红绿灯两候选位</div>
+      <div class="v good">均 0 压叠 · 推荐 A</div>
+      <div class="k" style="margin-top:6px">A 实测 <code>[857,50,901,117]</code> / B <code>[857,130,901,221]</code>；对自车框+8px、车速框、左右车辆、<code>50</code>/<code>46cm</code>/<code>115cm</code>、圆形图标全 0；与车道导引 x 向交叠 0 px。A 落车前上方（语义一致），B 落右侧中部（道路帧易被相邻车辆压）。<a href="crops/triple-v2-light-A-2x.png" target="_blank">A 3×</a> · <a href="crops/triple-v2-light-B-2x.png" target="_blank">B 3×</a></div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">驾驶模式新位</div>
+      <div class="v mono">cx1110 · 距接缝 7px</div>
+      <div class="k" style="margin-top:6px">墨框 <code>[1049,140,1164,203]</code> 四态同位；落在 40px 接缝安全带（1042–1082）内；<b>不压 SR</b>（墨左缘 1049 &gt; 1042）；接缝 Δluma 内容带仍 <b>0.00</b>（cx1100 会压接缝首列，劣化到 6.34，已弃）。<a href="crops/triple-v2-mode-tag-2x.png" target="_blank">4× 裁切</a></div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">空调卡 / 能耗续航</div>
+      <div class="v mono">208×176 · 5 行</div>
+      <div class="k" style="margin-top:6px">空调卡 x3660–3868 × y56–232：74 香氛<code>未接</code>/净化<code>未接</code> → 116 设定 → 148 风量+5 柱 → 182 AQI 轨 → 210 AQI 读数 + 氛围光带。能耗续航两行（116/148）+ 轻量弧 α0.16 + 光带 α0.06，不挤字、不压信息层。<a href="crops/triple-v2-energy-ac-2x.png" target="_blank">2× 裁切</a></div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">空间利用率 / 红线</div>
+      <div class="v mono">13.3 · 7.2 · 11.3%</div>
+      <div class="k" style="margin-top:6px">①/②/③ 叠层信息墨占内容带；最大空白 164 / 399 / 657 px；微地图→歌词净空 36px（≥24px）。红线：Δα/帧 ≤0.119、全版式无跨栏位移（唯一位移歌词 1.01px/帧）、交叠 60–80ms、无硬切。巡航态栏 B 全空（留白 1188px，按裁决不补位）。</div>
+    </div>
+  </div>
+  <div class="cap" style="margin-top:10px"><span>文件：<a href="D-32-A-triple-v2-states.md" target="_blank">D-32-A-triple-v2-states.md</a> · <a href="metrics-A-triple-v2.json" target="_blank">metrics-A-triple-v2.json</a> · <a href="samples/night-A-triple-v2-cruise-4032x284.png" target="_blank">巡航</a> · <a href="samples/night-A-triple-v2-t0-4032x284.png" target="_blank">T0</a> · <a href="crops/triple-v2-both-minimap-lyric-2x.png" target="_blank">共存净空 2×</a></span><span>待裁：红绿灯 A/B 定版 · 歌词 104 超白名单 · 巡航态栏 B 留白是否补位 · 音乐态空调卡让位封面是否接受</span></div>
+</div>
+
+<h2>· 归档：A‴ v1（九点重排 + 追加裁决）</h2>
+<div class="card rec" style="margin-bottom:14px">
+  <div class="sub" style="margin-bottom:8px">A′ v2 布局作废重排：① 巡航态 SR 只出<b>车道指示 HUD + 红绿灯</b>（无箭头/米数）；② 导航态 SR 做<b>车道级 AR-HUD 三条半透明导引</b> + 右侧箭头/米数；③ 红绿灯常驻 (988,72) 不跳位；④ 驾驶模式锁死 y=172（四态 bbox 同为 <code>[1169,140,1284,203]</code>，v2 的 y71 作废）；⑤ 歌词 <b>104</b> 居中 2537 + HarmonyOS Sans SC；⑥ 天气 W1 角标 / W2 正常尺寸（推荐 W2）；⑦ 歌名卡独立成卡骑发丝线；⑧ 规格字号统一、构图轴 y=172；⑨ 状态/转场表。追加裁决：<b>道路名删除</b>，AQI / 胎压 / 能耗续航 / 微地图 / 问候行 / <code>AVATR 06</code> 全留；<b>微地图另立坐标 (1872,74)，不入 SR 洞</b>。</div>
+  <div class="grid g2">
+    <div>
+      <div class="k" style="margin-bottom:4px">巡航态 · SR 只出车道指示 HUD + 红绿灯</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-cruise-4032x284.png" onclick="zoom(this)" alt="A-triple cruise"></div>
+      <div class="cap"><span>night-A-triple-cruise-4032x284.png</span><span><a href="annotated/night-A-triple-cruise-annotated.png" target="_blank">标注图</a> · <a href="samples/night-A-triple-cruise-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">导航态 · SR 车道级 AR-HUD 三条导引 + 右侧箭头/米数 + 微地图</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-nav-4032x284.png" onclick="zoom(this)" alt="A-triple nav"></div>
+      <div class="cap"><span>night-A-triple-nav-4032x284.png</span><span><a href="annotated/night-A-triple-nav-annotated.png" target="_blank">标注图</a> · <a href="samples/night-A-triple-nav-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">媒体态 · 歌词 104 居中 2537 + 歌名卡独立骑线</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-media-4032x284.png" onclick="zoom(this)" alt="A-triple media"></div>
+      <div class="cap"><span>night-A-triple-media-4032x284.png</span><span><a href="annotated/night-A-triple-media-annotated.png" target="_blank">标注图</a> · <a href="samples/night-A-triple-media-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">T0 静默态 · AVATR 06 + 时间 + 问候行（SR 不落我方元素）</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-t0-4032x284.png" onclick="zoom(this)" alt="A-triple t0"></div>
+      <div class="cap"><span>night-A-triple-t0-4032x284.png</span><span><a href="annotated/night-A-triple-t0-annotated.png" target="_blank">标注图</a> · <a href="samples/night-A-triple-t0-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+  </div>
+  <div class="grid g3" style="margin-top:12px">
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">天气两版</div>
+      <div class="v">W2 推荐</div>
+      <div class="k" style="margin-top:6px">W2：图标 36×36 + <code>小雨</code> 在发丝线上方，<code>18°C</code> 42/500 + 最低/最高在下方（线做分隔）。W1 角标：28×28 + <code>18°</code> 25/500，x3120–3212 × y58–86。<a href="crops/triple-weather-W1-vs-W2-2x.png" target="_blank">2× 对比</a> · <a href="samples/night-A-triple-cruise-W1-4032x284.png" target="_blank">W1 样张</a></div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">歌词字体对比（104 号同句）</div>
+      <div class="v">HarmonyOS Sans SC</div>
+      <div class="k" style="margin-top:6px">等效笔画：HarmonyOS Sans SC 300 <b>3.53px</b> / MiSans VF 300 3.62px / Noto Sans SC Light 2.81px（偏细）。墨高 98 / 98 / 97px。<a href="samples/font-compare-lyrics-104-4032x460.png" target="_blank">对比图</a></div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">歌名卡 / 微地图 / 车辆簇</div>
+      <div class="v mono">320×126 · 406×135 · 5 行</div>
+      <div class="k" style="margin-top:6px">歌名卡 x1440–1759 × y110–235（中线 172.5 骑轴）；微地图 406×135 @ (1872,74) 不入 SR 洞；车辆簇 x3480–3700 能耗/胎压/续航/AQI。<a href="crops/triple-song-card-2x.png" target="_blank">歌名卡</a> · <a href="crops/triple-minimap-2x.png" target="_blank">微地图</a> · <a href="crops/triple-vehicle-cluster-2x.png" target="_blank">车辆簇</a></div>
+    </div>
+  </div>
+  <div class="grid g4" style="margin-top:12px">
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">SR 车道线几何</div>
+      <div class="v warn">本帧量不出 → 几何假设</div>
+      <div class="k" style="margin-top:6px">baseline 帧是<b>斜俯视车位场景</b>：亮像素仅 1.786%、霍夫最强峰 173px、231 行中 92 行无窄亮段、最长连续细线轨迹 35 行 → 无道路车道线。样张几何为假设：cx=525 / VP=(525,−59) / k=0.6713 / y∈[48,84]，待实车道路帧校准。</div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">0 压叠（硬要求）</div>
+      <div class="v good">自车 / 车速框 / 读数 / 图标 = 0</div>
+      <div class="k" style="margin-top:6px">自车框+8px 内墨 0｜原车车速保护框 0｜<code>46cm</code> / 圆形图标 / <code>50</code> / <code>115cm</code> 全 0｜带外墨 0｜发丝线落 SR 区 0 px。残余：上排车辆区被导引带压（巡航 5,829 / 导航 17,385 / 媒体 4,894 px），AR-HUD 固有代价。</div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">SR 保留率 / 接缝 / 对比度</div>
+      <div class="v mono">100 · 97.1 · 93.1 · 97.3%</div>
+      <div class="k" style="margin-top:6px">T0 / 巡航 / 导航 / 媒体；接缝 Δluma 全高 0.076、内容带 <b>0.00</b>；主文字 17.87:1（时间）/ 19.57:1（歌词）、次级 11.23:1；模式标四态逐像素同位。</div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">状态/转场表 · 红线</div>
+      <div class="v">全过</div>
+      <div class="k" style="margin-top:6px">T0/巡航/导航/媒体/沉浸式/R/充电/告警；Δα/帧 ≤0.119（140ms 线性）；全版式无跨栏位移，唯一位移是歌词 8px/360ms ≈1.01px/帧；同槽交叠 60–80ms；无硬切 / 整屏 crossfade / z 翻转。含元素显隐矩阵与降级顺序。</div>
+    </div>
+  </div>
+  <div class="cap" style="margin-top:10px"><span>文件：<a href="D-32-A-triple-states.md" target="_blank">D-32-A-triple-states.md</a> · <a href="metrics-A-triple.json" target="_blank">metrics-A-triple.json</a> · <a href="crops/triple-sr-nav-2x.png" target="_blank">SR 车道 2×（导航）</a> · <a href="crops/triple-sr-cruise-2x.png" target="_blank">SR 车道 2×（巡航）</a></span><span>待裁：歌词 104 超白名单 · 红绿灯常驻 vs v16 §4.2.5 · 常驻挡位 · 胎压/能耗/续航落位 · 歌名卡与指令槽同区互斥</span></div>
+</div>
+
+<h2>★ 上一版：A′ v2（六条反馈 · 布局已作废重排）</h2>
+<div class="card rec" style="margin-bottom:14px">
+  <div class="sub" style="margin-bottom:8px">① 导航让开原车车速保护框 → SR 左平暗边 x0–107（0 遮挡）；② 音乐回 v16（歌词 96 居中 2537 + 右翼封面，保留沉浸式）；③ 时间 Saira 100/400 暖白无框；④ 天气只留图标+短词+温度；⑤ 空调风量占位；⑥ 状态/转场表 + 发丝线断点对齐（A″ 预埋）。</div>
+  <div class="grid g3">
+    <div>
+      <div class="k" style="margin-bottom:4px">导航态（T1-nav）· 导航新位 0 遮挡</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-prime-v2-nav-4032x284.png" onclick="zoom(this)" alt="A-prime v2 nav"></div>
+      <div class="cap"><span>night-A-prime-v2-nav-4032x284.png</span><span><a href="annotated/night-A-prime-v2-nav-annotated.png" target="_blank">标注图</a> · <a href="samples/night-A-prime-v2-nav-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">巡航态（T1-cruise）· 无转向 → 只出巡航</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-prime-v2-cruise-4032x284.png" onclick="zoom(this)" alt="A-prime v2 cruise"></div>
+      <div class="cap"><span>night-A-prime-v2-cruise-4032x284.png</span><span><a href="annotated/night-A-prime-v2-cruise-annotated.png" target="_blank">标注图</a> · <a href="samples/night-A-prime-v2-cruise-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">媒体态（T2：歌词 96 + 音乐翼 v16）</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-prime-v2-media-T2-4032x284.png" onclick="zoom(this)" alt="A-prime v2 media T2"></div>
+      <div class="cap"><span>night-A-prime-v2-media-T2-4032x284.png</span><span><a href="annotated/night-A-prime-v2-media-T2-annotated.png" target="_blank">标注图</a> · <a href="samples/night-A-prime-v2-media-T2-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+  </div>
+  <div class="grid g4" style="margin-top:12px">
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">导航新位 / 车速保护框</div>
+      <div class="v good">0 遮挡</div>
+      <div class="k" style="margin-top:6px">车速框 用户 [120,78,170,177] / padding [108,66,186,190]（baseline 实测平暗 mean 9.64 / max 13.4，本帧无数字，仍硬禁区）；导航移至左平暗边：微标签 8–94×56–78、箭头 88×88@8,80、距离墨 12–100×193–223，距 padding 框 14/17/8px；保护内容 0 px、亮内容 &gt;35 覆盖 0 px；SR 未改动 96.58%。</div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">发丝线 × SR 联动（A″）</div>
+      <div class="v">断点对齐（采用）</div>
+      <div class="k" style="margin-top:6px">基线 y=172 无同高暗带/地平线（内容区行均 58.7、48.5% &gt;60）；线在 x1042–1082 40px 渐隐到 0、不跨入 SR；SR 右平暗边 108px 恒 9.57 + 叠层同色 → 跨缝 Δluma <b>0.00</b>（&lt;0.1）；接上对照 Δ≈+29.45 不采用。SR 内 0 px。</div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">状态/转场表</div>
+      <div class="v">红线全过</div>
+      <div class="k" style="margin-top:6px">P/D/R · 巡航 · 媒体/歌词 · 沉浸式开/关 · 日夜 · 驾驶模式 · ACC · 转向灯 · 红绿灯 · 充电 · L0–L3；Δα ≤0.119（140ms 线性）、最大位移 35.94px/帧（模式标 180ms 142px）、交叠 ≥60ms（灯/巡航 80ms）；SR 复合区最多 2 组、T2 隐时间/座舱/巡航。</div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">右侧重排留白（导航/巡航态）</div>
+      <div class="v mono">127 · 1069 · 401 · 480 · 165</div>
+      <div class="k" style="margin-top:6px">接缝→模式 127｜模式 1130–1345 → 时间 2537 1069｜时间 → 天气 401｜天气 → 空调 480｜右缘 165。T2：接缝→模式微标签 88｜→歌词 949｜→音乐翼 174｜→右缘 165。接缝/发丝线不变。</div>
+    </div>
+  </div>
+  <div class="cap" style="margin-top:10px"><span>文件：<a href="D-32-A-prime-v2-states.md" target="_blank">D-32-A-prime-v2-states.md</a> · <a href="metrics-A-prime-v2.json" target="_blank">metrics-A-prime-v2.json</a> · <a href="annotated/seam-hairline-link-3x.png" target="_blank">发丝线 3× 接缝对比图</a></span></div>
+</div>
+
+<h2>☆ 更早：A-prime（D-32-Δ1 · 洞 → 复合区）</h2>
+<div class="card rec" style="margin-bottom:14px">
+  <div class="sub" style="margin-bottom:8px">用户已定 A（三栏均衡 + 40px 暗接渐变 + 主角位 2537 模式内例外）后新增：<b>导航 / 巡航 / 红绿灯轻量叠入 SR 复合区</b>（底仍纯透明、无底板、仅极轻字形局部阴影）；右侧腾出空间重排 <b>模式标 → 媒体 → 时间 → 座舱翼</b>；接缝与发丝线规则不变。</div>
+  <div class="strip-wrap"><img class="strip" src="samples/night-A-prime-4032x284.png" alt="A-prime 夜间样张" onclick="zoom(this)"></div>
+  <div class="cap"><span>samples/night-A-prime-4032x284.png（4032×284，真实夜间 baseline）</span><span><a href="annotated/night-A-prime-annotated.png" target="_blank">标注图</a> · <a href="D-32-increment-A-prime.md" target="_blank">D-32 增量文本</a> · <a href="metrics-A-prime.json" target="_blank">metrics-A-prime.json</a> · <a href="samples/night-A-prime-4032x284.png" target="_blank">1:1 原图</a></span></div>
+  <div class="grid g4" style="margin-top:12px">
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">SR 复合区（洞 → 复合区）</div>
+      <div class="v mono">[0,0,1042,284]</div>
+      <div class="k" style="margin-top:6px">底仍纯透明；仅白名单轻量元素：导航（微标签 112–232 y50–82 / 箭头 88×88 @128,80 / 距离 266 m 右 198 基线 220）、红绿灯（r20 @834,88 + 9 + 绿灯）、巡航（812,146 / 100 km/h @812,194）。</div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">0 遮挡 / SR 保留</div>
+      <div class="v good">95.46% 未改动</div>
+      <div class="k" style="margin-top:6px">改动 13,429 / 295,928 px（4.54%）；SR 亮内容 luma&gt;35 覆盖 <b>0 px</b>（&gt;30 仅 11 px：2 px 字形 / 9 px 阴影边缘，均不属保护内容）；自车/车位线/车辆/50·46cm·115cm 标注遮挡 <b>0 px</b>；无底板，阴影仅 feDropShadow(0,1,σ2.2,α0.65)。</div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">SR 区对比度（中位 / 最坏底）</div>
+      <div class="v">10.60 – 19.85 : 1</div>
+      <div class="k" style="margin-top:6px">白主 19.85/17.63（箭头、距离、100）；白次 11.35/10.60（微标签）、11.39/11.16（巡航标签）；GO 环 12.25/9.53、绿灯 10.53/10.32；全部 ≥8.9，白主 ≥12.99。</div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">右侧重排留白（墨迹）</div>
+      <div class="v mono">127 · 136 · 216 · 432 · 165</div>
+      <div class="k" style="margin-top:6px">接缝→模式 127｜模式 1130–1345 → 媒体 1420–2168 136｜媒体 → 时间块 2383–2688 216｜时间 → 座舱 3120–3868 432｜右缘 165。接缝 40px 暗接不变（Δluma 0.08）。</div>
+    </div>
+  </div>
+</div>
+
+<h2>0 · 结论速览（v1 草案基线）</h2>
+<div class="grid g4">
+  <div class="card">
+    <div class="k">D-32 洞（固定）</div>
+    <div class="v mono">[0,0,1042,284)</div>
+    <div class="k" style="margin-top:6px">纯透明、0 墨；P 档 CarModelActivity 与 D 档 AdsViewActivity 共用；叠层不动洞、不插遮罩、不做淡入淡出，不打断原厂一镜到底。</div>
+  </div>
+  <div class="card">
+    <div class="k">叠层可用区</div>
+    <div class="v mono">x = 1042 .. 4032</div>
+    <div class="k" style="margin-top:6px">2990×284；信息层仍只落 y∈[48,236)，四轨 74/152/220/172；文字左安全 1130（=1042+88），右 3944 / 图形 4008。</div>
+  </div>
+  <div class="card">
+    <div class="k">发丝线 y=172</div>
+    <div class="v">只画 x≥1042</div>
+    <div class="k" style="margin-top:6px">x1042–3944；接缝前 24–40px α 0→满值渐隐（A/C 40px、B 24px）；洞内 0 像素，不压 SR 动态地平线/车道线。</div>
+  </div>
+  <div class="card">
+    <div class="k">D-26 地图槽（判断）</div>
+    <div class="v warn">D-32 模式下废止</div>
+    <div class="k" style="margin-top:6px">T1 槽 x829–1255 有 213px 落洞内，左贴边 0–426 全在洞内；T2 槽 1179–1605 与驾驶簇冲突。D-26 原文保留给旧全宽模式；D-32 下 <code>MAP_LANE_MODE</code> 强制等效 off。</div>
+  </div>
+</div>
+
+<h2>1 · 三候选并排（夜间 · 真实 baseline 左洞）</h2>
+<div class="strip-wrap">
+  <img class="strip" src="annotated/comparison-night-3up-50pct.png" alt="三候选夜间并排 50%" onclick="zoom(this)">
+  <div class="cap"><span>A 三栏均衡（推荐）· B 导航居中 · C 极简留白 ｜ 50% 并排；点图放大</span><a href="annotated/comparison-night-3up-50pct.png" target="_blank">1:1 打开</a></div>
+</div>
+
+<div class="grid g3" style="margin-top:14px">
+  <div class="card rec">
+    <h3><span class="tag a">A</span>三栏均衡 · 暗接渐变 40px<span class="badge">推荐</span></h3>
+    <div class="strip-wrap"><img class="strip" src="samples/night-A-4032x284.png" alt="候选 A 夜间样张" onclick="zoom(this)"></div>
+    <div class="cap"><span>night-A-4032x284.png</span><span><a href="annotated/night-A-annotated.png" target="_blank">标注图</a> · <a href="samples/night-A-4032x284.png" target="_blank">1:1 原图</a></span></div>
+    <ul>
+      <li><b>接缝</b>：x1042–1082 40px 渐变 rgb(8,10,10)→#0A0C10，无框线；对齐 SR 夜间右平暗边 → 实测 Δluma mean abs <b>0.08</b>（内容带 0.00）。</li>
+      <li><b>信息</b>：P0 导航卡 1390–2030 + 灯环 cx2090（含 ETA 1390,74）；P1 时间 100 居中 2537；P2 模式标 1130–1330 + 右翼 3120–3868。</li>
+      <li><b>安全距/留白</b>：首墨 1169（距缝 127px）· 环→时间 272px · 时间→右翼 464px · 右缘 164px。</li>
+      <li><b>对比</b>：底 luma 11.86 暗于 SR 中位 18.5 / 均值 34.6；白主 19.57:1 / 白次 11.30:1。</li>
+      <li><b>代价</b>：主角位需 2016→2537（<span class="warn">待裁</span>）；依赖 SR 边缘有暗边（P 档/日间待验）。</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3><span class="tag b">B</span>导航居中 · 框线 + 24px 内阴影</h3>
+    <div class="strip-wrap"><img class="strip" src="samples/night-B-4032x284.png" alt="候选 B 夜间样张" onclick="zoom(this)"></div>
+    <div class="cap"><span>night-B-4032x284.png</span><span><a href="annotated/night-B-annotated.png" target="_blank">标注图</a> · <a href="samples/night-B-4032x284.png" target="_blank">1:1 原图</a></span></div>
+    <ul>
+      <li><b>接缝</b>：x=1042 1px 竖框线 rgba(255,255,255,.12) 满高 + x1043–1066 24px 内阴影；有意框线（框线列 Δ≈+28，x1043 即回落 6.10），读作“窗框”非硬切。</li>
+      <li><b>信息</b>：P0 导航卡居中 2537（2217–2857）+ 灯环 cx2130；P1 时间 100 居中 1600；P2 模式标 1130–1330 + 右翼。</li>
+      <li><b>安全距/留白</b>：模式→时间 197px · 时间→环 352px · 环标签→箭头 ≈70px · 导航→右翼 289px。</li>
+      <li><b>代价</b>：窗格观感更强；主角位同样需 2537（待裁）。</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3><span class="tag c">C</span>极简留白 · 压暗收口 48px</h3>
+    <div class="strip-wrap"><img class="strip" src="samples/night-C-4032x284.png" alt="候选 C 夜间样张" onclick="zoom(this)"></div>
+    <div class="cap"><span>night-C-4032x284.png</span><span><a href="annotated/night-C-annotated.png" target="_blank">标注图</a> · <a href="samples/night-C-4032x284.png" target="_blank">1:1 原图</a></span></div>
+    <ul>
+      <li><b>接缝</b>：x1042–1090 48px 压暗渐变 rgb(6,8,9)→#0A0C10，无框线；比 SR 边略暗 1.8 luma（Δluma mean abs 1.96），读作暗角延伸。</li>
+      <li><b>信息</b>：P0 紧凑无卡壳导航 1380–1920 + 灯环 cx2020；P1 模式标 1130–1330；P2 时间小号 1130,74 + 右翼。</li>
+      <li><b>安全距/留白</b>：首墨 1131（距缝 89px）· 距离→环标签 43px · 中段留白 1030px（2090–3120 无信息墨）。</li>
+      <li><b>优点/代价</b>：<b>不动主角位 2016</b>（冻结值最保守）；但导航无卡壳、留白大，T2 歌词需另排。</li>
+    </ul>
+  </div>
+</div>
+
+<h2>2 · 推荐 A 的 T2 媒体态（歌词 + 音乐翼）</h2>
+<div class="card">
+  <div class="strip-wrap"><img class="strip" src="samples/night-A-T2-media-4032x284.png" alt="A T2 媒体态" onclick="zoom(this)"></div>
+  <div class="cap"><span>night-A-T2-media-4032x284.png：模式标微标签 1130,71 · 导航卡 1130–1770（距离 42/500）· 灯环 cx1830 · 歌词 96 居中 2537 · 音乐翼 3120–3868</span><a href="samples/night-A-T2-media-4032x284.png" target="_blank">1:1 原图</a></div>
+</div>
+
+<h2>3 · 日间推导稿（同一版式 · 正极性）</h2>
+<div class="day-warn"><b>未实车 / 色值待校准</b>：原厂屏分日/夜两套，目前所有实车测试均为夜间；以下仅为同一版式的正极性推导。洞内仍为夜间 baseline 占位（未伪造日间 SR）；接缝按假定 SR 日间边色 #C9D4E0 推导；<b>日夜切换靠什么信号或判据目前未知，列入待验</b>。</div>
+<div class="strip-wrap">
+  <img class="strip" src="annotated/comparison-day-3up-50pct.png" alt="日间三候选并排 50%" onclick="zoom(this)">
+  <div class="cap"><span>day A / B / C（50%）· 主文字 #0B1220 13.10:1 / 次级 #253345 8.97:1（对 #CFD9E4 典型底）· 底 luma 210.5–223.9、S 7.3–10.3%</span><a href="annotated/comparison-day-3up-50pct.png" target="_blank">1:1 打开</a></div>
+</div>
+<div class="grid g3" style="margin-top:12px">
+  <div class="card"><div class="strip-wrap"><img class="strip" src="samples/day-A-4032x284.png" onclick="zoom(this)" alt="day A"></div><div class="cap"><span>day-A-4032x284.png</span><a href="samples/day-A-4032x284.png" target="_blank">1:1</a></div></div>
+  <div class="card"><div class="strip-wrap"><img class="strip" src="samples/day-B-4032x284.png" onclick="zoom(this)" alt="day B"></div><div class="cap"><span>day-B-4032x284.png</span><a href="samples/day-B-4032x284.png" target="_blank">1:1</a></div></div>
+  <div class="card"><div class="strip-wrap"><img class="strip" src="samples/day-C-4032x284.png" onclick="zoom(this)" alt="day C"></div><div class="cap"><span>day-C-4032x284.png</span><a href="samples/day-C-4032x284.png" target="_blank">1:1</a></div></div>
+</div>
+
+<h2>4 · 实测汇总（与 metrics.json 同源）</h2>
+<div class="card">
+  <table>
+    <thead><tr><th>样张</th><th>洞内差</th><th>接缝 Δluma（x1041→1042）</th><th>信息墨 bbox</th><th>带外墨</th><th>接缝带墨</th><th>发丝线</th></tr></thead>
+    <tbody>
+      <tr><td>night-A-T1</td><td class="num good">0 px / max 0</td><td class="num">mean abs 0.08 / max 1.0 / 带内 0.00</td><td class="num">[1169,56–3867,235]</td><td class="num good">0 px</td><td class="num good">0 px</td><td>仅 y=172 / 洞内 0</td></tr>
+      <tr><td>night-B-T1</td><td class="num good">0 px / max 0</td><td class="num">框线列 +27.96（max 31.29；x1043=6.10）</td><td class="num">[1169,56–3867,235]</td><td class="num good">0 px</td><td class="num good">0 px</td><td>仅 y=172 / 洞内 0</td></tr>
+      <tr><td>night-C-T1</td><td class="num good">0 px / max 0</td><td class="num">mean abs 1.96 / max 2.72</td><td class="num">[1131,56–3867,235]</td><td class="num good">0 px</td><td class="num good">0 px</td><td>仅 y=172 / 洞内 0</td></tr>
+      <tr><td>night-A-T2-media</td><td class="num good">0 px / max 0</td><td class="num">mean abs 0.08 / 带内 0.00</td><td class="num">[1130,53–3867,235]</td><td class="num good">0 px</td><td class="num good">0 px</td><td>仅 y=172 / 洞内 0</td></tr>
+      <tr><td>day-A/B/C-T1</td><td class="num good">0 px / max 0</td><td class="num warn">未校准（洞内为夜间 baseline，不作日间接缝判据）</td><td class="num">A/B [1169,56–3867,235]；C [1131,56–3867,235]</td><td class="num good">0 px</td><td class="num good">0 px</td><td>仅 y=172 / 洞内 0</td></tr>
+    </tbody>
+  </table>
+  <div class="grid g2" style="margin-top:14px">
+    <div>
+      <h3>发丝线 y=172 渐隐（夜间 luma）</h3>
+      <table>
+        <tr><th>x</th><th>1042</th><th>1046</th><th>1052</th><th>1060</th><th>1066</th><th>1072</th><th>1082</th><th>1100</th><th>3943</th><th>3944</th></tr>
+        <tr><td>A / C（40px）</td><td class="num">9.57</td><td class="num">12.57</td><td class="num">16.65</td><td class="num">22.72</td><td class="num">28.72</td><td class="num">32.79</td><td class="num">41.08</td><td class="num">40.86</td><td class="num">41.79</td><td class="num">11.86</td></tr>
+        <tr><td>B（24px）</td><td class="num">40.86*</td><td class="num">11.72</td><td class="num">21.00</td><td class="num">32.08</td><td class="num">41.08</td><td class="num">40.86</td><td class="num">41.08</td><td class="num">40.86</td><td class="num">41.79</td><td class="num">11.86</td></tr>
+      </table>
+      <div class="k">* B 的 x=1042 是框线本身；发丝线在 x=1042 处 α=0，24px 内渐隐到满。洞内（x&lt;1042）三候选均 0 像素。</div>
+    </div>
+    <div>
+      <h3>对比度（WCAG）</h3>
+      <table>
+        <tr><th>项</th><th>夜间（对 #0A0C10）</th><th>日间推导（#CFD9E4 / #C9D4E0）</th><th>阈值</th></tr>
+        <tr><td>主文字</td><td class="num good">19.57:1</td><td class="num">13.10 / 12.46:1 <span class="warn">待校准</span></td><td>夜 ≥12.99；日 ≥12</td></tr>
+        <tr><td>次级</td><td class="num good">11.30:1</td><td class="num">8.97 / 8.53:1 <span class="warn">待校准</span></td><td>夜 ≥8.9；日 ≥7</td></tr>
+        <tr><td>模式标（舒适）</td><td class="num">10.85:1</td><td class="num">10.16:1</td><td>目标色相 ±6° 且 S≥15%</td></tr>
+        <tr><td>GO 绿灯</td><td class="num">12.23:1</td><td class="num">4.27:1</td><td>图形 ≥3</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<h2>5 · 与 D-26 地图槽的关系（建议裁定：D-32 模式下废止）</h2>
+<div class="card">
+  <table>
+    <thead><tr><th>D-26 槽位</th><th>几何</th><th>与洞 [0,1042) 关系</th><th>结论</th></tr></thead>
+    <tbody>
+      <tr><td>T1-cruise 推荐 426×284</td><td class="num">x829–1255</td><td class="bad">x829–1041 共 213px 在洞内</td><td>不可用（会向洞内落墨）</td></tr>
+      <tr><td>T1-cruise 备选 505 / 610</td><td class="num">x790–1295 / x737–1347</td><td class="bad">252 / 305px 在洞内</td><td>不可用</td></tr>
+      <tr><td>左贴边 426</td><td class="num">x0–426</td><td class="bad">全部在洞内</td><td>不可用</td></tr>
+      <tr><td>T2 推荐 / 备选</td><td class="num">x1179–1605 / 1140–1645 / 1087–1697</td><td class="warn">洞外，但中心 1392 绑定旧布局，与 D-32 驾驶簇重叠</td><td>坐标失效，不沿用</td></tr>
+    </tbody>
+  </table>
+  <div class="k" style="margin-top:8px">D-26 条文、样张与 <code>MAP_LANE_MODE</code> 配置键保留给旧全宽模式，不删除、不改写（不重开 D-26）；D-32 模式内强制等效 off 并打日志。若产品要地图卡，另立 D-32 子项在 x≥1130 重新定坐标。</div>
+</div>
+
+<h2>6 · 待验 / 待裁 / 还缺什么</h2>
+<div class="grid g3">
+  <div class="card">
+    <h3><span class="chip decide">待裁</span></h3>
+    <ul>
+      <li>版式选 A（推荐）/ B / C</li>
+      <li>主角位：D-32 模式内是否允许 2016 → 2537（A/B 需要；C 不需要；全宽模式 2016 不动）</li>
+      <li>D-26 在 D-32 下废止（建议）或另立 D-32 地图卡</li>
+      <li>接缝收口：A 暗接 / B 框线 / C 压暗</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3><span class="chip todo">待验（实车）</span></h3>
+    <ul>
+      <li>P 档车模 / 动态 SR 多帧接缝边缘色与 Δluma</li>
+      <li>日间整套（SR 日间边色、接缝、对比度实车校准）</li>
+      <li><b>日/夜切换信号或判据未知</b></li>
+      <li>安全层（倒车影像、系统告警、转向灯弹层）是否压过 overlay</li>
+      <li>整屏叠层 + SR 同跑 60fps 与长稳；P↔D 期间叠层无重绘/无闪</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3><span class="chip assume">集成 / 工程</span></h3>
+    <ul>
+      <li><code>--display 1 -S</code> 被 DisplayControlPolicy 拦（result=102，0 窗口）</li>
+      <li><code>move-stack</code> 可用，但约 5.1s 车模 cast 瞬态并重建 SR（t1217282→t1217285）——集成问题，不用叠层遮罩/动画去盖</li>
+      <li>叠层结构：全屏 4032×284 + 洞透明 + 背景满高 + 接缝带 + 发丝线 y=172 仅 x≥1042 + 信息层 y∈[48,236)、x∈[1130,3944]</li>
+      <li>样张字体为系统 Noto + 仓库 Saira 近似，未改 <code>render/</code></li>
+    </ul>
+  </div>
+</div>
+
+<h2>7 · 文件索引</h2>
+<div class="card">
+  <ul>
+    <li><a href="D-32-day-A-triple-v6-states.md">D-32-day-A-triple-v6-states.md</a> — <b>日间正极性版最新（未实车/色值待校准）</b>：SR 右缘实测（平色）、接缝按实测渐变（D 0.650 / P 0.007）、正极性皮与对比度（13.09 / 9.38）、洞内保留与 BAY/BAR 0</li>
+    <li><a href="metrics-day-A-triple-v6.json">metrics-day-A-triple-v6.json</a> — 日间六张样张量测（接缝 / 洞内 / 对比度 / 发丝线 / BAY·BAR / 导引左缘）</li>
+    <li>samples（日间）：<a href="samples/day-D-A-triple-v6-idle-4032x284.png">D 空闲</a> · <a href="samples/day-D-A-triple-v6-music-4032x284.png">D 只音乐</a> · <a href="samples/day-D-A-triple-v6-nav-4032x284.png">D 只导航</a> · <a href="samples/day-D-A-triple-v6-both-4032x284.png">D 共存</a> · <a href="samples/day-P-A-triple-v6-nav-4032x284.png">P 只导航</a> · <a href="samples/day-P-A-triple-v6-idle-4032x284.png">P 空闲</a></li>
+    <li>crops（日间）：<a href="crops/day-seam-D-3x.png">接缝 D 3×</a> · <a href="crops/day-seam-P-3x.png">接缝 P 3×</a> · <a href="crops/day-seam-DP-3x.png">D/P 对照</a></li>
+    <li><a href="D-32-A-triple-v6-states.md">D-32-A-triple-v6-states.md</a> — A‴ v6 夜间收口：导引左缘横向 α 渐隐（硬边消失，BAY 仍 0）、下一句基线 210（线距 8 / 带底 23）；其余未动</li>
+    <li><a href="metrics-A-triple-v6.json">metrics-A-triple-v6.json</a> — A‴ v6 四态量测 + BAY/BAR + 导引左缘硬边判据 + 红线</li>
+    <li>samples（A‴ v6）：<a href="samples/night-A-triple-v6-idle-4032x284.png">空闲</a> · <a href="samples/night-A-triple-v6-music-4032x284.png">只音乐</a> · <a href="samples/night-A-triple-v6-nav-4032x284.png">只导航</a> · <a href="samples/night-A-triple-v6-both-4032x284.png">共存</a></li>
+    <li>crops（A‴ v6 · 1×）：<a href="crops/triple-v6-lane-left-edge-1x.png">导引左缘渐隐</a> · <a href="crops/triple-v6-lyric-baseline-1x.png">歌词下线</a></li>
+    <li><a href="D-32-A-triple-v5-states.md">D-32-A-triple-v5-states.md</a> — A‴ v5（验收 PASS）：BAY/BAR 归零、间距重排（70/56/24/52）、歌词 104+下一句 34、图标 20×20、α/亮柱/光斑、发丝线断开、状态表与红线</li>
+    <li><a href="metrics-A-triple-v5.json">metrics-A-triple-v5.json</a> — A‴ v5 四态量测 + BAY/BAR + 空间利用率 + 红线</li>
+    <li>samples（A‴ v5）：<a href="samples/night-A-triple-v5-idle-4032x284.png">空闲</a> · <a href="samples/night-A-triple-v5-music-4032x284.png">只音乐</a> · <a href="samples/night-A-triple-v5-nav-4032x284.png">只导航</a> · <a href="samples/night-A-triple-v5-both-4032x284.png">共存</a></li>
+    <li>annotated（A‴ v5）：<a href="annotated/night-A-triple-v5-idle-annotated.png">空闲</a> · <a href="annotated/night-A-triple-v5-music-annotated.png">只音乐</a> · <a href="annotated/night-A-triple-v5-nav-annotated.png">只导航</a> · <a href="annotated/night-A-triple-v5-both-annotated.png">共存</a></li>
+    <li>crops（A‴ v5 · 1×）：<a href="crops/triple-v5-lane-clip-1x.png">导引裁剪</a> · <a href="crops/triple-v5-light-corner-1x.png">红绿灯</a> · <a href="crops/triple-v5-mode-energy-1x.png">模式/能耗</a> · <a href="crops/triple-v5-energy-cmd-1x.png">能耗/指令槽</a> · <a href="crops/triple-v5-minimap-hair-1x.png">发丝线断开</a> · <a href="crops/triple-v5-lyric-1x.png">歌词留白</a> · <a href="crops/triple-v5-air-icons-1x.png">空气组图标</a> · <a href="crops/triple-v5-idle-center-1x.png">空闲时间</a></li>
+    <li><a href="D-32-A-triple-v4-states.md">D-32-A-triple-v4-states.md</a> — A‴ v4：红绿灯 SR 右上角、间距规范 24/32/48/64 与前后对比、线性图标方案、状态/显隐优先级表、红线复核</li>
+    <li><a href="metrics-A-triple-v4.json">metrics-A-triple-v4.json</a> — A‴ v4 四态量测 + 空间利用率 + 优先级表 + 红线</li>
+    <li>samples（A‴ v4）：<a href="samples/night-A-triple-v4-idle-4032x284.png">空闲</a> · <a href="samples/night-A-triple-v4-music-4032x284.png">只音乐</a> · <a href="samples/night-A-triple-v4-nav-4032x284.png">只导航</a> · <a href="samples/night-A-triple-v4-both-4032x284.png">共存</a></li>
+    <li>annotated（A‴ v4）：<a href="annotated/night-A-triple-v4-idle-annotated.png">空闲</a> · <a href="annotated/night-A-triple-v4-music-annotated.png">只音乐</a> · <a href="annotated/night-A-triple-v4-nav-annotated.png">只导航</a> · <a href="annotated/night-A-triple-v4-both-annotated.png">共存</a></li>
+    <li>crops（A‴ v4）：<a href="crops/triple-v4-light-corner-3x.png">红绿灯右上角</a> · <a href="crops/triple-v4-mode-energy-2x.png">模式标→能耗</a> · <a href="crops/triple-v4-air-icons-3x.png">空气组图标</a> · <a href="crops/triple-v4-icon-sheet.png">图标方案</a> · <a href="crops/triple-v4-ac-two-groups-2x.png">空调两组</a> · <a href="crops/triple-v4-both-cmd-lyric-2x.png">指令槽→歌词</a></li>
+    <li><a href="D-32-A-triple-v3-states.md">D-32-A-triple-v3-states.md</a> — A‴ v3：四态版式、能耗曲线、空调两组、共存态优先级删除、红绿灯微调、状态/显隐优先级表、红线复核</li>
+    <li><a href="metrics-A-triple-v3.json">metrics-A-triple-v3.json</a> — A‴ v3 四态量测 + 空间利用率 + 优先级表 + 红线</li>
+    <li>samples（A‴ v3）：<a href="samples/night-A-triple-v3-idle-4032x284.png">空闲</a> · <a href="samples/night-A-triple-v3-music-4032x284.png">只音乐</a> · <a href="samples/night-A-triple-v3-nav-4032x284.png">只导航</a> · <a href="samples/night-A-triple-v3-both-4032x284.png">共存</a></li>
+    <li>annotated（A‴ v3）：<a href="annotated/night-A-triple-v3-idle-annotated.png">空闲</a> · <a href="annotated/night-A-triple-v3-music-annotated.png">只音乐</a> · <a href="annotated/night-A-triple-v3-nav-annotated.png">只导航</a> · <a href="annotated/night-A-triple-v3-both-annotated.png">共存</a></li>
+    <li>crops（A‴ v3）：<a href="crops/triple-v3-energy-curve-2x.png">能耗曲线</a> · <a href="crops/triple-v3-ac-two-groups-2x.png">空调两组</a> · <a href="crops/triple-v3-song-right-2x.png">歌名右置</a> · <a href="crops/triple-v3-light-tuned-3x.png">红绿灯微调</a></li>
+    <li><a href="D-32-A-triple-v2-states.md">D-32-A-triple-v2-states.md</a> — A‴ v2：红绿灯两候选位、驾驶模式新位、删除清单、三种空间分配、状态/转场表、显隐矩阵、红线复核</li>
+    <li><a href="metrics-A-triple-v2.json">metrics-A-triple-v2.json</a> — A‴ v2 六张样张量测 + 空间利用率 + 红线</li>
+    <li>samples（A‴ v2）：<a href="samples/night-A-triple-v2-both-4032x284.png">① 共存</a> · <a href="samples/night-A-triple-v2-nav-4032x284.png">② 只导航</a> · <a href="samples/night-A-triple-v2-nav-lightB-4032x284.png">② 候选 B</a> · <a href="samples/night-A-triple-v2-media-4032x284.png">③ 只音乐</a> · <a href="samples/night-A-triple-v2-cruise-4032x284.png">巡航</a> · <a href="samples/night-A-triple-v2-t0-4032x284.png">T0</a> · <a href="samples/night-A-triple-v2-cruise-W1-4032x284.png">天气 W1</a></li>
+    <li>annotated（A‴ v2）：<a href="annotated/night-A-triple-v2-both-annotated.png">① 共存</a> · <a href="annotated/night-A-triple-v2-nav-annotated.png">② 只导航</a> · <a href="annotated/night-A-triple-v2-nav-lightB-annotated.png">候选 B</a> · <a href="annotated/night-A-triple-v2-media-annotated.png">③ 只音乐</a> · <a href="annotated/night-A-triple-v2-cruise-annotated.png">巡航</a> · <a href="annotated/night-A-triple-v2-t0-annotated.png">T0</a></li>
+    <li>crops（A‴ v2）：<a href="crops/triple-v2-light-A-2x.png">红绿灯 A</a> · <a href="crops/triple-v2-light-B-2x.png">红绿灯 B</a> · <a href="crops/triple-v2-mode-tag-2x.png">模式标新位</a> · <a href="crops/triple-v2-energy-ac-2x.png">能耗续航+空调卡</a> · <a href="crops/triple-v2-both-minimap-lyric-2x.png">共存净空</a></li>
+    <li><a href="D-32-A-triple-states.md">D-32-A-triple-states.md</a> — A‴ v1：版式分区、SR 车道线取证与几何假设、状态/转场表、元素显隐矩阵、降级顺序、metrics 摘要</li>
+    <li><a href="metrics-A-triple.json">metrics-A-triple.json</a> — A‴ 四态量测 + 车道线取证 + 字体对比 + 红线复核</li>
+    <li>samples（A‴）：<a href="samples/night-A-triple-t0-4032x284.png">t0</a> · <a href="samples/night-A-triple-cruise-4032x284.png">cruise</a> · <a href="samples/night-A-triple-nav-4032x284.png">nav</a> · <a href="samples/night-A-triple-media-4032x284.png">media</a> · <a href="samples/night-A-triple-cruise-W1-4032x284.png">cruise-W1</a> · <a href="samples/font-compare-lyrics-104-4032x460.png">字体对比</a></li>
+    <li>annotated（A‴）：<a href="annotated/night-A-triple-t0-annotated.png">t0</a> · <a href="annotated/night-A-triple-cruise-annotated.png">cruise</a> · <a href="annotated/night-A-triple-nav-annotated.png">nav</a> · <a href="annotated/night-A-triple-media-annotated.png">media</a></li>
+    <li>crops（A‴）：<a href="crops/triple-sr-nav-2x.png">SR 车道 2×（导航）</a> · <a href="crops/triple-sr-cruise-2x.png">SR 车道 2×（巡航）</a> · <a href="crops/triple-song-card-2x.png">歌名卡</a> · <a href="crops/triple-minimap-2x.png">微地图</a> · <a href="crops/triple-vehicle-cluster-2x.png">车辆簇</a> · <a href="crops/triple-weather-W1-vs-W2-2x.png">天气 W1/W2</a></li>
+    <li><a href="D-32-sr-slot-overlay.md">D-32-sr-slot-overlay.md</a> — v1 完整规格草案（含可直接合入 <code>fs-info-layer.md</code> 的 §0 / §2.1 / §2.5 / §4.10 / §7 第 52 条 / §8 / §11.7 文本、合入行号锚点、实测表、推荐理由）</li>
+    <li><a href="D-32-A-prime-v2-states.md">D-32-A-prime-v2-states.md</a> — A′ v2 六条反馈：状态/转场表、导航新位 0 遮挡、巡航/媒体两态、发丝线联动（断点对齐）</li>
+    <li><a href="metrics-A-prime-v2.json">metrics-A-prime-v2.json</a> — A′ v2 量测（导航新位/车速保护框 0 遮挡、SR 区对比度、右侧留白、hairline_sr_linkage）</li>
+    <li><a href="annotated/seam-hairline-link-3x.png">annotated/seam-hairline-link-3x.png</a> — 发丝线与 SR 联动 3× 接缝对比图</li>
+    <li><a href="D-32-increment-A-prime.md">D-32-increment-A-prime.md</a> — D-32-Δ1 增量文本（洞 → 复合区；SR 复合区轻量元素 + 右侧重排；验收与待验/待裁）</li>
+    <li><a href="metrics.json">metrics.json</a> — v1 原始量测（洞差、接缝剖面、发丝线剖面、信息墨 bbox/带外、对比度、SR 统计）</li>
+    <li><a href="metrics-A-prime.json">metrics-A-prime.json</a> — A-prime 量测（各元素遮挡 bbox、SR 区对比度、右侧留白、SR 保留率）</li>
+    <li><a href="samples/night-A-prime-4032x284.png">samples/night-A-prime-4032x284.png</a> · <a href="annotated/night-A-prime-annotated.png">annotated/night-A-prime-annotated.png</a></li>
+    <li>samples：<a href="samples/night-A-4032x284.png">night-A</a> · <a href="samples/night-B-4032x284.png">night-B</a> · <a href="samples/night-C-4032x284.png">night-C</a> · <a href="samples/night-A-T2-media-4032x284.png">night-A-T2-media</a> · <a href="samples/day-A-4032x284.png">day-A</a> · <a href="samples/day-B-4032x284.png">day-B</a> · <a href="samples/day-C-4032x284.png">day-C</a></li>
+    <li>annotated：<a href="annotated/night-A-annotated.png">night-A-annotated</a> · <a href="annotated/night-B-annotated.png">night-B-annotated</a> · <a href="annotated/night-C-annotated.png">night-C-annotated</a> · <a href="annotated/comparison-night-3up-50pct.png">夜间并排</a> · <a href="annotated/comparison-day-3up-50pct.png">日间并排</a></li>
+    <li>crops：<a href="crops/seam-A-3x.png">seam-A-3x</a> · <a href="crops/seam-B-3x.png">seam-B-3x</a> · <a href="crops/seam-C-3x.png">seam-C-3x</a> · <a href="crops/sr-slot-baseline-night-1042x284.png">SR 槽 baseline 原样</a></li>
+  </ul>
+</div>
+
+<footer>
+  D-32 规格草案 v1 · 2026-12-18 · 静态版式与量测，不做代码实现；仓库只读，未 commit / push。样张读数均为演示占位数据；日间为未实车/色值待校准推导稿。
+</footer>
+</div>
+<div class="lightbox" id="lb" onclick="this.classList.remove('on')"><img id="lbimg" alt=""></div>
+<script>
+function zoom(el){var lb=document.getElementById('lb'),im=document.getElementById('lbimg');im.src=el.src;lb.classList.add('on');}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')document.getElementById('lb').classList.remove('on');});
+</script>
+</body>
+</html>
