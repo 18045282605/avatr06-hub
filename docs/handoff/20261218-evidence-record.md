@@ -10,14 +10,12 @@
 
 完整归档包（精选集已入库，全量需向用户索取）：
 
-| 项 | 值 |
-|---|---|
-| 包名 | `r4-slim.tar.gz` |
-| 大小 | 17 MB |
-| 包含文件数 | 279 项 |
-| sha256 | `10aa709de253c7bca2f22d55c193079fb4d70b39d4a72cd3b2c082cc1ebd000c` |
+| 包名 | 大小 | 文件数 | sha256 |
+|---|---|---|---|
+| `r4-slim.tar.gz` | 17 MB | 279 项 | `10aa709de253c7bca2f22d55c193079fb4d70b39d4a72cd3b2c082cc1ebd000c` |
+| `r4-rawlogs.tar.gz` | 24 MB | 32 项 | `23ac20da4f175b5248f47d8efbf19ffaa4d58ef1e00c6d920c1d84c03f0d3a47` |
 
-**精选集入库位置**：`docs/handoff/evidence-20261218/`（31 个文件 / 1,667,709 字节，`manifest.sha256` 在同目录）。
+**精选集入库位置**：`docs/handoff/evidence-20261218/`（39 个文件 / 1,689,494 字节，`manifest.sha256` 在同目录）。
 
 ---
 
@@ -129,12 +127,13 @@
 
 ## 八、产物清单
 
-### 8.1 已入库精选集（31 文件，1,667,709 字节）
+### 8.1 已入库精选集（39 文件，1,689,494 字节）
 
 清单与 sha256 见：`docs/handoff/evidence-20261218/manifest.sha256`
 
 包含：
 - 核心结论：`r4-全结论合集.md`、`00-总汇总.md` + 14 个 `conclusion.md`
+- rawlogs 八区结论：`rawlogs-conclusions/01-turn.md` ~ `08-odo.md`（与 s2-signals 同内容，独立归档自 r4-rawlogs 包）
 - 工具脚本：4 个 `.ps1`
 - 日志：`logcat-sample.txt`（536K，≤2MB 直接收）
 - 性能数据：`perf-summary.json`
@@ -145,9 +144,10 @@
 | 项 | 大小 | 说明 |
 |---|---|---|
 | `r4-slim.tar.gz` 全量 | 17MB / 279 项 | sha256=`10aa709de253c7bca2f22d55c193079fb4d70b39d4a72cd3b2c082cc1ebd000c` |
-| 原始 logcat | 41MB | 用户本机；入库只收了 sample 536K |
+| `r4-rawlogs.tar.gz` 全量 | 24MB / 32 项 | sha256=`23ac20da4f175b5248f47d8efbf19ffaa4d58ef1e00c6d920c1d84c03f0d3a47`；八区 conclusion.md 已入库，`raw.txt`/`raw-full.txt`（共 ~23MB）需向用户索取 |
+| 整机 logcat sample | 41MB（用户早先口头） | 本轮实际信号挖掘八区 raw 共 24MB（见 rawlogs 包）；整机 logcat 41MB 未单独提供 |
 | 重复旧回传包 | sr-test/sr-only zip | 归档包已覆盖，不再单独索取 |
-| raw-full.txt / 帧序列 jpg | 大量 | 归档包内，仓库已筛去 |
+| raw-full.txt / 帧序列 jpg | 大量 | slim 包内 raw-full 与帧序列 jpg 仓库已筛去 |
 
 ---
 
