@@ -2,40 +2,57 @@
 /**
  * 本地模型 v0.4.0 十张图验收工具（零 npm 依赖，Node 22）
  *
- * 检查项：
+ * 裁决后口径（2026-12-18）：
+ *   A 洞区 bbox   窗口 x∈[0,899], y∈[0,283]；墨迹阈值 夜 L8>40 / 日 L8<200；
+ *               基准为同主题底图同阈值同窗口实测 bbox；|bbox-base_bbox|<=2（每边）；
+ *               间隔带 x∈[806,918] 墨迹须为 0；不再判整洞 bbox。
+ *   B 对比度     主 >= 7.0、次 >= 4.5（日夜同一套）；6.73/8.89 仅登记为设计名义值；
+ *               回归判据 CR_out >= CR_base - 0.2；实心点 <3 取实心最低值并标 declared，
+ *               不得用补足点判 FAIL；实心最低 <TH 且底图同点 <TH 且降幅 <=0.2 → 存量缺陷，
+ *               登记不计 FAIL，附最小改法。
+ *   C 极性       polarity = night ? +1 : -1；元素 Δ = polarity*(L - L_bg_local) >= 16；
+ *               洞区 Δ >= 30，落成固定阈值 40/200；洞区背景取 x∈[806,918] 中位。
+ *
+ * 其他检查：
  *   1 尺寸与格式   精确 4032×284 / PNG 8-bit RGB / 无 alpha
- *   2 内容 bbox   洞区 [0,0,1042,284) 内 L>40 墨迹 bbox 对照 [220,0,803,277]
- *   3 语音形态 C  中段居中 2493、段 2408–2578、左右接点各 29px，接点列整列连续无断墨
- *   4 对比度      主文字 / 次级文字对底（WCAG p95/p50），默认阈值 6.73:1 / 8.89:1
- *   5 禁区        洞区非预期内容、内容带 y∈[48,236) 带外干净、发丝线到 x=3943、x≥3944 等于底图
+ *   3 语音形态 C   --voice-ref（同主题质感 T）下按横向波形+外侧 29px 渐变校验；
+ *               未给 --voice-ref 时保留旧竖向墨迹列模式。
+ *   5 禁区         内容带外干净、发丝线到 x=3943、x≥3944 等于底图（极性感知）。
  *
- * 输出：<out>/report.html（一页 PASS/FAIL 表 + 失败项坐标）、<out>/report.json（明细）。
- * 依赖：仅 node:zlib（PNG 自解：8-bit、非隔行、灰度/RGB/灰度+Alpha/RGBA/调色板）。
- *
- * 用法与退出码见 --help。
+ * 输出：<out>/report.html（一页 PASS/FAIL 表 + 失败项坐标 + 存量缺陷清单）、<out>/report.json（明细）。
  */
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
+import { fileURLToPath } from "node:url";
 
-const VERSION = "0.1.0";
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const VERSION = "0.2.0";
 
 const DEFAULTS = {
   width: 4032,
   height: 284,
-  inkLuma: 40,
-  expectedBbox: [220, 0, 803, 277],
-  bboxScope: "hole",
-  bboxTol: 2,
-  hole: [0, 0, 1042, 284],
+  theme: "night",
+  holeWindow: [0, 0, 899, 283],
+  gapX: [806, 918],
+  holeInkThreshold: { night: 40, day: 200 },
+  holeDelta: 30,
+  inkDelta: 16,
   band: [48, 236],
+  bboxTol: 2,
   voiceCenter: 2493,
   voiceSpan: [2408, 2578],
   voiceJoint: 29,
   voiceTol: 2,
+  voiceChangedSpan: [2380, 2606],
+  voiceYBand: { night: [167, 183], day: [167, 177] },
   voiceMinColInk: 2,
-  primaryThreshold: 6.73,
-  secondaryThreshold: 8.89,
+  primaryThreshold: 7.0,
+  secondaryThreshold: 4.5,
+  designNominal: { primary: 6.73, secondary: 8.89 },
+  regressionTol: 0.2,
+  solidMin: 3,
+  elements: path.join(SCRIPT_DIR, "v040-elements.json"),
   hairlineY: 172,
   hairlineEnd: 3943,
   rightBoundary: 3944,
@@ -45,35 +62,40 @@ const DEFAULTS = {
   out: path.join("out", "qa-v040")
 };
 
-const USAGE = `accept-v040 ${VERSION} — 本地模型 v0.4.0 十张图验收工具
+const USAGE = `accept-v040 ${VERSION} — 本地模型 v0.4.0 十张图验收工具（2026-12-18 裁决口径）
 
 用法：
-  node tools/qa/accept-v040.mjs --input <PNG|目录> [--input ...] [选项]
+  node tools/qa/accept-v040.mjs --theme night|day --input <PNG|目录> [--input ...] [选项]
 
 必填：
+  --theme night|day           主题：决定极性（夜 +1 / 日 -1）、洞区墨迹阈值（夜 L8>40 / 日 L8<200）、语音 y 带
   --input <file|dir>          待检 PNG 或目录（目录取顶层 *.png，按文件名排序）；可重复
 
 输入与输出：
-  --base <PNG>                底图（4032×284）。提供后校验 x≥3944 与底图逐像素一致、
-                              以及 y=172 发丝线右端恰好到 x=3943；不提供则这两项 SKIP
+  --base <PNG>                同主题底图（放开）。用于 A 洞区 bbox 基准、B 对比度回归基线、x≥3944 逐像素比对
+  --voice-ref <PNG>           同主题语音参照底图（质感 T）。提供后 check3 以与参照的差异校验横向波形与外侧 29px 渐变；
+                              输入与参照逐像素一致时视为无语音层（PASS / applicable=false）
+  --elements <json>           对比度元素测点配置，默认 tools/qa/v040-elements.json
   --out <dir>                 输出目录，默认 ${DEFAULTS.out}（写出 report.html / report.json）
 
-判定参数（默认值即 v0.4.0 验收口径）：
-  --ink-luma <n>              墨迹阈值 L>n，默认 ${DEFAULTS.inkLuma}（Rec.709 luma）
-  --expected-bbox x0,y0,x1,y1 期望内容 bbox（含端点），默认 ${DEFAULTS.expectedBbox.join(",")}
-  --bbox-scope hole|full      bbox 统计域：hole=洞区内（默认），full=整图
-  --bbox-tol <n>              期望 bbox 每边容差（px），默认 ${DEFAULTS.bboxTol}；同时用作洞区预期内容外扩量
-  --hole x0,y0,x1,y1          洞区（半开），默认 ${DEFAULTS.hole.join(",")}
+判定参数（默认值即裁决口径）：
+  --hole-window x0,y0,x1,y1   A 洞区统计窗口（含端点），默认 ${DEFAULTS.holeWindow.join(",")}
+  --gap-x x0,x1               A 间隔带 x 范围（含端点，全高），墨迹须为 0，默认 ${DEFAULTS.gapX.join(",")}
+  --hole-ink-threshold <n>    覆盖洞区固定墨迹阈值（默认 夜 40 / 日 200）
+  --hole-delta <n>            洞区 Δ 名义阈值（登记用），默认 ${DEFAULTS.holeDelta}
+  --bbox-tol <n>              |bbox - base_bbox| 每边容差，默认 ${DEFAULTS.bboxTol}
+  --ink-delta <n>             元素 Δ = polarity*(L - L_bg_local) >= n，默认 ${DEFAULTS.inkDelta}
+  --primary-threshold <n>     主文字对比度下限，默认 ${DEFAULTS.primaryThreshold}
+  --secondary-threshold <n>   次级/附加文字对比度下限，默认 ${DEFAULTS.secondaryThreshold}
+  --regression-tol <n>        CR_out >= CR_base - n，默认 ${DEFAULTS.regressionTol}
+  --solid-min <n>             实心点最少个数，默认 ${DEFAULTS.solidMin}；不足标 declared 且不用补足点判 FAIL
   --band y0,y1                内容带 y∈[y0,y1)（半开），默认 ${DEFAULTS.band.join(",")}
   --voice-center <n>          语音 C 中段中心，默认 ${DEFAULTS.voiceCenter}
   --voice-span x0,x1          语音 C 中段端点（含端点），默认 ${DEFAULTS.voiceSpan.join(",")}
   --voice-joint <n>           左右接点宽度（各 n 列），默认 ${DEFAULTS.voiceJoint}
-  --voice-tol <n>             中段端点 / 中心允许偏差，默认 ${DEFAULTS.voiceTol}
-  --voice-min-col-ink <n>     判定为语音列的列内最少墨迹像素，默认 ${DEFAULTS.voiceMinColInk}
-  --primary-region x0,y0,x1,y1    主文字区域（含端点）；未给则对比度该项 SKIP
-  --secondary-region x0,y0,x1,y1  次级文字区域（含端点）；未给则对比度该项 SKIP
-  --primary-threshold <n>     主文字对比度下限，默认 ${DEFAULTS.primaryThreshold}
-  --secondary-threshold <n>   次级文字对比度下限，默认 ${DEFAULTS.secondaryThreshold}
+  --voice-changed-span x0,x1  横向波形实际改动列期望范围（含端点），默认 ${DEFAULTS.voiceChangedSpan.join(",")}
+  --voice-tol <n>             中心 / 端点允许偏差，默认 ${DEFAULTS.voiceTol}
+  --voice-min-col-ink <n>     旧模式：判定为语音列的列内最少墨迹像素，默认 ${DEFAULTS.voiceMinColInk}
   --hairline-y <n>            发丝线所在行，默认 ${DEFAULTS.hairlineY}
   --hairline-end <n>          发丝线应到达的最后一列，默认 ${DEFAULTS.hairlineEnd}
   --right-boundary <n>        右边界：x≥该列必须等于底图，默认 ${DEFAULTS.rightBoundary}
@@ -83,14 +105,13 @@ const USAGE = `accept-v040 ${VERSION} — 本地模型 v0.4.0 十张图验收工
   -h, --help                  显示本帮助
 
 退出码：
-  0  所有图总判定 PASS
+  0  所有图总判定 PASS（存量缺陷登记不计 FAIL）
   1  存在 FAIL 或 SKIP（未完成验收）
   2  参数 / 输入错误
 
 示例：
-  node tools/qa/accept-v040.mjs --input deliverables/map-lane-284 \\
-    --base docs/qa/assets/20261217/base-4032x284.png \\
-    --primary-region 3100,60,3700,120 --secondary-region 3100,140,3700,200
+  node tools/qa/accept-v040.mjs --theme day --input out/day --base out/日_放开_4032x284.png \\
+    --voice-ref out/日_质感_4032x284.png --out out/qa-day
 `;
 
 class UsageError extends Error {}
@@ -125,36 +146,34 @@ function parseInts(name, raw, count, opts) {
   return parts.map((part) => parseIntStrict(name, part.trim(), opts));
 }
 
-function parseRegion(name, raw) {
-  const [x0, y0, x1, y1] = parseInts(name, raw, 4, { min: 0 });
-  if (x0 > x1 || y0 > y1) {
-    throw new UsageError(`--${name} 要求 x0≤x1 且 y0≤y1，收到：${raw}`);
-  }
-  return [x0, y0, x1, y1];
-}
-
 function parseArgs(argv) {
   const opts = {
     inputs: [],
     base: null,
+    theme: DEFAULTS.theme,
     out: DEFAULTS.out,
+    elements: DEFAULTS.elements,
+    voiceRef: null,
     width: DEFAULTS.width,
     height: DEFAULTS.height,
-    inkLuma: DEFAULTS.inkLuma,
-    expectedBbox: [...DEFAULTS.expectedBbox],
-    bboxScope: DEFAULTS.bboxScope,
-    bboxTol: DEFAULTS.bboxTol,
-    hole: [...DEFAULTS.hole],
+    holeWindow: [...DEFAULTS.holeWindow],
+    gapX: [...DEFAULTS.gapX],
+    holeInkThreshold: null,
+    holeDelta: DEFAULTS.holeDelta,
+    inkDelta: DEFAULTS.inkDelta,
     band: [...DEFAULTS.band],
+    bboxTol: DEFAULTS.bboxTol,
     voiceCenter: DEFAULTS.voiceCenter,
     voiceSpan: [...DEFAULTS.voiceSpan],
     voiceJoint: DEFAULTS.voiceJoint,
     voiceTol: DEFAULTS.voiceTol,
+    voiceChangedSpan: [...DEFAULTS.voiceChangedSpan],
     voiceMinColInk: DEFAULTS.voiceMinColInk,
-    primaryRegion: null,
-    secondaryRegion: null,
     primaryThreshold: DEFAULTS.primaryThreshold,
     secondaryThreshold: DEFAULTS.secondaryThreshold,
+    designNominal: { ...DEFAULTS.designNominal },
+    regressionTol: DEFAULTS.regressionTol,
+    solidMin: DEFAULTS.solidMin,
     hairlineY: DEFAULTS.hairlineY,
     hairlineEnd: DEFAULTS.hairlineEnd,
     rightBoundary: DEFAULTS.rightBoundary,
@@ -164,9 +183,10 @@ function parseArgs(argv) {
   };
 
   const takesValue = new Set([
-    "input", "base", "out", "ink-luma", "expected-bbox", "bbox-scope", "bbox-tol", "hole", "band",
-    "voice-center", "voice-span", "voice-joint", "voice-tol", "voice-min-col-ink",
-    "primary-region", "secondary-region", "primary-threshold", "secondary-threshold",
+    "input", "base", "theme", "out", "elements", "voice-ref", "hole-window", "gap-x",
+    "hole-ink-threshold", "hole-delta", "ink-delta", "band", "bbox-tol",
+    "voice-center", "voice-span", "voice-joint", "voice-tol", "voice-changed-span", "voice-min-col-ink",
+    "primary-threshold", "secondary-threshold", "regression-tol", "solid-min",
     "hairline-y", "hairline-end", "right-boundary", "hairline-diff", "base-tol", "samples"
   ]);
 
@@ -182,27 +202,30 @@ function parseArgs(argv) {
     switch (key) {
       case "input": opts.inputs.push(raw); break;
       case "base": opts.base = raw; break;
-      case "out": opts.out = raw; break;
-      case "ink-luma": opts.inkLuma = parseNumber("ink-luma", raw); break;
-      case "expected-bbox": opts.expectedBbox = parseInts("expected-bbox", raw, 4, { min: 0 }); break;
-      case "bbox-scope":
-        if (raw !== "hole" && raw !== "full") {
-          throw new UsageError(`--bbox-scope 只支持 hole / full，收到：${raw}`);
-        }
-        opts.bboxScope = raw;
+      case "theme":
+        if (raw !== "night" && raw !== "day") throw new UsageError(`--theme 只支持 night / day，收到：${raw}`);
+        opts.theme = raw;
         break;
-      case "bbox-tol": opts.bboxTol = parseIntStrict("bbox-tol", raw); break;
-      case "hole": opts.hole = parseInts("hole", raw, 4, { min: 0 }); break;
+      case "out": opts.out = raw; break;
+      case "elements": opts.elements = raw; break;
+      case "voice-ref": opts.voiceRef = raw; break;
+      case "hole-window": opts.holeWindow = parseInts("hole-window", raw, 4, { min: 0 }); break;
+      case "gap-x": opts.gapX = parseInts("gap-x", raw, 2, { min: 0 }); break;
+      case "hole-ink-threshold": opts.holeInkThreshold = parseIntStrict("hole-ink-threshold", raw, { min: 0, max: 255 }); break;
+      case "hole-delta": opts.holeDelta = parseIntStrict("hole-delta", raw); break;
+      case "ink-delta": opts.inkDelta = parseIntStrict("ink-delta", raw); break;
       case "band": opts.band = parseInts("band", raw, 2, { min: 0 }); break;
+      case "bbox-tol": opts.bboxTol = parseIntStrict("bbox-tol", raw); break;
       case "voice-center": opts.voiceCenter = parseIntStrict("voice-center", raw); break;
       case "voice-span": opts.voiceSpan = parseInts("voice-span", raw, 2, { min: 0 }); break;
       case "voice-joint": opts.voiceJoint = parseIntStrict("voice-joint", raw, { min: 1 }); break;
       case "voice-tol": opts.voiceTol = parseIntStrict("voice-tol", raw); break;
+      case "voice-changed-span": opts.voiceChangedSpan = parseInts("voice-changed-span", raw, 2, { min: 0 }); break;
       case "voice-min-col-ink": opts.voiceMinColInk = parseIntStrict("voice-min-col-ink", raw, { min: 1 }); break;
-      case "primary-region": opts.primaryRegion = parseRegion("primary-region", raw); break;
-      case "secondary-region": opts.secondaryRegion = parseRegion("secondary-region", raw); break;
       case "primary-threshold": opts.primaryThreshold = parseNumber("primary-threshold", raw, { min: 1 }); break;
       case "secondary-threshold": opts.secondaryThreshold = parseNumber("secondary-threshold", raw, { min: 1 }); break;
+      case "regression-tol": opts.regressionTol = parseNumber("regression-tol", raw, { min: 0 }); break;
+      case "solid-min": opts.solidMin = parseIntStrict("solid-min", raw, { min: 1 }); break;
       case "hairline-y": opts.hairlineY = parseIntStrict("hairline-y", raw); break;
       case "hairline-end": opts.hairlineEnd = parseIntStrict("hairline-end", raw); break;
       case "right-boundary": opts.rightBoundary = parseIntStrict("right-boundary", raw); break;
@@ -215,13 +238,31 @@ function parseArgs(argv) {
   if (!opts.inputs.length) throw new UsageError("缺少 --input（PNG 或目录）");
   const [vx0, vx1] = opts.voiceSpan;
   if (vx0 >= vx1) throw new UsageError(`--voice-span 要求 x0<x1，收到：${opts.voiceSpan.join(",")}`);
+  const [vc0, vc1] = opts.voiceChangedSpan;
+  if (vc0 >= vc1) throw new UsageError(`--voice-changed-span 要求 x0<x1，收到：${opts.voiceChangedSpan.join(",")}`);
   if (opts.band[0] >= opts.band[1]) throw new UsageError(`--band 要求 y0<y1，收到：${opts.band.join(",")}`);
-  const [hx0, hy0, hx1, hy1] = opts.hole;
-  if (hx0 >= hx1 || hy0 >= hy1) throw new UsageError(`--hole 要求 x0<x1 且 y0<y1，收到：${opts.hole.join(",")}`);
+  const [w0, w1, w2, w3] = opts.holeWindow;
+  if (w0 > w2 || w1 > w3) throw new UsageError(`--hole-window 要求 x0≤x1 且 y0≤y1，收到：${opts.holeWindow.join(",")}`);
+  if (opts.gapX[0] > opts.gapX[1]) throw new UsageError(`--gap-x 要求 x0≤x1，收到：${opts.gapX.join(",")}`);
   if (opts.hairlineY >= opts.height || opts.hairlineY < 0) {
     throw new UsageError(`--hairline-y 超出画面高度：${opts.hairlineY}`);
   }
+  opts.polarity = opts.theme === "night" ? 1 : -1;
+  opts.holeInkThreshold = opts.holeInkThreshold ?? DEFAULTS.holeInkThreshold[opts.theme];
+  opts.voiceYBand = [...DEFAULTS.voiceYBand[opts.theme]];
   return opts;
+}
+
+/* ----------------------------- 极性 / 墨迹判定 ----------------------------- */
+
+// C: polarity = night ? +1 : -1；洞区固定阈值 夜 L8>40 / 日 L8<200
+function isInkLuma(l, opts) {
+  return opts.polarity > 0 ? l > opts.holeInkThreshold : l < opts.holeInkThreshold;
+}
+
+// C: 元素 Δ = polarity*(L - L_bg_local) >= inkDelta (默认 16)
+function deltaFromBg(l, bgLocal, opts) {
+  return opts.polarity * (l - bgLocal);
 }
 
 /* ----------------------------- 文件收集 ----------------------------- */
@@ -439,7 +480,7 @@ function loadImage(file) {
 
 /* ----------------------------- 通用统计工具 ----------------------------- */
 
-const INK = 40; // 仅默认值说明用；实际阈值从 opts.inkLuma 取
+const INK = 40; // 旧函数保留说明
 
 function bboxOf(pixels) {
   if (!pixels.length) return null;
@@ -476,6 +517,10 @@ function round1(v) {
 
 function round2(v) {
   return Math.round(v * 100) / 100;
+}
+
+function round3(v) {
+  return Math.round(v * 1000) / 1000;
 }
 
 function round4(v) {
@@ -536,98 +581,130 @@ function checkFormat(image, opts) {
   };
 }
 
-/* ----------------------------- 检查 2：内容 bbox ----------------------------- */
+/* ----------------------------- 检查 2：洞区 bbox（A 裁决） ----------------------------- */
 
-function checkBbox(image, opts) {
-  const failures = [];
+function medianOf(arr) {
+  if (!arr.length) return null;
+  const s = [...arr].sort((a, b) => a - b);
+  const mid = s.length >> 1;
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+}
+
+function inkHitsInBox(luma, width, height, box, opts) {
+  const [x0, y0, x1, y1] = box;
+  const hits = [];
+  for (let y = Math.max(0, y0); y <= Math.min(height - 1, y1); y++) {
+    const row = y * width;
+    for (let x = Math.max(0, x0); x <= Math.min(width - 1, x1); x++) {
+      if (isInkLuma(luma[row + x], opts)) hits.push({ x, y, l: round1(luma[row + x]) });
+    }
+  }
+  return hits;
+}
+
+function checkBbox(image, baseImage, opts) {
   const { luma, meta } = image;
   const width = meta.width;
   const height = meta.height;
-  const [hx0, hy0, hx1, hy1] = opts.hole;
-  const expected = opts.expectedBbox;
+  const failures = [];
+  const windowBox = opts.holeWindow; // inclusive x∈[0,899], y∈[0,283]
+  const gapXs = opts.gapX;
 
-  const fullHits = scanInkRegion(luma, width, height, [0, 0, width, height], opts.inkLuma);
-  const fullBbox = bboxOf(fullHits);
-  const holeHits = scanInkRegion(luma, width, height, [hx0, hy0, hx1, hy1], opts.inkLuma);
-  const holeBbox = bboxOf(holeHits);
-  const bbox = opts.bboxScope === "full" ? fullBbox : holeBbox;
-  const scopeLabel = opts.bboxScope === "full" ? "整图" : "洞区";
+  const hits = inkHitsInBox(luma, width, height, windowBox, opts);
+  const bbox = bboxOf(hits);
+  const outGapHits = inkHitsInBox(luma, width, height, [gapXs[0], 0, gapXs[1], height - 1], opts);
 
-  let deltas = null;
-  let withinHole = null;
-  const edgeContact = { left: 0, right: 0, top: 0, bottom: 0 };
-
-  for (const p of holeHits) {
-    if (p.x === hx0) edgeContact.left++;
-    if (p.x === hx1 - 1) edgeContact.right++;
-    if (p.y === hy0) edgeContact.top++;
-    if (p.y === hy1 - 1) edgeContact.bottom++;
+  // 洞区背景：x∈[806,918] 全列中位 L8
+  const bgVals = [];
+  for (let y = 0; y < height; y++) {
+    for (let x = gapXs[0]; x <= gapXs[1]; x++) bgVals.push(luma[y * width + x]);
   }
+  const holeBgMedian = medianOf(bgVals);
+
+  const metrics = {
+    rule: "A 裁决：窗口 [0,0,899,283]，|bbox-base_bbox|<=2（每边），gap x806–918 墨迹 0",
+    theme: opts.theme,
+    polarity: opts.polarity,
+    inkThresholdRule: opts.polarity > 0 ? `L8 > ${opts.holeInkThreshold}` : `L8 < ${opts.holeInkThreshold}`,
+    fixedThreshold: opts.holeInkThreshold,
+    holeBgMedianLuma: round1(holeBgMedian),
+    holeDelta: opts.holeDelta,
+    derivedThresholdFromBg: round1(holeBgMedian + opts.polarity * opts.holeDelta),
+    window: windowBox,
+    bbox,
+    bboxPx: hits.length,
+    gapX: gapXs,
+    gapInkPx: outGapHits.length,
+    gapInkBbox: bboxOf(outGapHits),
+    gapInkSamples: outGapHits.slice(0, opts.maxSamples)
+  };
+
+  if (!baseImage) {
+    return {
+      id: "2",
+      name: "洞区 bbox（对底图基准）",
+      status: "SKIP",
+      reason: "未提供 --base，无法取得同主题底图同阈值同窗口 bbox 基准",
+      failures: [],
+      metrics
+    };
+  }
+
+  const baseHits = inkHitsInBox(baseImage.luma, width, height, windowBox, opts);
+  const baseBbox = bboxOf(baseHits);
+  const baseGapHits = inkHitsInBox(baseImage.luma, width, height, [gapXs[0], 0, gapXs[1], height - 1], opts);
+  metrics.baseBbox = baseBbox;
+  metrics.baseBboxPx = baseHits.length;
+  metrics.baseGapInkPx = baseGapHits.length;
+  metrics.bboxTol = opts.bboxTol;
 
   if (!bbox) {
     failures.push({
-      message: `${scopeLabel}内 L>${opts.inkLuma} 墨迹为空，无法得到 bbox`,
-      coords: null
+      message: `窗口 [${windowBox.join(",")}] 内 ${metrics.inkThresholdRule} 墨迹为空，无法得到 bbox`,
+      coords: { window: windowBox }
     });
+    metrics.deltas = null;
+  } else if (!baseBbox) {
+    failures.push({
+      message: `底图在窗口 [${windowBox.join(",")}] 内墨迹为空，无法作为 bbox 基准`,
+      coords: { window: windowBox }
+    });
+    metrics.deltas = null;
   } else {
-    deltas = [
-      bbox[0] - expected[0],
-      bbox[1] - expected[1],
-      bbox[2] - expected[2],
-      bbox[3] - expected[3]
-    ];
-    withinHole = bbox[0] >= hx0 && bbox[1] >= hy0 && bbox[2] <= hx1 - 1 && bbox[3] <= hy1 - 1;
-    const overTol = deltas.some((d) => Math.abs(d) > opts.bboxTol);
-    if (!withinHole) {
+    const deltas = [bbox[0] - baseBbox[0], bbox[1] - baseBbox[1], bbox[2] - baseBbox[2], bbox[3] - baseBbox[3]];
+    metrics.deltas = deltas;
+    if (deltas.some((d) => Math.abs(d) > opts.bboxTol)) {
       failures.push({
-        message: `bbox [${bbox.join(",")}] 超出洞边界 [${hx0},${hy0},${hx1},${hy1}]`,
-        coords: { bbox }
+        message: `bbox [${bbox.join(",")}] 对底图基准 [${baseBbox.join(",")}] 偏差 [${deltas.join(",")}]，超出容差 ±${opts.bboxTol}px`,
+        coords: { bbox, baseBbox, deltas, window: windowBox }
       });
     }
-    if (overTol) {
-      failures.push({
-        message: `bbox [${bbox.join(",")}] 与期望 [${expected.join(",")}] 偏差 [${deltas.join(",")}]，超出容差 ±${opts.bboxTol}px`,
-        coords: { bbox, expected, deltas }
-      });
-    }
+  }
+
+  if (outGapHits.length) {
+    failures.push({
+      message: `间隔带 x∈[${gapXs[0]},${gapXs[1]}] 有 ${outGapHits.length} 个墨迹像素（要求为 0）`,
+      coords: { bbox: bboxOf(outGapHits), count: outGapHits.length, pixels: outGapHits.slice(0, opts.maxSamples) }
+    });
   }
 
   return {
     id: "2",
-    name: "内容 bbox",
+    name: "洞区 bbox（对底图基准）",
     status: failures.length ? "FAIL" : "PASS",
     failures,
-    metrics: {
-      scope: opts.bboxScope,
-      inkLuma: opts.inkLuma,
-      expectedBbox: expected,
-      bbox,
-      deltas,
-      bboxTol: opts.bboxTol,
-      hole: opts.hole,
-      withinHole,
-      overflow: {
-        beyondExpected: deltas ? deltas.some((d) => Math.abs(d) > opts.bboxTol) : null,
-        beyondHole: withinHole === false,
-        touchesHoleEdge: {
-          left: edgeContact.left > 0,
-          right: edgeContact.right > 0,
-          top: edgeContact.top > 0,
-          bottom: edgeContact.bottom > 0
-        }
-      },
-      holeEdgeContact: edgeContact,
-      holeInkBbox: holeBbox,
-      fullImageBbox: fullBbox,
-      holeInkPx: holeHits.length,
-      fullInkPx: fullHits.length
-    }
+    metrics
   };
 }
 
 /* ----------------------------- 检查 3：语音形态 C 接点 ----------------------------- */
 
 function checkVoice(image, opts) {
+  if (opts.voiceRefImage) return checkVoiceAgainstRef(image, opts);
+  return checkVoiceLegacy(image, opts);
+}
+
+function checkVoiceLegacy(image, opts) {
   const { luma, meta } = image;
   const width = meta.width;
   const height = meta.height;
@@ -645,7 +722,7 @@ function checkVoice(image, opts) {
   for (let y = 0; y < height; y++) {
     const row = y * width;
     for (let x = 0; x < width; x++) {
-      if (luma[row + x] > opts.inkLuma) colCount[x]++;
+      if (isInkLuma(luma[row + x], opts)) colCount[x]++;
     }
   }
 
@@ -704,7 +781,7 @@ function checkVoice(image, opts) {
   for (let y = 0; y < height; y++) {
     const row = y * width;
     for (let x = Math.max(0, sx0); x <= Math.min(width - 1, sx1); x++) {
-      if (luma[row + x] > opts.inkLuma) {
+      if (isInkLuma(luma[row + x], opts)) {
         if (y < yMin) yMin = y;
         if (y > yMax) yMax = y;
       }
@@ -721,7 +798,7 @@ function checkVoice(image, opts) {
     for (let x = range[0]; x <= range[1]; x++) {
       let colMissing = 0;
       for (let y = yMin; y <= yMax; y++) {
-        if (!(luma[y * width + x] > opts.inkLuma)) {
+        if (!isInkLuma(luma[y * width + x], opts)) {
           colMissing++;
           missing.push({ x, y });
         }
@@ -748,7 +825,7 @@ function checkVoice(image, opts) {
 
   if (!hasVerticalExtent) {
     failures.push({
-      message: `期望中段 ${sx0}–${sx1} 内没有任何 L>${opts.inkLuma} 墨迹，无法检查接点连续`,
+      message: `期望中段 ${sx0}–${sx1} 内没有任何墨迹（阈值 ${opts.theme === "night" ? "L8>" + opts.holeInkThreshold : "L8<" + opts.holeInkThreshold}），无法检查接点连续`,
       coords: { bbox: [sx0, 0, sx1, height - 1] }
     });
   } else {
@@ -773,7 +850,7 @@ function checkVoice(image, opts) {
     status: failures.length ? "FAIL" : "PASS",
     failures,
     metrics: {
-      inkLuma: opts.inkLuma,
+      inkThreshold: opts.holeInkThreshold,
       voiceCenter: center,
       voiceSpan: [sx0, sx1],
       voiceJoint: joint,
@@ -789,7 +866,166 @@ function checkVoice(image, opts) {
   };
 }
 
-/* ----------------------------- 检查 4：对比度 ----------------------------- */
+/* ----------------------------- 检查 3：语音形态 C（--voice-ref 波形模式） ----------------------------- */
+
+function checkVoiceAgainstRef(image, opts) {
+  const ref = opts.voiceRefImage;
+  const width = image.meta.width;
+  const height = image.meta.height;
+  if (ref.meta.width !== width || ref.meta.height !== height) {
+    throw new InputError(`--voice-ref 尺寸 ${ref.meta.width}×${ref.meta.height} 与待检图 ${width}×${height} 不一致`);
+  }
+  const [sx0, sx1] = opts.voiceSpan;
+  const joint = opts.voiceJoint;
+  const center = opts.voiceCenter;
+  const tol = opts.voiceTol;
+  const [ec0, ec1] = opts.voiceChangedSpan;
+  const [yLo, yHi] = opts.voiceYBand;
+  const allowedX0 = sx0 - joint + 1; // 2379
+  const allowedX1 = sx1 + joint - 1; // 2607
+  const failures = [];
+
+  const rgb = image.rgb;
+  const rrgb = ref.rgb;
+  const diffRow = Array.from({ length: width }, () => []);
+  let diffCount = 0;
+  let gx0 = Infinity, gy0 = Infinity, gx1 = -1, gy1 = -1;
+  let outsideCount = 0;
+  const outsideSamples = [];
+  let outsideBbox = null;
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 3;
+      const d = Math.max(Math.abs(rgb[i] - rrgb[i]), Math.abs(rgb[i + 1] - rrgb[i + 1]), Math.abs(rgb[i + 2] - rrgb[i + 2]));
+      if (d === 0) continue;
+      diffCount++;
+      diffRow[x].push(y);
+      if (x < gx0) gx0 = x; if (x > gx1) gx1 = x;
+      if (y < gy0) gy0 = y; if (y > gy1) gy1 = y;
+      const inside = x >= allowedX0 && x <= allowedX1 && y >= yLo && y <= yHi;
+      if (!inside) {
+        outsideCount++;
+        if (outsideCount <= opts.maxSamples) outsideSamples.push({ x, y, diff: d });
+        if (!outsideBbox) outsideBbox = [x, y, x, y];
+        else {
+          if (x < outsideBbox[0]) outsideBbox[0] = x;
+          if (y < outsideBbox[1]) outsideBbox[1] = y;
+          if (x > outsideBbox[2]) outsideBbox[2] = x;
+          if (y > outsideBbox[3]) outsideBbox[3] = y;
+        }
+      }
+    }
+  }
+
+  if (diffCount === 0) {
+    return {
+      id: "3",
+      name: "语音形态 C 接点（波形，对质感 T）",
+      status: "PASS",
+      failures: [],
+      metrics: {
+        applicable: false,
+        reason: "输入与 --voice-ref 逐像素一致（该图为无语音层的质感图）",
+        voiceCenter: center,
+        voiceSpan: [sx0, sx1],
+        voiceJoint: joint
+      }
+    };
+  }
+
+  const changedCols = [];
+  for (let x = 0; x < width; x++) if (diffRow[x].length) changedCols.push(x);
+  const actualSpan = [changedCols[0], changedCols[changedCols.length - 1]];
+  const actualCenter = (actualSpan[0] + actualSpan[1]) / 2;
+  const spanDeltas = [actualSpan[0] - ec0, actualSpan[1] - ec1, actualCenter - center];
+  const geometryOk = Math.abs(spanDeltas[0]) <= tol && Math.abs(spanDeltas[1]) <= tol && Math.abs(spanDeltas[2]) <= tol;
+  if (!geometryOk) {
+    failures.push({
+      message: `语音改动列实际 ${actualSpan[0]}–${actualSpan[1]}（中心 ${actualCenter}），期望 ${ec0}–${ec1}（中心 ${center}），偏差超出 ±${tol}px`,
+      coords: { bbox: [actualSpan[0], gy0, actualSpan[1], gy1], expectedSpan: [ec0, ec1], deltas: spanDeltas }
+    });
+  }
+
+  // 接点连续 / 断墨：逐列改动行必须连续；实际改动列区间内不得有空列
+  let emptyCols = 0;
+  const emptyColSamples = [];
+  let nonContigCols = 0;
+  const nonContigSamples = [];
+  for (let x = actualSpan[0]; x <= actualSpan[1]; x++) {
+    const rows = diffRow[x];
+    if (!rows.length) {
+      emptyCols++;
+      if (emptyColSamples.length < opts.maxSamples) emptyColSamples.push(x);
+      continue;
+    }
+    let gaps = 0;
+    for (let k = 1; k < rows.length; k++) if (rows[k] !== rows[k - 1] + 1) gaps++;
+    if (gaps > 0) {
+      nonContigCols++;
+      if (nonContigSamples.length < opts.maxSamples) nonContigSamples.push({ x, gaps });
+    }
+  }
+  if (emptyCols) {
+    failures.push({
+      message: `语音改动列区间 [${actualSpan[0]},${actualSpan[1]}] 内有 ${emptyCols} 个空列（断墨/缺列）`,
+      coords: { count: emptyCols, columns: emptyColSamples }
+    });
+  }
+  if (nonContigCols) {
+    failures.push({
+      message: `语音有 ${nonContigCols} 列的改动行不连续（断墨），区间外/内列间隙示例：${nonContigSamples.slice(0, 8).map((s) => `${s.x}(gap=${s.gaps})`).join(" ")}`,
+      coords: { count: nonContigCols, columns: nonContigSamples }
+    });
+  }
+  if (outsideCount) {
+    failures.push({
+      message: `语音允许区 x∈[${allowedX0},${allowedX1}] × y∈[${yLo},${yHi}] 之外有 ${outsideCount} 个改动像素`,
+      coords: { bbox: outsideBbox, count: outsideCount, pixels: outsideSamples }
+    });
+  }
+
+  // 核心段 / 接点几何均按实际改动列核对
+  const coreCols = [];
+  for (let x = sx0; x <= sx1; x++) if (diffRow[x].length) coreCols.push(x);
+  const coreComplete = coreCols.length === sx1 - sx0 + 1;
+
+  return {
+    id: "3",
+    name: "语音形态 C 接点（波形，对质感 T）",
+    status: failures.length ? "FAIL" : "PASS",
+    failures,
+    metrics: {
+      applicable: true,
+      method: "对 --voice-ref 逐像素差分；改动列=有差异的列；逐列改动行须连续（无断墨）",
+      inkPredicate: "any-channel diff > 0",
+      voiceCenter: center,
+      voiceSpan: [sx0, sx1],
+      jointPx: joint,
+      nominalFadeLeft: [sx0 - joint, sx0],
+      nominalFadeRight: [sx1, sx1 + joint],
+      expectedChangedSpan: [ec0, ec1],
+      actualChangedSpan: actualSpan,
+      actualCenter,
+      spanDeltas,
+      tolerance: tol,
+      changedCols: changedCols.length,
+      diffPx: diffCount,
+      diffBbox: [gx0, gy0, gx1, gy1],
+      coreColsChanged: coreCols.length,
+      coreComplete,
+      emptyCols,
+      emptyColSamples,
+      nonContigCols,
+      nonContigSamples,
+      allowedRegion: [allowedX0, yLo, allowedX1, yHi],
+      outsideDiffPx: outsideCount,
+      outsideBbox
+    }
+  };
+}
+
+/* ----------------------------- 检查 4：对比度（B 裁决 · 实心点测点） ----------------------------- */
 
 const SRGB_TO_LINEAR = new Float64Array(256);
 for (let i = 0; i < 256; i++) {
@@ -797,262 +1033,382 @@ for (let i = 0; i < 256; i++) {
   SRGB_TO_LINEAR[i] = v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
 }
 
-function regionContrast(image, region, threshold) {
-  const { rgb, meta } = image;
-  const width = meta.width;
-  const [x0, y0, x1, y1] = region;
-  if (x1 >= width || y1 >= meta.height) {
-    return {
-      region,
-      threshold,
-      status: "FAIL",
-      failure: {
-        message: `区域 [${region.join(",")}] 超出图像 ${width}×${meta.height}`,
-        coords: { bbox: region }
-      }
-    };
-  }
-  const values = [];
-  for (let y = y0; y <= y1; y++) {
-    for (let x = x0; x <= x1; x++) {
-      const i = (y * width + x) * 3;
-      const r = SRGB_TO_LINEAR[rgb[i]];
-      const g = SRGB_TO_LINEAR[rgb[i + 1]];
-      const b = SRGB_TO_LINEAR[rgb[i + 2]];
-      values.push(0.2126 * r + 0.7152 * g + 0.0722 * b);
-    }
-  }
-  values.sort((a, b) => a - b);
-  const p50 = values[Math.floor(values.length * 0.5)];
-  const p95 = values[Math.floor(values.length * 0.95)];
-  const contrast = (p95 + 0.05) / (p50 + 0.05);
-  const pass = contrast >= threshold;
-  return {
-    region,
-    threshold,
-    status: pass ? "PASS" : "FAIL",
-    failure: pass
-      ? null
-      : {
-          message: `对比度 ${round2(contrast)}:1 < 阈值 ${threshold}:1（区域 [${region.join(",")}]）`,
-          coords: { bbox: region }
-        },
-    metrics: {
-      region,
-      pixels: values.length,
-      p50: round4(p50),
-      p95: round4(p95),
-      contrast: round2(contrast),
-      threshold,
-      pass
-    }
-  };
+function rgbLuminance([r, g, b]) {
+  return 0.2126 * SRGB_TO_LINEAR[r] + 0.7152 * SRGB_TO_LINEAR[g] + 0.0722 * SRGB_TO_LINEAR[b];
 }
 
-function checkContrast(image, opts) {
-  const failures = [];
-  const items = [
-    { key: "primary", label: "主文字", region: opts.primaryRegion, threshold: opts.primaryThreshold },
-    { key: "secondary", label: "次级文字", region: opts.secondaryRegion, threshold: opts.secondaryThreshold }
-  ];
-  const results = {};
-  const statuses = [];
-  for (const item of items) {
-    if (!item.region) {
-      results[item.key] = {
-        label: item.label,
-        status: "SKIP",
-        reason: `未提供 --${item.key}-region`,
-        threshold: item.threshold,
-        metrics: null
-      };
-      statuses.push("SKIP");
-      continue;
+function contrastRatio(a, b) {
+  const ya = rgbLuminance(a);
+  const yb = rgbLuminance(b);
+  return (Math.max(ya, yb) + 0.05) / (Math.min(ya, yb) + 0.05);
+}
+
+function luma8([r, g, b]) {
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function medianPatchRGB(img, x, y, rad) {
+  const arr = [[], [], []];
+  const w = img.meta.width;
+  const h = img.meta.height;
+  for (let dy = -rad; dy <= rad; dy++) {
+    for (let dx = -rad; dx <= rad; dx++) {
+      const px = Math.max(0, Math.min(w - 1, x + dx));
+      const py = Math.max(0, Math.min(h - 1, y + dy));
+      const i = (py * w + px) * 3;
+      arr[0].push(img.rgb[i]);
+      arr[1].push(img.rgb[i + 1]);
+      arr[2].push(img.rgb[i + 2]);
     }
-    const res = regionContrast(image, item.region, item.threshold);
-    if (res.failure) {
-      failures.push({ ...res.failure, key: item.key });
-    }
-    results[item.key] = {
-      label: item.label,
-      status: res.status,
-      threshold: res.threshold,
-      metrics: res.metrics || { region: item.region }
-    };
-    statuses.push(res.status);
   }
-  const status = statuses.includes("FAIL") ? "FAIL" : statuses.includes("SKIP") ? "SKIP" : "PASS";
+  return arr.map((a) => {
+    a.sort((p, q) => p - q);
+    return a[a.length >> 1];
+  });
+}
+
+function medianPatchLuma(img, x, y, rad) {
+  const w = img.meta.width;
+  const h = img.meta.height;
+  const vals = [];
+  for (let dy = -rad; dy <= rad; dy++) {
+    for (let dx = -rad; dx <= rad; dx++) {
+      const px = Math.max(0, Math.min(w - 1, x + dx));
+      const py = Math.max(0, Math.min(h - 1, y + dy));
+      vals.push(img.luma[py * w + px]);
+    }
+  }
+  vals.sort((a, b) => a - b);
+  return vals[vals.length >> 1];
+}
+
+function computeMinFixInk(inkRGB, bgRGB, polarity, threshold) {
+  // 通用最小改法：沿当前墨色通道方向压暗/提亮，找到刚好达到 threshold 的最小改动
+  for (let step = 1; step <= 99; step++) {
+    const s = step / 100;
+    const cand = inkRGB.map((v) => {
+      const nv = polarity > 0
+        ? Math.round(v + (255 - v) * s) // 夜：提亮
+        : Math.round(v * (1 - s)); // 日：压暗
+      return Math.max(0, Math.min(255, nv));
+    });
+    if (contrastRatio(cand, bgRGB) >= threshold) {
+      return { suggestedInkRGB: cand, suggestedCR: round2(contrastRatio(cand, bgRGB)), method: "沿墨色方向最小步进至达标" };
+    }
+  }
+  return { suggestedInkRGB: polarity > 0 ? [255, 255, 255] : [0, 0, 0], suggestedCR: round2(contrastRatio(polarity > 0 ? [255, 255, 255] : [0, 0, 0], bgRGB)), method: "极限值" };
+}
+
+function checkContrast(image, baseImage, opts) {
+  const cfg = opts.elementsConfig;
+  const themeCfg = cfg?.themes?.[opts.theme];
+  if (!themeCfg || !Array.isArray(themeCfg.elements)) {
+    return {
+      id: "4",
+      name: "对比度（实心点，主≥7.0 / 次≥4.5）",
+      status: "SKIP",
+      reason: `元素配置 ${opts.elements} 中缺少 ${opts.theme} 主题元素`,
+      failures: [],
+      metrics: null
+    };
+  }
+  if (!baseImage) {
+    return {
+      id: "4",
+      name: "对比度（实心点，主≥7.0 / 次≥4.5）",
+      status: "SKIP",
+      reason: "未提供 --base，无法计算 CR_base 与回归判据",
+      failures: [],
+      metrics: null
+    };
+  }
+
+  const failures = [];
+  const elements = [];
+  const stockDefects = [];
+  const declared = [];
+  const regressionFailures = [];
+
+  for (const el of themeCfg.elements) {
+    const category = el.category === "primary" ? "primary" : "secondary";
+    const threshold = category === "primary" ? opts.primaryThreshold : opts.secondaryThreshold;
+    const pts = el.points.map((p) => {
+      const outInk = medianPatchRGB(image, p.x, p.y, 1);
+      const outBg = medianPatchRGB(image, p.bgX, p.bgY, 2);
+      const baseInk = medianPatchRGB(baseImage, p.x, p.y, 1);
+      const baseBg = medianPatchRGB(baseImage, p.bgX, p.bgY, 2);
+      const crOut = contrastRatio(outInk, outBg);
+      const crBase = contrastRatio(baseInk, baseBg);
+      const lBgLocal = medianPatchLuma(image, p.bgX, p.bgY, 2);
+      const delta = opts.polarity * (luma8(outInk) - lBgLocal);
+      return {
+        x: p.x, y: p.y, bg: [p.bgX, p.bgY], kind: p.kind,
+        inkRGB: outInk, bgRGB: outBg, baseInkRGB: baseInk, baseBgRGB: baseBg,
+        crOut: round3(crOut), crBase: round3(crBase), drop: round3(crBase - crOut),
+        delta: round1(delta), deltaOk: delta >= opts.inkDelta
+      };
+    });
+
+    const solidPts = pts.filter((p) => p.kind === "solid" && p.deltaOk);
+    const fallbackPts = pts.filter((p) => p.kind !== "solid" || !p.deltaOk);
+    const solidCount = solidPts.length;
+    const isDeclared = solidCount < opts.solidMin;
+
+    let judged = null;
+    let status = "PASS";
+    let elementFailures = [];
+    let fix = null;
+    let stockDefect = false;
+
+    if (!solidCount) {
+      status = "FAIL";
+      elementFailures.push({
+        message: `${el.label}：无满足 Δ≥${opts.inkDelta} 的实心点，无法判定（回退点不参与判 FAIL）`,
+        coords: { element: el.label, bbox: el.bbox || null, fallbackCount: fallbackPts.length }
+      });
+    } else {
+      judged = solidPts.reduce((a, b) => (a.crOut <= b.crOut ? a : b));
+      const regViol = solidPts.filter((p) => p.crOut < p.crBase - opts.regressionTol - 1e-9);
+      for (const p of regViol) {
+        elementFailures.push({
+          message: `${el.label}：回归不达标，(${p.x},${p.y}) CR_out=${p.crOut} < CR_base-${opts.regressionTol}=${round3(p.crBase - opts.regressionTol)}（降幅 ${p.drop}）`,
+          coords: { element: el.label, x: p.x, y: p.y, crOut: p.crOut, crBase: p.crBase, drop: p.drop }
+        });
+      }
+      if (regViol.length) {
+        regressionFailures.push({ element: el.label, points: regViol.map((p) => ({ x: p.x, y: p.y, crOut: p.crOut, crBase: p.crBase, drop: p.drop })) });
+      }
+      const thresholdFail = judged.crOut < threshold - 1e-9;
+      if (thresholdFail) {
+        const baseAlsoFail = judged.crBase < threshold - 1e-9;
+        const dropOk = judged.drop <= opts.regressionTol + 1e-9;
+        if (baseAlsoFail && dropOk) {
+          stockDefect = true;
+          status = "STOCK_DEFECT";
+          const suggested = el.suggestedInk && Array.isArray(el.suggestedInk)
+            ? { suggestedInkRGB: el.suggestedInk, suggestedCR: round2(contrastRatio(el.suggestedInk, judged.bgRGB)), method: "视觉裁决建议值" }
+            : computeMinFixInk(judged.inkRGB, judged.bgRGB, opts.polarity, threshold);
+          fix = {
+            element: el.label,
+            elementName: el.name,
+            bbox: el.bbox || null,
+            currentInkRGB: judged.inkRGB,
+            currentBgRGB: judged.bgRGB,
+            currentCR: judged.crOut,
+            baseCR: judged.crBase,
+            threshold,
+            drop: judged.drop,
+            worstPoint: [judged.x, judged.y],
+            ...suggested,
+            note: el.note || "底图同点已低于门槛，本轮降幅 ≤0.2，登记存量缺陷不计 FAIL"
+          };
+        } else {
+          elementFailures.push({
+            message: `${el.label}：实心最低 ${judged.crOut}:1 < 门槛 ${threshold}:1（(${judged.x},${judged.y})；base=${judged.crBase}，降幅 ${judged.drop}；非存量缺陷）`,
+            coords: { element: el.label, bbox: el.bbox || null, x: judged.x, y: judged.y, crOut: judged.crOut, crBase: judged.crBase, drop: judged.drop, threshold }
+          });
+        }
+      }
+      if (elementFailures.length) status = "FAIL";
+    }
+
+    if (isDeclared && status !== "FAIL") {
+      declared.push({
+        element: el.label,
+        elementName: el.name,
+        solidCount,
+        solidMinCR: judged ? judged.crOut : null,
+        baseCR: judged ? judged.crBase : null,
+        threshold,
+        status,
+        worstPoint: judged ? [judged.x, judged.y] : null
+      });
+    }
+    if (stockDefect && fix) stockDefects.push(fix);
+    failures.push(...elementFailures);
+
+    elements.push({
+      name: el.name,
+      label: el.label,
+      category,
+      threshold,
+      status,
+      declared: isDeclared,
+      solidCount,
+      fallbackCount: fallbackPts.length,
+      judgedPoint: judged ? { x: judged.x, y: judged.y, inkRGB: judged.inkRGB, bgRGB: judged.bgRGB, delta: judged.delta } : null,
+      crOut: judged ? judged.crOut : null,
+      crBase: judged ? judged.crBase : null,
+      drop: judged ? judged.drop : null,
+      bbox: el.bbox || null,
+      deltaRule: `polarity*(L-L_bg_local)>=${opts.inkDelta}`,
+      solidPoints: solidPts.map((p) => ({ x: p.x, y: p.y, crOut: p.crOut, crBase: p.crBase, drop: p.drop, delta: p.delta })),
+      fallbackIgnored: fallbackPts.map((p) => ({ x: p.x, y: p.y, crOut: p.crOut, crBase: p.crBase, delta: p.delta, kind: p.kind })),
+      fix,
+      failures: elementFailures
+    });
+  }
+
+  const status = failures.length ? "FAIL" : "PASS";
   return {
     id: "4",
-    name: "对比度",
+    name: "对比度（实心点，主≥7.0 / 次≥4.5）",
     status,
     failures,
     metrics: {
-      method: "WCAG 相对亮度 p95(文字) / p50(底)",
-      primary: results.primary,
-      secondary: results.secondary
+      method: "元素测点 3×3 前景中位 / 5×5 背景中位 + WCAG 相对亮度；只采用实心点（Δ 判定）；补足点不判 FAIL",
+      theme: opts.theme,
+      polarity: opts.polarity,
+      thresholds: { primary: opts.primaryThreshold, secondary: opts.secondaryThreshold },
+      designNominal: opts.designNominal,
+      designNominalNote: "6.73 / 8.89 仅登记为设计名义值，不作门槛",
+      regressionRule: `CR_out >= CR_base - ${opts.regressionTol}`,
+      regressionTol: opts.regressionTol,
+      solidMin: opts.solidMin,
+      inkDelta: opts.inkDelta,
+      elementCount: themeCfg.elements.length,
+      evaluatedCount: elements.length,
+      declaredCount: declared.length,
+      stockDefectCount: stockDefects.length,
+      elements,
+      declared,
+      stockDefects
     }
   };
 }
 
-/* ----------------------------- 检查 5：禁区 ----------------------------- */
+/* ----------------------------- 检查 5：禁区（极性感知） ----------------------------- */
+
+function localHairlineBgMedianLuma(luma, width, height, x, y) {
+  const vals = [];
+  for (const dy of [-3, -2, 3, 4]) {
+    const yy = y + dy;
+    if (yy >= 0 && yy < height) vals.push(luma[yy * width + x]);
+  }
+  return medianOf(vals);
+}
 
 function checkForbidden(image, baseImage, opts) {
   const { luma, meta, rgb } = image;
   const width = meta.width;
   const height = meta.height;
-  const [hx0, hy0, hx1, hy1] = opts.hole;
   const [band0, band1] = opts.band;
   const failures = [];
   const subStatuses = [];
+  const bandX0 = 1042; // 洞区右边界：内容带外检查域 x≥1042
 
-  // 5a 洞区非预期内容：洞区墨迹减去期望 bbox（外扩 bboxTol）
-  const [ex0, ey0, ex1, ey1] = opts.expectedBbox;
-  const allow = [ex0 - opts.bboxTol, ey0 - opts.bboxTol, ex1 + opts.bboxTol, ey1 + opts.bboxTol];
-  const holeHits = scanInkRegion(luma, width, height, [hx0, hy0, hx1, hy1], opts.inkLuma);
-  const unexpected = holeHits.filter((p) => p.x < allow[0] || p.x > allow[2] || p.y < allow[1] || p.y > allow[3]);
-  const unexpectedBbox = bboxOf(unexpected);
-  const holeSub = {
-    name: "洞区非预期内容",
-    status: unexpected.length ? "FAIL" : "PASS",
-    metrics: {
-      hole: opts.hole,
-      allowedBbox: allow,
-      inkPxInHole: holeHits.length,
-      unexpectedPx: unexpected.length,
-      unexpectedBbox,
-      unexpectedSamples: unexpected.slice(0, opts.maxSamples),
-      unexpectedTruncated: unexpected.length > opts.maxSamples
-    }
-  };
-  if (unexpected.length) {
-    failures.push({
-      message: `洞区 [${hx0},${hy0},${hx1},${hy1}) 内期望内容 [${opts.expectedBbox.join(",")}]±${opts.bboxTol} 之外有 ${unexpected.length} 个 L>${opts.inkLuma} 像素`,
-      coords: {
-        bbox: unexpectedBbox,
-        count: unexpected.length,
-        pixels: unexpected.slice(0, opts.maxSamples)
-      }
-    });
-  }
-  subStatuses.push(holeSub.status);
-
-  // 5b 内容带外干净（只查洞外 x≥hole.x1，洞内 SR 内容可跨系统带）
+  // 5a 内容带外干净（极性感知墨迹阈值）
   const bandHits = [];
   for (let y = 0; y < height; y++) {
     if (y >= band0 && y < band1) continue;
     const row = y * width;
-    for (let x = hx1; x < width; x++) {
-      if (luma[row + x] > opts.inkLuma) bandHits.push({ x, y, l: round1(luma[row + x]) });
+    for (let x = bandX0; x < width; x++) {
+      if (isInkLuma(luma[row + x], opts)) bandHits.push({ x, y, l: round1(luma[row + x]) });
     }
   }
-  const bandBbox = bboxOf(bandHits);
   const bandSub = {
     name: "内容带外干净",
     status: bandHits.length ? "FAIL" : "PASS",
     metrics: {
+      theme: opts.theme,
+      polarity: opts.polarity,
+      inkThresholdRule: opts.polarity > 0 ? `L8 > ${opts.holeInkThreshold}` : `L8 < ${opts.holeInkThreshold}`,
       band: [band0, band1],
-      domain: `x∈[${hx1},${width})，y<${band0} 或 y≥${band1}`,
+      domain: `x∈[${bandX0},${width})，y<${band0} 或 y≥${band1}`,
       inkPx: bandHits.length,
-      bbox: bandBbox,
+      bbox: bboxOf(bandHits),
       samples: bandHits.slice(0, opts.maxSamples),
       truncated: bandHits.length > opts.maxSamples
     }
   };
   if (bandHits.length) {
     failures.push({
-      message: `内容带外（x≥${hx1}，y<${band0} 或 y≥${band1}）有 ${bandHits.length} 个 L>${opts.inkLuma} 像素`,
-      coords: { bbox: bandBbox, count: bandHits.length, pixels: bandHits.slice(0, opts.maxSamples) }
+      message: `内容带外（x≥${bandX0}，y<${band0} 或 y≥${band1}）有 ${bandHits.length} 个墨迹像素（阈值：${bandSub.metrics.inkThresholdRule}）`,
+      coords: { bbox: bboxOf(bandHits), count: bandHits.length, pixels: bandHits.slice(0, opts.maxSamples) }
     });
   }
   subStatuses.push(bandSub.status);
 
-  // 5c/5d 底图相关
-  const hasBase = Boolean(baseImage);
-  let hairlineSub;
-  let rightSub;
-  if (!hasBase) {
-    const lEnd = luma[opts.hairlineY * width + Math.min(width - 1, opts.hairlineEnd)];
-    const lNext = luma[opts.hairlineY * width + Math.min(width - 1, opts.hairlineEnd + 1)];
-    const rightInk = scanInkRegion(luma, width, height, [opts.rightBoundary, 0, width, height], opts.inkLuma);
-    hairlineSub = {
-      name: "发丝线到 x=3943",
-      status: "SKIP",
-      reason: "未提供 --base，无法区分发丝线与底图",
-      metrics: {
-        hairlineY: opts.hairlineY,
-        hairlineEnd: opts.hairlineEnd,
-        lumaAtEnd: round1(lEnd),
-        lumaAtNext: round1(lNext)
-      }
-    };
-    rightSub = {
-      name: "x≥3944 等于底图",
-      status: "SKIP",
-      reason: "未提供 --base，无法做逐像素相等比较",
-      metrics: {
-        rightBoundary: opts.rightBoundary,
-        inkPxRight: rightInk.length,
-        inkBboxRight: bboxOf(rightInk)
-      }
-    };
-    subStatuses.push("SKIP", "SKIP");
-  } else {
-    const bMeta = baseImage.meta;
-    if (bMeta.width !== width || bMeta.height !== height) {
-      throw new InputError(`底图尺寸 ${bMeta.width}×${bMeta.height} 与待检图 ${width}×${height} 不一致`);
-    }
-    const bRgb = baseImage.rgb;
-    // 5c 发丝线右端
-    let rightmostDiff = -1;
-    const row = opts.hairlineY * width;
+  // 5b 发丝线到 x=3943（用局部 Δ 判定线体存在；底图自带线时不要求右邻无差异）
+  const end = opts.hairlineEnd;
+  const y = opts.hairlineY;
+  const endL = luma[y * width + end];
+  const endBg = localHairlineBgMedianLuma(luma, width, height, end, y);
+  const endDelta = deltaFromBg(endL, endBg, opts);
+  const nextL = luma[y * width + end + 1];
+  const nextBg = localHairlineBgMedianLuma(luma, width, height, end + 1, y);
+  const nextDelta = deltaFromBg(nextL, nextBg, opts);
+  const endIsLine = endDelta >= opts.inkDelta;
+
+  let rightmostDiff = null;
+  let baseEndIsLine = null;
+  let baseEndDelta = null;
+  if (baseImage) {
+    const bL = baseImage.luma[y * width + end];
+    const bBg = localHairlineBgMedianLuma(baseImage.luma, width, height, end, y);
+    baseEndDelta = deltaFromBg(bL, bBg, opts);
+    baseEndIsLine = baseEndDelta >= opts.inkDelta;
+    const row = y * width;
     for (let x = width - 1; x >= 0; x--) {
       const i = (row + x) * 3;
       let diff = 0;
-      for (let c = 0; c < 3; c++) diff = Math.max(diff, Math.abs(rgb[i + c] - bRgb[i + c]));
-      if (diff >= opts.hairlineDiff) {
-        rightmostDiff = x;
-        break;
-      }
+      for (let c = 0; c < 3; c++) diff = Math.max(diff, Math.abs(rgb[i + c] - baseImage.rgb[i + c]));
+      if (diff >= opts.hairlineDiff) { rightmostDiff = x; break; }
     }
-    const diffAtEnd = maxChannelDiff(rgb, bRgb, opts.hairlineY * width + opts.hairlineEnd);
-    const diffAtNext = maxChannelDiff(rgb, bRgb, opts.hairlineY * width + opts.hairlineEnd + 1);
-    const hairPass = rightmostDiff === opts.hairlineEnd && diffAtEnd >= opts.hairlineDiff && diffAtNext < opts.hairlineDiff;
-    hairlineSub = {
-      name: "发丝线到 x=3943",
-      status: hairPass ? "PASS" : "FAIL",
-      metrics: {
-        hairlineY: opts.hairlineY,
-        hairlineEnd: opts.hairlineEnd,
-        hairlineDiffThreshold: opts.hairlineDiff,
-        rightmostDiffCol: rightmostDiff,
-        diffAtEnd,
-        diffAtNext
-      }
-    };
-    if (!hairPass) {
-      failures.push({
-        message: `发丝线右端异常：y=${opts.hairlineY} 最右差异列 ${rightmostDiff}（期望 ${opts.hairlineEnd}），端点差异 ${diffAtEnd}、右邻差异 ${diffAtNext}（阈值 ${opts.hairlineDiff}）`,
-        coords: { x: rightmostDiff, y: opts.hairlineY, expectedX: opts.hairlineEnd }
-      });
+  }
+  let hairPass = endIsLine;
+  if (baseImage && baseEndIsLine === false) {
+    hairPass = endIsLine && rightmostDiff === end && nextDelta < opts.inkDelta;
+  }
+  const hairSub = {
+    name: "发丝线到 x=3943",
+    status: hairPass ? "PASS" : "FAIL",
+    metrics: {
+      hairlineY: y,
+      hairlineEnd: end,
+      inkDelta: opts.inkDelta,
+      lumaAtEnd: round1(endL),
+      localBgMedianLumaAtEnd: round1(endBg),
+      deltaAtEnd: round1(endDelta),
+      endIsLine,
+      lumaAtNext: round1(nextL),
+      deltaAtNext: round1(nextDelta),
+      baseEndIsLine,
+      baseDeltaAtEnd: baseEndDelta == null ? null : round1(baseEndDelta),
+      rightmostDiffCol: rightmostDiff,
+      hairlineDiffThreshold: opts.hairlineDiff,
+      note: baseEndIsLine ? "底图在 x3943 已是线体：仅要求本图 x3943 为线体，右侧延续由 x≥3944=底图兜底" : "底图 x3943 无线：要求本图线体恰好止于 3943"
     }
-    subStatuses.push(hairlineSub.status);
+  };
+  if (!hairPass) {
+    failures.push({
+      message: `发丝线右端异常：y=${y} x=${end} Δ=${round1(endDelta)}（需 ≥${opts.inkDelta}），rightmostDiff=${rightmostDiff}，nextΔ=${round1(nextDelta)}`,
+      coords: { x: end, y, expectedX: end, deltaAtEnd: round1(endDelta), rightmostDiff, baseEndIsLine }
+    });
+  }
+  subStatuses.push(hairSub.status);
 
-    // 5d x≥3944 等于底图
+  // 5c x≥3944 等于底图
+  let rightSub;
+  if (!baseImage) {
+    rightSub = {
+      name: "x≥3944 等于底图",
+      status: "SKIP",
+      metrics: { rightBoundary: opts.rightBoundary, reason: "未提供 --base" }
+    };
+    subStatuses.push("SKIP");
+  } else {
     const diffHits = [];
     let maxDiff = 0;
-    for (let y = 0; y < height; y++) {
+    for (let yy = 0; yy < height; yy++) {
       for (let x = opts.rightBoundary; x < width; x++) {
-        const i = (y * width + x) * 3;
+        const i = (yy * width + x) * 3;
         let diff = 0;
-        for (let c = 0; c < 3; c++) diff = Math.max(diff, Math.abs(rgb[i + c] - bRgb[i + c]));
+        for (let c = 0; c < 3; c++) diff = Math.max(diff, Math.abs(rgb[i + c] - baseImage.rgb[i + c]));
         if (diff > maxDiff) maxDiff = diff;
-        if (diff > opts.baseTol) {
-          diffHits.push({ x, y, diff });
-        }
+        if (diff > opts.baseTol) diffHits.push({ x, y: yy, diff });
       }
     }
-    const rightBbox = bboxOf(diffHits);
     const rightPass = diffHits.length === 0;
     rightSub = {
       name: "x≥3944 等于底图",
@@ -1062,7 +1418,7 @@ function checkForbidden(image, baseImage, opts) {
         baseTol: opts.baseTol,
         diffPx: diffHits.length,
         maxChannelDiff: maxDiff,
-        diffBbox: rightBbox,
+        diffBbox: bboxOf(diffHits),
         samples: diffHits.slice(0, opts.maxSamples),
         truncated: diffHits.length > opts.maxSamples
       }
@@ -1070,7 +1426,7 @@ function checkForbidden(image, baseImage, opts) {
     if (!rightPass) {
       failures.push({
         message: `x≥${opts.rightBoundary} 有 ${diffHits.length} 个像素不等于底图（最大通道差 ${maxDiff} > 容差 ${opts.baseTol}）`,
-        coords: { bbox: rightBbox, count: diffHits.length, pixels: diffHits.slice(0, opts.maxSamples) }
+        coords: { bbox: bboxOf(diffHits), count: diffHits.length, pixels: diffHits.slice(0, opts.maxSamples) }
       });
     }
     subStatuses.push(rightSub.status);
@@ -1083,9 +1439,9 @@ function checkForbidden(image, baseImage, opts) {
     status,
     failures,
     metrics: {
-      holeUnexpected: holeSub,
+      note: "A 裁决：不再判整洞 bbox；洞区窗口与间隔带检查见 check 2",
       bandOutside: bandSub,
-      hairline: hairlineSub,
+      hairline: hairSub,
       rightEqualsBase: rightSub
     }
   };
@@ -1119,9 +1475,9 @@ function evaluateImage(image, baseImage, opts) {
     checks.forbidden = skip("5", "禁区");
   } else {
     checks.format = checkFormat(image, opts);
-    checks.bbox = checkBbox(image, opts);
+    checks.bbox = checkBbox(image, baseImage, opts);
     checks.voice = checkVoice(image, opts);
-    checks.contrast = checkContrast(image, opts);
+    checks.contrast = checkContrast(image, baseImage, opts);
     checks.forbidden = checkForbidden(image, baseImage, opts);
   }
   const order = ["format", "bbox", "voice", "contrast", "forbidden"];
@@ -1204,6 +1560,38 @@ function renderMetricsHtml(metrics, depth = 0) {
   }
   if (!rows.length) return "—";
   return `<table class="kv">${rows.join("")}</table>`;
+}
+
+function renderStockAndDeclared(report) {
+  const stocks = report.stockDefects || [];
+  const declared = report.declared || [];
+  const stockRows = stocks.map((d) => `<tr>
+    <td>${escapeHtml(d.element)}</td>
+    <td><code>${d.bbox ? "[" + d.bbox.join(",") + "]" : "—"}</code></td>
+    <td><code>(${d.currentInkRGB ? d.currentInkRGB.join(",") : "?"})</code> / <code>(${d.currentBgRGB ? d.currentBgRGB.join(",") : "?"})</code></td>
+    <td>${d.currentCR}:1 / ${d.baseCR}:1（降幅 ${d.drop}）</td>
+    <td>${d.threshold}:1</td>
+    <td><strong>压到 (${d.suggestedInkRGB.join(",")})</strong> → CR ${d.suggestedCR}:1（${escapeHtml(d.note || "")}）</td>
+    <td>${d.images ? d.images.length : 0} 张</td>
+  </tr>`).join("");
+  const declaredRows = declared.map((d) => `<tr>
+    <td>${escapeHtml(d.element)}</td>
+    <td>${d.solidCount}</td>
+    <td>${d.solidMinCR}:1</td>
+    <td>${d.baseCR}:1</td>
+    <td>${d.threshold}:1</td>
+    <td>${escapeHtml(d.status)}</td>
+    <td>${d.images ? d.images.length : 0} 张</td>
+  </tr>`).join("");
+  const th = report.thresholds || { primary: 7.0, secondary: 4.5 };
+  return `<div class="card">
+    <h2 style="margin-top:0">裁决口径摘要</h2>
+    <p class="note">theme=<code>${escapeHtml(report.theme || "")}</code> · polarity=<code>${report.polarity}</code> · 对比度门槛 主 ≥ <code>${th.primary}</code> / 次 ≥ <code>${th.secondary}</code> · 设计名义值 6.73 / 8.89 <strong>仅登记，不作门槛</strong> · 回归 CR_out ≥ CR_base − 0.2</p>
+    <h3>存量缺陷清单（登记不计 FAIL）</h3>
+    ${stocks.length ? `<table><thead><tr><th>元素</th><th>bbox</th><th>当前墨/底 RGB</th><th>当前 CR / 底图 CR</th><th>门槛</th><th>最小改法</th><th>出现</th></tr></thead><tbody>${stockRows}</tbody></table>` : "<p class=\"note\">无</p>"}
+    <h3>实心点 &lt;3（declared，不用补足点判 FAIL）</h3>
+    ${declared.length ? `<table><thead><tr><th>元素</th><th>实心点</th><th>实心最低 CR</th><th>底图 CR</th><th>门槛</th><th>状态</th><th>出现</th></tr></thead><tbody>${declaredRows}</tbody></table>` : "<p class=\"note\">无</p>"}
+  </div>`;
 }
 
 function renderHtml(report) {
@@ -1307,7 +1695,7 @@ function renderHtml(report) {
     <h2 style="margin-top:0">总览</h2>
     <table>
       <thead><tr>
-        <th>图</th><th>1 尺寸与格式</th><th>2 内容 bbox</th><th>3 语音 C 接点</th><th>4 对比度</th><th>5 禁区</th><th>总判定</th>
+        <th>图</th><th>1 尺寸与格式</th><th>2 洞区 bbox</th><th>3 语音 C 接点</th><th>4 对比度</th><th>5 禁区</th><th>总判定</th>
       </tr></thead>
       <tbody>
         ${summaryRows || "<tr><td colspan=\"7\">没有输入图</td></tr>"}
@@ -1316,6 +1704,7 @@ function renderHtml(report) {
     <p class="note">PASS = 通过；FAIL = 不通过；SKIP = 条件不足未验（例如未给 --base 或 --primary-region）；INCOMPLETE = 无 FAIL 但有 SKIP。退出码 0 仅当全部图总判定 PASS。</p>
   </div>
 
+  ${renderStockAndDeclared(report)}
   <div class="card">
     <h2 style="margin-top:0">参数</h2>
     <table class="kv">${paramRows}${baseRow}</table>
@@ -1362,6 +1751,18 @@ function printSummary(report, outputPaths) {
       console.log(`    坐标: ${formatCoords(f.coords)}`);
     }
   }
+  if (report.stockDefects && report.stockDefects.length) {
+    console.log("\n存量缺陷（登记不计 FAIL）:");
+    for (const d of report.stockDefects) {
+      console.log("  - [" + d.element + "] bbox=" + (d.bbox ? "[" + d.bbox.join(",") + "]" : "—") + " 当前(" + d.currentInkRGB.join(",") + ") 底(" + d.currentBgRGB.join(",") + ") CR=" + d.currentCR + ":1 < 门槛 " + d.threshold + ":1；底图同点 CR=" + d.baseCR + ":1，降幅 " + d.drop + "；建议压到 (" + d.suggestedInkRGB.join(",") + ")（CR " + d.suggestedCR + ":1）；出现于 " + d.images.length + " 张");
+    }
+  }
+  if (report.declared && report.declared.length) {
+    console.log("\n实心点 <3（declared，不用补足点判 FAIL）:");
+    for (const d of report.declared) {
+      console.log("  - [" + d.element + "] 实心点 " + d.solidCount + " 个，实心最低 CR=" + d.solidMinCR + ":1，底图 " + d.baseCR + ":1，门槛 " + d.threshold + ":1 → " + d.status + "；出现于 " + d.images.length + " 张");
+    }
+  }
   console.log(`\nJSON: ${outputPaths.jsonPath}`);
   console.log(`HTML: ${outputPaths.htmlPath}`);
 }
@@ -1387,11 +1788,21 @@ function main() {
 
   let files;
   let baseImage = null;
+  let voiceRefImage = null;
   try {
     files = collectInputs(opts.inputs);
     if (opts.base) {
       baseImage = loadImage(opts.base);
       if (!baseImage.rgb) throw new InputError(`--base 无法解码：${baseImage.decodeError || opts.base}`);
+    }
+    try {
+      opts.elementsConfig = JSON.parse(fs.readFileSync(opts.elements, "utf8"));
+    } catch (err) {
+      throw new InputError(`--elements 读取/解析失败：${opts.elements}（${err.message}）`);
+    }
+    if (opts.voiceRef) {
+      voiceRefImage = loadImage(opts.voiceRef);
+      if (!voiceRefImage.rgb) throw new InputError(`--voice-ref 无法解码：${voiceRefImage.decodeError || opts.voiceRef}`);
     }
   } catch (err) {
     if (err instanceof InputError) {
@@ -1400,6 +1811,8 @@ function main() {
     }
     throw err;
   }
+
+  opts.voiceRefImage = voiceRefImage;
 
   const images = [];
   for (const file of files) {
@@ -1434,21 +1847,29 @@ function main() {
   const params = {
     width: opts.width,
     height: opts.height,
-    inkLuma: opts.inkLuma,
-    expectedBbox: opts.expectedBbox,
-    bboxScope: opts.bboxScope,
-    bboxTol: opts.bboxTol,
-    hole: opts.hole,
+    theme: opts.theme,
+    polarity: opts.polarity,
+    holeWindow: opts.holeWindow,
+    gapX: opts.gapX,
+    holeInkThreshold: opts.holeInkThreshold,
+    holeDelta: opts.holeDelta,
+    inkDelta: opts.inkDelta,
     band: opts.band,
+    bboxTol: opts.bboxTol,
     voiceCenter: opts.voiceCenter,
     voiceSpan: opts.voiceSpan,
     voiceJoint: opts.voiceJoint,
+    voiceChangedSpan: opts.voiceChangedSpan,
+    voiceYBand: opts.voiceYBand,
     voiceTol: opts.voiceTol,
     voiceMinColInk: opts.voiceMinColInk,
-    primaryRegion: opts.primaryRegion,
-    secondaryRegion: opts.secondaryRegion,
     primaryThreshold: opts.primaryThreshold,
     secondaryThreshold: opts.secondaryThreshold,
+    designNominal: opts.designNominal,
+    designNominalNote: "6.73 / 8.89 仅登记为设计名义值，不作门槛",
+    regressionTol: opts.regressionTol,
+    solidMin: opts.solidMin,
+    elements: opts.elements,
     hairlineY: opts.hairlineY,
     hairlineEnd: opts.hairlineEnd,
     rightBoundary: opts.rightBoundary,
@@ -1457,11 +1878,39 @@ function main() {
     maxSamples: opts.maxSamples
   };
 
+  const stockMap = new Map();
+  const declaredMap = new Map();
+  for (const img of images) {
+    const m = img.checks.contrast && img.checks.contrast.metrics;
+    if (!m) continue;
+    for (const sd of m.stockDefects || []) {
+      const key = [opts.theme, sd.elementName, JSON.stringify(sd.bbox)].join("|");
+      if (!stockMap.has(key)) stockMap.set(key, { ...sd, images: [], occurrences: 0 });
+      const e = stockMap.get(key);
+      e.occurrences++;
+      if (!e.images.includes(path.basename(img.file))) e.images.push(path.basename(img.file));
+    }
+    for (const d of m.declared || []) {
+      const key = [opts.theme, d.elementName, d.status].join("|");
+      if (!declaredMap.has(key)) declaredMap.set(key, { ...d, images: [], occurrences: 0 });
+      const e = declaredMap.get(key);
+      e.occurrences++;
+      if (!e.images.includes(path.basename(img.file))) e.images.push(path.basename(img.file));
+    }
+  }
+  const stockDefects = [...stockMap.values()];
+  const declared = [...declaredMap.values()];
+
   const report = {
     tool: "accept-v040",
     version: VERSION,
     generatedAt: new Date().toISOString(),
     base: opts.base,
+    voiceRef: opts.voiceRef,
+    theme: opts.theme,
+    polarity: opts.polarity,
+    thresholds: { primary: opts.primaryThreshold, secondary: opts.secondaryThreshold },
+    designNominal: opts.designNominal,
     params,
     summary: {
       images: images.length,
@@ -1469,6 +1918,8 @@ function main() {
       fail: images.filter((img) => img.overall === "FAIL").length,
       incomplete: images.filter((img) => img.overall === "INCOMPLETE").length
     },
+    stockDefects,
+    declared,
     images
   };
 

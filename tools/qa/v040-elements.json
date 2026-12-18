@@ -1,0 +1,1000 @@
+{
+  "version": "v0.4.0",
+  "source": "回执_v0.4.0.md §6.5 全部测点（前景/背景点与取样类型）",
+  "designNominal": {
+    "primary": 6.73,
+    "secondary": 8.89
+  },
+  "thresholds": {
+    "primary": 7,
+    "secondary": 4.5
+  },
+  "regressionTol": 0.2,
+  "solidMin": 3,
+  "themes": {
+    "night": {
+      "elements": [
+        {
+          "name": "主-时间21:47",
+          "label": "主-时间21:47",
+          "category": "primary",
+          "threshold": 7,
+          "bbox": null,
+          "points": [
+            {
+              "x": 2564,
+              "y": 148,
+              "bgX": 2520,
+              "bgY": 118,
+              "kind": "solid"
+            },
+            {
+              "x": 2618,
+              "y": 116,
+              "bgX": 2656,
+              "bgY": 159,
+              "kind": "solid"
+            },
+            {
+              "x": 2735,
+              "y": 88,
+              "bgX": 2791,
+              "bgY": 85,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "主-导航266",
+          "label": "主-导航266",
+          "category": "primary",
+          "threshold": 7,
+          "bbox": null,
+          "points": [
+            {
+              "x": 1870,
+              "y": 148,
+              "bgX": 1837,
+              "bgY": 143,
+              "kind": "solid"
+            },
+            {
+              "x": 1914,
+              "y": 151,
+              "bgX": 1837,
+              "bgY": 143,
+              "kind": "solid"
+            },
+            {
+              "x": 1958,
+              "y": 112,
+              "bgX": 2001,
+              "bgY": 156,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "主-天气18C",
+          "label": "主-天气18C",
+          "category": "primary",
+          "threshold": 7,
+          "bbox": null,
+          "points": [
+            {
+              "x": 3073,
+              "y": 215,
+              "bgX": 3130,
+              "bgY": 155,
+              "kind": "solid"
+            },
+            {
+              "x": 3102,
+              "y": 199,
+              "bgX": 3130,
+              "bgY": 155,
+              "kind": "solid"
+            },
+            {
+              "x": 3132,
+              "y": 213,
+              "bgX": 3130,
+              "bgY": 155,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "主-模式舒适",
+          "label": "主-模式舒适",
+          "category": "primary",
+          "threshold": 7,
+          "bbox": null,
+          "points": [
+            {
+              "x": 952,
+              "y": 151,
+              "bgX": 970,
+              "bgY": 181,
+              "kind": "solid"
+            },
+            {
+              "x": 973,
+              "y": 155,
+              "bgX": 970,
+              "bgY": 181,
+              "kind": "solid"
+            },
+            {
+              "x": 1006,
+              "y": 151,
+              "bgX": 1023,
+              "bgY": 151,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "主-空调21度",
+          "label": "主-空调21度",
+          "category": "primary",
+          "threshold": 7,
+          "bbox": null,
+          "points": [
+            {
+              "x": 3741,
+              "y": 106,
+              "bgX": 3727,
+              "bgY": 125,
+              "kind": "solid"
+            },
+            {
+              "x": 3750,
+              "y": 102,
+              "bgX": 3754,
+              "bgY": 127,
+              "kind": "solid"
+            },
+            {
+              "x": 3764,
+              "y": 100,
+              "bgX": 3774,
+              "bgY": 114,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "次-时间日期行",
+          "label": "次-时间日期行",
+          "category": "secondary",
+          "threshold": 4.5,
+          "bbox": null,
+          "points": [
+            {
+              "x": 2477,
+              "y": 214,
+              "bgX": 2520,
+              "bgY": 118,
+              "kind": "solid"
+            },
+            {
+              "x": 2617,
+              "y": 203,
+              "bgX": 2656,
+              "bgY": 159,
+              "kind": "solid"
+            },
+            {
+              "x": 2744,
+              "y": 215,
+              "bgX": 2656,
+              "bgY": 159,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "次-天气副行",
+          "label": "次-天气副行",
+          "category": "secondary",
+          "threshold": 4.5,
+          "bbox": null,
+          "points": [
+            {
+              "x": 3221,
+              "y": 218,
+              "bgX": 3231,
+              "bgY": 115,
+              "kind": "solid"
+            },
+            {
+              "x": 3263,
+              "y": 213,
+              "bgX": 3310,
+              "bgY": 163,
+              "kind": "solid"
+            },
+            {
+              "x": 3344,
+              "y": 206,
+              "bgX": 3310,
+              "bgY": 163,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "次-air标签1",
+          "label": "次-air标签1",
+          "category": "secondary",
+          "threshold": 4.5,
+          "bbox": null,
+          "points": [
+            {
+              "x": 3607,
+              "y": 198,
+              "bgX": 3653,
+              "bgY": 159,
+              "kind": "solid"
+            },
+            {
+              "x": 3655,
+              "y": 203,
+              "bgX": 3653,
+              "bgY": 159,
+              "kind": "solid"
+            },
+            {
+              "x": 3679,
+              "y": 208,
+              "bgX": 3653,
+              "bgY": 159,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "次-air标签2",
+          "label": "次-air标签2",
+          "category": "secondary",
+          "threshold": 4.5,
+          "bbox": null,
+          "points": [
+            {
+              "x": 3749,
+              "y": 204,
+              "bgX": 3775,
+              "bgY": 158,
+              "kind": "solid"
+            },
+            {
+              "x": 3775,
+              "y": 202,
+              "bgX": 3775,
+              "bgY": 158,
+              "kind": "solid"
+            },
+            {
+              "x": 3799,
+              "y": 208,
+              "bgX": 3775,
+              "bgY": 158,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "次-air标签3",
+          "label": "次-air标签3",
+          "category": "secondary",
+          "threshold": 4.5,
+          "bbox": null,
+          "points": [
+            {
+              "x": 3871,
+              "y": 198,
+              "bgX": 3899,
+              "bgY": 190,
+              "kind": "solid"
+            },
+            {
+              "x": 3880,
+              "y": 208,
+              "bgX": 3899,
+              "bgY": 190,
+              "kind": "solid"
+            },
+            {
+              "x": 3905,
+              "y": 202,
+              "bgX": 3899,
+              "bgY": 190,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "次-空调设定",
+          "label": "次-空调设定",
+          "category": "secondary",
+          "threshold": 4.5,
+          "bbox": null,
+          "points": [
+            {
+              "x": 3694,
+              "y": 114,
+              "bgX": 3727,
+              "bgY": 125,
+              "kind": "solid"
+            },
+            {
+              "x": 3703,
+              "y": 114,
+              "bgX": 3727,
+              "bgY": 125,
+              "kind": "solid"
+            },
+            {
+              "x": 3719,
+              "y": 100,
+              "bgX": 3727,
+              "bgY": 125,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "次-空调风量3",
+          "label": "次-空调风量3",
+          "category": "secondary",
+          "threshold": 4.5,
+          "bbox": null,
+          "points": [
+            {
+              "x": 3699,
+              "y": 140,
+              "bgX": 3727,
+              "bgY": 125,
+              "kind": "solid"
+            },
+            {
+              "x": 3740,
+              "y": 140,
+              "bgX": 3754,
+              "bgY": 127,
+              "kind": "solid"
+            },
+            {
+              "x": 3741,
+              "y": 140,
+              "bgX": 3754,
+              "bgY": 127,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "次-模式COMFORT",
+          "label": "次-模式COMFORT",
+          "category": "secondary",
+          "threshold": 4.5,
+          "bbox": null,
+          "points": [
+            {
+              "x": 957,
+              "y": 195,
+              "bgX": 970,
+              "bgY": 181,
+              "kind": "solid"
+            },
+            {
+              "x": 964,
+              "y": 195,
+              "bgX": 970,
+              "bgY": 181,
+              "kind": "solid"
+            },
+            {
+              "x": 978,
+              "y": 198,
+              "bgX": 970,
+              "bgY": 181,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "次-导航微标",
+          "label": "次-导航微标",
+          "category": "secondary",
+          "threshold": 4.5,
+          "bbox": [
+            1758,
+            86,
+            1877,
+            101
+          ],
+          "points": [
+            {
+              "x": 1805,
+              "y": 93,
+              "bgX": 1837,
+              "bgY": 143,
+              "kind": "solid"
+            },
+            {
+              "x": 1828,
+              "y": 94,
+              "bgX": 1837,
+              "bgY": 143,
+              "kind": "solid"
+            },
+            {
+              "x": 1842,
+              "y": 91,
+              "bgX": 1837,
+              "bgY": 143,
+              "kind": "fallback"
+            }
+          ]
+        },
+        {
+          "name": "附-天气小雨",
+          "label": "附-天气小雨",
+          "category": "secondary",
+          "threshold": 4.5,
+          "bbox": null,
+          "points": [
+            {
+              "x": 3128,
+              "y": 111,
+              "bgX": 3130,
+              "bgY": 155,
+              "kind": "solid"
+            },
+            {
+              "x": 3157,
+              "y": 98,
+              "bgX": 3130,
+              "bgY": 155,
+              "kind": "solid"
+            },
+            {
+              "x": 3181,
+              "y": 90,
+              "bgX": 3231,
+              "bgY": 115,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "附-导航单位m",
+          "label": "附-导航单位m",
+          "category": "secondary",
+          "threshold": 4.5,
+          "bbox": null,
+          "points": [
+            {
+              "x": 1990,
+              "y": 139,
+              "bgX": 2001,
+              "bgY": 156,
+              "kind": "solid"
+            },
+            {
+              "x": 1991,
+              "y": 145,
+              "bgX": 2001,
+              "bgY": 156,
+              "kind": "solid"
+            },
+            {
+              "x": 1991,
+              "y": 150,
+              "bgX": 2001,
+              "bgY": 156,
+              "kind": "solid"
+            }
+          ]
+        }
+      ]
+    },
+    "day": {
+      "elements": [
+        {
+          "name": "主-时间21:47",
+          "label": "主-时间21:47",
+          "category": "primary",
+          "threshold": 7,
+          "bbox": null,
+          "points": [
+            {
+              "x": 2563,
+              "y": 116,
+              "bgX": 2520,
+              "bgY": 138,
+              "kind": "solid"
+            },
+            {
+              "x": 2618,
+              "y": 103,
+              "bgX": 2656,
+              "bgY": 165,
+              "kind": "solid"
+            },
+            {
+              "x": 2734,
+              "y": 85,
+              "bgX": 2790,
+              "bgY": 164,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "主-导航266",
+          "label": "主-导航266",
+          "category": "primary",
+          "threshold": 7,
+          "bbox": null,
+          "points": [
+            {
+              "x": 1869,
+              "y": 148,
+              "bgX": 1836,
+              "bgY": 99,
+              "kind": "solid"
+            },
+            {
+              "x": 1913,
+              "y": 150,
+              "bgX": 1836,
+              "bgY": 99,
+              "kind": "solid"
+            },
+            {
+              "x": 1957,
+              "y": 109,
+              "bgX": 2013,
+              "bgY": 143,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "主-天气18C",
+          "label": "主-天气18C",
+          "category": "primary",
+          "threshold": 7,
+          "bbox": null,
+          "points": [
+            {
+              "x": 3073,
+              "y": 213,
+              "bgX": 3133,
+              "bgY": 161,
+              "kind": "solid"
+            },
+            {
+              "x": 3101,
+              "y": 207,
+              "bgX": 3133,
+              "bgY": 161,
+              "kind": "solid"
+            },
+            {
+              "x": 3132,
+              "y": 197,
+              "bgX": 3133,
+              "bgY": 161,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "主-模式舒适",
+          "label": "主-模式舒适",
+          "category": "primary",
+          "threshold": 7,
+          "bbox": null,
+          "points": [
+            {
+              "x": 960,
+              "y": 168,
+              "bgX": 970,
+              "bgY": 185,
+              "kind": "solid"
+            },
+            {
+              "x": 988,
+              "y": 156,
+              "bgX": 970,
+              "bgY": 185,
+              "kind": "solid"
+            },
+            {
+              "x": 1004,
+              "y": 144,
+              "bgX": 1023,
+              "bgY": 155,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "主-空调21度",
+          "label": "主-空调21度",
+          "category": "primary",
+          "threshold": 7,
+          "bbox": null,
+          "points": [
+            {
+              "x": 3740,
+              "y": 113,
+              "bgX": 3728,
+              "bgY": 124,
+              "kind": "solid"
+            },
+            {
+              "x": 3751,
+              "y": 100,
+              "bgX": 3774,
+              "bgY": 111,
+              "kind": "solid"
+            },
+            {
+              "x": 3764,
+              "y": 102,
+              "bgX": 3774,
+              "bgY": 111,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "次-时间日期行",
+          "label": "次-时间日期行",
+          "category": "secondary",
+          "threshold": 4.5,
+          "bbox": null,
+          "points": [
+            {
+              "x": 2477,
+              "y": 212,
+              "bgX": 2520,
+              "bgY": 138,
+              "kind": "solid"
+            },
+            {
+              "x": 2648,
+              "y": 210,
+              "bgX": 2656,
+              "bgY": 165,
+              "kind": "solid"
+            },
+            {
+              "x": 2744,
+              "y": 205,
+              "bgX": 2790,
+              "bgY": 164,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "次-天气副行",
+          "label": "次-天气副行",
+          "category": "secondary",
+          "threshold": 4.5,
+          "bbox": null,
+          "points": [
+            {
+              "x": 3221,
+              "y": 206,
+              "bgX": 3232,
+              "bgY": 164,
+              "kind": "solid"
+            },
+            {
+              "x": 3263,
+              "y": 212,
+              "bgX": 3232,
+              "bgY": 164,
+              "kind": "solid"
+            },
+            {
+              "x": 3345,
+              "y": 206,
+              "bgX": 3314,
+              "bgY": 93,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "次-air标签1",
+          "label": "次-air标签1",
+          "category": "secondary",
+          "threshold": 4.5,
+          "bbox": null,
+          "points": [
+            {
+              "x": 3607,
+              "y": 198,
+              "bgX": 3647,
+              "bgY": 159,
+              "kind": "solid"
+            },
+            {
+              "x": 3655,
+              "y": 203,
+              "bgX": 3647,
+              "bgY": 159,
+              "kind": "solid"
+            },
+            {
+              "x": 3679,
+              "y": 208,
+              "bgX": 3647,
+              "bgY": 159,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "次-air标签2",
+          "label": "次-air标签2",
+          "category": "secondary",
+          "threshold": 4.5,
+          "bbox": null,
+          "points": [
+            {
+              "x": 3749,
+              "y": 204,
+              "bgX": 3763,
+              "bgY": 191,
+              "kind": "solid"
+            },
+            {
+              "x": 3775,
+              "y": 202,
+              "bgX": 3763,
+              "bgY": 191,
+              "kind": "solid"
+            },
+            {
+              "x": 3799,
+              "y": 208,
+              "bgX": 3763,
+              "bgY": 191,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "次-air标签3",
+          "label": "次-air标签3",
+          "category": "secondary",
+          "threshold": 4.5,
+          "bbox": null,
+          "points": [
+            {
+              "x": 3871,
+              "y": 197,
+              "bgX": 3894,
+              "bgY": 194,
+              "kind": "solid"
+            },
+            {
+              "x": 3904,
+              "y": 201,
+              "bgX": 3894,
+              "bgY": 194,
+              "kind": "solid"
+            },
+            {
+              "x": 3905,
+              "y": 202,
+              "bgX": 3894,
+              "bgY": 194,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "次-空调设定",
+          "label": "次-空调设定",
+          "category": "secondary",
+          "threshold": 4.5,
+          "bbox": null,
+          "points": [
+            {
+              "x": 3694,
+              "y": 114,
+              "bgX": 3728,
+              "bgY": 124,
+              "kind": "solid"
+            },
+            {
+              "x": 3703,
+              "y": 114,
+              "bgX": 3728,
+              "bgY": 124,
+              "kind": "solid"
+            },
+            {
+              "x": 3719,
+              "y": 100,
+              "bgX": 3728,
+              "bgY": 124,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "次-空调风量3",
+          "label": "次-空调风量3",
+          "category": "secondary",
+          "threshold": 4.5,
+          "bbox": null,
+          "points": [
+            {
+              "x": 3740,
+              "y": 140,
+              "bgX": 3754,
+              "bgY": 127,
+              "kind": "solid"
+            },
+            {
+              "x": 3742,
+              "y": 137,
+              "bgX": 3754,
+              "bgY": 127,
+              "kind": "fallback"
+            },
+            {
+              "x": 3742,
+              "y": 136,
+              "bgX": 3754,
+              "bgY": 127,
+              "kind": "fallback"
+            }
+          ]
+        },
+        {
+          "name": "次-模式COMFORT",
+          "label": "次-模式COMFORT",
+          "category": "secondary",
+          "threshold": 4.5,
+          "bbox": null,
+          "points": [
+            {
+              "x": 956,
+              "y": 195,
+              "bgX": 970,
+              "bgY": 185,
+              "kind": "solid"
+            },
+            {
+              "x": 964,
+              "y": 195,
+              "bgX": 970,
+              "bgY": 185,
+              "kind": "solid"
+            },
+            {
+              "x": 1012,
+              "y": 199,
+              "bgX": 970,
+              "bgY": 185,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "次-导航微标",
+          "label": "次-导航微标",
+          "category": "secondary",
+          "threshold": 4.5,
+          "bbox": [
+            1758,
+            86,
+            1877,
+            101
+          ],
+          "points": [
+            {
+              "x": 1805,
+              "y": 93,
+              "bgX": 1836,
+              "bgY": 99,
+              "kind": "solid"
+            },
+            {
+              "x": 1828,
+              "y": 94,
+              "bgX": 1836,
+              "bgY": 99,
+              "kind": "solid"
+            },
+            {
+              "x": 1842,
+              "y": 91,
+              "bgX": 1836,
+              "bgY": 99,
+              "kind": "fallback"
+            }
+          ],
+          "suggestedInk": [
+            90,
+            102,
+            117
+          ],
+          "note": "底图既有不足；建议将墨色压到 (90,102,117)"
+        },
+        {
+          "name": "附-天气小雨",
+          "label": "附-天气小雨",
+          "category": "secondary",
+          "threshold": 4.5,
+          "bbox": null,
+          "points": [
+            {
+              "x": 3128,
+              "y": 115,
+              "bgX": 3133,
+              "bgY": 161,
+              "kind": "solid"
+            },
+            {
+              "x": 3157,
+              "y": 112,
+              "bgX": 3133,
+              "bgY": 161,
+              "kind": "solid"
+            },
+            {
+              "x": 3181,
+              "y": 117,
+              "bgX": 3133,
+              "bgY": 161,
+              "kind": "solid"
+            }
+          ]
+        },
+        {
+          "name": "附-导航单位m",
+          "label": "附-导航单位m",
+          "category": "secondary",
+          "threshold": 4.5,
+          "bbox": null,
+          "points": [
+            {
+              "x": 1983,
+              "y": 140,
+              "bgX": 2013,
+              "bgY": 143,
+              "kind": "solid"
+            },
+            {
+              "x": 1991,
+              "y": 140,
+              "bgX": 2013,
+              "bgY": 143,
+              "kind": "solid"
+            },
+            {
+              "x": 1991,
+              "y": 142,
+              "bgX": 2013,
+              "bgY": 143,
+              "kind": "solid"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
