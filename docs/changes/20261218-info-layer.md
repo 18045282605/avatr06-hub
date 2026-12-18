@@ -1,7 +1,7 @@
 # 20261218 · D-32 A++ v3 代码层三项（歌词局部暗衬 / 导航路线渐变+流光 / 能耗真数据）
 
 - 仓库：`avatr06-hub`
-- 分支：`feat/aplus-code-layer`（本地分支，**未 push**）
+- 分支：`feat/aplus-code-layer`（**远端已推** `46e3ff8`，2026-12-18 15:45；原文「本地分支，未 push」已过时，对账修正）
 - 基准：`origin/trae/agent-f8042ecfe6fe3127` @ `0718144`（含 `deliverables/d32-v16-ab/` A++ v3 定稿排布与 `A-plusplus-final.json`）
 - 交付目录：`deliverables/d32-v16-ab/`（渲染源 + `code-layer/` 改前改后样张与 metrics）
 
@@ -14,7 +14,7 @@
 | `deliverables/d32-v16-ab/index.html` | 修改 | 末尾新增 §6.4「代码层三项已补」小节，链到样张、实测与本文档；其余既有内容未动 |
 | `docs/changes/20261218-info-layer.md` | 新增 | 本文件 |
 
-**未改**：`deliverables/d32-v16-ab/handoff/*`（含 `A-plusplus-final.json`、定稿参数表、参考图、底图、zip）、`content/`、`data/*`、`llms.txt`、`render/surge/info/*`（旧 v14/v16 信息层渲染器不在本次范围）。未跑 `scripts/build.mjs`、未跑发布、未 push。
+**未改**：`deliverables/d32-v16-ab/handoff/*`（含 `A-plusplus-final.json`、定稿参数表、参考图、底图、zip）、`content/`、`data/*`、`llms.txt`、`render/surge/info/*`（旧 v14/v16 信息层渲染器不在本次范围）。未跑 `scripts/build.mjs`、未跑发布；分支已推远端（`46e3ff8`）。
 
 ## 2. 三项实现与实测
 
