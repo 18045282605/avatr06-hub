@@ -338,7 +338,13 @@ async function main() {
 
   const modules = moduleStats(entries);
   const tags = [...new Set(entries.flatMap((e) => e.tags))].sort();
-  const updatedDate = generatedAt.slice(0, 10);
+  /* updated 由内容派生（取条目 frontmatter 的最大 updated 日期），不跟构建时钟/UTC 跨日漂移；
+   * generated_at 仍保留构建时间并由 CI 的 -I 忽略。 */
+  const contentDates = entries
+    .map((e) => String(e.updated || "").trim())
+    .filter((v) => /^\d{4}-\d{2}-\d{2}$/.test(v))
+    .sort();
+  const updatedDate = contentDates.length ? contentDates[contentDates.length - 1] : generatedAt.slice(0, 10);
 
   const manifest = {
     schema: "avatr06.manifest/2",

@@ -71,12 +71,28 @@
 
   function switchesOfSnap(snap) {
     const out = Object.assign({}, SWITCH_DEFAULTS);
-    const src = snap && (snap.switchesPreviewActive && isObj(snap.switchesPreview) ? snap.switchesPreview : snap.switches);
+    let src = snap && (snap.switchesPreviewActive && isObj(snap.switchesPreview) ? snap.switchesPreview : snap.switches);
+    /* v1 兼容：architect 的 VehState v1 把 7 开关放在 linkSettings（camelCase：musicWing / modeTag） */
+    if (!isObj(src) && snap && isObj(snap.linkSettings)) {
+      const ls = snap.linkSettings;
+      src = {
+        nav: ls.nav, cruise: ls.cruise, lyrics: ls.lyrics, immersive: ls.immersive,
+        'music-wing': ls.musicWing, voice: ls.voice, 'mode-tag': ls.modeTag
+      };
+    }
     if (isObj(src)) for (const k of SWITCH_KEYS) if (typeof src[k] === 'boolean') out[k] = src[k];
     return out;
   }
 
   /* VehState 快照 → 合并进 InfoSignalV1；不修改 base。 */
+  /* VehState 拥有的字段：每次适配先清掉 base 旧值，缺数/ link down 不得保留 D/33 等陈旧车辆值 */
+  const VEHICLE_KEYS = [
+    'gear', 'speedKmh', 'speed', 'ready', 'readyInd', 'charging', 'soc',
+    'driveMode', 'doors', 'door', 'tires', 'tiresKPa', 'tirePressureWarn',
+    'hvac', 'vehicleLight', 'timestamps', 'switches', 'switchesPreviewActive'
+  ];
+  const CABIN_VEHICLE_KEYS = ['fanLevel', 'acTemp', 'acOn', 'outdoorC'];
+
   function toSignal(base, input, opts) {
     const snap = parse(input);
     const raw = Object.assign({}, base || {});
@@ -84,6 +100,11 @@
     const o = opts || {};
     const linkOk = snap.link == null || snap.link === 'ok';
     const sync = alignClock(snap, o);
+    for (const k of VEHICLE_KEYS) delete raw[k];
+    if (isObj(raw.cabin)) {
+      raw.cabin = Object.assign({}, raw.cabin);
+      for (const k of CABIN_VEHICLE_KEYS) delete raw.cabin[k];
+    }
 
     // 基础字段
     const gear = field(snap, 'gear');
@@ -169,6 +190,8 @@
       raw.ageMs = Math.max(0, o.rxLocalMs - toLocal(snap.monoMs, sync));
     }
     raw.vehStateSync = sync;
+    // v1 linkSettings 原样透传（调试/兼容），开关已在 switches 合并
+    if (isObj(snap.linkSettings)) raw.linkSettings = snap.linkSettings;
     // 保留原始快照供告示牌/调试直读（不含敏感信息）
     raw.vehState = snap;
     return raw;

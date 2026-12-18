@@ -39,7 +39,7 @@
     {
       "name": "3-A1 低速降噪：speed<3 持续 1s → 冻结车道动效（同 t 车道区 Δ0）",
       "ok": true,
-      "actual": "{\"frozenAt1s\":true,\"frozenLaneDiff\":0,\"fastLaneDiff\":818,\"stillFrozen\":true,\"resumed\":false,\"hysteresis\":true,\"laneTime\":5,\"fieldFrozen\":true}",
+      "actual": "{\"frozenAt1s\":true,\"frozenLaneDiff\":0,\"fastLaneDiff\":818,\"stillFrozen\":true,\"resumed\":false,\"hysteresis\":true,\"laneTime\":4.8,\"fieldFrozen\":true}",
       "expected": "frozen=true；frozenLaneDiff=0；fastLaneDiff>0"
     },
     {
@@ -49,16 +49,34 @@
       "expected": ">8 resume；5 仍冻结；背景光场冻结"
     },
     {
+      "name": "3-A3 低速恢复连续：同刻恢复相位不跳（lane/光场），后续按帧步进",
+      "ok": true,
+      "actual": "{\"before\":1,\"at\":1,\"next\":1.016,\"jumpAtResume\":0,\"stepAfter\":0.016,\"bgJumpAtResume\":0}",
+      "expected": "恢复同刻相位差≈0；下一帧步进≈0.016s；背景光场同刻差 0"
+    },
+    {
       "name": "4-A1 告示牌接 VehState：胎压 > 车门/尾门 > 低电量 优先级",
       "ok": true,
-      "actual": "{\"tire\":{\"key\":\"tire\",\"sourceKey\":\"rl\",\"title\":\"胎压\",\"detail\":\"左后 1.9 bar · 请检查\"},\"door\":{\"key\":\"door\",\"sourceKey\":\"row1Left\",\"title\":\"车门\",\"detail\":\"主驾门未关 · 请检查\"},\"trunk\":{\"key\":\"door\",\"sourceKey\":\"trunk\",\"title\":\"尾门\",\"detail\":\"尾门未关 · 请检查\"},\"soc\":{\"key\":\"soc\",\"sourceKey\":\"15\",\"title\":\"电量\",\"detail\":\"电量 15% · 请充电\"},\"none\":null,\"priority\":{\"key\":\"tire\",\"sourceKey\":\"rr\",\"title\":\"胎压\",\"detail\":\"右后 1.8 bar · 请检查\"},\"staleTire\":null}",
+      "actual": "{\"tire\":{\"key\":\"tire\",\"sourceKey\":\"rl\",\"title\":\"胎压\",\"detail\":\"左后 1.9 bar · 请检查\"},\"door\":{\"key\":\"door\",\"sourceKey\":\"row1Left\",\"title\":\"车门\",\"detail\":\"主驾门未关 · 请检查\"},\"trunk\":{\"key\":\"door\",\"sourceKey\":\"trunk\",\"title\":\"尾门\",\"detail\":\"尾门未关 · 请检查\"},\"soc\":{\"key\":\"soc\",\"sourceKey\":\"15\",\"title\":\"电量\",\"detail\":\"电量 15% · 请充电\"},\"none\":null,\"priority\":{\"key\":\"tire\",\"sourceKey\":\"rr\",\"title\":\"胎压\",\"detail\":\"右后 1.8 bar · 请检查\"},\"staleTire\":null,\"linkDown\":{\"gear\":null,\"speedKmh\":null,\"speed\":null,\"ready\":null,\"soc\":null,\"fanKnown\":false,\"acOn\":null,\"cabinAcTemp\":null,\"switches\":{\"nav\":true,\"cruise\":true,\"lyrics\":true,\"immersive\":false,\"music-wing\":true,\"voice\":true,\"mode-tag\":true}}}",
       "expected": "胎压优先/门/尾门/SOC/无/stale 忽略"
+    },
+    {
+      "name": "4-A2 link down 清空 base 旧车辆值：不输出 D/33 / soc / fan（缺数铁律）",
+      "ok": true,
+      "actual": "{\"gear\":null,\"speedKmh\":null,\"speed\":null,\"ready\":null,\"soc\":null,\"fanKnown\":false,\"acOn\":null,\"cabinAcTemp\":null,\"switches\":{\"nav\":true,\"cruise\":true,\"lyrics\":true,\"immersive\":false,\"music-wing\":true,\"voice\":true,\"mode-tag\":true}}",
+      "expected": "gear/speed/ready/soc/hvac 全部 null；不保留 base 的 D/33"
     },
     {
       "name": "5-A1 上电唤醒单屏版：READY+门关 → 右翼→模式标→时间 依次点亮",
       "ok": true,
-      "actual": "{\"alpha\":{\"a0\":{\"wing\":0,\"mode\":0,\"time\":0},\"a280\":{\"wing\":1,\"mode\":0,\"time\":0},\"a620\":{\"wing\":1,\"mode\":1,\"time\":0},\"a1000\":{\"wing\":1,\"mode\":1,\"time\":1}},\"pixels\":{\"timeInk0\":0,\"timeInk900\":6500},\"doorOpenWake\":false}",
+      "actual": "{\"alpha\":{\"a0\":{\"wing\":0,\"mode\":0,\"time\":0},\"a280\":{\"wing\":1,\"mode\":0,\"time\":0},\"a620\":{\"wing\":1,\"mode\":1,\"time\":0},\"a1000\":{\"wing\":1,\"mode\":1,\"time\":1}},\"pixels\":{\"timeInk0\":0,\"timeInk900\":6500},\"doorOpenWake\":false,\"unaligned\":{\"startAt\":1000,\"age0\":0,\"wing0\":0,\"wing280\":1,\"ignoredLog\":true}}",
       "expected": "age0 全 0 → 280 仅右翼 → 620 右翼+模式标 → 1000 时间全亮；门开不触发"
+    },
+    {
+      "name": "5-A2 wakeEpoch 未对齐（aligned=false）必须忽略：走本地边沿不永久不可见，并打日志",
+      "ok": true,
+      "actual": "{\"startAt\":1000,\"age0\":0,\"wing0\":0,\"wing280\":1,\"ignoredLog\":true}",
+      "expected": "startAt=1000(本地)；age0=0；wing 0→1；日志含 aligned=false"
     },
     {
       "name": "6-A1 车速 0–120 连续映射光场强度（亮度单调递增），0 速静止",
@@ -69,20 +87,26 @@
     {
       "name": "7-A1 设置即预演：7 开关即时生效、取消回退、不落盘",
       "ok": true,
-      "actual": "{\"keys\":[\"nav\",\"cruise\",\"lyrics\",\"immersive\",\"music-wing\",\"voice\",\"mode-tag\"],\"previewSwitches\":{\"nav\":true,\"cruise\":true,\"lyrics\":true,\"immersive\":true,\"music-wing\":false,\"voice\":false,\"mode-tag\":false},\"afterCancelSwitches\":{\"nav\":true,\"cruise\":true,\"lyrics\":true,\"immersive\":false,\"music-wing\":true,\"voice\":true,\"mode-tag\":true},\"previewVis\":{\"lyrics\":true,\"musicWing\":false,\"voice\":false,\"modeTag\":false,\"imm\":true},\"cancelVis\":{\"lyrics\":true,\"musicWing\":true,\"voice\":false,\"modeTag\":true,\"imm\":false},\"localStorageWrites\":0}",
+      "actual": "{\"keys\":[\"nav\",\"cruise\",\"lyrics\",\"immersive\",\"music-wing\",\"voice\",\"mode-tag\"],\"previewSwitches\":{\"nav\":true,\"cruise\":true,\"lyrics\":true,\"immersive\":true,\"music-wing\":false,\"voice\":false,\"mode-tag\":false},\"afterCancelSwitches\":{\"nav\":true,\"cruise\":true,\"lyrics\":true,\"immersive\":false,\"music-wing\":true,\"voice\":true,\"mode-tag\":true},\"previewVis\":{\"lyrics\":true,\"musicWing\":false,\"voice\":false,\"modeTag\":false,\"imm\":true},\"cancelVis\":{\"lyrics\":true,\"musicWing\":true,\"voice\":false,\"modeTag\":true,\"imm\":false},\"localStorageWrites\":0,\"v1Compat\":{\"switches\":{\"nav\":true,\"cruise\":true,\"lyrics\":true,\"immersive\":true,\"music-wing\":false,\"voice\":false,\"mode-tag\":false},\"vis\":{\"musicWing\":false,\"modeTag\":false,\"voice\":false,\"lyrics\":true,\"imm\":true}}}",
       "expected": "预演生效；取消回默认；localStorage 写 0 次"
+    },
+    {
+      "name": "7-A2 v1 linkSettings 兼容：camelCase 7 开关正确映射并驱动可见性",
+      "ok": true,
+      "actual": "{\"switches\":{\"nav\":true,\"cruise\":true,\"lyrics\":true,\"immersive\":true,\"music-wing\":false,\"voice\":false,\"mode-tag\":false},\"vis\":{\"musicWing\":false,\"modeTag\":false,\"voice\":false,\"lyrics\":true,\"imm\":true}}",
+      "expected": "musicWing/modeTag/voice→false；immersive/vis.imm→true"
     },
     {
       "name": "8-A1 VehState v2 共享时间戳 + 跨进程时钟对齐（same-domain 与 rx 校准一致）",
       "ok": true,
-      "actual": "{\"sameTs\":{\"navStartMono\":49900,\"chargingChangedAt\":49850,\"wakeEpoch\":49800,\"monoMs\":50000,\"clockDomain\":\"elapsedRealtime\",\"aligned\":true,\"offsetMs\":0},\"calTs\":{\"navStartMono\":900,\"chargingChangedAt\":850,\"wakeEpoch\":800,\"monoMs\":1000,\"clockDomain\":\"elapsedRealtime\",\"aligned\":true,\"offsetMs\":-49000},\"clockAlign\":{\"sameOffset\":0,\"calOffset\":-49000,\"calNav\":900,\"calCharge\":850,\"calWake\":800},\"runtimeSync\":{\"navElapsed\":100,\"chargingElapsed\":150,\"wakeElapsed\":200,\"navP100\":0.15151515151515152,\"navP760\":1},\"dualFrame\":{\"maxProgressDiff\":0,\"mainStartFrame\":7,\"hubStartFrame\":7,\"mainEndFrame\":46,\"hubEndFrame\":46,\"frameDelta\":0},\"wakeSync\":{\"at800\":0,\"at1000\":200,\"expectedAt1000\":200}}",
+      "actual": "{\"sameTs\":{\"navStartMono\":49900,\"chargingChangedAt\":49850,\"wakeEpoch\":49800,\"monoMs\":50000,\"clockDomain\":\"elapsedRealtime\",\"aligned\":true,\"offsetMs\":0},\"calTs\":{\"navStartMono\":900,\"chargingChangedAt\":850,\"wakeEpoch\":800,\"monoMs\":1000,\"clockDomain\":\"elapsedRealtime\",\"aligned\":true,\"offsetMs\":-49000},\"runtimeSync\":{\"navElapsed\":100,\"chargingElapsed\":150,\"wakeElapsed\":200,\"navP100\":0.15151515151515152,\"navP760\":1}}",
       "expected": "字段一致；偏移 -49000；elapsed 100/150/200"
     },
     {
-      "name": "8-A2 双屏同拍：主屏与远端逐帧进度一致、起始/完成帧差 0",
+      "name": "8-A2 双屏同拍（真快照流喂两边）：主屏 JSON.parse vs 远端 toSignal+30ms 延迟，逐帧一致、帧差 0",
       "ok": true,
-      "actual": "{\"maxProgressDiff\":0,\"mainStartFrame\":7,\"hubStartFrame\":7,\"mainEndFrame\":46,\"hubEndFrame\":46,\"frameDelta\":0}",
-      "expected": "maxDiff<1e-9；frameDelta=0；结束帧相同"
+      "actual": "{\"maxProgressDiff\":0,\"mainStartFrame\":7,\"hubStartFrame\":7,\"mainEndFrame\":46,\"hubEndFrame\":46,\"frameDelta\":0,\"duration\":660,\"source\":\"snapshot-stream(latency=30ms)\",\"mainSamples\":[{\"k\":0,\"progress\":0,\"navStartMono\":0},{\"k\":7,\"progress\":0.0253,\"navStartMono\":49900},{\"k\":8,\"progress\":0.0505,\"navStartMono\":49900},{\"k\":46,\"progress\":1,\"navStartMono\":49900},{\"k\":47,\"progress\":1,\"navStartMono\":49900}],\"hubSamples\":[{\"k\":0,\"progress\":0,\"localNavStart\":null,\"aligned\":true,\"offset\":-48970},{\"k\":7,\"progress\":0.0253,\"localNavStart\":930,\"aligned\":true,\"offset\":-48970},{\"k\":8,\"progress\":0.0505,\"localNavStart\":930,\"aligned\":true,\"offset\":-48970},{\"k\":46,\"progress\":1,\"localNavStart\":930,\"aligned\":true,\"offset\":-48970},{\"k\":47,\"progress\":1,\"localNavStart\":930,\"aligned\":true,\"offset\":-48970}]}",
+      "expected": "maxDiff<1e-9；frameDelta=0；起止帧相同（快照流，非硬编码 start）"
     },
     {
       "name": "8-A3 唤醒按 wakeEpoch 对齐：同一源时刻两端口径一致",
@@ -181,8 +205,16 @@
           "stillFrozen": true,
           "resumed": false,
           "hysteresis": true,
-          "laneTime": 5,
+          "laneTime": 4.8,
           "fieldFrozen": true
+        },
+        "continuity": {
+          "before": 1,
+          "at": 1,
+          "next": 1.016,
+          "jumpAtResume": 0,
+          "stepAfter": 0.016,
+          "bgJumpAtResume": 0
         }
       }
     },
@@ -220,7 +252,26 @@
           "title": "胎压",
           "detail": "右后 1.8 bar · 请检查"
         },
-        "staleTire": null
+        "staleTire": null,
+        "linkDown": {
+          "gear": null,
+          "speedKmh": null,
+          "speed": null,
+          "ready": null,
+          "soc": null,
+          "fanKnown": false,
+          "acOn": null,
+          "cabinAcTemp": null,
+          "switches": {
+            "nav": true,
+            "cruise": true,
+            "lyrics": true,
+            "immersive": false,
+            "music-wing": true,
+            "voice": true,
+            "mode-tag": true
+          }
+        }
       }
     },
     {
@@ -252,7 +303,14 @@
           "timeInk0": 0,
           "timeInk900": 6500
         },
-        "doorOpenWake": false
+        "doorOpenWake": false,
+        "unaligned": {
+          "startAt": 1000,
+          "age0": 0,
+          "wing0": 0,
+          "wing280": 1,
+          "ignoredLog": true
+        }
       }
     },
     {
@@ -349,7 +407,25 @@
           "modeTag": true,
           "imm": false
         },
-        "localStorageWrites": 0
+        "localStorageWrites": 0,
+        "v1Compat": {
+          "switches": {
+            "nav": true,
+            "cruise": true,
+            "lyrics": true,
+            "immersive": true,
+            "music-wing": false,
+            "voice": false,
+            "mode-tag": false
+          },
+          "vis": {
+            "musicWing": false,
+            "modeTag": false,
+            "voice": false,
+            "lyrics": true,
+            "imm": true
+          }
+        }
       }
     },
     {
@@ -393,7 +469,73 @@
           "hubStartFrame": 7,
           "mainEndFrame": 46,
           "hubEndFrame": 46,
-          "frameDelta": 0
+          "frameDelta": 0,
+          "duration": 660,
+          "source": "snapshot-stream(latency=30ms)",
+          "mainSamples": [
+            {
+              "k": 0,
+              "progress": 0,
+              "navStartMono": 0
+            },
+            {
+              "k": 7,
+              "progress": 0.0253,
+              "navStartMono": 49900
+            },
+            {
+              "k": 8,
+              "progress": 0.0505,
+              "navStartMono": 49900
+            },
+            {
+              "k": 46,
+              "progress": 1,
+              "navStartMono": 49900
+            },
+            {
+              "k": 47,
+              "progress": 1,
+              "navStartMono": 49900
+            }
+          ],
+          "hubSamples": [
+            {
+              "k": 0,
+              "progress": 0,
+              "localNavStart": null,
+              "aligned": true,
+              "offset": -48970
+            },
+            {
+              "k": 7,
+              "progress": 0.0253,
+              "localNavStart": 930,
+              "aligned": true,
+              "offset": -48970
+            },
+            {
+              "k": 8,
+              "progress": 0.0505,
+              "localNavStart": 930,
+              "aligned": true,
+              "offset": -48970
+            },
+            {
+              "k": 46,
+              "progress": 1,
+              "localNavStart": 930,
+              "aligned": true,
+              "offset": -48970
+            },
+            {
+              "k": 47,
+              "progress": 1,
+              "localNavStart": 930,
+              "aligned": true,
+              "offset": -48970
+            }
+          ]
         },
         "wakeSync": {
           "at800": 0,
@@ -404,8 +546,8 @@
     }
   ],
   "summary": {
-    "pass": 15,
-    "total": 15,
+    "pass": 19,
+    "total": 19,
     "fail": 0
   }
 }

@@ -144,7 +144,12 @@
   const TIRE_KEYS = ['fl', 'fr', 'rl', 'rr'];
   const TIRE_LABEL = { fl: '左前', fr: '右前', rl: '左后', rr: '右后' };
   const DOOR_LABEL = { row1Left: '主驾门', row1Right: '副驾门', row2Left: '后排左门', row2Right: '后排右门', trunk: '尾门' };
-  const snapOf = raw => (raw && raw.vehState && typeof raw.vehState === 'object' ? raw.vehState : null);
+  const snapOf = raw => {
+    const s = raw && raw.vehState && typeof raw.vehState === 'object' ? raw.vehState : null;
+    if (!s) return null;
+    if (s.link != null && s.link !== 'ok') return null;   // link down：快照兜底一律不可用
+    return s;
+  };
   const scalarVal = v => {
     if (v == null) return null;
     if (typeof v === 'object' && !Array.isArray(v)) return (v.ever === false || v.stale === true) ? null : (v.v != null ? v.v : null);
@@ -381,7 +386,7 @@
     const door = doorOf(raw);
     const hvac = hvacOf(raw, cabin);
     /* 实车联动字段：车速/READY/共享时间戳（VehState v2 适配层写入 raw.speedKmh/raw.ready/raw.timestamps） */
-    const snapObj = raw.vehState && typeof raw.vehState === 'object' ? raw.vehState : null;
+    const snapObj = snapOf(raw);
     const snapSpeed = snapObj && snapObj.speedKmh && snapObj.speedKmh.ever && !snapObj.speedKmh.stale ? snapObj.speedKmh.v : null;
     const snapReady = snapObj && snapObj.readyInd && snapObj.readyInd.ever && !snapObj.readyInd.stale ? snapObj.readyInd.v : null;
     const speed = firstNum(raw.speedKmh, raw.speed, raw.VehicleSpeedLiveData, snapSpeed);

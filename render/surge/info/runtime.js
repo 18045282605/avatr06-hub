@@ -65,10 +65,10 @@
 
   /* ---------- 实车联动运行态（驻车静息 / 低速降噪 / 上电唤醒 / 车速光场 / 共享时间戳） ---------- */
   const rest = { active: false, changedAt: null };
-  const lowSpeed = { speed: null, lowSince: null, frozen: false, freezeClock: null };
+  const lowSpeed = { speed: null, lowSince: null, frozen: false, freezeClock: null, heldMs: 0 };
   const wake = { active: false, startAt: null, epoch: 0, cond: false };
   const field = { last: null };
-  const syncInfo = { navStartMono: null, chargingChangedAt: null, wakeEpoch: null };
+  const syncInfo = { navStartMono: null, chargingChangedAt: null, wakeEpoch: null, unalignedLogged: null };
   let lastClock = 0;
 
   function log(msg) {
@@ -97,10 +97,10 @@
   }
   function resetLinkage() {
     rest.active = false; rest.changedAt = null;
-    lowSpeed.speed = null; lowSpeed.lowSince = null; lowSpeed.frozen = false; lowSpeed.freezeClock = null;
+    lowSpeed.speed = null; lowSpeed.lowSince = null; lowSpeed.frozen = false; lowSpeed.freezeClock = null; lowSpeed.heldMs = 0;
     wake.active = false; wake.startAt = null; wake.epoch = 0; wake.cond = false;
     field.last = null;
-    syncInfo.navStartMono = null; syncInfo.chargingChangedAt = null; syncInfo.wakeEpoch = null;
+    syncInfo.navStartMono = null; syncInfo.chargingChangedAt = null; syncInfo.wakeEpoch = null; syncInfo.unalignedLogged = null;
     lastClock = 0;
   }
   function reset() {
@@ -339,20 +339,34 @@
           log('low-speed freeze');
         }
       } else if (speedVal > (LS.highKmh != null ? LS.highKmh : 8)) {
-        if (lowSpeed.frozen) log('low-speed resume');
+        if (lowSpeed.frozen) {
+          // 恢复连续：把本次冻结时长累加进相位偏移，避免 laneTime/backgroundTime 一帧跳回实时相位
+          if (lowSpeed.freezeClock != null) lowSpeed.heldMs += Math.max(0, clock - lowSpeed.freezeClock);
+          log('low-speed resume');
+        }
         lowSpeed.lowSince = null; lowSpeed.frozen = false; lowSpeed.freezeClock = null;
       }
     }
 
     /* ---- 5 上电唤醒（单屏版）：READY + 主驾门关 → 右翼→模式标→时间 ---- */
     const ts = data.timestamps && typeof data.timestamps === 'object' ? data.timestamps : null;
-    if (ts) {
-      if (ts.navStartMono != null && ts.navStartMono > 0) syncInfo.navStartMono = ts.navStartMono;
-      if (ts.chargingChangedAt != null && ts.chargingChangedAt > 0) syncInfo.chargingChangedAt = ts.chargingChangedAt;
-      if (ts.wakeEpoch != null && ts.wakeEpoch > 0 && ts.wakeEpoch !== syncInfo.wakeEpoch) {
-        syncInfo.wakeEpoch = ts.wakeEpoch;
-        wake.active = true; wake.startAt = ts.wakeEpoch; wake.epoch++;
+    /* 共享时间戳必须已对齐到本端时钟域（aligned=true）；未校准（如浏览器直收远端 mono）绝不能用，
+     * 否则 age 为负会导致 wake 永久不可见 —— 退回本地门/READY 边沿并打日志。 */
+    const alignedTs = ts && ts.aligned === true ? ts : null;
+    if (alignedTs) {
+      syncInfo.unalignedLogged = null;
+      if (alignedTs.navStartMono != null && alignedTs.navStartMono > 0) syncInfo.navStartMono = alignedTs.navStartMono;
+      if (alignedTs.chargingChangedAt != null && alignedTs.chargingChangedAt > 0) syncInfo.chargingChangedAt = alignedTs.chargingChangedAt;
+      if (alignedTs.wakeEpoch != null && alignedTs.wakeEpoch > 0 && alignedTs.wakeEpoch !== syncInfo.wakeEpoch) {
+        syncInfo.wakeEpoch = alignedTs.wakeEpoch;
+        wake.active = true; wake.startAt = alignedTs.wakeEpoch; wake.epoch++;
         log('wake via shared epoch');
+      }
+    } else if (ts && ((ts.wakeEpoch != null && ts.wakeEpoch > 0) || (ts.navStartMono != null && ts.navStartMono > 0) || (ts.chargingChangedAt != null && ts.chargingChangedAt > 0))) {
+      const key = String(ts.wakeEpoch || 0) + ':' + String(ts.navStartMono || 0) + ':' + String(ts.chargingChangedAt || 0);
+      if (syncInfo.unalignedLogged !== key) {
+        syncInfo.unalignedLogged = key;
+        log(`shared timestamps ignored (aligned=false wakeEpoch=${ts.wakeEpoch || 0}); fallback local edge`);
       }
     }
     const doorClosed = door.known && !door.open;
@@ -363,7 +377,7 @@
         log('wake start');
       }
     } else if (readyVal != null || door.known) {
-      if (wake.active && !(ts && ts.wakeEpoch > 0)) {
+      if (wake.active && !(alignedTs && alignedTs.wakeEpoch > 0)) {
         wake.active = false; wake.startAt = null;
       } else if (wake.active && readyVal === false) {
         wake.active = false; wake.startAt = null;
@@ -657,10 +671,15 @@
       alpha: { wing: wakeAlphaAt('wing', clock), mode: wakeAlphaAt('mode', clock), time: wakeAlphaAt('time', clock) }
     };
   }
+  function lowSpeedOffsetMs(clockMs, t) {
+    const clock = Number.isFinite(clockMs) ? clockMs : Math.round((t || 0) * 1000);
+    let off = lowSpeed.heldMs || 0;
+    if (lowSpeed.frozen && lowSpeed.freezeClock != null) off += Math.max(0, clock - lowSpeed.freezeClock);
+    return off;
+  }
   function laneTime(t, clockMs) {
-    if (!lowSpeed.frozen || lowSpeed.freezeClock == null) return t;
-    const clock = Number.isFinite(clockMs) ? clockMs : Math.round(t * 1000);
-    return t - Math.max(0, clock - lowSpeed.freezeClock) / 1000;
+    if (!lowSpeed.frozen && !(lowSpeed.heldMs > 0)) return t;
+    return t - lowSpeedOffsetMs(clockMs, t) / 1000;
   }
   function syncState(clockMs) {
     const clock = Number.isFinite(clockMs) ? clockMs : 0;
@@ -683,10 +702,7 @@
 
   function backgroundTime(t, clockMs) {
     if (perf.level >= 1 && perf.bgFreezeT != null) return perf.bgFreezeT;
-    if (lowSpeed.frozen && lowSpeed.freezeClock != null) {
-      const clock = Number.isFinite(clockMs) ? clockMs : Math.round(t * 1000);
-      return t - Math.max(0, clock - lowSpeed.freezeClock) / 1000;
-    }
+    if (lowSpeed.frozen || (lowSpeed.heldMs > 0)) return t - lowSpeedOffsetMs(clockMs, t) / 1000;
     return t;
   }
   function loopTime(t) {

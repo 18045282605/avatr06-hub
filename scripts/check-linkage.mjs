@@ -246,6 +246,21 @@ const PAGE_TESTS = `(function(){
     const b1=INFO.runtime.backgroundTime(1.2, 1200);
     const b2=INFO.runtime.backgroundTime(1.5, 1500);
     o.lowSpeed.fieldFrozen=(Math.abs(b1-b2)<1e-9);
+    // 恢复连续性：冻结到 6s 后在 6.000s 恢复，车道/光场时间不得跳回实时相位
+    INFO.runtime.reset();
+    renderInfo('T1-cruise', low, 0, 0);
+    renderInfo('T1-cruise', low, 0.5, 500);
+    renderInfo('T1-cruise', low, 1.0, 1000);
+    renderInfo('T1-cruise', low, 6.0, 6000);
+    const tBefore=INFO.runtime.laneTime(6.0, 6000);
+    const bBefore=INFO.runtime.backgroundTime(6.0, 6000);
+    renderInfo('T1-cruise', resume, 6.0, 6000); // 同刻恢复
+    const tAt=INFO.runtime.laneTime(6.0, 6000);
+    const bAt=INFO.runtime.backgroundTime(6.0, 6000);
+    renderInfo('T1-cruise', resume, 6.016, 6016);
+    const tNext=INFO.runtime.laneTime(6.016, 6016);
+    o.continuity={before:+tBefore.toFixed(4), at:+tAt.toFixed(4), next:+tNext.toFixed(4),
+      jumpAtResume:+(tAt-tBefore).toFixed(6), stepAfter:+(tNext-tAt).toFixed(6), bgJumpAtResume:+(bAt-bBefore).toFixed(6)};
     out.t3=o;
   })();
 
@@ -266,6 +281,21 @@ const PAGE_TESTS = `(function(){
     const priority=alertOf({gear:sc('D'), tiresKPa:{rr:180}, doors:{fl:true}, soc:sc(9)});
     const staleTire=alertOf({gear:sc('D'), tiresKPa:{rl:190, fl:240, fr:240, rr:240, stale:true, ever:true}, doors:{fl:false}, soc:sc(60)});
     o.tire=tire; o.door=door; o.trunk=trunk; o.soc=soc; o.none=none; o.priority=priority; o.staleTire=staleTire;
+    // link down：base 旧车辆值必须被清掉，不得再输出 D/33
+    const base4=baseSig('T1-nav', {gear:'D', speedKmh:33, ready:true});
+    base4.cabin=Object.assign({}, base4.cabin, {fanLevel:5, acTemp:22, outdoorC:18});
+    const down=snap({link:'down', gear:sc('D'), speedKmh:sc(33), readyInd:sc(true), soc:sc(80)});
+    const mergedDown=INFO.VehState.toSignal(base4, down, {sameClockDomain:true});
+    const fDown=INFO.signal.normalize(mergedDown, 0);
+    o.linkDown={
+      gear:mergedDown.gear==null?null:mergedDown.gear,
+      speedKmh:mergedDown.speedKmh==null?null:mergedDown.speedKmh,
+      speed:fDown.data.speed, ready:fDown.data.ready,
+      soc:mergedDown.soc==null?null:mergedDown.soc,
+      fanKnown:fDown.data.hvac.fanKnown, acOn:fDown.data.hvac.acOn,
+      cabinAcTemp:(fDown.data.cabin&&fDown.data.cabin.acTemp!=null)?fDown.data.cabin.acTemp:null,
+      switches:mergedDown.switches
+    };
     out.t4=o;
   })();
 
@@ -295,6 +325,16 @@ const PAGE_TESTS = `(function(){
     INFO.runtime.reset();
     renderInfo('T0', sig(true, false), 0.5, 1000);
     o.doorOpenWake=!!INFO.runtime.wakeState(1500);
+    // 未校准（aligned=false）的共享 wakeEpoch 必须忽略，退回本地门/READY 边沿并打日志
+    INFO.runtime.reset();
+    const sUnaligned=baseSig('T0', {gear:'D', speedKmh:30, ready:true, door:{row1Left:false},
+      timestamps:{navStartMono:0,chargingChangedAt:0,wakeEpoch:54321,monoMs:54000,aligned:false,clockDomain:'elapsedRealtime'}});
+    renderInfo('T0', sUnaligned, 0.5, 1000);
+    const w0=INFO.runtime.wakeState(1000);
+    const w280=INFO.runtime.wakeState(1280);
+    const logs=INFO.runtime.getPerfState().logs;
+    o.unaligned={startAt:w0?w0.startAt:null, age0:w0?w0.age:null, wing0:w0?w0.alpha.wing:null,
+      wing280:w280?w280.alpha.wing:null, ignoredLog:logs.some(x=>x.includes('aligned=false'))};
     out.t5=o;
   })();
 
@@ -346,47 +386,88 @@ const PAGE_TESTS = `(function(){
     o.previewVis={lyrics:fOn.visibility.lyrics, musicWing:fOn.visibility.musicWing, voice:fOn.visibility.voice, modeTag:fOn.visibility.modeTag, imm:fOn.immersive};
     o.cancelVis={lyrics:fOff.visibility.lyrics, musicWing:fOff.visibility.musicWing, voice:fOff.visibility.voice, modeTag:fOff.visibility.modeTag, imm:fOff.immersive};
     o.localStorageWrites=lsWrites;
+    // v1 兼容：architect VehState v1 的 linkSettings（camelCase）→ 7 开关
+    const v1={v:1,seq:9,tsMs:1700000000000,monoMs:1000,link:'ok',reason:'',stage:'comfort',
+      readyInd:sc(true),gear:sc('D'),speedKmh:sc(30),driveMode:sc(2),charging:sc(false),soc:sc(60),
+      light:{low:false,high:false,mode:3,ts:1,stale:false,ever:true},
+      doors:{fl:false,fr:false,bl:false,br:false,trunk:false,frunk:false,ts:1,stale:false,ever:true},
+      tiresKPa:{fl:250,fr:250,rl:250,rr:250,ts:1,stale:false,ever:true},
+      hvac:{tempL:22,tempR:22,fan:3,auto:false,ac:false,ambient:18,ts:1,stale:false,ever:true},
+      linkSettings:{nav:true,cruise:true,lyrics:true,immersive:true,musicWing:false,voice:false,modeTag:false}};
+    const m1=INFO.VehState.toSignal(base, v1, {sameClockDomain:true});
+    const f1=INFO.signal.normalize(m1,0);
+    o.v1Compat={switches:m1.switches, vis:{musicWing:f1.visibility.musicWing, modeTag:f1.visibility.modeTag, voice:f1.visibility.voice, lyrics:f1.visibility.lyrics, imm:f1.immersive}};
     out.t7=o;
   })();
 
   /* ============ 8 双屏同拍（VehState v2 时间戳 + 跨进程时钟对齐） ============ */
   (function test8(){
     const o={};
-    const s=snap({charging:sc(true), navStartMono:49900, chargingChangedAt:49850, wakeEpoch:49800, monoMs:50000});
+    const duration=(INFO.CFG && INFO.CFG.MOTION && INFO.CFG.MOTION.T01) || 660;
+    const probeJson=JSON.stringify(snap({seq:1,monoMs:50000,tsMs:1700000500000,charging:sc(true),navStartMono:49900,chargingChangedAt:49850,wakeEpoch:49800,navGuideState:'navigating'}));
     const base=baseSig('T1-nav');
-    const same=INFO.VehState.toSignal(base, s, {sameClockDomain:true, nowMono:50000});
-    const cal=INFO.VehState.toSignal(base, s, {rxLocalMs:1000});
+    const same=INFO.VehState.toSignal(base, probeJson, {sameClockDomain:true, nowMono:50000});
+    const cal=INFO.VehState.toSignal(base, probeJson, {rxLocalMs:1000});
     o.sameTs=same.timestamps;
     o.calTs=cal.timestamps;
     o.clockAlign={sameOffset:0, calOffset:cal.timestamps.offsetMs, calNav:cal.timestamps.navStartMono, calCharge:cal.timestamps.chargingChangedAt, calWake:cal.timestamps.wakeEpoch};
-    // 远端 runtime 消费
+    // 远端 runtime 消费单帧快照
     INFO.runtime.reset();
     const f=INFO.signal.normalize(same, 50000);
     INFO.runtime.observe(f, 50000);
     const st=INFO.runtime.syncState(50000);
     o.runtimeSync={navElapsed:st.navElapsed, chargingElapsed:st.chargingElapsed, wakeElapsed:st.wakeElapsed,
-      navP100:INFO.runtime.syncProgress('nav',50000,660), navP760:INFO.runtime.syncProgress('nav',50760,660)};
-    // 主屏（源域 elapsedRealtime）vs 远端（校准后本地域）逐帧对齐
-    const navStartMain=49900;
-    let maxDiff=0, mainStartFrame=-1, hubStartFrame=-1, mainEndFrame=-1, hubEndFrame=-1;
-    // 远端在本地域 800 收到一帧（对应源 49800），先 observe 建立 syncInfo
-    INFO.runtime.reset();
-    const fCal=INFO.signal.normalize(cal, 800);
-    INFO.runtime.observe(fCal, 800);
-    for(let k=0;k<=80;k++){
-      const mainClock=49800 + k*1000/60;
-      const mainP=Math.max(0, Math.min(1,(mainClock-navStartMain)/660));
-      const hubClock=mainClock + cal.timestamps.offsetMs; // 本地域 = 源域 + offset
-      const hubP=INFO.runtime.syncProgress('nav', hubClock, 660);
-      if(Math.abs(mainP-hubP)>maxDiff) maxDiff=Math.abs(mainP-hubP);
-      if(mainStartFrame<0 && mainP>0) mainStartFrame=k;
-      if(hubStartFrame<0 && hubP>0) hubStartFrame=k;
-      if(mainEndFrame<0 && mainP>=1) mainEndFrame=k;
-      if(hubEndFrame<0 && hubP>=1) hubEndFrame=k;
+      navP100:INFO.runtime.syncProgress('nav',50000,duration), navP760:INFO.runtime.syncProgress('nav',50760,duration)};
+
+    /* 真快照流喂两边：发布端按帧生成 VehState JSON（含 seq/monoMs/guideState 边沿派生 navStartMono）；
+     * 主屏侧独立 JSON.parse 快照按 elapsedRealtime 起算；远端侧经 INFO.VehState.toSignal(JSON, rxLocalMs)
+     * 校准偏移后消费同一份 JSON，并加 30ms 传输延迟。两边都不得使用硬编码 navStart。 */
+    const hubOffset=-49000, latency=30, srcBase=49800, navEdge=49900;
+    const pub={seq:0, navStart:0, charging:false, chargingAt:0};
+    function publish(mono){
+      const guide = mono >= navEdge ? 'navigating' : 'idle';
+      if (guide==='navigating' && pub.navStart===0) pub.navStart=mono;
+      const charging = mono >= 49950;
+      if (charging && !pub.charging) { pub.charging=true; pub.chargingAt=mono; }
+      pub.seq++;
+      return JSON.stringify(snap({
+        seq:pub.seq, monoMs:mono, tsMs:1700000000000+mono,
+        navStartMono:pub.navStart, chargingChangedAt:pub.chargingAt, wakeEpoch:49820,
+        charging:sc(charging), navGuideState:guide
+      }));
     }
-    o.dualFrame={maxProgressDiff:maxDiff, mainStartFrame, hubStartFrame, mainEndFrame, hubEndFrame, frameDelta:(hubStartFrame-mainStartFrame)};
+    INFO.runtime.reset();
+    let maxDiff=0, mainStart=-1, hubStart=-1, mainEnd=-1, hubEnd=-1;
+    const mainSamples=[], hubSamples=[];
+    for (let k=0;k<=90;k++){
+      const mono = srcBase + k*1000/60;
+      const json = publish(mono);
+      // 主屏：同 elapsedRealtime 域，真 JSON.parse
+      const mainSnap = JSON.parse(json);
+      const ms = mainSnap.navStartMono || 0;
+      const mainP = ms>0 ? Math.min(1, Math.max(0,(mono-ms)/duration)) : 0;
+      // 远端：同一份 JSON 经 30ms 延迟到达，本地时钟域 = 源域 + hubOffset
+      const hubNow = mono + hubOffset + latency;
+      const raw = INFO.VehState.toSignal(base, json, {rxLocalMs:hubNow});
+      const fr = INFO.signal.normalize(raw, hubNow);
+      INFO.runtime.observe(fr, hubNow);
+      const hp0 = INFO.runtime.syncProgress('nav', hubNow, duration);
+      const hp = hp0==null?0:hp0;
+      if (Math.abs(mainP-hp)>maxDiff) maxDiff=Math.abs(mainP-hp);
+      if (mainStart<0 && mainP>0) mainStart=k;
+      if (hubStart<0 && hp>0) hubStart=k;
+      if (mainEnd<0 && mainP>=1) mainEnd=k;
+      if (hubEnd<0 && hp>=1) hubEnd=k;
+      if (k===0 || k===7 || k===8 || k===46 || k===47) {
+        mainSamples.push({k, progress:+mainP.toFixed(4), navStartMono:ms});
+        hubSamples.push({k, progress:+hp.toFixed(4), localNavStart:raw.timestamps.navStartMono, aligned:raw.timestamps.aligned, offset:raw.timestamps.offsetMs});
+      }
+    }
+    o.dualFrame={maxProgressDiff:maxDiff, mainStartFrame:mainStart, hubStartFrame:hubStart, mainEndFrame:mainEnd, hubEndFrame:hubEnd,
+      frameDelta:(hubStart-mainStart), duration, source:'snapshot-stream(latency=30ms)', mainSamples, hubSamples};
     // 唤醒也按共享 wakeEpoch 对齐：cal 本地 wakeEpoch=800，本地 clock 1000 → age=200 == 源 50000-49800
     INFO.runtime.reset();
+    const fCal=INFO.signal.normalize(cal, 800);
     INFO.runtime.observe(fCal, 800);
     const w1=INFO.runtime.wakeState(800);
     const w2=INFO.runtime.wakeState(1000);
@@ -450,6 +531,11 @@ function record(name, ok, actual, expected) { return { name, ok: !!ok, actual, e
       t3.stillFrozen && !t3.resumed && t3.hysteresis && t3.fieldFrozen,
       JSON.stringify({ stillFrozen: t3.stillFrozen, resumed: t3.resumed, hysteresis: t3.hysteresis, fieldFrozen: t3.fieldFrozen }),
       '>8 resume；5 仍冻结；背景光场冻结'));
+    const c3 = R.t3.continuity;
+    A.push(record('3-A3 低速恢复连续：同刻恢复相位不跳（lane/光场），后续按帧步进',
+      Math.abs(c3.jumpAtResume) < 1e-9 && Math.abs(c3.bgJumpAtResume) < 1e-9 &&
+      c3.stepAfter > 0.010 && c3.stepAfter < 0.020,
+      JSON.stringify(c3), '恢复同刻相位差≈0；下一帧步进≈0.016s；背景光场同刻差 0'));
     B.push({ name: '3-B 低速实测', value: R.t3 });
 
     /* 4 */
@@ -460,6 +546,11 @@ function record(name, ok, actual, expected) { return { name, ok: !!ok, actual, e
       t4.trunk && t4.trunk.key === 'door' && t4.trunk.detail.includes('尾门') &&
       t4.soc && t4.soc.key === 'soc' && t4.none === null && t4.priority.key === 'tire' && t4.staleTire === null,
       JSON.stringify(t4), '胎压优先/门/尾门/SOC/无/stale 忽略'));
+    const ld = t4.linkDown;
+    A.push(record('4-A2 link down 清空 base 旧车辆值：不输出 D/33 / soc / fan（缺数铁律）',
+      ld.gear === null && ld.speedKmh === null && ld.speed === null && ld.ready === null &&
+      ld.soc === null && ld.fanKnown === false && ld.acOn === null && ld.cabinAcTemp === null,
+      JSON.stringify(ld), 'gear/speed/ready/soc/hvac 全部 null；不保留 base 的 D/33'));
     B.push({ name: '4-B 告示牌案例', value: t4 });
 
     /* 5 */
@@ -472,6 +563,10 @@ function record(name, ok, actual, expected) { return { name, ok: !!ok, actual, e
       a.a1000.wing === 1 && a.a1000.mode === 1 && a.a1000.time === 1 &&
       t5.pixels.timeInk0 === 0 && t5.pixels.timeInk900 > 0 && t5.doorOpenWake === false,
       JSON.stringify(t5), 'age0 全 0 → 280 仅右翼 → 620 右翼+模式标 → 1000 时间全亮；门开不触发'));
+    const ua = t5.unaligned;
+    A.push(record('5-A2 wakeEpoch 未对齐（aligned=false）必须忽略：走本地边沿不永久不可见，并打日志',
+      ua.startAt === 1000 && ua.age0 === 0 && ua.wing0 === 0 && ua.wing280 === 1 && ua.ignoredLog === true,
+      JSON.stringify(ua), 'startAt=1000(本地)；age0=0；wing 0→1；日志含 aligned=false'));
     B.push({ name: '5-B 唤醒采样', value: t5 });
 
     /* 6 */
@@ -493,6 +588,13 @@ function record(name, ok, actual, expected) { return { name, ok: !!ok, actual, e
       t7.cancelVis.lyrics === true && t7.cancelVis.musicWing === true && t7.cancelVis.modeTag === true && t7.cancelVis.imm === false &&
       t7.localStorageWrites === 0,
       JSON.stringify(t7), '预演生效；取消回默认；localStorage 写 0 次'));
+    const v1 = t7.v1Compat;
+    A.push(record('7-A2 v1 linkSettings 兼容：camelCase 7 开关正确映射并驱动可见性',
+      v1.switches['music-wing'] === false && v1.switches['mode-tag'] === false &&
+      v1.switches.voice === false && v1.switches.immersive === true &&
+      v1.vis.musicWing === false && v1.vis.modeTag === false && v1.vis.voice === false &&
+      v1.vis.lyrics === true && v1.vis.imm === true,
+      JSON.stringify(v1), 'musicWing/modeTag/voice→false；immersive/vis.imm→true'));
     B.push({ name: '7-B 预演实测', value: t7 });
 
     /* 8 */
@@ -502,10 +604,10 @@ function record(name, ok, actual, expected) { return { name, ok: !!ok, actual, e
       t8.calTs.navStartMono === 900 && t8.calTs.chargingChangedAt === 850 && t8.calTs.wakeEpoch === 800 &&
       t8.calTs.offsetMs === -49000 &&
       t8.runtimeSync.navElapsed === 100 && t8.runtimeSync.chargingElapsed === 150 && t8.runtimeSync.wakeElapsed === 200,
-      JSON.stringify(t8), '字段一致；偏移 -49000；elapsed 100/150/200'));
-    A.push(record('8-A2 双屏同拍：主屏与远端逐帧进度一致、起始/完成帧差 0',
+      JSON.stringify({sameTs:t8.sameTs,calTs:t8.calTs,runtimeSync:t8.runtimeSync}), '字段一致；偏移 -49000；elapsed 100/150/200'));
+    A.push(record('8-A2 双屏同拍（真快照流喂两边）：主屏 JSON.parse vs 远端 toSignal+30ms 延迟，逐帧一致、帧差 0',
       t8.dualFrame.maxProgressDiff < 1e-9 && t8.dualFrame.frameDelta === 0 && t8.dualFrame.mainStartFrame === t8.dualFrame.hubStartFrame && t8.dualFrame.mainEndFrame === t8.dualFrame.hubEndFrame,
-      JSON.stringify(t8.dualFrame), 'maxDiff<1e-9；frameDelta=0；结束帧相同'));
+      JSON.stringify(t8.dualFrame), 'maxDiff<1e-9；frameDelta=0；起止帧相同（快照流，非硬编码 start）'));
     A.push(record('8-A3 唤醒按 wakeEpoch 对齐：同一源时刻两端口径一致',
       t8.wakeSync.at1000 === 200 && t8.wakeSync.at800 === 0,
       JSON.stringify(t8.wakeSync), 'local 800→age0；local 1000→age200'));
