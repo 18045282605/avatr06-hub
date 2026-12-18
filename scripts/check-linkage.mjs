@@ -394,6 +394,374 @@ const PAGE_TESTS = `(function(){
     out.t8=o;
   })();
 
+  /* ============ 9 快照有效性门闩：stale 清空 + T1→T0 迁移 + rest/lowSpeed/field 行为 ============ */
+  (function test9(){
+    const o={};
+    const base=baseSig('T1-nav',{gear:'D',speedKmh:30,ready:true});
+    const fresh=snap({gear:sc('P'),speedKmh:sc(0),readyInd:sc(true),doors:{fl:false},monoMs:50000,navStartMono:49900,chargingChangedAt:49850,wakeEpoch:49800});
+    const fFresh=INFO.signal.normalize(INFO.VehState.toSignal(base,fresh,{sameClockDomain:true,nowMono:50000}),50000);
+    INFO.runtime.reset();
+    INFO.runtime.observe(fFresh,50000);
+    const fFresh2=INFO.signal.normalize(INFO.VehState.toSignal(base,fresh,{sameClockDomain:true,nowMono:51000}),51000);
+    INFO.runtime.observe(fFresh2,51000);
+    const pre={rest:INFO.runtime.getState().linkage.rest.active,frozen:INFO.runtime.getState().linkage.lowSpeed.frozen,field:!!INFO.runtime.getFieldState(51000)};
+    const stale=Object.assign({},fresh,{gear:sc('D'),speedKmh:sc(30),readyInd:sc(true)});
+    const mStale=INFO.VehState.toSignal(base,stale,{sameClockDomain:true,nowMono:52000});
+    const fStale=INFO.signal.normalize(mStale,52000);
+    INFO.runtime.observe(fStale,52000);
+    const restAtStart=INFO.runtime.restState(52000);
+    const restAtEnd=INFO.runtime.restState(52200);
+    const fldMid=INFO.runtime.getFieldState(52150);
+    const fldEnd=INFO.runtime.getFieldState(52301);
+    o.stale={
+      ageMs:mStale.ageMs, timestamps:mStale.timestamps,
+      cleared:{speed:mStale.speedKmh===undefined,ready:mStale.ready===undefined,doors:mStale.doors===undefined,tires:mStale.tires===undefined,hvac:mStale.hvac===undefined,vehicleLight:mStale.vehicleLight===undefined},
+      frameSource:fStale.source, frameStale:fStale.stale, transition:fStale.transition,
+      frameSpeed:fStale.data.speed, frameReady:fStale.data.ready, frameAlert:fStale.data.alert,
+      pre, restAtStart:restAtStart?+restAtStart.dimK.toFixed(4):null, restAtEnd,
+      frozenAfter:INFO.runtime.getState().linkage.lowSpeed.frozen,
+      fieldMid:fldMid?{gain:+fldMid.gain.toFixed(4),fadingOut:fldMid.fadingOut}:null, fieldEnd:fldEnd
+    };
+    out.t9=o;
+  })();
+
+  /* ============ 10 未校准 / 未知域：时间戳全 null、ageMs 省略、本地唤醒边沿 ============ */
+  (function test10(){
+    const o={};
+    const base=baseSig('T1-nav',{gear:'D',speedKmh:30,ready:true});
+    const s=snap({navStartMono:49900,chargingChangedAt:49850,wakeEpoch:49800,monoMs:50000,gear:sc('D'),speedKmh:sc(30),readyInd:sc(true),doors:{fl:false}});
+    const m0=INFO.VehState.toSignal(base,s,{});
+    const mUnknown=INFO.VehState.toSignal(base,Object.assign({},s,{clockDomain:'uptime'}),{sameClockDomain:true});
+    const f0=INFO.signal.normalize(m0,1000);
+    INFO.runtime.reset();
+    INFO.runtime.observe(f0,1000);
+    const sync=INFO.runtime.syncState(1100);
+    const w=INFO.runtime.wakeState(1100);
+    o.unaligned={
+      ts:m0.timestamps, ageKey:('ageMs' in m0), ageMs:m0.ageMs,
+      unknownTs:mUnknown.timestamps,
+      sync, syncP:INFO.runtime.syncProgress('nav',1100),
+      wakeActive:!!w, wakeAge:w?w.age:null
+    };
+    out.t10=o;
+  })();
+
+  /* ============ 11 nav 退出 / charging 时间戳清 0 → elapsed null ============ */
+  (function test11(){
+    const o={};
+    const base=baseSig('T1-nav',{gear:'D',speedKmh:30,ready:true});
+    const s1=snap({navStartMono:49900,chargingChangedAt:49850,monoMs:50000});
+    const m1=INFO.VehState.toSignal(base,s1,{sameClockDomain:true,nowMono:50000});
+    INFO.runtime.reset();
+    INFO.runtime.observe(INFO.signal.normalize(m1,50000),50000);
+    const before=INFO.runtime.syncState(50000);
+    const s2=snap({navStartMono:0,chargingChangedAt:0,monoMs:50100});
+    const m2=INFO.VehState.toSignal(base,s2,{sameClockDomain:true,nowMono:50100});
+    INFO.runtime.observe(INFO.signal.normalize(m2,50100),50100);
+    const after=INFO.runtime.syncState(50100);
+    o.navExit={before,after,ts:m2.timestamps,pNav:INFO.runtime.syncProgress('nav',50100),pChg:INFO.runtime.syncProgress('charging',50100)};
+    out.t11=o;
+  })();
+
+  /* ============ 12 严格校验 + base 车况键清除 + 非法快照原样返回 + 错误帧无墨 ============ */
+  (function test12(){
+    const o={};
+    const base=baseSig('T1-nav',{gear:'D',speedKmh:30,speed:30,ready:true,cabin:{weather:'小雨',range:'今日 11°–24°',aqi:42,outdoorC:18,acTemp:22,fanLevel:3,acOn:true}});
+    const badSnap=snap({speedKmh:sc(-5),gear:sc('D'),driveMode:sc(1),hvac:{ever:false,stale:true,tempL:null,tempR:null,fan:null,auto:null,ac:null,ambient:null}});
+    const mBad=INFO.VehState.toSignal(base,badSnap,{sameClockDomain:true});
+    const fBad=INFO.signal.normalize(mBad,0);
+    const over=INFO.VehState.toSignal(base,snap({speedKmh:sc(500)}),{sameClockDomain:true});
+    const noDm=INFO.VehState.toSignal(base,snap({driveMode:{v:null,ts:0,stale:true,ever:false}}),{sameClockDomain:true});
+    const badInputs=['not-json',{v:3},[],123,null];
+    const sameRef=badInputs.map(x=>INFO.VehState.toSignal(base,x,{sameClockDomain:true})===base);
+    const errFrame=INFO.signal.normalize({schema:'InfoSignalV1-bad',visible:true},0);
+    o.sanitize={
+      speedCleared:mBad.speedKmh===undefined, speedKeyCleared:mBad.speed===undefined, frameSpeed:fBad.data.speed,
+      overSpeed:over.speedKmh===undefined,
+      cabin:{weather:mBad.cabin&&mBad.cabin.weather,acTemp:mBad.cabin&&mBad.cabin.acTemp,fanLevel:mBad.cabin&&mBad.cabin.fanLevel,acOn:mBad.cabin&&mBad.cabin.acOn},
+      hvac:mBad.hvac, mode:mBad.mode, modeNoDm:noDm.mode,
+      invalidIdentity:sameRef,
+      err:{valid:errFrame.valid,source:errFrame.source,vis:Object.keys(errFrame.visibility).filter(k=>errFrame.visibility[k]),alphaMax:Math.max(...Object.values(errFrame.alpha))}
+    };
+    out.t12=o;
+  })();
+
+  /* ============ 13 低速解冻相位连续 + 缺 speed 保持冻结 / pending 清除 ============ */
+  (function test13(){
+    const o={};
+    const low=baseSig('T1-cruise',{speedKmh:2,gear:'D',ready:true});
+    const noSpeed=baseSig('T1-cruise',{gear:'D',ready:true}); delete noSpeed.speedKmh;
+    INFO.runtime.reset();
+    renderInfo('T1-cruise',low,0,0); renderInfo('T1-cruise',low,0.5,500); renderInfo('T1-cruise',low,1.0,1000);
+    const frozen1=INFO.runtime.getState().linkage.lowSpeed.frozen;
+    renderInfo('T1-cruise',noSpeed,1.05,1050);
+    const frozenMissing=INFO.runtime.getState().linkage.lowSpeed.frozen;
+    INFO.runtime.reset();
+    renderInfo('T1-cruise',low,0,0);
+    renderInfo('T1-cruise',noSpeed,0.5,500);
+    const pendingCleared=INFO.runtime.getState().linkage.lowSpeed.lowSince===null;
+    renderInfo('T1-cruise',low,0.6,600);
+    renderInfo('T1-cruise',low,1.0,1000);
+    const notFrozenAt1s=!INFO.runtime.getState().linkage.lowSpeed.frozen;
+    INFO.runtime.reset();
+    renderInfo('T1-cruise',low,0,0); renderInfo('T1-cruise',low,0.5,500); renderInfo('T1-cruise',low,1.0,1000);
+    const beforeLane=INFO.runtime.laneTime(1.2,1200);
+    const beforeBg=INFO.runtime.backgroundTime(1.2,1200);
+    const resume=baseSig('T1-cruise',{speedKmh:9,gear:'D',ready:true});
+    renderInfo('T1-cruise',resume,1.2,1200);
+    const afterLane=INFO.runtime.laneTime(1.2,1200);
+    const afterBg=INFO.runtime.backgroundTime(1.2,1200);
+    renderInfo('T1-cruise',resume,1.3,1300);
+    const nextLane=INFO.runtime.laneTime(1.3,1300);
+    o.lowSpeed={frozen1,frozenMissing,pendingCleared,notFrozenAt1s,beforeLane,afterLane,beforeBg,afterBg,nextLane,frozenAfter:INFO.runtime.getState().linkage.lowSpeed.frozen,accum:INFO.runtime.getState().linkage.lowSpeed.freezeAccumMs};
+    out.t13=o;
+  })();
+
+  /* ============ 14 光场长时 0–120s 有界 + 300ms 增益包络 + 缺 speed 回落 ============ */
+  (function test14(){
+    const o={};
+    const s60=baseSig('T1-cruise',{speedKmh:60,gear:'D',ready:true});
+    const luma=[]; const ts=[0,20,40,60,80,100,120];
+    for(const t of ts){
+      INFO_PREVIEW.renderScene(t,{info:false,signal:s60,runtimeClockMs:Math.round(t*1000)});
+      const d=pageData();
+      luma.push({t,luma:+meanLuma(d,600,60,1500,150).toFixed(3)});
+    }
+    const ls=luma.map(x=>x.luma);
+    const spread=Math.max(...ls)-Math.min(...ls);
+    const obs=(sig,clock)=>{ const f=INFO.signal.normalize(sig,clock); INFO.runtime.observe(f,clock); return INFO.runtime.getFieldState(clock); };
+    INFO.runtime.reset();
+    const g0=obs(s60,0), g150=obs(s60,150), g300=obs(s60,300);
+    const noSp=baseSig('T1-cruise',{gear:'D',ready:true}); delete noSp.speedKmh;
+    obs(noSp,300);
+    const fbMid=INFO.runtime.getFieldState(450);
+    const fbNear=INFO.runtime.getFieldState(599);
+    const fbEnd=INFO.runtime.getFieldState(601);
+    o.field={
+      luma, spread:+spread.toFixed(3),
+      staticHalf:INFO.runtime.speedField(0.5), staticAbove:INFO.runtime.speedField(0.51),
+      envelope:{g0:g0?+g0.gain.toFixed(4):null,g150:g150?+g150.gain.toFixed(4):null,g300:g300?+g300.gain.toFixed(4):null},
+      fallback:{mid:fbMid?{gain:+fbMid.gain.toFixed(4),fadingOut:fbMid.fadingOut}:null,near:fbNear?+fbNear.gain.toFixed(4):null,end:fbEnd}
+    };
+    out.t14=o;
+  })();
+
+  /* ============ 15 开关预演淡变 140ms 逐帧 Δα（含取消回退 + 不变量） ============ */
+  (function test15(){
+    const o={};
+    const base=baseSig('T2');
+    const offSnap=snap({gear:sc('D'),speedKmh:sc(30),readyInd:sc(true),doors:{fl:false},switchesPreviewActive:false,switchesPreview:null});
+    const onSnap=snap({gear:sc('D'),speedKmh:sc(30),readyInd:sc(true),doors:{fl:false},switchesPreviewActive:true,switchesPreview:{nav:true,cruise:true,lyrics:false,immersive:true,'music-wing':false,voice:false,'mode-tag':false}});
+    const mOff=INFO.VehState.toSignal(base,offSnap,{sameClockDomain:true});
+    const mOn=INFO.VehState.toSignal(base,onSnap,{sameClockDomain:true});
+    const fOn=INFO.signal.normalize(mOn,0);
+    INFO.runtime.reset();
+    const d0=renderInfo('T2',mOff,0.5,1000);
+    const aBase=meanAlpha(d0,1650,100,2400,200);
+    const frames=[];
+    for(let k=0;k<=10;k++){
+      const clock=1000+k*1000/60;
+      const d=renderInfo('T2',mOn,0.5,clock);
+      const a=meanAlpha(d,1650,100,2400,200);
+      const sf=INFO.runtime.switchFade('lyrics',clock);
+      frames.push({k,ratio:+(a/Math.max(1e-6,aBase)).toFixed(4),sf:sf==null?null:+sf.toFixed(4)});
+    }
+    let maxDelta=0; for(let i=1;i<frames.length;i++) maxDelta=Math.max(maxDelta,Math.abs(frames[i].ratio-frames[i-1].ratio));
+    INFO.runtime.reset();
+    const don=renderInfo('T2',mOn,0.5,1000);
+    const aOn=meanAlpha(don,1650,100,2400,200);
+    const back=[];
+    for(let k=0;k<=10;k++){
+      const clock=1000+k*1000/60;
+      const d=renderInfo('T2',mOff,0.5,clock);
+      const a=meanAlpha(d,1650,100,2400,200);
+      back.push(+(a/Math.max(1e-6,aBase)).toFixed(4));
+    }
+    let maxBackDelta=0; for(let i=1;i<back.length;i++) maxBackDelta=Math.max(maxBackDelta,Math.abs(back[i]-back[i-1]));
+    o.switchFade={
+      previewActive:fOn.data.switchesPreviewActive, lyricsFalseImm:INFO.signal.normalize(mOn,0).data.switches.immersive===false,
+      frames, maxDelta:+maxDelta.toFixed(4), back, maxBackDelta:+maxBackDelta.toFixed(4)
+    };
+    out.t15=o;
+  })();
+
+  /* ============ 16 告示牌→静息不跳亮 + R+ready=false 不静息 + R/告示牌避让 ============ */
+  (function test16(){
+    const o={};
+    const merged=(over,extra)=>INFO.VehState.toSignal(baseSig('T1-nav',Object.assign({gear:'D',speedKmh:30,ready:true},extra||{})),snap(over),{sameClockDomain:true});
+    const alertOnly=merged({gear:sc('D'),speedKmh:sc(30),tiresKPa:{rl:190}});
+    const restAlert=merged({gear:sc('P'),speedKmh:sc(0),tiresKPa:{rl:190}});
+    const restOnly=merged({gear:sc('P'),speedKmh:sc(0)});
+    const baseNo=merged({gear:sc('D'),speedKmh:sc(30)});
+    INFO.runtime.reset();
+    const dBase=renderInfo('T1-nav',baseNo,0.5,1000);
+    const aBase=meanAlpha(dBase,1230,80,1654,236);
+    INFO.runtime.reset();
+    renderInfo('T1-nav',alertOnly,0.5,1000);
+    renderInfo('T1-nav',alertOnly,0.5,1600);
+    const dAlert=renderInfo('T1-nav',alertOnly,0.5,1600);
+    const aAlert=meanAlpha(dAlert,1230,80,1654,236);
+    renderInfo('T1-nav',restAlert,0.5,1700);
+    const restEntry=INFO.runtime.restState(1700);
+    const dRestAlert=renderInfo('T1-nav',restAlert,0.5,1700);
+    const aRestAlert=meanAlpha(dRestAlert,1230,80,1654,236);
+    renderInfo('T1-nav',restOnly,0.5,5200);
+    const dRestOnly=renderInfo('T1-nav',restOnly,0.5,5200);
+    const aRestOnly=meanAlpha(dRestOnly,1230,80,1654,236);
+    // R + ready=false 不静息
+    INFO.runtime.reset();
+    const rFalse=baseSig('R',{gear:'R',speedKmh:0,ready:false});
+    renderInfo('R',rFalse,0.5,1000); renderInfo('R',rFalse,0.5,1200);
+    const restR=INFO.runtime.restState(1200);
+    // R + 告示牌：告示牌起始帧 env=0 时 R/hint 应已置 0
+    INFO.runtime.reset();
+    const rAlert=merged({gear:sc('R'),speedKmh:sc(0),readyInd:sc(false),tiresKPa:{rl:190}});
+    renderInfo('R',rAlert,0.5,1000);
+    const center=regionMaxA(1800,60,2232,170);
+    o.alertRest={
+      ratios:{alert:+(aAlert/aBase).toFixed(3),restAlert:+(aRestAlert/aBase).toFixed(3),restOnly:+(aRestOnly/aBase).toFixed(3)},
+      restEntry:restEntry?+restEntry.dimK.toFixed(4):null,
+      entryVsAlert:+(aRestAlert/Math.max(1e-6,aAlert)).toFixed(3),
+      endVsEntry:+(aRestOnly/Math.max(1e-6,aRestAlert)).toFixed(3),
+      rReadyFalseRest:restR, rReadyFalseActive:INFO.runtime.getState().linkage.rest.active,
+      rAlertCenterMax:center.max, rAlertCenterInk:center.ink
+    };
+    out.t16=o;
+  })();
+
+  /* ============ 17 唤醒取消 200ms 线性回 1 不跳变 + 共享 epoch 首帧接续 ============ */
+  (function test17(){
+    const o={};
+    INFO.runtime.reset();
+    const s=baseSig('T0',{gear:'D',speedKmh:30,ready:true,door:{row1Left:false}});
+    renderInfo('T0',s,0.5,1000);
+    renderInfo('T0',s,0.5,1300);
+    const before=INFO.runtime.wakeState(1300);
+    const sCancel=baseSig('T0',{gear:'D',speedKmh:30,ready:false,door:{row1Left:false}});
+    renderInfo('T0',sCancel,0.5,1300);
+    const start=INFO.runtime.wakeState(1300);
+    let prevA=start?start.alpha:null, maxDelta=0;
+    for(let k=1;k<=13;k++){
+      const clock=1300+k*1000/60;
+      renderInfo('T0',sCancel,0.5,clock);
+      const w=INFO.runtime.wakeState(clock);
+      const a=w?w.alpha:{wing:1,mode:1,time:1};
+      if(prevA){ for(const key of ['wing','mode','time']) maxDelta=Math.max(maxDelta,Math.abs(a[key]-prevA[key])); }
+      prevA=a;
+    }
+    const afterCancel=INFO.runtime.wakeState(1300+201);
+    // 共享 epoch 首帧即中段，不重播
+    INFO.runtime.reset();
+    const sSh=baseSig('T0',{gear:'D',speedKmh:30,ready:true,door:{row1Left:false}});
+    const shSnap=snap({wakeEpoch:49500,monoMs:50000,gear:sc('D'),speedKmh:sc(30),readyInd:sc(true),doors:{fl:false}});
+    const mSh=INFO.VehState.toSignal(sSh,shSnap,{sameClockDomain:true,nowMono:50000});
+    INFO.runtime.observe(INFO.signal.normalize(mSh,50000),50000);
+    const wSh=INFO.runtime.wakeState(50000);
+    const epoch1=INFO.runtime.getState().linkage.wake.epoch;
+    INFO.runtime.observe(INFO.signal.normalize(mSh,50016),50016);
+    const epochSame=INFO.runtime.getState().linkage.wake.epoch;
+    o.wake={
+      before:before&&before.alpha,
+      start:start&&{phase:start.phase,alpha:start.alpha},
+      maxDelta:+maxDelta.toFixed(4),
+      afterPhase:afterCancel?afterCancel.phase:null,
+      shared:wSh?{phase:wSh.phase,age:wSh.age,alpha:{wing:+wSh.alpha.wing.toFixed(4),mode:+wSh.alpha.mode.toFixed(4),time:+wSh.alpha.time.toFixed(4)}}:null,
+      epoch1,epochSame
+    };
+    out.t17=o;
+  })();
+
+  /* ============ 18 link!=ok switches 生效 / 缺 link / warn bool+对象 / 隐藏错误帧不推进 ============ */
+  (function test18(){
+    const o={};
+    const base=baseSig('T1-nav',{gear:'D',speedKmh:30,ready:true});
+    const deg=snap({link:'degraded',gear:sc('P'),speedKmh:sc(0),doors:{fl:true},tiresKPa:{rl:190},switchesPreviewActive:true,switchesPreview:{nav:true,cruise:true,lyrics:false,immersive:true,'music-wing':false,voice:true,'mode-tag':true}});
+    const mDeg=INFO.VehState.toSignal(base,deg,{sameClockDomain:true});
+    const fDeg=INFO.signal.normalize(mDeg,0);
+    const noLink=Object.assign({},snap({gear:sc('P'),speedKmh:sc(0)})); delete noLink.link;
+    const mNoLink=INFO.VehState.toSignal(base,noLink,{sameClockDomain:true});
+    const warnBool=INFO.VehState.toSignal(base,snap({gear:sc('D'),tiresKPa:{warn:true}}),{sameClockDomain:true});
+    const fWarnBool=INFO.signal.normalize(warnBool,0);
+    const warnObj=INFO.VehState.toSignal(base,snap({gear:sc('D'),tiresKPa:{warn:{rr:true}}}),{sameClockDomain:true});
+    const fWarnObj=INFO.signal.normalize(warnObj,0);
+    // 隐藏/错误帧不推进联动
+    INFO.runtime.reset();
+    const s60=baseSig('T1-cruise',{speedKmh:60,gear:'D',ready:true});
+    INFO.runtime.observe(INFO.signal.normalize(s60,1000),1000);
+    const ft0=INFO.runtime.getState().linkage.field&&INFO.runtime.getState().linkage.field.fieldTime;
+    const hidden=baseSig('T1-cruise',{speedKmh:60,gear:'D',ready:true,visible:false});
+    INFO.runtime.observe(INFO.signal.normalize(hidden,2000),2000);
+    const ftHidden=INFO.runtime.getState().linkage.field&&INFO.runtime.getState().linkage.field.fieldTime;
+    INFO.runtime.observe(INFO.signal.normalize({schema:'bad'},3000),3000);
+    const ftErr=INFO.runtime.getState().linkage.field&&INFO.runtime.getState().linkage.field.fieldTime;
+    o.link={degCleared:{gear:mDeg.gear===undefined,speed:mDeg.speedKmh===undefined,doors:mDeg.doors===undefined,tires:mDeg.tires===undefined,hvac:mDeg.hvac===undefined,alert:fDeg.data.alert},
+      switches:mDeg.switches,previewActive:mDeg.switchesPreviewActive,lyricsFalseImm:mDeg.switches.immersive===false,
+      noLinkCleared:mNoLink.gear===undefined&&mNoLink.speedKmh===undefined,
+      warnBool:fWarnBool.data.alert&&fWarnBool.data.alert.key, warnObj:fWarnObj.data.alert&&{key:fWarnObj.data.alert.key,sourceKey:fWarnObj.data.alert.sourceKey},
+      hiddenNoAdvance:{ft0,ftHidden,ftErr,ok:ft0===ftHidden&&ftHidden===ftErr}};
+    out.t18=o;
+  })();
+
+  /* ============ 19 B 级：日间皮 7 条 / L1·L2 叠加 / R+告示牌 / 性能叠加（只报不拦） ============ */
+  (function test19(){
+    const o={};
+    const saved={form:INFO_PREVIEW.state.form,skin:INFO_PREVIEW.state.skin,transition:INFO_PREVIEW.state.transition};
+    /* 日间皮 7 条：同一运行时态在 day 皮渲染（结果按 state 值记录） */
+    INFO_PREVIEW.state.skin='day'; INFO_PREVIEW.state.form='T1-nav'; INFO_PREVIEW.state.transition=null;
+    const day=[];
+    const scenarios=[
+      ['1 余风', baseSig('T0',{gear:'P',speedKmh:0,ready:true,door:{row1Left:true},hvac:{fanKnown:false,fanLevel:null,acOn:null},cabin:{weather:'小雨'}}), [580]],
+      ['2 静息', baseSig('T1-nav',{gear:'P',speedKmh:0,ready:true}), [1300,1600]],
+      ['3 低速', baseSig('T1-cruise',{gear:'D',speedKmh:2,ready:true}), [0,600,1100]],
+      ['4 告示牌', (function(){const s=baseSig('T1-cruise',{gear:'D',speedKmh:30,ready:true});return INFO.VehState.toSignal(s,snap({gear:sc('D'),speedKmh:sc(30),tiresKPa:{rl:190}}),{sameClockDomain:true});})(), [1000,1600]],
+      ['5 唤醒', baseSig('T0',{gear:'D',speedKmh:30,ready:true,door:{row1Left:false}}), [1000,1300]],
+      ['6 光场', baseSig('T1-cruise',{gear:'D',speedKmh:60,ready:true}), [1000,1300]],
+      ['7 预演', (function(){const s=baseSig('T2');return INFO.VehState.toSignal(s,snap({gear:sc('D'),speedKmh:sc(30),readyInd:sc(true),switchesPreviewActive:true,switchesPreview:{nav:true,cruise:true,lyrics:false,immersive:true,'music-wing':false,voice:true,'mode-tag':true}}),{sameClockDomain:true});})(), [1000,1160]]
+    ];
+    for(const [name,sig,clocks] of scenarios){
+      INFO.runtime.reset();
+      let f=null;
+      for(const clock of clocks) f=INFO_PREVIEW.renderScene(clock/1000,{info:true,signal:sig,runtimeClockMs:clock});
+      const st=INFO.runtime.getState().linkage;
+      const last=clocks[clocks.length-1];
+      day.push({name,valid:!!(f&&f.valid),form:f?f.form:null,rest:st.rest.active,lowFrozen:st.lowSpeed.frozen,wake:st.wake.phase,
+        field:st.field?+st.field.gain.toFixed(3):null,alert:!!INFO.runtime.alertState(last),preview:!!(f&&f.data&&f.data.switchesPreviewActive)});
+    }
+    INFO_PREVIEW.state.skin=saved.skin;
+    o.day={items:day};
+    /* L1/L2 叠加：持续超预算 → L1 冻背景，继续 → L2 冻循环 */
+    INFO.runtime.reset();
+    let l1=false,l2=false;
+    for(let t=0;t<=4600;t+=100){
+      INFO.runtime.recordFrame({tMs:t,applyToDrawMs:22,sceneT:t/1000});
+      const lv=INFO.runtime.getPerfState().level;
+      if(lv>=1) l1=true; if(lv>=2) l2=true;
+    }
+    const ps=INFO.runtime.getPerfState();
+    const bgT=INFO.runtime.backgroundTime(5,5000);
+    const loopT=INFO.runtime.loopTime(5);
+    o.overlay={l1,l2,level:ps.level,bgFrozen:INFO.runtime.frozenBackground(),loopsFrozen:INFO.runtime.frozenLoops(),bgT,loopT,bgFreezeT:ps.bgFreezeT,loopFreezeT:ps.loopFreezeT};
+    INFO.runtime.reset();
+    /* R + 告示牌（B 级样片口径） */
+    const rAlert=INFO.VehState.toSignal(baseSig('R',{gear:'R',speedKmh:0,ready:false}),snap({gear:sc('R'),speedKmh:sc(0),readyInd:sc(false),tiresKPa:{rl:190}}),{sameClockDomain:true});
+    INFO.runtime.reset();
+    renderInfo('R',rAlert,0.5,1000);
+    const alertAtStart=regionMaxA(1800,60,2232,170);
+    renderInfo('R',rAlert,0.5,1100);
+    const alertVisible=regionMaxA(1800,60,2232,170);
+    o.rAlert={atStart:alertAtStart,visible:alertVisible};
+    /* 性能叠加：20 帧全画布信息层+联动渲染耗时（信息性） */
+    INFO.runtime.reset();
+    const perfSig=baseSig('T1-cruise',{gear:'D',speedKmh:60,ready:true});
+    const t0=performance.now();
+    for(let k=0;k<20;k++) renderInfo('T1-cruise',perfSig,0.5+k*0.016,1000+k*1000/60);
+    const avgMs=(performance.now()-t0)/20;
+    o.perf={avgMs:+avgMs.toFixed(2),frames:20};
+    INFO.runtime.reset();
+    INFO_PREVIEW.state.form=saved.form; INFO_PREVIEW.state.skin=saved.skin; INFO_PREVIEW.state.transition=saved.transition;
+    out.t19=o;
+  })();
+
   return out;
 })()`;
 
@@ -511,6 +879,126 @@ function record(name, ok, actual, expected) { return { name, ok: !!ok, actual, e
       JSON.stringify(t8.wakeSync), 'local 800→age0；local 1000→age200'));
     B.push({ name: '8-B 同步实测', value: t8 });
 
+    /* 9 stale 快照清空 */
+    const t9 = R.t9.stale;
+    A.push(record('9-A1 stale 快照（ageMs>1500）：车况整包清空、timestamps null/aligned:false、source=stale、T1→T0 660ms、rest 退出/lowSpeed 保持/光场 300ms 回落',
+      t9.ageMs === 2000 && t9.timestamps.aligned === false &&
+      Object.values(t9.cleared).every(Boolean) &&
+      t9.frameSource === 'stale' && t9.frameStale === true &&
+      t9.transition && t9.transition.from === 'T1' && t9.transition.to === 'T0' && t9.transition.duration === 660 &&
+      t9.frameSpeed === null && t9.frameReady === null && t9.frameAlert === null &&
+      t9.pre.rest && t9.pre.frozen && t9.pre.field &&
+      t9.restAtStart === 0.28 && t9.restAtEnd === null && t9.frozenAfter === true &&
+      t9.fieldMid && t9.fieldMid.fadingOut === true && t9.fieldMid.gain > 0.25 && t9.fieldMid.gain < 1 && t9.fieldEnd === null,
+      JSON.stringify(t9), '车况清空；aligned:false；source=stale；T1>T0 660；rest 200ms 退；lowSpeed 冻结保持；field 300ms 回 null'));
+    B.push({ name: '9-B stale 快照', value: t9 });
+
+    /* 10 未校准 / 未知域 */
+    const t10 = R.t10.unaligned;
+    const tsAllNull = o => o && o.aligned === false && o.navStartMono === null && o.chargingChangedAt === null && o.wakeEpoch === null && o.monoMs === null;
+    A.push(record('10-A1 未校准/未知域：换算时间戳全 null、aligned:false、ageMs 省略（非 0）、syncProgress=null、唤醒退回本地边沿',
+      tsAllNull(t10.ts) && t10.ageKey === false && t10.ageMs === undefined &&
+      tsAllNull(t10.unknownTs) &&
+      t10.sync.navStartMono === null && t10.sync.navElapsed === null && t10.syncP === null &&
+      t10.wakeActive === true && t10.wakeAge === 100,
+      JSON.stringify(t10), 'ts 全 null；无 ageMs；未知域 aligned:false；本地唤醒 age=100'));
+    B.push({ name: '10-B 未校准', value: t10 });
+
+    /* 11 nav/charging 退出清零 */
+    const t11 = R.t11.navExit;
+    A.push(record('11-A1 nav 退出 / chargingChangedAt 归 0：适配层 timestamps 清 null，runtime elapsed/syncProgress 立即 null',
+      t11.before.navElapsed === 100 && t11.before.chargingElapsed === 150 &&
+      t11.ts.navStartMono === null && t11.ts.chargingChangedAt === null &&
+      t11.after.navStartMono === null && t11.after.navElapsed === null &&
+      t11.after.chargingChangedAt === null && t11.after.chargingElapsed === null &&
+      t11.pNav === null && t11.pChg === null,
+      JSON.stringify(t11), 'elapsed 100/150 → 全部 null；syncProgress null'));
+    B.push({ name: '11-B 时间戳退出', value: t11 });
+
+    /* 12 严格校验 + base 泄漏 + 非法快照 */
+    const t12 = R.t12.sanitize;
+    A.push(record('12-A1 严格校验与 base 清理：负 speed/超 400 丢弃不钳 0；base 的 speed/cabin.fanLevel/acTemp 不泄漏；非法快照原样返回；错误帧无墨',
+      t12.speedCleared && t12.speedKeyCleared && t12.frameSpeed === null && t12.overSpeed === true &&
+      t12.cabin.weather === '小雨' && t12.cabin.acTemp === undefined && t12.cabin.fanLevel === undefined && t12.cabin.acOn === undefined &&
+      t12.hvac && t12.hvac.fanKnown === false && t12.hvac.acOn === null &&
+      t12.mode === '运动' && t12.modeNoDm === '舒适' &&
+      t12.invalidIdentity.every(Boolean) &&
+      t12.err.valid === false && t12.err.source === 'error' && t12.err.vis.length === 0 && t12.err.alphaMax === 0,
+      JSON.stringify(t12), '负/超速丢弃；base 车况派生清；mode 权威/默认舒适；非法原样；错误帧零墨'));
+    B.push({ name: '12-B 校验', value: t12 });
+
+    /* 13 低速解冻连续 */
+    const t13 = R.t13.lowSpeed;
+    A.push(record('13-A1 低速解冻相位连续：freezeAccumMs 累计，解冻前后 laneTime/backgroundTime 无跳变；缺 speed 保持冻结、pending 清 lowSince',
+      t13.frozen1 === true && t13.frozenMissing === true && t13.pendingCleared === true && t13.notFrozenAt1s === true &&
+      Math.abs(t13.beforeLane - t13.afterLane) < 1e-9 && Math.abs(t13.beforeBg - t13.afterBg) < 1e-9 &&
+      Math.abs(t13.afterLane - 1.0) < 1e-9 && Math.abs(t13.afterBg - 1.0) < 1e-9 &&
+      Math.abs(t13.nextLane - 1.1) < 1e-9 && t13.frozenAfter === false && t13.accum === 200,
+      JSON.stringify(t13), '解冻前后 1.0/1.0；下一帧 1.1；accum=200ms'));
+    B.push({ name: '13-B 低速连续', value: t13 });
+
+    /* 14 光场长时有界与包络 */
+    const t14 = R.t14.field;
+    A.push(record('14-A1 光场长时 0–120s 有界无线性漂移；增益 300ms 包络（1→0.625）；缺 speed 300ms 回基线并回 null；static≤0.5',
+      t14.spread < 3 &&
+      t14.staticHalf.static === true && t14.staticAbove.static === false &&
+      t14.envelope.g0 === 1 && t14.envelope.g150 > 0.625 && t14.envelope.g150 < 1 && Math.abs(t14.envelope.g300 - 0.625) < 1e-6 &&
+      t14.fallback.mid && t14.fallback.mid.fadingOut === true && t14.fallback.mid.gain > 0.625 && t14.fallback.mid.gain < 1 &&
+      t14.fallback.near > 0.99 && t14.fallback.end === null,
+      JSON.stringify(t14), '长时 luma spread<3；envelope 1→0.625；fallback 300ms→null；static≤0.5'));
+    B.push({ name: '14-B 光场长时', value: t14 });
+
+    /* 15 开关淡变 */
+    const t15 = R.t15.switchFade;
+    A.push(record('15-A1 设置即预演：形态内开关变化 140ms α 包络（首帧不硬切、逐帧 Δα≤0.12），取消回退同包络；lyrics=false→immersive=false',
+      t15.previewActive === true && t15.lyricsFalseImm === true &&
+      t15.frames[0].ratio > 0.95 && t15.frames[10].ratio < 0.05 && t15.maxDelta <= 0.13 &&
+      t15.back[0] < 0.05 && t15.back[10] > 0.95 && t15.maxBackDelta <= 0.13,
+      JSON.stringify(t15), '淡出首帧≈1、末帧≈0；淡入首帧≈0、末帧≈1；逐帧Δα≤0.13'));
+    B.push({ name: '15-B 开关淡变', value: t15 });
+
+    /* 16 告示牌→静息不跳亮 + R 例外 */
+    const t16 = R.t16.alertRest;
+    A.push(record('16-A1 告示牌→静息不跳亮：dimK=min(alert,rest)、静息以 0.28 起步、告示牌结束后保持 0.28；R+ready=false 不静息；告示牌期间 R/hint 置 0',
+      Math.abs(t16.ratios.alert - 0.28) < 0.06 && Math.abs(t16.ratios.restAlert - 0.28) < 0.06 && Math.abs(t16.ratios.restOnly - 0.28) < 0.06 &&
+      Math.abs(t16.restEntry - 0.28) < 1e-6 &&
+      t16.entryVsAlert > 0.9 && t16.entryVsAlert < 1.1 && t16.endVsEntry > 0.9 && t16.endVsEntry < 1.1 &&
+      t16.rReadyFalseRest === null && t16.rReadyFalseActive === false &&
+      t16.rAlertCenterMax === 0 && t16.rAlertCenterInk === 0,
+      JSON.stringify(t16), '三阶段 lane≈0.28；交叉比≈1；R+ready=false 无静息；告示牌起始 R/hint 墨 0'));
+    B.push({ name: '16-B 告示牌/静息', value: t16 });
+
+    /* 17 唤醒取消 + 共享 epoch */
+    const t17 = R.t17.wake;
+    A.push(record('17-A1 唤醒取消 200ms 线性回 1 不瞬跳；共享 wakeEpoch 首帧即中段不重播、同值不重启',
+      t17.before && Math.abs(t17.before.wing - 1) < 1e-9 && Math.abs(t17.before.mode - 0) < 1e-9 &&
+      t17.start && t17.start.phase === 'cancelling' &&
+      Math.abs(t17.start.alpha.wing - t17.before.wing) < 1e-9 && Math.abs(t17.start.alpha.mode - t17.before.mode) < 1e-9 &&
+      t17.maxDelta <= 0.09 && t17.afterPhase === null &&
+      t17.shared && t17.shared.phase === 'running' && t17.shared.age === 500 &&
+      Math.abs(t17.shared.alpha.wing - 1) < 1e-6 && Math.abs(t17.shared.alpha.mode - 0.5385) < 1e-3 && t17.shared.alpha.time === 0 &&
+      t17.epoch1 === 1 && t17.epochSame === 1,
+      JSON.stringify(t17), '取消起点连续、逐帧Δα≤0.09、200ms 后 idle；共享 age=500 中段；同 epoch 不重启'));
+    B.push({ name: '17-B 唤醒', value: t17 });
+
+    /* 18 link!=ok / 缺 link / warn / 隐藏帧 */
+    const t18 = R.t18.link;
+    A.push(record('18-A1 link!=ok / v2 缺 link：车况清空但 switches 仍按配置生效（含 lyrics→immersive 不变量）；tires.warn 布尔/对象；隐藏/错误帧不推进联动',
+      t18.degCleared.gear && t18.degCleared.speed && t18.degCleared.doors && t18.degCleared.tires && t18.degCleared.hvac && t18.degCleared.alert === null &&
+      t18.switches['music-wing'] === false && t18.previewActive === true && t18.lyricsFalseImm === true &&
+      t18.noLinkCleared === true &&
+      t18.warnBool === 'tire' && t18.warnObj && t18.warnObj.key === 'tire' && t18.warnObj.sourceKey === 'rr' &&
+      t18.hiddenNoAdvance.ok === true && t18.hiddenNoAdvance.ft0 != null,
+      JSON.stringify(t18), 'link 非 ok 车况清空但开关生效；warn bool/对象命中；隐藏/错误帧 fieldTime 不变'));
+    B.push({ name: '18-B link/开关', value: t18 });
+
+    /* B 级：日间皮 7 条 / L1·L2 叠加 / R+告示牌 / 性能叠加 */
+    const t19 = R.t19;
+    B.push({ name: '19-B 日间皮 7 条', value: t19.day });
+    B.push({ name: '19-B L1/L2 叠加', value: t19.overlay });
+    B.push({ name: '19-B R+告示牌', value: t19.rAlert });
+    B.push({ name: '19-B 性能叠加（4032×284 20 帧均值 ms）', value: t19.perf });
+
     /* 可选：保存远端项样片/截图到 deliverables/linkage */
     if (OUT) {
       const dir = path.resolve(ROOT, OUT);
@@ -525,7 +1013,7 @@ function record(name, ok, actual, expected) { return { name, ok: !!ok, actual, e
         const out={};
         function sc(v){ return {v:v,ts:1000,stale:false,ever:true}; }
         function snap(over){ return Object.assign({v:2,seq:1,tsMs:1700000000000,monoMs:50000,clockDomain:'elapsedRealtime',link:'ok',reason:'',stage:'park',
-          readyInd:sc(true),gear:sc('P'),speedKmh:sc(0),driveMode:sc(2),charging:sc(false),soc:sc(60),
+          readyInd:sc(true),gear:sc('D'),speedKmh:sc(30),driveMode:sc(2),charging:sc(false),soc:sc(60),
           doors:{fl:false,fr:false,bl:false,br:false,trunk:false,frunk:false,ts:1000,stale:false,ever:true},
           tiresKPa:{fl:250,fr:250,rl:250,rr:250,ts:1000,stale:false,ever:true},
           hvac:{tempL:22,tempR:22,fan:3,auto:false,ac:false,ambient:18,ts:1000,stale:false,ever:true},
@@ -565,6 +1053,21 @@ function record(name, ok, actual, expected) { return { name, ok: !!ok, actual, e
         out['6_speed-0.png']=sceneShot(0,1.0);
         out['6_speed-60.png']=sceneShot(60,1.0);
         out['6_speed-120.png']=sceneShot(120,1.0);
+        INFO.runtime.reset();
+        out['6_speed-long-120s.png']=sceneShot(60,120.0);
+        // 日间皮样片（速度光场 + 联动态）
+        const savedSkin=INFO_PREVIEW.state.skin, savedForm=INFO_PREVIEW.state.form, savedTr=INFO_PREVIEW.state.transition;
+        INFO_PREVIEW.state.skin='day'; INFO_PREVIEW.state.form='T1-cruise'; INFO_PREVIEW.state.transition=null;
+        const sDay=INFO.signalFor('T1-cruise','default'); sDay.speedKmh=60; sDay.gear='D'; sDay.ready=true;
+        INFO.runtime.reset(); INFO_PREVIEW.renderScene(1.0,{info:true,signal:sDay,runtimeClockMs:1000});
+        out['day_speed-60.png']=cv.toDataURL('image/png');
+        INFO_PREVIEW.state.skin=savedSkin; INFO_PREVIEW.state.form=savedForm; INFO_PREVIEW.state.transition=savedTr;
+        // R + 告示牌样片
+        const rBase=INFO.signalFor('R','default');
+        const rSnap=snap({gear:sc('R'),speedKmh:sc(0),readyInd:sc(false),tiresKPa:{fl:250,fr:250,rl:190,rr:250,ts:1000,stale:false,ever:true}});
+        const mR=INFO.VehState.toSignal(rBase,rSnap,{sameClockDomain:true});
+        INFO.runtime.reset(); infoFrame('R',mR,0.5,1000);
+        out['R_alert.png']=infoFrame('R',mR,0.5,1300);
         // 7 预演
         const base7=INFO.signalFor('T2','default');
         INFO.runtime.reset(); infoFrame('T2',base7,0.5,1000); out['7_preview-default.png']=infoFrame('T2',base7,0.5,1000);

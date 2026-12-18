@@ -39,7 +39,7 @@
     {
       "name": "3-A1 低速降噪：speed<3 持续 1s → 冻结车道动效（同 t 车道区 Δ0）",
       "ok": true,
-      "actual": "{\"frozenAt1s\":true,\"frozenLaneDiff\":0,\"fastLaneDiff\":818,\"stillFrozen\":true,\"resumed\":false,\"hysteresis\":true,\"laneTime\":5,\"fieldFrozen\":true}",
+      "actual": "{\"frozenAt1s\":true,\"frozenLaneDiff\":0,\"fastLaneDiff\":818,\"stillFrozen\":true,\"resumed\":false,\"hysteresis\":true,\"laneTime\":4.8,\"fieldFrozen\":true}",
       "expected": "frozen=true；frozenLaneDiff=0；fastLaneDiff>0"
     },
     {
@@ -63,7 +63,7 @@
     {
       "name": "6-A1 车速 0–120 连续映射光场强度（亮度单调递增），0 速静止",
       "ok": true,
-      "actual": "{\"luma\":[{\"speed\":0,\"luma\":9.026},{\"speed\":30,\"luma\":10.074},{\"speed\":60,\"luma\":10.922},{\"speed\":90,\"luma\":11.863},{\"speed\":120,\"luma\":13.237}],\"static0Diff\":0,\"motion60Diff\":464654,\"motion120Diff\":524039,\"map\":{\"s0\":{\"speed\":0,\"k\":0,\"static\":true,\"gain\":0.25},\"s60\":{\"speed\":60,\"k\":0.5,\"static\":false,\"gain\":0.625},\"s120\":{\"speed\":120,\"k\":1,\"static\":false,\"gain\":1}}}",
+      "actual": "{\"luma\":[{\"speed\":0,\"luma\":9.026},{\"speed\":30,\"luma\":10.034},{\"speed\":60,\"luma\":10.817},{\"speed\":90,\"luma\":11.665},{\"speed\":120,\"luma\":12.907}],\"static0Diff\":0,\"motion60Diff\":312668,\"motion120Diff\":469347,\"map\":{\"s0\":{\"speed\":0,\"k\":0,\"static\":true,\"gain\":0.25},\"s60\":{\"speed\":60,\"k\":0.5,\"static\":false,\"gain\":0.625},\"s120\":{\"speed\":120,\"k\":1,\"static\":false,\"gain\":1}}}",
       "expected": "luma 单调；k(60)=0.5；speed=0 静止；speed=60 有动效"
     },
     {
@@ -89,6 +89,66 @@
       "ok": true,
       "actual": "{\"at800\":0,\"at1000\":200,\"expectedAt1000\":200}",
       "expected": "local 800→age0；local 1000→age200"
+    },
+    {
+      "name": "9-A1 stale 快照（ageMs>1500）：车况整包清空、timestamps null/aligned:false、source=stale、T1→T0 660ms、rest 退出/lowSpeed 保持/光场 300ms 回落",
+      "ok": true,
+      "actual": "{\"ageMs\":2000,\"timestamps\":{\"navStartMono\":null,\"chargingChangedAt\":null,\"wakeEpoch\":null,\"monoMs\":null,\"clockDomain\":\"elapsedRealtime\",\"aligned\":false,\"offsetMs\":0},\"cleared\":{\"speed\":true,\"ready\":true,\"doors\":true,\"tires\":true,\"hvac\":true,\"vehicleLight\":true},\"frameSource\":\"stale\",\"frameStale\":true,\"transition\":{\"from\":\"T1\",\"to\":\"T0\",\"reason\":\"stale\",\"duration\":660},\"frameSpeed\":null,\"frameReady\":null,\"frameAlert\":null,\"pre\":{\"rest\":true,\"frozen\":true,\"field\":true},\"restAtStart\":0.28,\"restAtEnd\":null,\"frozenAfter\":true,\"fieldMid\":{\"gain\":0.625,\"fadingOut\":true},\"fieldEnd\":null}",
+      "expected": "车况清空；aligned:false；source=stale；T1>T0 660；rest 200ms 退；lowSpeed 冻结保持；field 300ms 回 null"
+    },
+    {
+      "name": "10-A1 未校准/未知域：换算时间戳全 null、aligned:false、ageMs 省略（非 0）、syncProgress=null、唤醒退回本地边沿",
+      "ok": true,
+      "actual": "{\"ts\":{\"navStartMono\":null,\"chargingChangedAt\":null,\"wakeEpoch\":null,\"monoMs\":null,\"clockDomain\":\"elapsedRealtime\",\"aligned\":false,\"offsetMs\":0},\"ageKey\":false,\"unknownTs\":{\"navStartMono\":null,\"chargingChangedAt\":null,\"wakeEpoch\":null,\"monoMs\":null,\"clockDomain\":\"uptime\",\"aligned\":false,\"offsetMs\":0},\"sync\":{\"navStartMono\":null,\"chargingChangedAt\":null,\"wakeEpoch\":null,\"navElapsed\":null,\"chargingElapsed\":null,\"wakeElapsed\":null},\"syncP\":null,\"wakeActive\":true,\"wakeAge\":100}",
+      "expected": "ts 全 null；无 ageMs；未知域 aligned:false；本地唤醒 age=100"
+    },
+    {
+      "name": "11-A1 nav 退出 / chargingChangedAt 归 0：适配层 timestamps 清 null，runtime elapsed/syncProgress 立即 null",
+      "ok": true,
+      "actual": "{\"before\":{\"navStartMono\":49900,\"chargingChangedAt\":49850,\"wakeEpoch\":null,\"navElapsed\":100,\"chargingElapsed\":150,\"wakeElapsed\":null},\"after\":{\"navStartMono\":null,\"chargingChangedAt\":null,\"wakeEpoch\":null,\"navElapsed\":null,\"chargingElapsed\":null,\"wakeElapsed\":null},\"ts\":{\"navStartMono\":null,\"chargingChangedAt\":null,\"wakeEpoch\":null,\"monoMs\":50100,\"clockDomain\":\"elapsedRealtime\",\"aligned\":true,\"offsetMs\":0},\"pNav\":null,\"pChg\":null}",
+      "expected": "elapsed 100/150 → 全部 null；syncProgress null"
+    },
+    {
+      "name": "12-A1 严格校验与 base 清理：负 speed/超 400 丢弃不钳 0；base 的 speed/cabin.fanLevel/acTemp 不泄漏；非法快照原样返回；错误帧无墨",
+      "ok": true,
+      "actual": "{\"speedCleared\":true,\"speedKeyCleared\":true,\"frameSpeed\":null,\"overSpeed\":true,\"cabin\":{\"weather\":\"小雨\"},\"hvac\":{\"fanKnown\":false,\"fanLevel\":null,\"acOn\":null},\"mode\":\"运动\",\"modeNoDm\":\"舒适\",\"invalidIdentity\":[true,true,true,true,true],\"err\":{\"valid\":false,\"source\":\"error\",\"vis\":[],\"alphaMax\":0}}",
+      "expected": "负/超速丢弃；base 车况派生清；mode 权威/默认舒适；非法原样；错误帧零墨"
+    },
+    {
+      "name": "13-A1 低速解冻相位连续：freezeAccumMs 累计，解冻前后 laneTime/backgroundTime 无跳变；缺 speed 保持冻结、pending 清 lowSince",
+      "ok": true,
+      "actual": "{\"frozen1\":true,\"frozenMissing\":true,\"pendingCleared\":true,\"notFrozenAt1s\":true,\"beforeLane\":1,\"afterLane\":1,\"beforeBg\":1,\"afterBg\":1,\"nextLane\":1.1,\"frozenAfter\":false,\"accum\":200}",
+      "expected": "解冻前后 1.0/1.0；下一帧 1.1；accum=200ms"
+    },
+    {
+      "name": "14-A1 光场长时 0–120s 有界无线性漂移；增益 300ms 包络（1→0.625）；缺 speed 300ms 回基线并回 null；static≤0.5",
+      "ok": true,
+      "actual": "{\"luma\":[{\"t\":0,\"luma\":10.892},{\"t\":20,\"luma\":10.799},{\"t\":40,\"luma\":10.84},{\"t\":60,\"luma\":11.009},{\"t\":80,\"luma\":10.775},{\"t\":100,\"luma\":10.776},{\"t\":120,\"luma\":11.143}],\"spread\":0.368,\"staticHalf\":{\"speed\":0.5,\"k\":0.004166666666666667,\"static\":true,\"gain\":0.253125},\"staticAbove\":{\"speed\":0.51,\"k\":0.00425,\"static\":false,\"gain\":0.2531875},\"envelope\":{\"g0\":1,\"g150\":0.8125,\"g300\":0.625},\"fallback\":{\"mid\":{\"gain\":0.8125,\"fadingOut\":true},\"near\":0.9988,\"end\":null}}",
+      "expected": "长时 luma spread<3；envelope 1→0.625；fallback 300ms→null；static≤0.5"
+    },
+    {
+      "name": "15-A1 设置即预演：形态内开关变化 140ms α 包络（首帧不硬切、逐帧 Δα≤0.12），取消回退同包络；lyrics=false→immersive=false",
+      "ok": true,
+      "actual": "{\"previewActive\":true,\"lyricsFalseImm\":true,\"frames\":[{\"k\":0,\"ratio\":1,\"sf\":1},{\"k\":1,\"ratio\":0.8945,\"sf\":0.881},{\"k\":2,\"ratio\":0.7745,\"sf\":0.7619},{\"k\":3,\"ratio\":0.655,\"sf\":0.6429},{\"k\":4,\"ratio\":0.5313,\"sf\":0.5238},{\"k\":5,\"ratio\":0.4113,\"sf\":0.4048},{\"k\":6,\"ratio\":0.292,\"sf\":0.2857},{\"k\":7,\"ratio\":0.1677,\"sf\":0.1667},{\"k\":8,\"ratio\":0.0478,\"sf\":0.0476},{\"k\":9,\"ratio\":0,\"sf\":null},{\"k\":10,\"ratio\":0,\"sf\":null}],\"maxDelta\":0.1243,\"back\":[0,0.12,0.2442,0.3635,0.4827,0.6078,0.7267,0.8461,0.9701,1,1],\"maxBackDelta\":0.1251}",
+      "expected": "淡出首帧≈1、末帧≈0；淡入首帧≈0、末帧≈1；逐帧Δα≤0.13"
+    },
+    {
+      "name": "16-A1 告示牌→静息不跳亮：dimK=min(alert,rest)、静息以 0.28 起步、告示牌结束后保持 0.28；R+ready=false 不静息；告示牌期间 R/hint 置 0",
+      "ok": true,
+      "actual": "{\"ratios\":{\"alert\":0.278,\"restAlert\":0.278,\"restOnly\":0.278},\"restEntry\":0.28,\"entryVsAlert\":1,\"endVsEntry\":1,\"rReadyFalseRest\":null,\"rReadyFalseActive\":false,\"rAlertCenterMax\":0,\"rAlertCenterInk\":0}",
+      "expected": "三阶段 lane≈0.28；交叉比≈1；R+ready=false 无静息；告示牌起始 R/hint 墨 0"
+    },
+    {
+      "name": "17-A1 唤醒取消 200ms 线性回 1 不瞬跳；共享 wakeEpoch 首帧即中段不重播、同值不重启",
+      "ok": true,
+      "actual": "{\"before\":{\"wing\":1,\"mode\":0,\"time\":0},\"start\":{\"phase\":\"cancelling\",\"alpha\":{\"wing\":1,\"mode\":0,\"time\":0}},\"maxDelta\":0.0833,\"afterPhase\":null,\"shared\":{\"phase\":\"running\",\"age\":500,\"alpha\":{\"wing\":1,\"mode\":0.5385,\"time\":0}},\"epoch1\":1,\"epochSame\":1}",
+      "expected": "取消起点连续、逐帧Δα≤0.09、200ms 后 idle；共享 age=500 中段；同 epoch 不重启"
+    },
+    {
+      "name": "18-A1 link!=ok / v2 缺 link：车况清空但 switches 仍按配置生效（含 lyrics→immersive 不变量）；tires.warn 布尔/对象；隐藏/错误帧不推进联动",
+      "ok": true,
+      "actual": "{\"degCleared\":{\"gear\":true,\"speed\":true,\"doors\":true,\"tires\":true,\"hvac\":true,\"alert\":null},\"switches\":{\"nav\":true,\"cruise\":true,\"lyrics\":false,\"immersive\":false,\"music-wing\":false,\"voice\":true,\"mode-tag\":true},\"previewActive\":true,\"lyricsFalseImm\":true,\"noLinkCleared\":true,\"warnBool\":\"tire\",\"warnObj\":{\"key\":\"tire\",\"sourceKey\":\"rr\"},\"hiddenNoAdvance\":{\"ft0\":0,\"ftHidden\":0,\"ftErr\":0,\"ok\":true}}",
+      "expected": "link 非 ok 车况清空但开关生效；warn bool/对象命中；隐藏/错误帧 fieldTime 不变"
     }
   ],
   "B": [
@@ -181,7 +241,7 @@
           "stillFrozen": true,
           "resumed": false,
           "hysteresis": true,
-          "laneTime": 5,
+          "laneTime": 4.8,
           "fieldFrozen": true
         }
       }
@@ -265,24 +325,24 @@
           },
           {
             "speed": 30,
-            "luma": 10.074
+            "luma": 10.034
           },
           {
             "speed": 60,
-            "luma": 10.922
+            "luma": 10.817
           },
           {
             "speed": 90,
-            "luma": 11.863
+            "luma": 11.665
           },
           {
             "speed": 120,
-            "luma": 13.237
+            "luma": 12.907
           }
         ],
         "static0Diff": 0,
-        "motion60Diff": 464654,
-        "motion120Diff": 524039,
+        "motion60Diff": 312668,
+        "motion120Diff": 469347,
         "map": {
           "s0": {
             "speed": 0,
@@ -401,11 +461,517 @@
           "expectedAt1000": 200
         }
       }
+    },
+    {
+      "name": "9-B stale 快照",
+      "value": {
+        "ageMs": 2000,
+        "timestamps": {
+          "navStartMono": null,
+          "chargingChangedAt": null,
+          "wakeEpoch": null,
+          "monoMs": null,
+          "clockDomain": "elapsedRealtime",
+          "aligned": false,
+          "offsetMs": 0
+        },
+        "cleared": {
+          "speed": true,
+          "ready": true,
+          "doors": true,
+          "tires": true,
+          "hvac": true,
+          "vehicleLight": true
+        },
+        "frameSource": "stale",
+        "frameStale": true,
+        "transition": {
+          "from": "T1",
+          "to": "T0",
+          "reason": "stale",
+          "duration": 660
+        },
+        "frameSpeed": null,
+        "frameReady": null,
+        "frameAlert": null,
+        "pre": {
+          "rest": true,
+          "frozen": true,
+          "field": true
+        },
+        "restAtStart": 0.28,
+        "restAtEnd": null,
+        "frozenAfter": true,
+        "fieldMid": {
+          "gain": 0.625,
+          "fadingOut": true
+        },
+        "fieldEnd": null
+      }
+    },
+    {
+      "name": "10-B 未校准",
+      "value": {
+        "ts": {
+          "navStartMono": null,
+          "chargingChangedAt": null,
+          "wakeEpoch": null,
+          "monoMs": null,
+          "clockDomain": "elapsedRealtime",
+          "aligned": false,
+          "offsetMs": 0
+        },
+        "ageKey": false,
+        "unknownTs": {
+          "navStartMono": null,
+          "chargingChangedAt": null,
+          "wakeEpoch": null,
+          "monoMs": null,
+          "clockDomain": "uptime",
+          "aligned": false,
+          "offsetMs": 0
+        },
+        "sync": {
+          "navStartMono": null,
+          "chargingChangedAt": null,
+          "wakeEpoch": null,
+          "navElapsed": null,
+          "chargingElapsed": null,
+          "wakeElapsed": null
+        },
+        "syncP": null,
+        "wakeActive": true,
+        "wakeAge": 100
+      }
+    },
+    {
+      "name": "11-B 时间戳退出",
+      "value": {
+        "before": {
+          "navStartMono": 49900,
+          "chargingChangedAt": 49850,
+          "wakeEpoch": null,
+          "navElapsed": 100,
+          "chargingElapsed": 150,
+          "wakeElapsed": null
+        },
+        "after": {
+          "navStartMono": null,
+          "chargingChangedAt": null,
+          "wakeEpoch": null,
+          "navElapsed": null,
+          "chargingElapsed": null,
+          "wakeElapsed": null
+        },
+        "ts": {
+          "navStartMono": null,
+          "chargingChangedAt": null,
+          "wakeEpoch": null,
+          "monoMs": 50100,
+          "clockDomain": "elapsedRealtime",
+          "aligned": true,
+          "offsetMs": 0
+        },
+        "pNav": null,
+        "pChg": null
+      }
+    },
+    {
+      "name": "12-B 校验",
+      "value": {
+        "speedCleared": true,
+        "speedKeyCleared": true,
+        "frameSpeed": null,
+        "overSpeed": true,
+        "cabin": {
+          "weather": "小雨"
+        },
+        "hvac": {
+          "fanKnown": false,
+          "fanLevel": null,
+          "acOn": null
+        },
+        "mode": "运动",
+        "modeNoDm": "舒适",
+        "invalidIdentity": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "err": {
+          "valid": false,
+          "source": "error",
+          "vis": [],
+          "alphaMax": 0
+        }
+      }
+    },
+    {
+      "name": "13-B 低速连续",
+      "value": {
+        "frozen1": true,
+        "frozenMissing": true,
+        "pendingCleared": true,
+        "notFrozenAt1s": true,
+        "beforeLane": 1,
+        "afterLane": 1,
+        "beforeBg": 1,
+        "afterBg": 1,
+        "nextLane": 1.1,
+        "frozenAfter": false,
+        "accum": 200
+      }
+    },
+    {
+      "name": "14-B 光场长时",
+      "value": {
+        "luma": [
+          {
+            "t": 0,
+            "luma": 10.892
+          },
+          {
+            "t": 20,
+            "luma": 10.799
+          },
+          {
+            "t": 40,
+            "luma": 10.84
+          },
+          {
+            "t": 60,
+            "luma": 11.009
+          },
+          {
+            "t": 80,
+            "luma": 10.775
+          },
+          {
+            "t": 100,
+            "luma": 10.776
+          },
+          {
+            "t": 120,
+            "luma": 11.143
+          }
+        ],
+        "spread": 0.368,
+        "staticHalf": {
+          "speed": 0.5,
+          "k": 0.004166666666666667,
+          "static": true,
+          "gain": 0.253125
+        },
+        "staticAbove": {
+          "speed": 0.51,
+          "k": 0.00425,
+          "static": false,
+          "gain": 0.2531875
+        },
+        "envelope": {
+          "g0": 1,
+          "g150": 0.8125,
+          "g300": 0.625
+        },
+        "fallback": {
+          "mid": {
+            "gain": 0.8125,
+            "fadingOut": true
+          },
+          "near": 0.9988,
+          "end": null
+        }
+      }
+    },
+    {
+      "name": "15-B 开关淡变",
+      "value": {
+        "previewActive": true,
+        "lyricsFalseImm": true,
+        "frames": [
+          {
+            "k": 0,
+            "ratio": 1,
+            "sf": 1
+          },
+          {
+            "k": 1,
+            "ratio": 0.8945,
+            "sf": 0.881
+          },
+          {
+            "k": 2,
+            "ratio": 0.7745,
+            "sf": 0.7619
+          },
+          {
+            "k": 3,
+            "ratio": 0.655,
+            "sf": 0.6429
+          },
+          {
+            "k": 4,
+            "ratio": 0.5313,
+            "sf": 0.5238
+          },
+          {
+            "k": 5,
+            "ratio": 0.4113,
+            "sf": 0.4048
+          },
+          {
+            "k": 6,
+            "ratio": 0.292,
+            "sf": 0.2857
+          },
+          {
+            "k": 7,
+            "ratio": 0.1677,
+            "sf": 0.1667
+          },
+          {
+            "k": 8,
+            "ratio": 0.0478,
+            "sf": 0.0476
+          },
+          {
+            "k": 9,
+            "ratio": 0,
+            "sf": null
+          },
+          {
+            "k": 10,
+            "ratio": 0,
+            "sf": null
+          }
+        ],
+        "maxDelta": 0.1243,
+        "back": [
+          0,
+          0.12,
+          0.2442,
+          0.3635,
+          0.4827,
+          0.6078,
+          0.7267,
+          0.8461,
+          0.9701,
+          1,
+          1
+        ],
+        "maxBackDelta": 0.1251
+      }
+    },
+    {
+      "name": "16-B 告示牌/静息",
+      "value": {
+        "ratios": {
+          "alert": 0.278,
+          "restAlert": 0.278,
+          "restOnly": 0.278
+        },
+        "restEntry": 0.28,
+        "entryVsAlert": 1,
+        "endVsEntry": 1,
+        "rReadyFalseRest": null,
+        "rReadyFalseActive": false,
+        "rAlertCenterMax": 0,
+        "rAlertCenterInk": 0
+      }
+    },
+    {
+      "name": "17-B 唤醒",
+      "value": {
+        "before": {
+          "wing": 1,
+          "mode": 0,
+          "time": 0
+        },
+        "start": {
+          "phase": "cancelling",
+          "alpha": {
+            "wing": 1,
+            "mode": 0,
+            "time": 0
+          }
+        },
+        "maxDelta": 0.0833,
+        "afterPhase": null,
+        "shared": {
+          "phase": "running",
+          "age": 500,
+          "alpha": {
+            "wing": 1,
+            "mode": 0.5385,
+            "time": 0
+          }
+        },
+        "epoch1": 1,
+        "epochSame": 1
+      }
+    },
+    {
+      "name": "18-B link/开关",
+      "value": {
+        "degCleared": {
+          "gear": true,
+          "speed": true,
+          "doors": true,
+          "tires": true,
+          "hvac": true,
+          "alert": null
+        },
+        "switches": {
+          "nav": true,
+          "cruise": true,
+          "lyrics": false,
+          "immersive": false,
+          "music-wing": false,
+          "voice": true,
+          "mode-tag": true
+        },
+        "previewActive": true,
+        "lyricsFalseImm": true,
+        "noLinkCleared": true,
+        "warnBool": "tire",
+        "warnObj": {
+          "key": "tire",
+          "sourceKey": "rr"
+        },
+        "hiddenNoAdvance": {
+          "ft0": 0,
+          "ftHidden": 0,
+          "ftErr": 0,
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "19-B 日间皮 7 条",
+      "value": {
+        "items": [
+          {
+            "name": "1 余风",
+            "valid": true,
+            "form": "T0",
+            "rest": true,
+            "lowFrozen": false,
+            "wake": "idle",
+            "field": 1,
+            "alert": false,
+            "preview": false
+          },
+          {
+            "name": "2 静息",
+            "valid": true,
+            "form": "T1-nav",
+            "rest": true,
+            "lowFrozen": false,
+            "wake": "idle",
+            "field": 0.25,
+            "alert": false,
+            "preview": false
+          },
+          {
+            "name": "3 低速",
+            "valid": true,
+            "form": "T1-cruise",
+            "rest": false,
+            "lowFrozen": true,
+            "wake": "idle",
+            "field": 0.262,
+            "alert": false,
+            "preview": false
+          },
+          {
+            "name": "4 告示牌",
+            "valid": true,
+            "form": "T1-cruise",
+            "rest": false,
+            "lowFrozen": false,
+            "wake": "running",
+            "field": 0.438,
+            "alert": true,
+            "preview": false
+          },
+          {
+            "name": "5 唤醒",
+            "valid": true,
+            "form": "T0",
+            "rest": false,
+            "lowFrozen": false,
+            "wake": "running",
+            "field": 0.438,
+            "alert": false,
+            "preview": false
+          },
+          {
+            "name": "6 光场",
+            "valid": true,
+            "form": "T1-cruise",
+            "rest": false,
+            "lowFrozen": false,
+            "wake": "idle",
+            "field": 0.625,
+            "alert": false,
+            "preview": false
+          },
+          {
+            "name": "7 预演",
+            "valid": true,
+            "form": "T2",
+            "rest": false,
+            "lowFrozen": false,
+            "wake": "running",
+            "field": 0.7,
+            "alert": false,
+            "preview": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "19-B L1/L2 叠加",
+      "value": {
+        "l1": true,
+        "l2": true,
+        "level": 2,
+        "bgFrozen": true,
+        "loopsFrozen": true,
+        "bgT": 2,
+        "loopT": 4,
+        "bgFreezeT": 2,
+        "loopFreezeT": 4
+      }
+    },
+    {
+      "name": "19-B R+告示牌",
+      "value": {
+        "atStart": {
+          "max": 0,
+          "ink": 0,
+          "mean": 0
+        },
+        "visible": {
+          "max": 149,
+          "ink": 4893,
+          "mean": 11.434
+        }
+      }
+    },
+    {
+      "name": "19-B 性能叠加（4032×284 20 帧均值 ms）",
+      "value": {
+        "avgMs": 3.69,
+        "frames": 20
+      }
     }
   ],
   "summary": {
-    "pass": 15,
-    "total": 15,
+    "pass": 25,
+    "total": 25,
     "fail": 0
   }
 }

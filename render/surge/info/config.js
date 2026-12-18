@@ -198,11 +198,16 @@
     RUNTIME: {
       afterbreeze: { stepMs: 140, fadeMs: 240, fanMax: 5, fallbackStartLevel: 5 },
       /* 实车联动（2026-12-18）：驻车/等灯静息 · 低速降噪 · 上电唤醒 · 车速光场 · 双屏时钟域 */
-      rest: { dim: 0.28, fadeMs: 200, speedEps: 0.5 },
+      switches: {
+        keys: ['nav', 'cruise', 'lyrics', 'immersive', 'music-wing', 'voice', 'mode-tag'],
+        defaults: { nav: true, cruise: true, lyrics: true, immersive: false, 'music-wing': true, voice: true, 'mode-tag': true }
+      },
+      switchFadeMs: 140,
+      rest: { dim: 0.28, fadeMs: 200, speedEps: 0.5, suppressGear: ['R'] },
       lowSpeed: { lowKmh: 3, highKmh: 8, holdMs: 1000 },
-      wake: { wing: { start: 0, dur: 280 }, mode: { start: 360, dur: 260 }, time: { start: 720, dur: 280 } },
-      speedField: { maxKmh: 120, minGain: 0.25, maxGain: 1.0 },
-      sync: { clockDomain: 'elapsedRealtime' },
+      wake: { wing: { start: 0, dur: 280 }, mode: { start: 360, dur: 260 }, time: { start: 720, dur: 280 }, cancelFadeMs: 200 },
+      speedField: { maxKmh: 120, minGain: 0.25, maxGain: 1.0, staticKmh: 0.5, fallbackFadeMs: 300 },
+      sync: { clockDomain: 'elapsedRealtime', durations: { nav: 660, charging: 600, wake: 1000 } },
       weatherPulse: { riseMs: 200, holdMs: 800, fallMs: 200, iconMs: 180 },
       degrade: {
         frameBudgetMs: 14, p95WindowMs: 2000, overBudgetHoldMs: 2000,

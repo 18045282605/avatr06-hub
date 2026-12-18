@@ -118,7 +118,7 @@
     const hz = 172;
     const fk = field && typeof field.gain === 'number' ? field.gain : 1;
     const fkMotion = field && typeof field.k === 'number' ? field.k : 0;
-    const ft = field ? (field.static ? 0 : t) : 0;
+    const ft = field ? (field.static ? 0 : (typeof field.fieldTime === 'number' ? field.fieldTime : t)) : 0;
     let gr = c.createLinearGradient(0, 0, 0, hz);
     gr.addColorStop(0, `rgb(${sky[0].join(',')})`); gr.addColorStop(0.55, `rgb(${sky[1].join(',')})`); gr.addColorStop(1, `rgb(${sky[2].join(',')})`);
     c.fillStyle = gr; c.fillRect(0, 0, W, hz);
@@ -139,10 +139,10 @@
     rg.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = rg;
     c.fillRect(0, 0, W, H);
-    /* 车速光场：0 速静止无漂移；速度抬升时两团柔光沿 X 缓慢流动（只看 t，不看墙钟） */
+    /* 车速光场：0 速静止无漂移；两团柔光位置用有界周期（禁止随 t 线性漂移），相位用独立 fieldTime */
     if (field && fkMotion > 0) {
       for (let i = 0; i < 2; i++) {
-        const cx = 2016 + (i === 0 ? -1 : 1) * (260 + 180 * ft) + 240 * Math.sin(ft * (0.7 + i * 0.35) + i * 2.1);
+        const cx = 2016 + (i === 0 ? -1 : 1) * (300 + 160 * Math.sin(ft * 0.42 + i * 1.3)) + 180 * Math.sin(ft * 0.73 + i * 2.1);
         const a = 0.10 * fk * fkMotion * (0.75 + 0.25 * Math.sin(ft * 1.1 + i * 1.7));
         const g2 = c.createRadialGradient(cx, hz - 24, 0, cx, hz - 24, 620);
         g2.addColorStop(0, day ? `rgba(255,236,210,${a.toFixed(4)})` : `rgba(200,220,255,${a.toFixed(4)})`);
@@ -778,9 +778,17 @@
     const wakeSt = rt ? rt.wakeState(rclock) : null;
     const SECONDARY = { lane: 1, navCard: 1, map: 1, ring: 1, modeTag: 1, musicWing: 1, cabinWing: 1, lyrics: 1, nextLyric: 1, voice: 1, R: 1, hint: 1, max: 1 };
     const A = name => {
-      let v = A0(name);
-      if (alert) v *= alert.dimK;
-      else if (restSt && SECONDARY[name]) v *= restSt.dimK;
+      /* 7 开关淡变：形态内可见性变化 140ms α 包络（覆盖旧/新目标 alpha） */
+      const swA = rt && rt.switchFade ? rt.switchFade(name, rclock) : null;
+      let v = swA != null ? swA : A0(name);
+      /* 告示牌期间 R 字 / 提示语同槽位避让置 0 */
+      if (alert && (name === 'R' || name === 'hint')) v = 0;
+      /* A8：dimK = min(alert, rest)；静息仅压副体（主角 time/timeBig/avatr/greeting 不压） */
+      if (alert || restSt) {
+        const alertK = alert ? alert.dimK : 1;
+        const restK = (restSt && SECONDARY[name]) ? restSt.dimK : 1;
+        v *= Math.min(alertK, restK);
+      }
       if (wakeSt) {
         if (name === 'cabinWing' || name === 'musicWing') v *= wakeSt.alpha.wing;
         else if (name === 'modeTag') v *= wakeSt.alpha.mode;
@@ -1011,14 +1019,59 @@
   function renderScene(t, opts) {
     opts = opts || {};
     const infoOn = opts.info !== false;
-    const tr = state.transition;
-    const targetForm = tr ? tr.to : state.form;
+    let tr = state.transition;
+    let targetForm = tr ? tr.to : state.form;
     /* opts.signal 允许外部注入任意 InfoSignalV1（采样/门禁用）；缺省仍走内置 signalFor */
     const sig = opts.signal || signalFor(targetForm, state.caseName);
     const rtClock0 = opts.runtimeClockMs != null ? opts.runtimeClockMs : Math.round(t * 1000);
     const frame = INFO.signal.normalize(sig, rtClock0);
     state.lastFrame = frame;
     state.logs = INFO.signal.logs.slice();
+    if (!tr && opts.signal && frame.form) targetForm = frame.form;
+    const rt = INFO.runtime;
+    /* info:false 仅画干净底板（采样/样片底板用），不推进运行态、不染灯，避免污染 state 信号的时间线 */
+    if (infoOn && rt && rt.observe) rt.observe(frame, rtClock0);
+    /* 8 同拍：T0→T1 / *>CHG 在 timestamps.aligned 时以 syncProgress 接续（首帧即中段/末段，不重播） */
+    if (!tr) {
+      const ts = frame.data && frame.data.timestamps;
+      const aligned = !!(ts && ts.aligned === true);
+      const cands = [state.form, state.lastSceneForm].filter(Boolean);
+      const prevForm = cands.find(f => f !== frame.form) || state.lastSceneForm || null;
+      if (aligned && rt && prevForm && prevForm !== frame.form) {
+        if (prevForm === 'T0' && (frame.form === 'T1-nav' || frame.form === 'T1-cruise') && ts.navStartMono > 0) {
+          const p = rt.syncProgress ? rt.syncProgress('nav', rtClock0) : null;
+          const dur = (C.RUNTIME && C.RUNTIME.sync && C.RUNTIME.sync.durations && C.RUNTIME.sync.durations.nav) || 660;
+          if (p != null && p < 1) {
+            tr = { from: 'T0', to: frame.form, ms: p * dur, sync: 'nav' };
+            targetForm = tr.to;
+          }
+        } else if (prevForm !== 'CHG' && frame.form === 'CHG' && frame.data.charging === true && ts.chargingChangedAt > 0) {
+          const p = rt.syncProgress ? rt.syncProgress('charging', rtClock0) : null;
+          const dur = (C.RUNTIME && C.RUNTIME.sync && C.RUNTIME.sync.durations && C.RUNTIME.sync.durations.charging) || 600;
+          if (p != null && p < 1) {
+            tr = { from: prevForm, to: 'CHG', ms: p * dur, sync: 'charging' };
+            targetForm = tr.to;
+          }
+        }
+      }
+      /* 超时/idle：主机消费 frame.transition，走既有 T1→T0 迁移（660ms），不硬换形态 */
+      if (!tr && frame.transition && frame.transition.from && frame.transition.to) {
+        const tkey = frame.transition.from + '>' + frame.transition.to + ':' + (frame.transition.reason || '');
+        if (state.autoTrKey !== tkey) { state.autoTrKey = tkey; state.autoTrStart = rtClock0; }
+        const dur = frame.transition.duration || 660;
+        const elapsed = Math.max(0, rtClock0 - (state.autoTrStart != null ? state.autoTrStart : rtClock0));
+        if (elapsed < dur) {
+          tr = { from: frame.transition.from, to: frame.transition.to, ms: elapsed, reason: frame.transition.reason };
+          targetForm = tr.to;
+        } else {
+          /* 迁移已完成：保持 key 直到 stale/idle 解除，避免重复重播 T1→T0 */
+          targetForm = frame.transition.to || frame.form;
+        }
+      } else if (!frame.transition) {
+        state.autoTrKey = null;
+      }
+    }
+    if (infoOn) state.lastSceneForm = frame.form;
     const pair = tr ? mkey(tr.from) + '>' + mkey(tr.to) : null;
     const rawTrMs = tr ? tr.ms : 0;
     const ms = (INFO.motion && INFO.motion.clock) ? INFO.motion.clock(rawTrMs).ms : rawTrMs;
@@ -1066,12 +1119,13 @@
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    const rt = INFO.runtime;
-    /* info:false 仅画干净底板（采样/样片底板用），不推进运行态、不染灯，避免污染 state 信号的时间线 */
-    if (infoOn && rt && rt.observe) rt.observe(frame, rtClock0);
     const bgT = rt ? rt.backgroundTime(t, rtClock0) : t;
     const speedNow = frame.data && typeof frame.data.speed === 'number' ? frame.data.speed : null;
-    const fieldNow = rt && rt.speedField && speedNow != null ? rt.speedField(speedNow) : null;
+    let fieldNow = null;
+    if (rt) {
+      if (infoOn) fieldNow = rt.getFieldState ? rt.getFieldState(rtClock0) : (rt.speedField && speedNow != null ? rt.speedField(speedNow) : null);
+      else if (rt.speedField && speedNow != null) fieldNow = rt.speedField(speedNow);
+    }
     /* v15 静帧合成：opts.plate 给定外部底板（影片 t=13.000s 关闭信息层的干净底板，自带发丝线）时不画替身光场 */
     const plate = opts.plate || null;
     if (plate) ctx.drawImage(plate, 0, 0, W, H); else drawBackdrop(ctx, bgT, state.skin, fieldNow);
@@ -1575,6 +1629,7 @@
     if (!el) return;
     const flags = Object.keys(frame.visibility).filter(k => frame.visibility[k]);
     el.textContent = `${frame.form}${state.caseName !== 'default' ? ' · ' + state.caseName : ''} | source=${frame.source} | valid=${frame.valid} age=${frame.ageMs}ms` +
+      (frame.data && frame.data.switchesPreviewActive ? ' | PREVIEW' : '') +
       ` | vis=${flags.join(',') || 'none'} | lane α=${(frame.alpha.lane || 0).toFixed(2)} ring α=${(frame.alpha.ring || 0).toFixed(2)}` +
       (state.logs.length ? ' | log=' + state.logs.join('; ') : '');
   }
