@@ -76,7 +76,57 @@
   </div>
 </header>
 
-<h2>★★★ 最新：A‴ v3（第三轮裁决）</h2>
+<h2>★★★ 最新：A‴ v4（收口）</h2>
+<div class="card rec" style="margin-bottom:14px">
+  <div class="sub" style="margin-bottom:8px">① 红绿灯移到 <b>SR 右上角</b>：环心 (1012,72)、标签基线 116，实测 <code>[990,50,1033,117]</code>，最右不越 x1042（距接缝 9px）、最上仍 y≥48，<b>0 压叠、无冲突</b>；② <b>间距规范 24/32/48/64</b>，模式标→能耗 34→<b>46</b>（档 48），全模块按档重排；③ 香氛/净化/AQI 加 <b>1.5px 线性图标</b>（24×24、圆头、无填充，与发丝线同一套语言）；④ 状态表/显隐优先级更新。</div>
+  <div class="grid g2">
+    <div>
+      <div class="k" style="margin-bottom:4px">空闲态（无歌无导航）· 时间居中 2537</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v4-idle-4032x284.png" onclick="zoom(this)" alt="v4 idle"></div>
+      <div class="cap"><span>night-A-triple-v4-idle-4032x284.png</span><span><a href="annotated/night-A-triple-v4-idle-annotated.png" target="_blank">标注图</a> · <a href="samples/night-A-triple-v4-idle-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">只音乐 · 歌词居中 + 歌名右置纯文字</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v4-music-4032x284.png" onclick="zoom(this)" alt="v4 music"></div>
+      <div class="cap"><span>night-A-triple-v4-music-4032x284.png</span><span><a href="annotated/night-A-triple-v4-music-annotated.png" target="_blank">标注图</a> · <a href="samples/night-A-triple-v4-music-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">只导航 · 红绿灯右上角 + 间距规范化</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v4-nav-4032x284.png" onclick="zoom(this)" alt="v4 nav"></div>
+      <div class="cap"><span>night-A-triple-v4-nav-4032x284.png</span><span><a href="annotated/night-A-triple-v4-nav-annotated.png" target="_blank">标注图</a> · <a href="crops/triple-v4-light-corner-3x.png" target="_blank">红绿灯 3×</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">导航 + 音乐共存 · 按优先级删微地图</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-triple-v4-both-4032x284.png" onclick="zoom(this)" alt="v4 both"></div>
+      <div class="cap"><span>night-A-triple-v4-both-4032x284.png</span><span><a href="annotated/night-A-triple-v4-both-annotated.png" target="_blank">标注图</a> · <a href="crops/triple-v4-both-cmd-lyric-2x.png" target="_blank">指令槽→歌词 2×</a></span></div>
+    </div>
+  </div>
+  <div class="grid g4" style="margin-top:12px">
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">红绿灯 · SR 右上角</div>
+      <div class="v good">0 压叠 · 无冲突</div>
+      <div class="k" style="margin-top:6px">环心 (1012,72)，墨 <code>[990,50,1033,117]</code>；落在 SR 右平暗边 x934–1041（恒 <code>RGB(8,10,10)</code>）；对自车/车速框/左右车辆/读数/圆形图标全 0，与车道导引 x 向交叠 0。备用安全位 (1012,96) → v3 位 (880,74)。<a href="crops/triple-v4-light-corner-3x.png" target="_blank">3× 裁切</a></div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">间距规范 24/32/48/64</div>
+      <div class="v mono">模式标→能耗 34→46</div>
+      <div class="k" style="margin-top:6px">24 模块内元素｜32 同栏模块（指令槽→微地图 33、气候→空气 31）｜48 跨栏模块（模式标→能耗 46、微地图→时间 59）｜64 大模块呼吸（能耗→指令槽 64、天气→气候 66）。接缝→模式标 7px 为安全带约束，不参与四档。<a href="crops/triple-v4-mode-energy-2x.png" target="_blank">2× 裁切</a></div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">线性图标（香氛/净化/AQI）</div>
+      <div class="v mono">24×24 · 1.5px 线</div>
+      <div class="k" style="margin-top:6px">圆头圆角、无填充、描边取 76 档，与发丝线同一套线性语言；香氛=精油滴+飘散弧，净化=三条风线，AQI=仪表弧+指针。备选 2.0px 更重。<a href="crops/triple-v4-icon-sheet.png" target="_blank">方案对比</a> · <a href="crops/triple-v4-air-icons-3x.png" target="_blank">实装 3×</a></div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">空间利用率 / 红线</div>
+      <div class="v mono">6.1 · 9.7 · 8.4 · 10.8%</div>
+      <div class="k" style="margin-top:6px">空闲/只音乐/只导航/共存；最大空白 887/609/399/227 px。0 压叠全 0、带外墨 0、接缝内容带 Δluma 0.00、发丝线落 SR 0 px；Δα/帧 ≤0.119、唯一位移歌词 1.01px/帧、交叠 60ms、无硬切。</div>
+    </div>
+  </div>
+  <div class="cap" style="margin-top:10px"><span>文件：<a href="D-32-A-triple-v4-states.md" target="_blank">D-32-A-triple-v4-states.md</a> · <a href="metrics-A-triple-v4.json" target="_blank">metrics-A-triple-v4.json</a> · <a href="crops/triple-v4-ac-two-groups-2x.png" target="_blank">空调两组 2×</a></span><span>待裁：图标线宽 1.5 vs 2.0 · 能耗曲线信号未接 · 共存删微地图 · 歌词 104 超白名单 · 间距四档是否全屏通用</span></div>
+</div>
+
+<h2>★★ 上一版：A‴ v3（第三轮裁决）</h2>
 <div class="card rec" style="margin-bottom:14px">
   <div class="sub" style="margin-bottom:8px">① 空闲态时间居中 2537；② 只音乐歌词居中、<b>歌名移右翼顶部 74 轨</b>（纯文字、无卡片）；③ <b>能耗移到驾驶侧</b>（模式标右边 x1200–1480）、<b>续航删除</b>、加<b>能耗曲线</b>；④ <b>空调卡放大分两组</b>（气候组 + 空气质量组，组间 20px）；⑤ 共存态按优先级<b>删微地图</b>（P1，406px 无位），能耗保留；⑥ 红绿灯 A 位微调：环心 (880,74)、标签基线 118；⑦ 天气 W2 不改。</div>
   <div class="grid g2">
@@ -126,7 +176,7 @@
   <div class="cap" style="margin-top:10px"><span>文件：<a href="D-32-A-triple-v3-states.md" target="_blank">D-32-A-triple-v3-states.md</a> · <a href="metrics-A-triple-v3.json" target="_blank">metrics-A-triple-v3.json</a> · <a href="crops/triple-v3-light-tuned-3x.png" target="_blank">红绿灯微调 3×</a></span><span>待裁：封面降级 · 能耗曲线信号未接 · 共存删微地图是否改 0.72 保留 · 歌词 104 超白名单</span></div>
 </div>
 
-<h2>★★ 上一版：A‴ v2（第二轮裁决）</h2>
+<h2>★ 更早：A‴ v2（第二轮裁决）</h2>
 <div class="card rec" style="margin-bottom:14px">
   <div class="sub" style="margin-bottom:8px">① 红绿灯移入 SR 画面内，给 2 个候选位（<b>A (880,72) 推荐</b> / B (880,152)），两者对车速/自车/车辆/读数/图标<b>全 0 压叠</b>；② <b>删除</b>巡航设定车速与常驻挡位（原车 SR 自带）；③ 驾驶模式向 SR 靠到 <b>cx1110</b>（距接缝 7px，落 40px 安全带内，y=172 锁死，不压 SR）；④ <b>删除</b>歌名卡，歌名改纯文字无底板；⑤ 胎压删除，能耗+续航保留并加轻量弧/光带氛围；⑥ AQI 并入空调卡，新增香氛、空气净化（<b>信号未接已标注</b>）+ 氛围光带；⑦ 三种空间分配；⑧ 状态表更新，转场守红线。</div>
   <div class="grid g3">
@@ -171,7 +221,7 @@
   <div class="cap" style="margin-top:10px"><span>文件：<a href="D-32-A-triple-v2-states.md" target="_blank">D-32-A-triple-v2-states.md</a> · <a href="metrics-A-triple-v2.json" target="_blank">metrics-A-triple-v2.json</a> · <a href="samples/night-A-triple-v2-cruise-4032x284.png" target="_blank">巡航</a> · <a href="samples/night-A-triple-v2-t0-4032x284.png" target="_blank">T0</a> · <a href="crops/triple-v2-both-minimap-lyric-2x.png" target="_blank">共存净空 2×</a></span><span>待裁：红绿灯 A/B 定版 · 歌词 104 超白名单 · 巡航态栏 B 留白是否补位 · 音乐态空调卡让位封面是否接受</span></div>
 </div>
 
-<h2>★ 更早：A‴ v1（九点重排 + 追加裁决）</h2>
+<h2>· 归档：A‴ v1（九点重排 + 追加裁决）</h2>
 <div class="card rec" style="margin-bottom:14px">
   <div class="sub" style="margin-bottom:8px">A′ v2 布局作废重排：① 巡航态 SR 只出<b>车道指示 HUD + 红绿灯</b>（无箭头/米数）；② 导航态 SR 做<b>车道级 AR-HUD 三条半透明导引</b> + 右侧箭头/米数；③ 红绿灯常驻 (988,72) 不跳位；④ 驾驶模式锁死 y=172（四态 bbox 同为 <code>[1169,140,1284,203]</code>，v2 的 y71 作废）；⑤ 歌词 <b>104</b> 居中 2537 + HarmonyOS Sans SC；⑥ 天气 W1 角标 / W2 正常尺寸（推荐 W2）；⑦ 歌名卡独立成卡骑发丝线；⑧ 规格字号统一、构图轴 y=172；⑨ 状态/转场表。追加裁决：<b>道路名删除</b>，AQI / 胎压 / 能耗续航 / 微地图 / 问候行 / <code>AVATR 06</code> 全留；<b>微地图另立坐标 (1872,74)，不入 SR 洞</b>。</div>
   <div class="grid g2">
@@ -481,7 +531,12 @@
 <h2>7 · 文件索引</h2>
 <div class="card">
   <ul>
-    <li><a href="D-32-A-triple-v3-states.md">D-32-A-triple-v3-states.md</a> — <b>A‴ v3 最新</b>：四态版式、能耗曲线、空调两组、共存态优先级删除、红绿灯微调、状态/显隐优先级表、红线复核</li>
+    <li><a href="D-32-A-triple-v4-states.md">D-32-A-triple-v4-states.md</a> — <b>A‴ v4 最新（收口）</b>：红绿灯 SR 右上角、间距规范 24/32/48/64 与前后对比、线性图标方案、状态/显隐优先级表、红线复核</li>
+    <li><a href="metrics-A-triple-v4.json">metrics-A-triple-v4.json</a> — A‴ v4 四态量测 + 空间利用率 + 优先级表 + 红线</li>
+    <li>samples（A‴ v4）：<a href="samples/night-A-triple-v4-idle-4032x284.png">空闲</a> · <a href="samples/night-A-triple-v4-music-4032x284.png">只音乐</a> · <a href="samples/night-A-triple-v4-nav-4032x284.png">只导航</a> · <a href="samples/night-A-triple-v4-both-4032x284.png">共存</a></li>
+    <li>annotated（A‴ v4）：<a href="annotated/night-A-triple-v4-idle-annotated.png">空闲</a> · <a href="annotated/night-A-triple-v4-music-annotated.png">只音乐</a> · <a href="annotated/night-A-triple-v4-nav-annotated.png">只导航</a> · <a href="annotated/night-A-triple-v4-both-annotated.png">共存</a></li>
+    <li>crops（A‴ v4）：<a href="crops/triple-v4-light-corner-3x.png">红绿灯右上角</a> · <a href="crops/triple-v4-mode-energy-2x.png">模式标→能耗</a> · <a href="crops/triple-v4-air-icons-3x.png">空气组图标</a> · <a href="crops/triple-v4-icon-sheet.png">图标方案</a> · <a href="crops/triple-v4-ac-two-groups-2x.png">空调两组</a> · <a href="crops/triple-v4-both-cmd-lyric-2x.png">指令槽→歌词</a></li>
+    <li><a href="D-32-A-triple-v3-states.md">D-32-A-triple-v3-states.md</a> — A‴ v3：四态版式、能耗曲线、空调两组、共存态优先级删除、红绿灯微调、状态/显隐优先级表、红线复核</li>
     <li><a href="metrics-A-triple-v3.json">metrics-A-triple-v3.json</a> — A‴ v3 四态量测 + 空间利用率 + 优先级表 + 红线</li>
     <li>samples（A‴ v3）：<a href="samples/night-A-triple-v3-idle-4032x284.png">空闲</a> · <a href="samples/night-A-triple-v3-music-4032x284.png">只音乐</a> · <a href="samples/night-A-triple-v3-nav-4032x284.png">只导航</a> · <a href="samples/night-A-triple-v3-both-4032x284.png">共存</a></li>
     <li>annotated（A‴ v3）：<a href="annotated/night-A-triple-v3-idle-annotated.png">空闲</a> · <a href="annotated/night-A-triple-v3-music-annotated.png">只音乐</a> · <a href="annotated/night-A-triple-v3-nav-annotated.png">只导航</a> · <a href="annotated/night-A-triple-v3-both-annotated.png">共存</a></li>
