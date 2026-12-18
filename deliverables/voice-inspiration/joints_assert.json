@@ -1,5 +1,37 @@
 {
  "night-nav-C-listen": {
+  "hairline_termination": {
+   "x3943_is_last_hairline_col": true,
+   "x3943_row172_sample": [
+    90,
+    90,
+    96
+   ],
+   "x3943_row172_base": [
+    68,
+    68,
+    74
+   ],
+   "x3943_row172_hairline_expected_float": [
+    90.44,
+    90.44,
+    95.72
+   ],
+   "x3943_row172_max_delta_vs_hairline": 0,
+   "x3943_rows_except172_vs_base_maxdiff": 0,
+   "x3944_vs_base_maxdiff": 0,
+   "x3944_to_4031_vs_base_maxdiff": 0,
+   "x3944_row172_sample": [
+    69,
+    69,
+    74
+   ],
+   "x3944_row172_base": [
+    69,
+    69,
+    74
+   ]
+  },
   "left": {
    "x3743_vs_base_diff": 0,
    "x3744_vs_base_diff": 0,
@@ -19,12 +51,41 @@
    170,
    3942,
    175
-  ],
-  "outside_y_maxdiff": 0,
-  "x_lt3743_maxdiff": 0,
-  "x_gt3944_maxdiff": 0
+  ]
  },
  "night-nav-C-think": {
+  "hairline_termination": {
+   "x3943_is_last_hairline_col": true,
+   "x3943_row172_sample": [
+    90,
+    90,
+    96
+   ],
+   "x3943_row172_base": [
+    68,
+    68,
+    74
+   ],
+   "x3943_row172_hairline_expected_float": [
+    90.44,
+    90.44,
+    95.72
+   ],
+   "x3943_row172_max_delta_vs_hairline": 0,
+   "x3943_rows_except172_vs_base_maxdiff": 0,
+   "x3944_vs_base_maxdiff": 0,
+   "x3944_to_4031_vs_base_maxdiff": 0,
+   "x3944_row172_sample": [
+    69,
+    69,
+    74
+   ],
+   "x3944_row172_base": [
+    69,
+    69,
+    74
+   ]
+  },
   "left": {
    "x3743_vs_base_diff": 0,
    "x3744_vs_base_diff": 0,
@@ -44,12 +105,41 @@
    170,
    3942,
    178
-  ],
-  "outside_y_maxdiff": 0,
-  "x_lt3743_maxdiff": 0,
-  "x_gt3944_maxdiff": 0
+  ]
  },
  "night-nav-C-speak": {
+  "hairline_termination": {
+   "x3943_is_last_hairline_col": true,
+   "x3943_row172_sample": [
+    90,
+    90,
+    96
+   ],
+   "x3943_row172_base": [
+    68,
+    68,
+    74
+   ],
+   "x3943_row172_hairline_expected_float": [
+    90.44,
+    90.44,
+    95.72
+   ],
+   "x3943_row172_max_delta_vs_hairline": 0,
+   "x3943_rows_except172_vs_base_maxdiff": 0,
+   "x3944_vs_base_maxdiff": 0,
+   "x3944_to_4031_vs_base_maxdiff": 0,
+   "x3944_row172_sample": [
+    69,
+    69,
+    74
+   ],
+   "x3944_row172_base": [
+    69,
+    69,
+    74
+   ]
+  },
   "left": {
    "x3743_vs_base_diff": 0,
    "x3744_vs_base_diff": 0,
@@ -69,12 +159,41 @@
    170,
    3942,
    186
-  ],
-  "outside_y_maxdiff": 0,
-  "x_lt3743_maxdiff": 0,
-  "x_gt3944_maxdiff": 0
+  ]
  },
  "night-nav-C-fail": {
+  "hairline_termination": {
+   "x3943_is_last_hairline_col": true,
+   "x3943_row172_sample": [
+    90,
+    90,
+    96
+   ],
+   "x3943_row172_base": [
+    68,
+    68,
+    74
+   ],
+   "x3943_row172_hairline_expected_float": [
+    90.44,
+    90.44,
+    95.72
+   ],
+   "x3943_row172_max_delta_vs_hairline": 0,
+   "x3943_rows_except172_vs_base_maxdiff": 0,
+   "x3944_vs_base_maxdiff": 0,
+   "x3944_to_4031_vs_base_maxdiff": 0,
+   "x3944_row172_sample": [
+    69,
+    69,
+    74
+   ],
+   "x3944_row172_base": [
+    69,
+    69,
+    74
+   ]
+  },
   "left": {
    "x3743_vs_base_diff": 0,
    "x3744_vs_base_diff": 0,
@@ -94,12 +213,41 @@
    170,
    3942,
    174
-  ],
-  "outside_y_maxdiff": 0,
-  "x_lt3743_maxdiff": 0,
-  "x_gt3944_maxdiff": 0
+  ]
  },
  "day-nav-C-listen": {
+  "hairline_termination": {
+   "x3943_is_last_hairline_col": true,
+   "x3943_row172_sample": [
+    117,
+    122,
+    131
+   ],
+   "x3943_row172_base": [
+    232,
+    234,
+    238
+   ],
+   "x3943_row172_hairline_expected_float": [
+    117.08,
+    121.68,
+    130.88
+   ],
+   "x3943_row172_max_delta_vs_hairline": 0,
+   "x3943_rows_except172_vs_base_maxdiff": 0,
+   "x3944_vs_base_maxdiff": 0,
+   "x3944_to_4031_vs_base_maxdiff": 0,
+   "x3944_row172_sample": [
+    232,
+    234,
+    238
+   ],
+   "x3944_row172_base": [
+    232,
+    234,
+    238
+   ]
+  },
   "left": {
    "x3743_vs_base_diff": 0,
    "x3744_vs_base_diff": 0,
@@ -119,12 +267,41 @@
    171,
    3942,
    173
-  ],
-  "outside_y_maxdiff": 0,
-  "x_lt3743_maxdiff": 0,
-  "x_gt3944_maxdiff": 0
+  ]
  },
  "day-nav-C-think": {
+  "hairline_termination": {
+   "x3943_is_last_hairline_col": true,
+   "x3943_row172_sample": [
+    117,
+    122,
+    131
+   ],
+   "x3943_row172_base": [
+    232,
+    234,
+    238
+   ],
+   "x3943_row172_hairline_expected_float": [
+    117.08,
+    121.68,
+    130.88
+   ],
+   "x3943_row172_max_delta_vs_hairline": 0,
+   "x3943_rows_except172_vs_base_maxdiff": 0,
+   "x3944_vs_base_maxdiff": 0,
+   "x3944_to_4031_vs_base_maxdiff": 0,
+   "x3944_row172_sample": [
+    232,
+    234,
+    238
+   ],
+   "x3944_row172_base": [
+    232,
+    234,
+    238
+   ]
+  },
   "left": {
    "x3743_vs_base_diff": 0,
    "x3744_vs_base_diff": 0,
@@ -144,12 +321,41 @@
    170,
    3942,
    175
-  ],
-  "outside_y_maxdiff": 0,
-  "x_lt3743_maxdiff": 0,
-  "x_gt3944_maxdiff": 0
+  ]
  },
  "day-nav-C-speak": {
+  "hairline_termination": {
+   "x3943_is_last_hairline_col": true,
+   "x3943_row172_sample": [
+    117,
+    122,
+    131
+   ],
+   "x3943_row172_base": [
+    232,
+    234,
+    238
+   ],
+   "x3943_row172_hairline_expected_float": [
+    117.08,
+    121.68,
+    130.88
+   ],
+   "x3943_row172_max_delta_vs_hairline": 0,
+   "x3943_rows_except172_vs_base_maxdiff": 0,
+   "x3944_vs_base_maxdiff": 0,
+   "x3944_to_4031_vs_base_maxdiff": 0,
+   "x3944_row172_sample": [
+    232,
+    234,
+    238
+   ],
+   "x3944_row172_base": [
+    232,
+    234,
+    238
+   ]
+  },
   "left": {
    "x3743_vs_base_diff": 0,
    "x3744_vs_base_diff": 0,
@@ -169,12 +375,41 @@
    170,
    3942,
    179
-  ],
-  "outside_y_maxdiff": 0,
-  "x_lt3743_maxdiff": 0,
-  "x_gt3944_maxdiff": 0
+  ]
  },
  "day-nav-C-fail": {
+  "hairline_termination": {
+   "x3943_is_last_hairline_col": true,
+   "x3943_row172_sample": [
+    117,
+    122,
+    131
+   ],
+   "x3943_row172_base": [
+    232,
+    234,
+    238
+   ],
+   "x3943_row172_hairline_expected_float": [
+    117.08,
+    121.68,
+    130.88
+   ],
+   "x3943_row172_max_delta_vs_hairline": 0,
+   "x3943_rows_except172_vs_base_maxdiff": 0,
+   "x3944_vs_base_maxdiff": 0,
+   "x3944_to_4031_vs_base_maxdiff": 0,
+   "x3944_row172_sample": [
+    232,
+    234,
+    238
+   ],
+   "x3944_row172_base": [
+    232,
+    234,
+    238
+   ]
+  },
   "left": {
    "x3743_vs_base_diff": 0,
    "x3744_vs_base_diff": 0,
@@ -194,12 +429,41 @@
    170,
    3942,
    174
-  ],
-  "outside_y_maxdiff": 0,
-  "x_lt3743_maxdiff": 0,
-  "x_gt3944_maxdiff": 0
+  ]
  },
  "day-coex-C-listen": {
+  "hairline_termination": {
+   "x3943_is_last_hairline_col": true,
+   "x3943_row172_sample": [
+    117,
+    121,
+    130
+   ],
+   "x3943_row172_base": [
+    232,
+    234,
+    238
+   ],
+   "x3943_row172_hairline_expected_float": [
+    117.08,
+    121.68,
+    130.88
+   ],
+   "x3943_row172_max_delta_vs_hairline": 0,
+   "x3943_rows_except172_vs_base_maxdiff": 0,
+   "x3944_vs_base_maxdiff": 0,
+   "x3944_to_4031_vs_base_maxdiff": 0,
+   "x3944_row172_sample": [
+    232,
+    234,
+    238
+   ],
+   "x3944_row172_base": [
+    232,
+    234,
+    238
+   ]
+  },
   "left": {
    "x3743_vs_base_diff": 0,
    "x3744_vs_base_diff": 0,
@@ -219,12 +483,41 @@
    171,
    3942,
    173
-  ],
-  "outside_y_maxdiff": 0,
-  "x_lt3743_maxdiff": 0,
-  "x_gt3944_maxdiff": 0
+  ]
  },
  "day-coex-C-think": {
+  "hairline_termination": {
+   "x3943_is_last_hairline_col": true,
+   "x3943_row172_sample": [
+    117,
+    121,
+    130
+   ],
+   "x3943_row172_base": [
+    232,
+    234,
+    238
+   ],
+   "x3943_row172_hairline_expected_float": [
+    117.08,
+    121.68,
+    130.88
+   ],
+   "x3943_row172_max_delta_vs_hairline": 0,
+   "x3943_rows_except172_vs_base_maxdiff": 0,
+   "x3944_vs_base_maxdiff": 0,
+   "x3944_to_4031_vs_base_maxdiff": 0,
+   "x3944_row172_sample": [
+    232,
+    234,
+    238
+   ],
+   "x3944_row172_base": [
+    232,
+    234,
+    238
+   ]
+  },
   "left": {
    "x3743_vs_base_diff": 0,
    "x3744_vs_base_diff": 0,
@@ -244,12 +537,41 @@
    170,
    3942,
    175
-  ],
-  "outside_y_maxdiff": 0,
-  "x_lt3743_maxdiff": 0,
-  "x_gt3944_maxdiff": 0
+  ]
  },
  "day-coex-C-speak": {
+  "hairline_termination": {
+   "x3943_is_last_hairline_col": true,
+   "x3943_row172_sample": [
+    117,
+    121,
+    130
+   ],
+   "x3943_row172_base": [
+    232,
+    234,
+    238
+   ],
+   "x3943_row172_hairline_expected_float": [
+    117.08,
+    121.68,
+    130.88
+   ],
+   "x3943_row172_max_delta_vs_hairline": 0,
+   "x3943_rows_except172_vs_base_maxdiff": 0,
+   "x3944_vs_base_maxdiff": 0,
+   "x3944_to_4031_vs_base_maxdiff": 0,
+   "x3944_row172_sample": [
+    232,
+    234,
+    238
+   ],
+   "x3944_row172_base": [
+    232,
+    234,
+    238
+   ]
+  },
   "left": {
    "x3743_vs_base_diff": 0,
    "x3744_vs_base_diff": 0,
@@ -269,12 +591,41 @@
    170,
    3942,
    179
-  ],
-  "outside_y_maxdiff": 0,
-  "x_lt3743_maxdiff": 0,
-  "x_gt3944_maxdiff": 0
+  ]
  },
  "day-coex-C-fail": {
+  "hairline_termination": {
+   "x3943_is_last_hairline_col": true,
+   "x3943_row172_sample": [
+    117,
+    121,
+    130
+   ],
+   "x3943_row172_base": [
+    232,
+    234,
+    238
+   ],
+   "x3943_row172_hairline_expected_float": [
+    117.08,
+    121.68,
+    130.88
+   ],
+   "x3943_row172_max_delta_vs_hairline": 0,
+   "x3943_rows_except172_vs_base_maxdiff": 0,
+   "x3944_vs_base_maxdiff": 0,
+   "x3944_to_4031_vs_base_maxdiff": 0,
+   "x3944_row172_sample": [
+    232,
+    234,
+    238
+   ],
+   "x3944_row172_base": [
+    232,
+    234,
+    238
+   ]
+  },
   "left": {
    "x3743_vs_base_diff": 0,
    "x3744_vs_base_diff": 0,
@@ -294,9 +645,6 @@
    170,
    3942,
    174
-  ],
-  "outside_y_maxdiff": 0,
-  "x_lt3743_maxdiff": 0,
-  "x_gt3944_maxdiff": 0
+  ]
  }
 }
