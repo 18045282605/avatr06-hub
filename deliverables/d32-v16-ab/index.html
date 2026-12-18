@@ -322,6 +322,20 @@
   <p class="small" style="margin:8px 0 0 0">已同步拷贝到共享盘 <code>/trae/shared/agv2_ac275a347a2bef9bdf3a0106dbf936d2821755f1/aplus-handoff/</code>（8 个包内文件 + 新 zip，字节数与 sha256 已核对一致；提示词已更新为 A 守定稿 / B 放开双组）。提示词硬约束：4032×284、sRGB、内容带 y∈[48,236)、发丝线 y=172.5、SR 洞区 x&lt;900 透明或可被覆盖、不得移动元素位置、不得改字号与冻结值。底图已含当前占位背景与 SR 1:1；参考合成图含实拍 SR 帧。</p>
 </div>
 
+<h3>6.4 代码层三项已补（2026-12-18 · 本地分支 <code>feat/aplus-code-layer</code>，未 push）</h3>
+<div class="panel">
+  <p style="margin:0 0 8px 0">在 <code>render-v3.html</code> 上补三项代码层，排列/坐标/字号/间距/四态与冻结值（4032×284、60fps、发丝线 y=172.5、SR 洞 900+40px 羽化）未动。改前样张 = 原渲染源输出，与既有定稿样张逐像素一致。</p>
+  <table>
+    <thead><tr><th style="width:130px">项</th><th>实现与实测</th><th style="width:250px">样张（改前 / 改后）</th></tr></thead>
+    <tbody>
+      <tr><td><b>① 歌词局部暗衬</b></td><td>WCAG 2.1 门控：字形行框外扩 10px 邻域最小对比 &lt;4.5:1 才启用；横向 40px / 纵向 15–24px 软羽化蒙版，无卡片边；发丝线 y∈[171,174) 排除（不量不压）。<b>12 字最坏共存</b>：正文 8.08→14.51:1、邻域 1.21→4.80:1；<b>亮带压字压测</b>：正文 1.15→4.80:1、邻域 1.15→4.80:1（均 ≥4.5:1）。深色背景单测：门控不启用。</td><td><a href="code-layer/crop-night-coex-lyric-before-after.png">共存歌词 改前/改后</a><br><a href="code-layer/crop-stressband-lyric-before-after.png">亮带压字 改前/改后</a><br><a href="code-layer/after-night-coex-worst-4032x284.png">after 全幅 4032×284</a></td></tr>
+      <tr><td><b>② 导航路线渐变 + 流光</b></td><td>500×114 合并块内路线单路径渐变描边（夜：暖奶油→白→强调青 #7ED7FF；日：深墨 0.58→0.96），叠 6s 周期慢流光（64px 拖尾，单路径 + 沿线渐变，无分段接缝）。连续性实测：头步进 1.01px/帧（期望 1.01）、加速度 0、周期端点可见 α=0、拐点连续性误差 0.1px。性能：同步 240 帧平均 0.015ms/帧；headless rAF 60fps（p50 16.7ms / p95 16.8ms），逐帧绘制均值 0.079ms。箭头夜内发光 rgba(190,216,255,.30)/blur 4 裁在 56×56 盒内，日间无柔光。</td><td><a href="code-layer/crop-night-nav-before-after.png">夜导航块 改前/改后</a><br><a href="code-layer/crop-day-nav-before-after.png">日导航块 改前/改后</a><br><a href="code-layer/after-night-nav-4032x284.png">after 夜全幅</a> · <a href="code-layer/after-day-nav-4032x284.png">after 日全幅</a></td></tr>
+      <tr><td><b>③ 能耗真数据</b></td><td>核查现有信号清单（<code>avatr06-surge/assets/seed.txt</code> 124 项 + SignalEngine 的 VEHICLE_SIGNAL / VSS / 驾驶模式通道 + 卡片墙接口规格）：<b>无 kWh/100km、瞬时/累计电耗通道</b>（仅有电池容量/充放电电流电压/续航）。落 <code>window.INFO_DATA.energy</code>（<code>EnergySignalV1</code>）+ <code>window.setInfoData()</code> 接口；默认渲染「能耗 / 未接 / kWh/100km + 中性虚线基线 + 能耗曲线 · 未接」，<b>不再显示 14.2 或假曲线</b>；schema/status/非有限/越界/类型错全部回退未接。</td><td><a href="code-layer/crop-night-energy-before-after.png">夜能耗 改前/改后</a><br><a href="code-layer/crop-day-energy-before-after.png">日能耗 改前/改后</a></td></tr>
+    </tbody>
+  </table>
+  <p class="small" style="margin:10px 0 0 0">冻结校验：改前/改后 diff 仅落在能耗区、导航块、歌词暗衬区；<code>x&lt;1042</code>（SR 洞）0 diff、带外 y&lt;48 / y≥236 0 diff、发丝线 y=172 行除 nav 块路线外 0 diff（歌词区 rows 171–173 0 diff）。完整数据与未验项见 <a href="../../docs/changes/20261218-info-layer.md">docs/changes/20261218-info-layer.md</a> 与 <a href="code-layer/metrics.json">code-layer/metrics.json</a>。复现参数：<code>render-v3.html?mode=coex&amp;stress=band</code>（亮带压字）、<code>?lyric=none</code>（仅背景+蒙版量测）、<code>?scrim=off</code>（关暗衬）、<code>?anim=1</code>（流光 rAF）。</p>
+</div>
+
 <footer>
   文件：<a href="night-nav-Aplusplus-4032x284.png">夜导航 v3 4032×284</a> · <a href="night-nav-coex-worst-4032x284.png">夜歌词+导航共存（最坏 12 字）</a> · <a href="night-nav-coex-worst-marked-4032x396.png">共存最坏标记版</a> · <a href="day-nav-Aplusplus-4032x284.png">日间 v3 4032×284</a> · 渲染源 <a href="render-v3.html">render-v3.html</a><br>
   基准：v16 规格 @ <code>spec/info-layer-v16</code> / <code>11e6a4d</code>；D-32 规格 §4.10 / §11.7 + v5/v6/v7 样张；背景：<code>sr-old-bg/source.md</code> 指向纯底板 t=13.000s；r4 baseline：内容 bbox≈803，934–1041 恒 RGB(8,10,10)。<br>
