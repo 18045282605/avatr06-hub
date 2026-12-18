@@ -67,7 +67,7 @@
 <div class="wrap">
 <header>
   <h1>D-32「SR 槽覆盖模式」· 规格草案 + 版式候选</h1>
-  <div class="sub">2026-12-18 ｜ 依据 <code>avatr06-hub</code> <code>spec/info-layer-v16</code> @ <code>11e6a4d</code> 的 <code>fs-info-layer.md</code> ｜ 真实夜间 baseline（4032×284，D 档 SR）｜ 仓库只读，未 commit / push ｜ 仅版式与规格草案，不做代码实现</div>
+  <div class="sub">2026-12-18 ｜ 依据 <code>avatr06-hub</code> <code>spec/info-layer-v16</code> @ <code>11e6a4d</code> 的 <code>fs-info-layer.md</code> ｜ 真实夜间 baseline（4032×284，D 档 SR）｜ 仓库只读，未 commit / push ｜ 仅版式与规格草案，不做代码实现 ｜ 含 A-prime 增量（洞 → 复合区）</div>
   <div class="chips">
     <span class="chip ok">实车已证：洞 [0,0,1042,284] / P·D 共洞 / 原厂一镜到底</span>
     <span class="chip assume">设计假设：P 档车模与动态 SR 边缘色 / 日间接缝与色值</span>
@@ -76,7 +76,36 @@
   </div>
 </header>
 
-<h2>0 · 结论速览</h2>
+<h2>★ 最新：A-prime（D-32-Δ1 · 洞 → 复合区）</h2>
+<div class="card rec" style="margin-bottom:14px">
+  <div class="sub" style="margin-bottom:8px">用户已定 A（三栏均衡 + 40px 暗接渐变 + 主角位 2537 模式内例外）后新增：<b>导航 / 巡航 / 红绿灯轻量叠入 SR 复合区</b>（底仍纯透明、无底板、仅极轻字形局部阴影）；右侧腾出空间重排 <b>模式标 → 媒体 → 时间 → 座舱翼</b>；接缝与发丝线规则不变。</div>
+  <div class="strip-wrap"><img class="strip" src="samples/night-A-prime-4032x284.png" alt="A-prime 夜间样张" onclick="zoom(this)"></div>
+  <div class="cap"><span>samples/night-A-prime-4032x284.png（4032×284，真实夜间 baseline）</span><span><a href="annotated/night-A-prime-annotated.png" target="_blank">标注图</a> · <a href="D-32-increment-A-prime.md" target="_blank">D-32 增量文本</a> · <a href="metrics-A-prime.json" target="_blank">metrics-A-prime.json</a> · <a href="samples/night-A-prime-4032x284.png" target="_blank">1:1 原图</a></span></div>
+  <div class="grid g4" style="margin-top:12px">
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">SR 复合区（洞 → 复合区）</div>
+      <div class="v mono">[0,0,1042,284]</div>
+      <div class="k" style="margin-top:6px">底仍纯透明；仅白名单轻量元素：导航（微标签 112–232 y50–82 / 箭头 88×88 @128,80 / 距离 266 m 右 198 基线 220）、红绿灯（r20 @834,88 + 9 + 绿灯）、巡航（812,146 / 100 km/h @812,194）。</div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">0 遮挡 / SR 保留</div>
+      <div class="v good">95.46% 未改动</div>
+      <div class="k" style="margin-top:6px">改动 13,429 / 295,928 px（4.54%）；SR 亮内容 luma&gt;35 覆盖 <b>0 px</b>（&gt;30 仅 11 px：2 px 字形 / 9 px 阴影边缘，均不属保护内容）；自车/车位线/车辆/50·46cm·115cm 标注遮挡 <b>0 px</b>；无底板，阴影仅 feDropShadow(0,1,σ2.2,α0.65)。</div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">SR 区对比度（中位 / 最坏底）</div>
+      <div class="v">10.60 – 19.85 : 1</div>
+      <div class="k" style="margin-top:6px">白主 19.85/17.63（箭头、距离、100）；白次 11.35/10.60（微标签）、11.39/11.16（巡航标签）；GO 环 12.25/9.53、绿灯 10.53/10.32；全部 ≥8.9，白主 ≥12.99。</div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">右侧重排留白（墨迹）</div>
+      <div class="v mono">127 · 136 · 216 · 432 · 165</div>
+      <div class="k" style="margin-top:6px">接缝→模式 127｜模式 1130–1345 → 媒体 1420–2168 136｜媒体 → 时间块 2383–2688 216｜时间 → 座舱 3120–3868 432｜右缘 165。接缝 40px 暗接不变（Δluma 0.08）。</div>
+    </div>
+  </div>
+</div>
+
+<h2>0 · 结论速览（v1 草案基线）</h2>
 <div class="grid g4">
   <div class="card">
     <div class="k">D-32 洞（固定）</div>
@@ -245,8 +274,11 @@
 <h2>7 · 文件索引</h2>
 <div class="card">
   <ul>
-    <li><a href="D-32-sr-slot-overlay.md">D-32-sr-slot-overlay.md</a> — 完整规格草案（含可直接合入 <code>fs-info-layer.md</code> 的 §0 / §2.1 / §2.5 / §4.10 / §7 第 52 条 / §8 / §11.7 文本、合入行号锚点、实测表、推荐理由）</li>
-    <li><a href="metrics.json">metrics.json</a> — 原始量测（洞差、接缝剖面、发丝线剖面、信息墨 bbox/带外、对比度、SR 统计）</li>
+    <li><a href="D-32-sr-slot-overlay.md">D-32-sr-slot-overlay.md</a> — v1 完整规格草案（含可直接合入 <code>fs-info-layer.md</code> 的 §0 / §2.1 / §2.5 / §4.10 / §7 第 52 条 / §8 / §11.7 文本、合入行号锚点、实测表、推荐理由）</li>
+    <li><a href="D-32-increment-A-prime.md">D-32-increment-A-prime.md</a> — D-32-Δ1 增量文本（洞 → 复合区；SR 复合区轻量元素 + 右侧重排；验收与待验/待裁）</li>
+    <li><a href="metrics.json">metrics.json</a> — v1 原始量测（洞差、接缝剖面、发丝线剖面、信息墨 bbox/带外、对比度、SR 统计）</li>
+    <li><a href="metrics-A-prime.json">metrics-A-prime.json</a> — A-prime 量测（各元素遮挡 bbox、SR 区对比度、右侧留白、SR 保留率）</li>
+    <li><a href="samples/night-A-prime-4032x284.png">samples/night-A-prime-4032x284.png</a> · <a href="annotated/night-A-prime-annotated.png">annotated/night-A-prime-annotated.png</a></li>
     <li>samples：<a href="samples/night-A-4032x284.png">night-A</a> · <a href="samples/night-B-4032x284.png">night-B</a> · <a href="samples/night-C-4032x284.png">night-C</a> · <a href="samples/night-A-T2-media-4032x284.png">night-A-T2-media</a> · <a href="samples/day-A-4032x284.png">day-A</a> · <a href="samples/day-B-4032x284.png">day-B</a> · <a href="samples/day-C-4032x284.png">day-C</a></li>
     <li>annotated：<a href="annotated/night-A-annotated.png">night-A-annotated</a> · <a href="annotated/night-B-annotated.png">night-B-annotated</a> · <a href="annotated/night-C-annotated.png">night-C-annotated</a> · <a href="annotated/comparison-night-3up-50pct.png">夜间并排</a> · <a href="annotated/comparison-day-3up-50pct.png">日间并排</a></li>
     <li>crops：<a href="crops/seam-A-3x.png">seam-A-3x</a> · <a href="crops/seam-B-3x.png">seam-B-3x</a> · <a href="crops/seam-C-3x.png">seam-C-3x</a> · <a href="crops/sr-slot-baseline-night-1042x284.png">SR 槽 baseline 原样</a></li>

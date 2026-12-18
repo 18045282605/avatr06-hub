@@ -1,0 +1,347 @@
+{
+  "sample": "samples/night-A-prime-4032x284.png",
+  "sr_composite_zone": {
+    "zone": [
+      0,
+      0,
+      1042,
+      284
+    ],
+    "sr_pixels_total": 295928,
+    "sr_pixels_changed": 13429,
+    "sr_pixels_unchanged_pct": 95.46,
+    "changed_bbox": [
+      116,
+      55,
+      968,
+      223
+    ],
+    "sr_bright_gt35_covered_px": 0,
+    "sr_bright_gt30_covered_px": 11,
+    "sr_bright_gt45_covered_px": 0,
+    "protected_overlap_px": {
+      "ego_car_guidelines": 0,
+      "mid_left_cars": 0,
+      "right_car": 0,
+      "top_row_cars": 0,
+      "label_50": 0,
+      "label_46cm": 0,
+      "label_115cm": 0,
+      "icon_arrow": 0
+    },
+    "elements": {
+      "nav_micro": {
+        "label": "前方·右转（20/400，白76%）",
+        "design_box": [
+          112,
+          50,
+          232,
+          82
+        ],
+        "measured_changed_bbox": [
+          117,
+          55,
+          226,
+          78
+        ],
+        "changed_px": 1691,
+        "sr_bg_luma": {
+          "mean": 12.54,
+          "median": 10.65,
+          "p95": 21.5,
+          "max": 23.5
+        },
+        "contrast_median_bg": 11.35,
+        "contrast_worst_bg": 10.6,
+        "sr_bright_gt35_px_in_box": 0
+      },
+      "nav_arrow": {
+        "label": "转向箭头（88×88 @128,80，白100%）",
+        "design_box": [
+          128,
+          80,
+          216,
+          168
+        ],
+        "measured_changed_bbox": [
+          141,
+          88,
+          210,
+          163
+        ],
+        "changed_px": 1227,
+        "sr_bg_luma": {
+          "mean": 10.47,
+          "median": 9.57,
+          "p95": 13.4,
+          "max": 20.4
+        },
+        "contrast_median_bg": 19.85,
+        "contrast_worst_bg": 18.35,
+        "sr_bright_gt35_px_in_box": 0
+      },
+      "nav_distance": {
+        "label": "距离 266 m（Saira 42/500 + m 20/400，白100%）",
+        "design_box": [
+          112,
+          182,
+          232,
+          228
+        ],
+        "measured_changed_bbox": [
+          116,
+          189,
+          221,
+          223
+        ],
+        "changed_px": 2726,
+        "sr_bg_luma": {
+          "mean": 12.57,
+          "median": 10.65,
+          "p95": 20.5,
+          "max": 24.7
+        },
+        "contrast_median_bg": 19.72,
+        "contrast_worst_bg": 17.63,
+        "sr_bright_gt35_px_in_box": 0
+      },
+      "traffic_ring": {
+        "label": "红绿灯小环 r20 @834,88 + 数字 9（GO 96,226,190）",
+        "design_box": [
+          806,
+          62,
+          858,
+          114
+        ],
+        "measured_changed_bbox": [
+          809,
+          65,
+          857,
+          113
+        ],
+        "changed_px": 1601,
+        "sr_bg_luma": {
+          "mean": 13.08,
+          "median": 11.65,
+          "p95": 23.5,
+          "max": 37.4
+        },
+        "contrast_median_bg": 12.25,
+        "contrast_worst_bg": 9.53,
+        "sr_bright_gt35_px_in_box": 6
+      },
+      "traffic_label": {
+        "label": "绿灯标签（20/400，GO α0.92）",
+        "design_box": [
+          858,
+          76,
+          912,
+          102
+        ],
+        "measured_changed_bbox": [
+          858,
+          77,
+          902,
+          100
+        ],
+        "changed_px": 852,
+        "sr_bg_luma": {
+          "mean": 9.69,
+          "median": 9.57,
+          "p95": 10.4,
+          "max": 13.4
+        },
+        "contrast_median_bg": 10.53,
+        "contrast_worst_bg": 10.32,
+        "sr_bright_gt35_px_in_box": 0
+      },
+      "cruise_label": {
+        "label": "巡航 · 设定车速（20/400，白76%）",
+        "design_box": [
+          806,
+          124,
+          970,
+          152
+        ],
+        "measured_changed_bbox": [
+          811,
+          128,
+          968,
+          150
+        ],
+        "changed_px": 2563,
+        "sr_bg_luma": {
+          "mean": 10.22,
+          "median": 9.57,
+          "p95": 13.4,
+          "max": 14.7
+        },
+        "contrast_median_bg": 11.39,
+        "contrast_worst_bg": 11.16,
+        "sr_bright_gt35_px_in_box": 0
+      },
+      "cruise_speed": {
+        "label": "设定车速 100 km/h（Saira 42/500 + 20/400）",
+        "design_box": [
+          806,
+          158,
+          970,
+          200
+        ],
+        "measured_changed_bbox": [
+          810,
+          163,
+          935,
+          197
+        ],
+        "changed_px": 2769,
+        "sr_bg_luma": {
+          "mean": 11.1,
+          "median": 9.57,
+          "p95": 16.5,
+          "max": 24.5
+        },
+        "contrast_median_bg": 19.85,
+        "contrast_worst_bg": 17.66,
+        "sr_bright_gt35_px_in_box": 0
+      }
+    },
+    "local_shadow": {
+      "type": "feDropShadow",
+      "dx": 0,
+      "dy": 1,
+      "stdDeviation": 2.2,
+      "flood_opacity": 0.65,
+      "plate": "none"
+    }
+  },
+  "right_side": {
+    "elements": {
+      "mode": {
+        "box": [
+          1120,
+          132,
+          1345,
+          212
+        ],
+        "bbox": [
+          1169,
+          140,
+          1284,
+          203
+        ]
+      },
+      "media": {
+        "box": [
+          1400,
+          48,
+          2180,
+          240
+        ],
+        "bbox": [
+          1420,
+          60,
+          2167,
+          231
+        ]
+      },
+      "time_block": {
+        "box": [
+          2290,
+          48,
+          2790,
+          240
+        ],
+        "bbox": [
+          2383,
+          56,
+          2688,
+          222
+        ]
+      },
+      "cabin": {
+        "box": [
+          3100,
+          48,
+          3900,
+          240
+        ],
+        "bbox": [
+          3120,
+          87,
+          3867,
+          213
+        ]
+      }
+    },
+    "time_sub_boxes": {
+      "eta": [
+        2383,
+        56,
+        2688,
+        75
+      ],
+      "time_big": [
+        2418,
+        82,
+        2656,
+        152
+      ],
+      "date": [
+        2427,
+        198,
+        2647,
+        222
+      ]
+    },
+    "gaps_px": {
+      "seam_1042_to_first_ink": 127,
+      "mode_ink_right_to_media_left": 136,
+      "media_right_to_time_left": 216,
+      "time_right_to_cabin_left": 432,
+      "cabin_right_to_screen_4032": 165,
+      "seam_buffer_40px_info_ink_px": 0,
+      "right_out_of_band_px": 0,
+      "right_info_ink_px": 47337
+    },
+    "out_of_band_info_ink_px_all": 0
+  },
+  "seam": {
+    "dluma_x1041_to_1042": {
+      "mean_abs": 0.076,
+      "max_abs": 1.0,
+      "band_mean_abs": 0.0,
+      "band_max_abs": 0.0
+    }
+  },
+  "hairline": {
+    "rows": [
+      172
+    ],
+    "x_range": [
+      1043,
+      3943
+    ],
+    "in_sr_zone_px": 0,
+    "luma_y172": {
+      "1041": 9.57,
+      "1042": 9.57,
+      "1046": 12.57,
+      "1052": 16.65,
+      "1060": 22.72,
+      "1066": 28.72,
+      "1072": 32.79,
+      "1082": 41.08,
+      "1100": 40.86,
+      "2000": 40.86,
+      "3943": 41.79,
+      "3944": 11.86
+    }
+  },
+  "contrast_palette_right": {
+    "night_main_white_on_0A0C10": 19.57,
+    "night_secondary_76_on_0A0C10": 11.3,
+    "mode_on_0A0C10": 10.85,
+    "go_on_0A0C10": 12.23
+  }
+}

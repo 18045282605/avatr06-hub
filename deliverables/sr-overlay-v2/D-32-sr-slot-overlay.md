@@ -1,6 +1,7 @@
 # D-32「SR 槽覆盖模式」规格草案 + 版式候选（v1）
 
 > 日期：2026-12-18　｜　状态：**规格草案 + 静态样张，不做代码实现**　｜　仓库只读，未 commit / push
+> **后续增量**：用户已定 A + 导航/巡航/红绿灯轻量叠入 SR 复合区，见 [D-32-increment-A-prime.md](D-32-increment-A-prime.md)（洞 → 复合区）与 `samples/night-A-prime-4032x284.png`。
 > 来源：`avatr06-hub` 分支 `spec/info-layer-v16` @ `11e6a4d` 的 `content/entries/remote-screen/fs-info-layer.md`（1421 行，下称 v16 规格）
 > 输入：真实夜间 baseline `sr-baseline-display1.png`（4032×284，D 档 SR 态）
 > 约定：全文用四类标签区分证据等级——`[实车已证]` / `[设计假设]` / `[待验]` / `[待裁]`。样张内所有读数（21:47、266 m、星澜路、绿灯 9、夜航·雾屿等）均为**演示占位数据**，不是实车信号。
