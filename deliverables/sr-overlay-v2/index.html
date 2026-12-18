@@ -78,7 +78,7 @@
 
 <h2>★★★ 最新：日间正极性版（版式沿用 v6，只换皮 · 未实车/色值待校准）</h2>
 <div class="card rec" style="margin-bottom:14px">
-  <div class="sub" style="margin-bottom:8px"><b>全高亮底</b>：上下 48px 系统带也改亮，和 SR 连成一片。实测 SR 右缘三带同色（D <code>[232,235,237]</code> luma 234.51 / P <code>[232,234,238]</code> 233.86，逐行中位）→ x≥1042 用<b>同色做全高底</b>（<code>#E8EAEE</code>）+ 40px 短渐变；<b>横向接缝 Δluma D 0.007 / P 0.646</b>（≤1）。信息层仍只落 y∈[48,236)，上下带 <b>0 墨</b>；发丝线、洞、版式坐标全不动。<b>未实车 / 色值待校准</b>。</div>
+  <div class="sub" style="margin-bottom:8px"><b>v7（日间验收 PASS 后四小项）</b>：① <code>绿灯</code> 标签 → 核心 (2,70,57.5) ≤(10,70,58) <b>9.04:1</b>，灯环保持 <b>5.03:1</b>（≥3）；② <code>能耗</code> / <code>kWh/100km</code> / <code>能耗曲线·占位</code> / <code>未接</code>×2 → <code>#232F40</code> <b>11.23</b>；③ <code>seam_from</code> 用 P 缘色 <code>[232,234,238]</code> → <b>P 全高 0.007（去发丝线行 0.000）</b>、D 0.650；④ 模式标 <code>#2B2925</code>→<code>#23211E</code> <b>13.33</b>（原 12.05）。全高亮底不变；R5 下一句 / R1 不加安全带不变。<b>未实车 / 色值待校准</b>。</div>
   <div class="grid g2">
     <div>
       <div class="k" style="margin-bottom:4px">D 档 · 空闲（洞内 0 墨，diff 0）</div>
@@ -103,7 +103,7 @@
   </div>
   <div class="grid g2" style="margin-top:10px">
     <div>
-      <div class="k" style="margin-bottom:4px">P 档对照 · 只导航（Δluma 0.646）</div>
+      <div class="k" style="margin-bottom:4px">P 档对照 · 只导航（Δluma 0.007）</div>
       <div class="strip-wrap"><img class="strip" src="samples/day-P-A-triple-v6-nav-4032x284.png" onclick="zoom(this)" alt="day P nav"></div>
       <div class="cap"><span>day-P-A-triple-v6-nav-4032x284.png</span><span><a href="crops/day-seam-P-3x.png" target="_blank">接缝 3×</a> · <a href="crops/day-seam-DP-3x.png" target="_blank">D/P 对照</a></span></div>
     </div>
@@ -120,14 +120,14 @@
       <div class="k" style="margin-top:6px">逐行中位（x934–1041）：D 上带 <code>[232,235,237]</code> std 0.15 / 内容带 0.00 / 下带 0.36；P 三带均 <code>[232,234,238]</code> std 0.00。<b>上下带不是黑带</b>，和内容带右缘同色；baseline col1042 两档均 <code>[232,234,238]</code>。</div>
     </div>
     <div class="card" style="background:var(--panel2)">
-      <div class="k">跨缝 Δluma（实测 · 含上下带）</div>
-      <div class="v good">D 0.007 · P 0.646</div>
-      <div class="k" style="margin-top:6px">上带 D 0.000 / P 0.643｜内容带 D 0.011 / P 0.647｜下带 D 0.000 / P 0.643。单像素 max 2.0（D）/ 1.36（P）均出现在 y=172 发丝线首列淡入，去掉该行后 max = <b>0.000</b>（D）/ 0.643（P）。渐变 40px + 1px 纯色段，起点 <code>[232,235,237]</code> → 底 <code>[232,234,238]</code>。<a href="crops/day-seam-DP-3x.png" target="_blank">D/P 3× 对照（含上下带）</a></div>
+      <div class="k">跨缝 Δluma（v7 · 含上下带）</div>
+      <div class="v good">D 0.650 · P 0.007</div>
+      <div class="k" style="margin-top:6px">上带 D 0.643 / P 0.000｜内容带 D 0.654 / P 0.011｜下带 D 0.643 / P 0.000。去 y=172 发丝线行后：D mean 0.643 / max 0.643，<b>P mean 0.000 / max 0.000</b>。seam_from = <code>[232,234,238]</code>（P 缘色 = 底），40px + 1px 纯色段。<a href="crops/day-seam-DP-3x.png" target="_blank">D/P 3× 对照（含上下带）</a></div>
     </div>
     <div class="card" style="background:var(--panel2)">
-      <div class="k">正极性皮 / 对比度（亮底加深）</div>
-      <div class="v good">15.68 · 11.23</div>
-      <div class="k" style="margin-top:6px">全高底 <code>#E8EAEE</code>（rgb 232,234,238）；主墨 <code>#0A111E</code> 对比度 <b>15.68</b>（≥12.99 ✓）、次墨 <code>#232F40</code> <b>11.23</b>（≥8.9 ✓）——比 v1 日间（13.09/9.38）更高。发丝线深墨 α.52 相对底 <b>−112.78 luma</b>，SR 区 0 px。</div>
+      <div class="k">正极性皮 / 元素对比度（v7）</div>
+      <div class="v good">15.68 · 11.23 · 13.33 · 9.04</div>
+      <div class="k" style="margin-top:6px">主墨 <code>#0A111E</code> <b>15.68</b>｜次墨 <code>#232F40</code> <b>11.23</b>｜模式标 <code>#23211E</code> <b>13.33</b>（原 12.05）｜<code>绿灯</code> 核心 (2,70,57.5) <b>9.04</b>（灯环 5.03）｜<code>能耗</code>/<code>kWh/100km</code>/占位/<code>未接</code>×2 均 <b>11.23</b>。发丝线深墨 α.52 相对底 −112.78 luma，SR 区 0 px。</div>
     </div>
     <div class="card" style="background:var(--panel2)">
       <div class="k">带内 0 墨 / 洞内保留 / 风险</div>
