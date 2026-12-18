@@ -76,7 +76,52 @@
   </div>
 </header>
 
-<h2>★ 最新：A-prime（D-32-Δ1 · 洞 → 复合区）</h2>
+<h2>★★ 最新：A′ v2（六条反馈 · 暂不定版）</h2>
+<div class="card rec" style="margin-bottom:14px">
+  <div class="sub" style="margin-bottom:8px">① 导航让开原车车速保护框 → SR 左平暗边 x0–107（0 遮挡）；② 音乐回 v16（歌词 96 居中 2537 + 右翼封面，保留沉浸式）；③ 时间 Saira 100/400 暖白无框；④ 天气只留图标+短词+温度；⑤ 空调风量占位；⑥ 状态/转场表 + 发丝线断点对齐（A″ 预埋）。</div>
+  <div class="grid g3">
+    <div>
+      <div class="k" style="margin-bottom:4px">导航态（T1-nav）· 导航新位 0 遮挡</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-prime-v2-nav-4032x284.png" onclick="zoom(this)" alt="A-prime v2 nav"></div>
+      <div class="cap"><span>night-A-prime-v2-nav-4032x284.png</span><span><a href="annotated/night-A-prime-v2-nav-annotated.png" target="_blank">标注图</a> · <a href="samples/night-A-prime-v2-nav-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">巡航态（T1-cruise）· 无转向 → 只出巡航</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-prime-v2-cruise-4032x284.png" onclick="zoom(this)" alt="A-prime v2 cruise"></div>
+      <div class="cap"><span>night-A-prime-v2-cruise-4032x284.png</span><span><a href="annotated/night-A-prime-v2-cruise-annotated.png" target="_blank">标注图</a> · <a href="samples/night-A-prime-v2-cruise-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+    <div>
+      <div class="k" style="margin-bottom:4px">媒体态（T2：歌词 96 + 音乐翼 v16）</div>
+      <div class="strip-wrap"><img class="strip" src="samples/night-A-prime-v2-media-T2-4032x284.png" onclick="zoom(this)" alt="A-prime v2 media T2"></div>
+      <div class="cap"><span>night-A-prime-v2-media-T2-4032x284.png</span><span><a href="annotated/night-A-prime-v2-media-T2-annotated.png" target="_blank">标注图</a> · <a href="samples/night-A-prime-v2-media-T2-4032x284.png" target="_blank">1:1</a></span></div>
+    </div>
+  </div>
+  <div class="grid g4" style="margin-top:12px">
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">导航新位 / 车速保护框</div>
+      <div class="v good">0 遮挡</div>
+      <div class="k" style="margin-top:6px">车速框 用户 [120,78,170,177] / padding [108,66,186,190]（baseline 实测平暗 mean 9.64 / max 13.4，本帧无数字，仍硬禁区）；导航移至左平暗边：微标签 8–94×56–78、箭头 88×88@8,80、距离墨 12–100×193–223，距 padding 框 14/17/8px；保护内容 0 px、亮内容 &gt;35 覆盖 0 px；SR 未改动 96.58%。</div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">发丝线 × SR 联动（A″）</div>
+      <div class="v">断点对齐（采用）</div>
+      <div class="k" style="margin-top:6px">基线 y=172 无同高暗带/地平线（内容区行均 58.7、48.5% &gt;60）；线在 x1042–1082 40px 渐隐到 0、不跨入 SR；SR 右平暗边 108px 恒 9.57 + 叠层同色 → 跨缝 Δluma <b>0.00</b>（&lt;0.1）；接上对照 Δ≈+29.45 不采用。SR 内 0 px。</div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">状态/转场表</div>
+      <div class="v">红线全过</div>
+      <div class="k" style="margin-top:6px">P/D/R · 巡航 · 媒体/歌词 · 沉浸式开/关 · 日夜 · 驾驶模式 · ACC · 转向灯 · 红绿灯 · 充电 · L0–L3；Δα ≤0.119（140ms 线性）、最大位移 35.94px/帧（模式标 180ms 142px）、交叠 ≥60ms（灯/巡航 80ms）；SR 复合区最多 2 组、T2 隐时间/座舱/巡航。</div>
+    </div>
+    <div class="card" style="background:var(--panel2)">
+      <div class="k">右侧重排留白（导航/巡航态）</div>
+      <div class="v mono">127 · 1069 · 401 · 480 · 165</div>
+      <div class="k" style="margin-top:6px">接缝→模式 127｜模式 1130–1345 → 时间 2537 1069｜时间 → 天气 401｜天气 → 空调 480｜右缘 165。T2：接缝→模式微标签 88｜→歌词 949｜→音乐翼 174｜→右缘 165。接缝/发丝线不变。</div>
+    </div>
+  </div>
+  <div class="cap" style="margin-top:10px"><span>文件：<a href="D-32-A-prime-v2-states.md" target="_blank">D-32-A-prime-v2-states.md</a> · <a href="metrics-A-prime-v2.json" target="_blank">metrics-A-prime-v2.json</a> · <a href="annotated/seam-hairline-link-3x.png" target="_blank">发丝线 3× 接缝对比图</a></span></div>
+</div>
+
+<h2>★ 上一版：A-prime（D-32-Δ1 · 洞 → 复合区）</h2>
 <div class="card rec" style="margin-bottom:14px">
   <div class="sub" style="margin-bottom:8px">用户已定 A（三栏均衡 + 40px 暗接渐变 + 主角位 2537 模式内例外）后新增：<b>导航 / 巡航 / 红绿灯轻量叠入 SR 复合区</b>（底仍纯透明、无底板、仅极轻字形局部阴影）；右侧腾出空间重排 <b>模式标 → 媒体 → 时间 → 座舱翼</b>；接缝与发丝线规则不变。</div>
   <div class="strip-wrap"><img class="strip" src="samples/night-A-prime-4032x284.png" alt="A-prime 夜间样张" onclick="zoom(this)"></div>
@@ -275,6 +320,9 @@
 <div class="card">
   <ul>
     <li><a href="D-32-sr-slot-overlay.md">D-32-sr-slot-overlay.md</a> — v1 完整规格草案（含可直接合入 <code>fs-info-layer.md</code> 的 §0 / §2.1 / §2.5 / §4.10 / §7 第 52 条 / §8 / §11.7 文本、合入行号锚点、实测表、推荐理由）</li>
+    <li><a href="D-32-A-prime-v2-states.md">D-32-A-prime-v2-states.md</a> — A′ v2 六条反馈：状态/转场表、导航新位 0 遮挡、巡航/媒体两态、发丝线联动（断点对齐）</li>
+    <li><a href="metrics-A-prime-v2.json">metrics-A-prime-v2.json</a> — A′ v2 量测（导航新位/车速保护框 0 遮挡、SR 区对比度、右侧留白、hairline_sr_linkage）</li>
+    <li><a href="annotated/seam-hairline-link-3x.png">annotated/seam-hairline-link-3x.png</a> — 发丝线与 SR 联动 3× 接缝对比图</li>
     <li><a href="D-32-increment-A-prime.md">D-32-increment-A-prime.md</a> — D-32-Δ1 增量文本（洞 → 复合区；SR 复合区轻量元素 + 右侧重排；验收与待验/待裁）</li>
     <li><a href="metrics.json">metrics.json</a> — v1 原始量测（洞差、接缝剖面、发丝线剖面、信息墨 bbox/带外、对比度、SR 统计）</li>
     <li><a href="metrics-A-prime.json">metrics-A-prime.json</a> — A-prime 量测（各元素遮挡 bbox、SR 区对比度、右侧留白、SR 保留率）</li>

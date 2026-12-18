@@ -15,7 +15,7 @@
   },
   "samples": {
     "nav": {
-      "sample": "samples/night-A-prime-v2-nav.png",
+      "sample": "samples/night-A-prime-v2-nav-4032x284.png",
       "sr_composite_zone": {
         "sr_pixels_total": 295928,
         "sr_pixels_changed": 10112,
@@ -317,7 +317,7 @@
       }
     },
     "cruise": {
-      "sample": "samples/night-A-prime-v2-cruise.png",
+      "sample": "samples/night-A-prime-v2-cruise-4032x284.png",
       "sr_composite_zone": {
         "sr_pixels_total": 295928,
         "sr_pixels_changed": 5332,
@@ -538,7 +538,7 @@
       }
     },
     "media": {
-      "sample": "samples/night-A-prime-v2-media.png",
+      "sample": "samples/night-A-prime-v2-media-T2-4032x284.png",
       "sr_composite_zone": {
         "sr_pixels_total": 295928,
         "sr_pixels_changed": 7233,
@@ -818,6 +818,107 @@
         ],
         "in_sr_zone_px": 0
       }
+    }
+  },
+  "hairline_sr_linkage": {
+    "decision": "breakpoint_alignment（断点对齐）",
+    "reason": "SR y=172 无同高度暗带/地平线：内容区 x108–933 行均 luma 58.7、median 57.4、p90 105.0、max 255、>60 像素 48.5%、亮列 241–701；仅右平暗边 x934–1041（108px）恒 RGB(8,10,10) luma 9.57",
+    "baseline_y172": {
+      "overall": {
+        "mean": 48.54,
+        "median": 17.61,
+        "p10": 9.6,
+        "p90": 105.0,
+        "max": 255.0
+      },
+      "left_margin_0_107": {
+        "mean": 9.57,
+        "max": 9.57,
+        "dark_lt15_pct": 100.0
+      },
+      "content_108_933": {
+        "mean": 58.73,
+        "median": 57.38,
+        "p90": 109.1,
+        "max": 255.0,
+        "bright_gt60_pct": 48.5,
+        "bright_cols_gt60": [
+          241,
+          701
+        ]
+      },
+      "right_margin_934_1041": {
+        "mean": 9.57,
+        "max": 9.57,
+        "width_px": 108,
+        "flat_rgb": [
+          8,
+          10,
+          10
+        ]
+      },
+      "row_means_x108_933_y160_184": {
+        "160": 56.6,
+        "161": 55.7,
+        "162": 56.8,
+        "163": 57.2,
+        "164": 56.9,
+        "165": 56.2,
+        "166": 54.5,
+        "167": 56.6,
+        "168": 60.5,
+        "169": 60.2,
+        "170": 59.3,
+        "171": 58.5,
+        "172": 58.7,
+        "173": 58.3,
+        "174": 57.4,
+        "175": 56.4,
+        "176": 55.4,
+        "177": 54.3,
+        "178": 52.2,
+        "179": 52.0,
+        "180": 51.5,
+        "181": 50.7,
+        "182": 50.1,
+        "183": 50.1,
+        "184": 49.9
+      },
+      "same_height_dark_band": false,
+      "same_height_horizon": false
+    },
+    "chosen_scheme": {
+      "name": "断点对齐",
+      "taper": {
+        "x0": 1042,
+        "x1": 1082,
+        "px": 40,
+        "alpha0": 0.0,
+        "alpha1": 0.12,
+        "width_px": 1,
+        "color": "rgba(255,255,255,.12)"
+      },
+      "cross_seam_y172": {
+        "x1041_luma": 9.57,
+        "x1042_luma": 9.57,
+        "delta_luma": 0.0,
+        "target_lt": 0.1,
+        "pass": true
+      },
+      "overlay_x1042_bg_rgb": [
+        8,
+        10,
+        10
+      ],
+      "sr_zone_ink_px": 0,
+      "protected_overlap_px": 0,
+      "note": "线在 x=1042 α=0、不跨入 SR；叠层 x=1042 底色 rgb(8,10,10) 与 SR 右平暗边同色，跨缝 Δluma=0.00"
+    },
+    "connect_scheme_rejected": {
+      "name": "接上（不采用）",
+      "full_line_luma_at_x1042": 39.03,
+      "cross_seam_delta_luma": 29.45,
+      "reason": "满线在缝处 luma≈39 vs SR 9.57 → Δ≈+29（远超 <0.1）；且 SR y=172 无同高暗带/地平线可接"
     }
   }
 }
