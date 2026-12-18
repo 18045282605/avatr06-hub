@@ -25,6 +25,10 @@
   <label>ms <input id="ms" type="range" min="0" max="1500" step="16.667" value="0"></label>
   <button id="skin">夜间皮</button>
   <input id="bar" type="range" min="0" max="34.2" step="0.0166" value="0"><span id="lab">0.00s</span>
+  <span style="flex-basis:100%"></span>
+  <label>宿主桥模拟流</label>
+  <div id="hoststates"></div>
+  <span id="hosthud" style="color:#7f8b9e">关闭</span>
 </div>
 <div id="hud">初始化…</div>
 <script src="nocturne/core.js"></script>
@@ -33,6 +37,7 @@
 <script src="surge/info/vehstate.js"></script>
 <script src="surge/info/signal.js"></script>
 <script src="surge/info/runtime.js"></script>
+<script src="surge/info/host-bridge.js"></script>
 <script src="surge/info/sprites.js"></script>
 <script src="surge/info/ring.js"></script>
 <script src="surge/info/nav.js"></script>

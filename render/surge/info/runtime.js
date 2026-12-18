@@ -24,7 +24,7 @@
   /* 2026-12-18 实车联动配置 */
   const RS = R.rest || { dim: 0.28, fadeMs: 200, speedEps: 0.5 };
   const LS = R.lowSpeed || { lowKmh: 3, highKmh: 8, holdMs: 1000 };
-  const WK = R.wake || { wing: { start: 0, dur: 280 }, mode: { start: 360, dur: 260 }, time: { start: 720, dur: 280 } };
+  const WK = R.wake || { wing: { start: 0, dur: 280 }, mode: { start: 360, dur: 260 }, time: { start: 720, dur: 280 }, releaseMs: 240 };
   const SF = R.speedField || { maxKmh: 120, minGain: 0.25, maxGain: 1.0 };
 
   const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -66,7 +66,7 @@
   /* ---------- 实车联动运行态（驻车静息 / 低速降噪 / 上电唤醒 / 车速光场 / 共享时间戳） ---------- */
   const rest = { active: false, changedAt: null };
   const lowSpeed = { speed: null, lowSince: null, frozen: false, freezeClock: null, heldMs: 0 };
-  const wake = { active: false, startAt: null, epoch: 0, cond: false };
+  const wake = { active: false, startAt: null, epoch: 0, cond: false, releasing: false, releaseAt: null, releaseFrom: null };
   const field = { last: null };
   const syncInfo = { navStartMono: null, chargingChangedAt: null, wakeEpoch: null, unalignedLogged: null };
   let lastClock = 0;
@@ -99,6 +99,7 @@
     rest.active = false; rest.changedAt = null;
     lowSpeed.speed = null; lowSpeed.lowSince = null; lowSpeed.frozen = false; lowSpeed.freezeClock = null; lowSpeed.heldMs = 0;
     wake.active = false; wake.startAt = null; wake.epoch = 0; wake.cond = false;
+    wake.releasing = false; wake.releaseAt = null; wake.releaseFrom = null;
     field.last = null;
     syncInfo.navStartMono = null; syncInfo.chargingChangedAt = null; syncInfo.wakeEpoch = null; syncInfo.unalignedLogged = null;
     lastClock = 0;
@@ -346,12 +347,24 @@
         }
         lowSpeed.lowSince = null; lowSpeed.frozen = false; lowSpeed.freezeClock = null;
       }
+    } else {
+      /* speed 缺失：必须退出冻结态，否则 offset 随 clock 持续增长；先结算冻结时长保持相位连续 */
+      if (lowSpeed.frozen) {
+        if (lowSpeed.freezeClock != null) lowSpeed.heldMs += Math.max(0, clock - lowSpeed.freezeClock);
+        log('low-speed resume (speed missing)');
+      }
+      lowSpeed.speed = null; lowSpeed.lowSince = null; lowSpeed.frozen = false; lowSpeed.freezeClock = null;
     }
 
     /* ---- 5 上电唤醒（单屏版）：READY + 主驾门关 → 右翼→模式标→时间 ---- */
     const ts = data.timestamps && typeof data.timestamps === 'object' ? data.timestamps : null;
+    const frameStale = !!(frame && frame.stale === true);
+    if (frameStale) {
+      /* stale 帧：共享时间戳旧值一律不再驱动编排 */
+      syncInfo.navStartMono = null; syncInfo.chargingChangedAt = null; syncInfo.wakeEpoch = null;
+    }
     /* 共享时间戳必须已对齐到本端时钟域（aligned=true）；未校准（如浏览器直收远端 mono）绝不能用，
-     * 否则 age 为负会导致 wake 永久不可见 —— 退回本地门/READY 边沿并打日志。 */
+     * 否则 age 为负会导致 wake 永久不可见 —— 退回本地门/READY 边沿并只打一次日志。 */
     const alignedTs = ts && ts.aligned === true ? ts : null;
     if (alignedTs) {
       syncInfo.unalignedLogged = null;
@@ -360,27 +373,35 @@
       if (alignedTs.wakeEpoch != null && alignedTs.wakeEpoch > 0 && alignedTs.wakeEpoch !== syncInfo.wakeEpoch) {
         syncInfo.wakeEpoch = alignedTs.wakeEpoch;
         wake.active = true; wake.startAt = alignedTs.wakeEpoch; wake.epoch++;
+        wake.releasing = false; wake.releaseAt = null; wake.releaseFrom = null;
         log('wake via shared epoch');
       }
-    } else if (ts && ((ts.wakeEpoch != null && ts.wakeEpoch > 0) || (ts.navStartMono != null && ts.navStartMono > 0) || (ts.chargingChangedAt != null && ts.chargingChangedAt > 0))) {
-      const key = String(ts.wakeEpoch || 0) + ':' + String(ts.navStartMono || 0) + ':' + String(ts.chargingChangedAt || 0);
-      if (syncInfo.unalignedLogged !== key) {
-        syncInfo.unalignedLogged = key;
+    } else if (ts) {
+      /* aligned=false（或缺失）：忽略共享时间戳，清空已接管的共享值，走本地边沿 */
+      syncInfo.navStartMono = null; syncInfo.chargingChangedAt = null; syncInfo.wakeEpoch = null;
+      if (!syncInfo.unalignedLogged) {
+        syncInfo.unalignedLogged = true;
         log(`shared timestamps ignored (aligned=false wakeEpoch=${ts.wakeEpoch || 0}); fallback local edge`);
       }
     }
     const doorClosed = door.known && !door.open;
     const wakeCond = readyVal === true && doorClosed;
     if (wakeCond) {
-      if (!wake.active) {
+      if (!wake.active || wake.releasing) {
         wake.active = true; wake.startAt = clock; wake.epoch++;
+        wake.releasing = false; wake.releaseAt = null; wake.releaseFrom = null;
         log('wake start');
       }
-    } else if (readyVal != null || door.known) {
-      if (wake.active && !(alignedTs && alignedTs.wakeEpoch > 0)) {
-        wake.active = false; wake.startAt = null;
-      } else if (wake.active && readyVal === false) {
-        wake.active = false; wake.startAt = null;
+    } else if (wake.active && (frameStale || readyVal === false || (door.known && door.open))) {
+      /* 条件中途破坏：不得瞬回 α=1，进入 release 从当前各层 α 渐回 1 */
+      if (!wake.releasing) {
+        const from = {
+          wing: wakeRampAlpha('wing', clock),
+          mode: wakeRampAlpha('mode', clock),
+          time: wakeRampAlpha('time', clock)
+        };
+        wake.releasing = true; wake.releaseAt = clock; wake.releaseFrom = from;
+        log('wake release');
       }
     }
     wake.cond = wakeCond;
@@ -654,7 +675,7 @@
     if (u < 1) return { active: false, dimK: dim + (1 - dim) * u, u };
     return null;
   }
-  function wakeAlphaAt(layer, clockMs) {
+  function wakeRampAlpha(layer, clockMs) {
     if (!wake.active || wake.startAt == null) return 1;
     const cfg = WK[layer] || { start: 0, dur: 240 };
     const clock = Number.isFinite(clockMs) ? clockMs : 0;
@@ -662,12 +683,38 @@
     if (age < 0) return 0;
     return clamp01((age - (cfg.start || 0)) / Math.max(1, cfg.dur || 240));
   }
-  function wakeState(clockMs) {
-    if (!wake.active || wake.startAt == null) return null;
+  function wakeAlphaAt(layer, clockMs) {
+    if (!wake.active) return 1;
     const clock = Number.isFinite(clockMs) ? clockMs : 0;
+    if (wake.releasing) {
+      const relMs = WK.releaseMs != null ? WK.releaseMs : 240;
+      const u = clamp01((clock - (wake.releaseAt != null ? wake.releaseAt : clock)) / Math.max(1, relMs));
+      const from = wake.releaseFrom && typeof wake.releaseFrom[layer] === 'number' ? wake.releaseFrom[layer] : 1;
+      return from + (1 - from) * u;
+    }
+    return wakeRampAlpha(layer, clock);
+  }
+  function wakeState(clockMs) {
+    if (!wake.active) return null;
+    const clock = Number.isFinite(clockMs) ? clockMs : 0;
+    if (wake.releasing) {
+      const relMs = WK.releaseMs != null ? WK.releaseMs : 240;
+      const elapsed = Math.max(0, clock - (wake.releaseAt != null ? wake.releaseAt : clock));
+      if (elapsed >= relMs) {
+        wake.active = false; wake.releasing = false; wake.startAt = null;
+        wake.releaseAt = null; wake.releaseFrom = null;
+        return null;
+      }
+      const age = wake.startAt != null ? Math.max(0, clock - wake.startAt) : elapsed;
+      return {
+        active: true, releasing: true, age, startAt: wake.startAt, epoch: wake.epoch,
+        alpha: { wing: wakeAlphaAt('wing', clock), mode: wakeAlphaAt('mode', clock), time: wakeAlphaAt('time', clock) }
+      };
+    }
+    if (wake.startAt == null) return null;
     const age = Math.max(0, clock - wake.startAt);
     return {
-      active: true, age, startAt: wake.startAt, epoch: wake.epoch,
+      active: true, releasing: false, age, startAt: wake.startAt, epoch: wake.epoch,
       alpha: { wing: wakeAlphaAt('wing', clock), mode: wakeAlphaAt('mode', clock), time: wakeAlphaAt('time', clock) }
     };
   }
@@ -747,7 +794,7 @@
         linkage: {
           rest: { active: rest.active, changedAt: rest.changedAt },
           lowSpeed: Object.assign({}, lowSpeed),
-          wake: { active: wake.active, startAt: wake.startAt, epoch: wake.epoch, cond: wake.cond },
+          wake: { active: wake.active, startAt: wake.startAt, epoch: wake.epoch, cond: wake.cond, releasing: wake.releasing, releaseAt: wake.releaseAt },
           field: field.last ? Object.assign({}, field.last) : null,
           sync: syncState(lastClock)
         }

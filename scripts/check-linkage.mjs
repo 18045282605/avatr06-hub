@@ -475,6 +475,241 @@ const PAGE_TESTS = `(function(){
     out.t8=o;
   })();
 
+  /* ============ 9 宿主桥：首帧锁存 / 心跳不重算 / 丢包 stale / 未校准 ============ */
+  (function test9(){
+    const o={};
+    const base=baseSig('T1-nav');
+    const b=INFO.HostBridge.create({hostDomain:'browserMono'});
+    const s1=snap({seq:1,monoMs:50000,navStartMono:49900,chargingChangedAt:49850,wakeEpoch:49800});
+    const r1=b.feed({snapshotJson:JSON.stringify(s1),nowLocal:1000,hostDomain:'browserMono',base});
+    // 第二包 mono/到达时间都漂移：offset 不得重算
+    const s2=snap({seq:2,monoMs:50200,navStartMono:49900,chargingChangedAt:49850,wakeEpoch:49800});
+    const r2=b.feed({snapshotJson:JSON.stringify(s2),nowLocal:1250,hostDomain:'browserMono',base});
+    o.latch={off1:r1.timestamps.offsetMs,off2:r2.timestamps.offsetMs,latched:r2.timestamps.latched,aligned:r2.timestamps.aligned,
+      nav1:r1.timestamps.navStartMono,nav2:r2.timestamps.navStartMono,age1:r1.ageMs,age2:r2.ageMs};
+    // 心跳复用旧 monoMs（旧 JSON），nowLocal=5000：offset 不变、age=0（刷新 lastRxLocalMs）
+    const r3=b.feed({snapshotJson:JSON.stringify(s1),nowLocal:5000,hostDomain:'browserMono',base});
+    const r4=b.tick(6000,base);
+    const r5=b.tick(6501,base);
+    const f5=INFO.signal.normalize(r5,6501);
+    o.heartbeat={off:r3.timestamps.offsetMs,age:r3.ageMs,nav:r3.timestamps.navStartMono,ageTick:r4.ageMs,
+      staleAge:r5.ageMs,stale:r5.vehStateStale,gear:r5.gear==null?null:r5.gear,speed:r5.speedKmh==null?null:r5.speedKmh,
+      ready:r5.ready==null?null:r5.ready,timestamps:r5.timestamps,linkSettings:r5.linkSettings,
+      mode:r5.mode==null?null:r5.mode,guideState:r5.guideState==null?null:r5.guideState,
+      frameStale:f5.stale,transition:f5.transition};
+    // 未校准：clockDomain 不受支持 → latched=true 但 aligned=false，共享时间戳置 null
+    const bu=INFO.HostBridge.create({hostDomain:'browserMono'});
+    const su=snap({clockDomain:'wallClock',seq:1,monoMs:50000,navStartMono:49900,chargingChangedAt:49850,wakeEpoch:49800});
+    const ru=bu.feed({snapshotJson:JSON.stringify(su),nowLocal:1000,hostDomain:'browserMono',base});
+    o.unaligned={aligned:ru.timestamps.aligned,latched:ru.timestamps.latched,supported:ru.timestamps.domainSupported,
+      nav:ru.timestamps.navStartMono,charge:ru.timestamps.chargingChangedAt,wake:ru.timestamps.wakeEpoch,offset:ru.timestamps.offsetMs};
+    // 未对齐 runtime 忽略共享时间戳并只打一次 aligned=false 日志，走本地边沿
+    INFO.runtime.reset();
+    const fU=INFO.signal.normalize(ru,1000);
+    INFO.runtime.observe(fU,1000);
+    INFO.runtime.observe(INFO.signal.normalize(ru,1100),1100);
+    const wU=INFO.runtime.wakeState(1000);
+    const logs=INFO.runtime.getPerfState().logs.filter(x=>x.includes('aligned=false'));
+    o.unalignedRuntime={startAt:wU?wU.startAt:null,logCount:logs.length,sync:INFO.runtime.syncState(1000)};
+    out.t9=o;
+  })();
+
+  /* ============ 10 字段级 stale（fields 元数据）与 link down 清理 ============ */
+  (function test10(){
+    const o={};
+    const base=baseSig('T1-cruise',{gear:'D',ready:true});
+    const fs={stale:true,ever:true};
+    const s=snap({
+      gear:sc('D'),
+      doors:{fl:false,fr:false,bl:false,br:false,trunk:true,frunk:false,stale:true,ever:true,
+        fields:{fl:{stale:false,ever:true},fr:{stale:true,ever:true},bl:{stale:false,ever:true},br:{stale:false,ever:true},trunk:{stale:false,ever:true},frunk:{stale:false,ever:true}}},
+      tiresKPa:{fl:250,fr:250,rl:190,rr:180,stale:true,ever:true,
+        fields:{fl:{stale:false,ever:true},fr:{stale:false,ever:true},rl:{stale:false,ever:true},rr:{stale:true,ever:true}}},
+      hvac:{tempL:22,tempR:22,fan:3,auto:false,ac:true,ambient:18,stale:true,ever:true,
+        fields:{tempL:{stale:false,ever:true},tempR:{stale:false,ever:true},fan:{stale:false,ever:true},auto:{stale:false,ever:true},ac:{stale:true,ever:true},ambient:{stale:false,ever:true}}},
+      light:{low:true,high:false,mode:1,stale:true,ever:true,
+        fields:{low:{stale:false,ever:true},high:{stale:true,ever:true},mode:{stale:false,ever:true}}}
+    });
+    const merged=INFO.VehState.toSignal(base,s,{sameClockDomain:true});
+    const f=INFO.signal.normalize(merged,0);
+    o.fields={
+      doors:merged.doors,tires:merged.tires,hvac:merged.hvac,cabin:merged.cabin,vehicleLight:merged.vehicleLight,
+      fanKnown:f.data.hvac.fanKnown,fanLevel:f.data.hvac.fanLevel,acOn:f.data.hvac.acOn,
+      cabinAcTemp:f.data.cabin&&f.data.cabin.acTemp,cabinOutdoor:f.data.cabin&&f.data.cabin.outdoorC,
+      alert:f.data.alert
+    };
+    // 仅失效轮 rr 低压（stale）不得报胎压；新鲜轮 rl 低压必须报
+    const onlyStale=snap({gear:sc('D'),
+      doors:{fl:false,fr:false,bl:false,br:false,trunk:false,frunk:false,stale:true,ever:true,
+        fields:{fl:{stale:false,ever:true},fr:{stale:false,ever:true},bl:{stale:false,ever:true},br:{stale:false,ever:true},trunk:{stale:false,ever:true},frunk:{stale:false,ever:true}}},
+      tiresKPa:{fl:250,fr:250,rl:250,rr:150,stale:true,ever:true,
+        fields:{fl:{stale:false,ever:true},fr:{stale:false,ever:true},rl:{stale:false,ever:true},rr:{stale:true,ever:true}}},
+      soc:sc(60)});
+    const f2=INFO.signal.normalize(INFO.VehState.toSignal(base,onlyStale,{sameClockDomain:true}),0);
+    o.staleTireOnly={alert:f2.data.alert};
+    // 新鲜单门（组 stale）仍能触发告示牌
+    const doorOnly=snap({gear:sc('D'),
+      doors:{fl:true,fr:false,bl:false,br:false,trunk:false,frunk:false,stale:true,ever:true,
+        fields:{fl:{stale:false,ever:true},fr:{stale:true,ever:true},bl:{stale:false,ever:true},br:{stale:false,ever:true},trunk:{stale:false,ever:true},frunk:{stale:false,ever:true}}},
+      tiresKPa:{fl:250,fr:250,rl:250,rr:250,stale:true,ever:true,
+        fields:{fl:{stale:false,ever:true},fr:{stale:false,ever:true},rl:{stale:false,ever:true},rr:{stale:false,ever:true}}},
+      soc:sc(60)});
+    const f3=INFO.signal.normalize(INFO.VehState.toSignal(base,doorOnly,{sameClockDomain:true}),0);
+    o.freshDoorInStaleGroup={alert:f3.data.alert,doors:INFO.VehState.toSignal(base,doorOnly,{sameClockDomain:true}).doors};
+    // link down 清理 mode/guideState/旧 linkSettings/timestamps
+    const oldBase=baseSig('T1-nav',{gear:'D',speedKmh:33,ready:true,mode:'运动',guideState:'navigating',linkSettings:{nav:false,dayNight:'night'}});
+    const down=snap({link:'down',navGuideState:'navigating',driveMode:sc(2),linkSettings:{nav:false,dayNight:'night'}});
+    const mDown=INFO.VehState.toSignal(oldBase,down,{sameClockDomain:true});
+    o.linkDownClear={mode:mDown.mode==null?null:mDown.mode,guideState:mDown.guideState==null?null:mDown.guideState,
+      linkSettings:mDown.linkSettings,timestamps:mDown.timestamps,gear:mDown.gear==null?null:mDown.gear};
+    out.t10=o;
+  })();
+
+  /* ============ 11 压暗优先级：绝对上限夹紧（不连乘；R/静息不叠 0.078） ============ */
+  (function test11(){
+    const o={};
+    // R + 静息（ready=false）：基线 R vs R+rest 车道区 alpha 比应≈1（均为 0.28），不是 0.28 倍
+    INFO.runtime.reset();
+    const rBase=baseSig('R',{gear:'R',ready:true,speedKmh:30});
+    renderInfo('R',rBase,0.5,1000);
+    const rNo=renderInfo('R',rBase,0.5,1200);
+    const laneNo=meanAlpha(rNo,1230,80,1654,236);
+    INFO.runtime.reset();
+    const rRest=baseSig('R',{gear:'R',ready:false,speedKmh:30});
+    renderInfo('R',rRest,0.5,1000);
+    const rWith=renderInfo('R',rRest,0.5,1200);
+    const laneWith=meanAlpha(rWith,1230,80,1654,236);
+    o.rRest={active:INFO.runtime.restState(1200).active,laneNo:+laneNo.toFixed(4),laneWith:+laneWith.toFixed(4),ratio:+(laneWith/Math.max(1e-6,laneNo)).toFixed(4)};
+    // R + 告示牌（低电量）：min(0.28,0.28)=0.28，不叠 0.078
+    INFO.runtime.reset();
+    const rAlert=baseSig('R',{gear:'R',ready:true,speedKmh:30,soc:10});
+    renderInfo('R',rAlert,0.5,1000);
+    const rAlertD=renderInfo('R',rAlert,0.5,1200);
+    const laneAlert=meanAlpha(rAlertD,1230,80,1654,236);
+    o.rAlert={lane:+laneAlert.toFixed(4),ratio:+(laneAlert/Math.max(1e-6,laneNo)).toFixed(4),alert:!!INFO.runtime.alertState(1200)};
+    // 告示牌 > 唤醒：告示牌激活时时间区按 0.28 显示（不是被 wake.time=0 乘成 0）
+    INFO.runtime.reset();
+    const wAlert=baseSig('T0',{gear:'D',speedKmh:30,ready:true,door:{row1Left:false},soc:10});
+    renderInfo('T0',wAlert,0.5,1000);
+    const dWA=renderInfo('T0',wAlert,0.5,1500);
+    const timeWA=regionMaxA(1850,70,2190,165);
+    const wStateAt=INFO.runtime.wakeState(1500);
+    const wakeTimeAlpha=wStateAt?wStateAt.alpha.time:null;
+    INFO.runtime.reset();
+    const aOnly=baseSig('T0',{gear:'D',speedKmh:30,ready:true,soc:10});
+    renderInfo('T0',aOnly,0.5,1000);
+    const dAO=renderInfo('T0',aOnly,0.5,1500);
+    const timeAO=regionMaxA(1850,70,2190,165);
+    o.alertOverWake={timeInkWithWake:timeWA.ink,timeInkAlertOnly:timeAO.ink,maxWithWake:timeWA.max,maxAlertOnly:timeAO.max,
+      wakeTimeAlpha};
+    // 余风 > 静息：P+0速+主驾门开（余风 active 且 rest active），cabin 图标区 alpha 按余风 clusterAlpha≈0.5（非 0.28/0.14）
+    INFO.runtime.reset();
+    const abBase=baseSig('T0',{gear:'D',speedKmh:30,ready:true});
+    renderInfo('T0',abBase,0.5,1000);
+    const dAbBase=renderInfo('T0',abBase,0.5,1400);
+    const iconBase=meanAlpha(dAbBase,3120,86,3156,122);
+    INFO.runtime.reset();
+    const abSig=baseSig('T0',{gear:'P',speedKmh:0,ready:true,door:{row1Left:true}});
+    renderInfo('T0',abSig,0.5,1000);
+    const dAb=renderInfo('T0',abSig,0.5,1400);
+    const iconAb=meanAlpha(dAb,3120,86,3156,122);
+    const wing=INFO.runtime.cabinWing(INFO.signal.normalize(abSig,1400),1400);
+    o.afterbreezeOverRest={iconBase:+iconBase.toFixed(3),iconWith:+iconAb.toFixed(3),ratio:+(iconAb/Math.max(1e-6,iconBase)).toFixed(3),
+      clusterAlpha:+wing.clusterAlpha.toFixed(3),restActive:INFO.runtime.restState(1400).active,wingActive:wing.active};
+    out.t11=o;
+  })();
+
+  /* ============ 12 唤醒中途条件破坏：渐回不闪帧 ============ */
+  (function test12(){
+    const o={};
+    INFO.runtime.reset();
+    const sOn=baseSig('T0',{gear:'D',speedKmh:30,ready:true,door:{row1Left:false}});
+    INFO.runtime.observe(INFO.signal.normalize(sOn,1000),1000);
+    INFO.runtime.observe(INFO.signal.normalize(sOn,1500),1500);
+    const before=INFO.runtime.wakeState(1500);
+    const sOff=baseSig('T0',{gear:'D',speedKmh:30,ready:true,door:{row1Left:true}});
+    INFO.runtime.observe(INFO.signal.normalize(sOff,1500),1500);
+    const at=INFO.runtime.wakeState(1500);
+    const next=INFO.runtime.wakeState(1516);
+    const mid=INFO.runtime.wakeState(1620);
+    const end=INFO.runtime.wakeState(1500+241);
+    o.wakeBreak={before:before?before.alpha:null,at:at?at.alpha:null,atReleasing:at?!!at.releasing:false,
+      next:next?next.alpha:null,mid:mid?mid.alpha:null,end:end?end.alpha:null};
+    // 中途破坏同刻不得瞬回 1（mode 层仍在半途），随后平滑上升
+    o.noSnap=!!at && at.releasing===true && Math.abs(at.alpha.mode-before.alpha.mode)<1e-9 &&
+      at.alpha.mode<0.7 && next && next.alpha.mode>at.alpha.mode && next.alpha.mode<1 &&
+      mid && mid.alpha.mode>next.alpha.mode && mid.alpha.mode<1 && end===null;
+    out.t12=o;
+  })();
+
+  /* ============ 13 speed=null：退出冻结态，offset 不随 clock 增长 ============ */
+  (function test13(){
+    const o={};
+    INFO.runtime.reset();
+    const low=baseSig('T1-cruise',{speedKmh:2,gear:'D',ready:true});
+    renderInfo('T1-cruise',low,0,0);
+    renderInfo('T1-cruise',low,0.5,500);
+    renderInfo('T1-cruise',low,1.0,1000);
+    const frozenAt1s=INFO.runtime.getState().linkage.lowSpeed.frozen;
+    const sNull=baseSig('T1-cruise',{gear:'D',ready:true});
+    delete sNull.speedKmh; delete sNull.speed;
+    renderInfo('T1-cruise',sNull,3.0,3000);
+    const st=INFO.runtime.getState().linkage.lowSpeed;
+    const t1=INFO.runtime.laneTime(3.0,3000);
+    const t2=INFO.runtime.laneTime(3.5,3500);
+    const b1=INFO.runtime.backgroundTime(3.0,3000);
+    const b2=INFO.runtime.backgroundTime(3.5,3500);
+    o.speedNull={frozenAt1s,frozenAfterNull:st.frozen,heldMs:st.heldMs,
+      laneStep:+(t2-t1).toFixed(4),bgStep:+(b2-b1).toFixed(4),laneT1:+t1.toFixed(4)};
+    out.t13=o;
+  })();
+
+  /* ============ 14 开关投影 / 预演不变式 / 双层 !lyrics⇒immersive=false ============ */
+  (function test14(){
+    const o={};
+    const base=baseSig('T2');
+    const s=snap({switches:{nav:true,cruise:true,lyrics:false,immersive:true,'music-wing':false,voice:true,'mode-tag':true},
+      linkSettings:{nav:false,cruise:false,lyrics:true,immersive:true,musicWing:true,voice:false,modeTag:false,dayNight:'night',dayNightSource:'manual',mapLaneMode:'lane'}});
+    const m=INFO.VehState.toSignal(base,s,{sameClockDomain:true});
+    const f=INFO.signal.normalize(m,0);
+    o.v2Authoritative={switches:m.switches,linkSettings:m.linkSettings,imm:f.immersive,lyricsVis:f.visibility.lyrics};
+    // 预演不变式：active=false ⇒ preview=null；active=true 且 preview 缺失 ⇒ false/null
+    const bad1=snap({switchesPreviewActive:false,switchesPreview:{nav:false,lyrics:false}});
+    const m1=INFO.VehState.toSignal(base,bad1,{sameClockDomain:true});
+    const bad2=snap({switchesPreviewActive:true,switchesPreview:null});
+    const m2=INFO.VehState.toSignal(base,bad2,{sameClockDomain:true});
+    const ok=snap({switchesPreviewActive:true,switchesPreview:{nav:true,cruise:true,lyrics:false,immersive:true,'music-wing':true,voice:true,'mode-tag':true}});
+    const m3=INFO.VehState.toSignal(base,ok,{sameClockDomain:true});
+    o.previewInvariant={a1:m1.switchesPreviewActive,p1:m1.switchesPreview,nav1:m1.switches.nav,
+      a2:m2.switchesPreviewActive,p2:m2.switchesPreview,a3:m3.switchesPreviewActive,p3:m3.switchesPreview&&m3.switchesPreview.lyrics,
+      imm3:m3.switches.immersive};
+    out.t14=o;
+  })();
+
+  /* ============ 15 预览页模拟快照流四态可用 ============ */
+  (function test15(){
+    const o={};
+    o.states=INFO.HostBridge.SIM_STATES.slice();
+    o.labels=INFO.HostBridge.SIM_LABELS;
+    const b=INFO.HostBridge.create({hostDomain:'browserMono'});
+    const base=baseSig('T1-nav');
+    const now=2000;
+    const l=b.feed({snapshotJson:null,nowLocal:now,hostDomain:'browserMono',base});
+    o.loading={loading:l.vehStateLoading,visible:l.visible!==false,gear:l.gear==null?null:l.gear};
+    const es=INFO.HostBridge.makeSimSnapshot('empty',{nowLocal:now,monoMs:now});
+    const rE=b.feed({snapshotJson:JSON.stringify(es),nowLocal:now,hostDomain:'browserMono',base});
+    o.empty={loading:rE.vehStateLoading,gear:rE.gear==null?null:rE.gear,guide:rE.guideState==null?null:rE.guideState};
+    const ls=INFO.HostBridge.makeSimSnapshot('link-down',{nowLocal:now,monoMs:now});
+    const rL=b.feed({snapshotJson:JSON.stringify(ls),nowLocal:now,hostDomain:'browserMono',base});
+    o.linkDown={link:ls.link,gear:rL.gear==null?null:rL.gear,guide:rL.guideState==null?null:rL.guideState};
+    const us=INFO.HostBridge.makeSimSnapshot('unaligned',{nowLocal:now,monoMs:now});
+    const rU=b.feed({snapshotJson:JSON.stringify(us),nowLocal:now,hostDomain:'browserMono',base});
+    o.unaligned={domain:us.clockDomain,aligned:rU.timestamps.aligned,wake:rU.timestamps.wakeEpoch};
+    const box=document.getElementById('hoststates');
+    o.buttons=box?Array.from(box.children).map(x=>x.getAttribute('data-host-state')):[];
+    out.t15=o;
+  })();
+
   return out;
 })()`;
 
@@ -612,6 +847,115 @@ function record(name, ok, actual, expected) { return { name, ok: !!ok, actual, e
       t8.wakeSync.at1000 === 200 && t8.wakeSync.at800 === 0,
       JSON.stringify(t8.wakeSync), 'local 800→age0；local 1000→age200'));
     B.push({ name: '8-B 同步实测', value: t8 });
+
+    /* 9 */
+    const t9 = R.t9;
+    const lt = t9.latch, hb = t9.heartbeat;
+    A.push(record('9-A1 首帧锁存 offset 不随包抖动重算；心跳复用旧 monoMs 不重算、按 lastRxLocalMs 刷新新鲜度；>1500ms 丢包 stale 清车辆字段并过渡',
+      lt.off1 === -49000 && lt.off2 === -49000 && lt.latched === true && lt.aligned === true &&
+      lt.nav1 === 900 && lt.nav2 === 900 && lt.age1 === 0 && lt.age2 === 0 &&
+      hb.off === -49000 && hb.age === 0 && hb.nav === 900 && hb.ageTick === 1000 &&
+      hb.staleAge === 1501 && hb.stale === true && hb.gear === null && hb.speed === null && hb.ready === null &&
+      hb.timestamps === null && hb.linkSettings === null && hb.mode === null && hb.guideState === null &&
+      hb.frameStale === true && hb.transition && hb.transition.to === 'T0',
+      JSON.stringify({ latch: lt, heartbeat: hb }),
+      'offset=-49000 恒定；心跳 age=0；tick 6501 → stale 清空 + T1→T0'));
+    const un = t9.unaligned, ur = t9.unalignedRuntime;
+    A.push(record('9-A2 未校准（clockDomain 不受支持）aligned=false 共享时间戳置 null；runtime 忽略并只打一次 aligned=false 日志、走本地边沿',
+      un.aligned === false && un.latched === true && un.supported === false &&
+      un.nav === null && un.charge === null && un.wake === null && un.offset === -49000 &&
+      ur.startAt === 1000 && ur.logCount === 1 &&
+      ur.sync.navStartMono === null && ur.sync.chargingChangedAt === null && ur.sync.wakeEpoch === null,
+      JSON.stringify({ unaligned: un, runtime: ur }),
+      'aligned=false；三个时间戳 null；日志仅 1 次；startAt=1000 本地'));
+    B.push({ name: '9-B 宿主桥时钟/新鲜度', value: t9 });
+
+    /* 10 */
+    const t10 = R.t10, fd = t10.fields;
+    A.push(record('10-A1 字段级 stale：doors/tiresKPa/hvac/light 逐字段判定，不因组 stale 丢整组；hvac.ac 缺失不影响 fan/tempL',
+      fd.doors && fd.doors.row1Left === false && fd.doors.trunk === true && fd.doors.row1Right === undefined &&
+      fd.tires && fd.tires.fl === 250 && fd.tires.fr === 250 && fd.tires.rl === 190 && fd.tires.rr === undefined &&
+      fd.hvac && fd.hvac.fanKnown === true && fd.hvac.fanLevel === 3 && fd.hvac.acOn === null &&
+      fd.fanKnown === true && fd.fanLevel === 3 && fd.acOn === null &&
+      fd.cabinAcTemp === 22 && fd.cabinOutdoor === 18 &&
+      fd.vehicleLight && fd.vehicleLight.low === true && fd.vehicleLight.high === null && fd.vehicleLight.mode === 1 &&
+      fd.alert && fd.alert.key === 'tire' && fd.alert.detail.includes('左后'),
+      JSON.stringify(fd),
+      'fr/rr/ac/high 失效被剔除；其余成员保留；rl 低压告警'));
+    A.push(record('10-A2 告示牌按单轮/单门新鲜度：仅 stale 轮低压不报，组 stale 内新鲜单门仍报；link down 清 mode/guideState/linkSettings/timestamps',
+      t10.staleTireOnly.alert === null &&
+      t10.freshDoorInStaleGroup.alert && t10.freshDoorInStaleGroup.alert.key === 'door' &&
+      t10.freshDoorInStaleGroup.alert.detail.includes('主驾门') &&
+      t10.freshDoorInStaleGroup.doors && t10.freshDoorInStaleGroup.doors.row1Left === true &&
+      t10.linkDownClear.mode === null && t10.linkDownClear.guideState === null &&
+      t10.linkDownClear.linkSettings === null && t10.linkDownClear.timestamps === null && t10.linkDownClear.gear === null,
+      JSON.stringify(t10),
+      'stale rr 不报；新鲜 fl 报主驾门；link down 四项全清'));
+    B.push({ name: '10-B 字段级 stale', value: t10 });
+
+    /* 11 */
+    const t11 = R.t11;
+    A.push(record('11-A1 压暗绝对上限：R+静息、R+告示牌均保持 0.28，不叠乘到 0.078',
+      t11.rRest.active === true && t11.rRest.ratio > 0.9 && t11.rRest.ratio < 1.1 &&
+      t11.rAlert.alert === true && t11.rAlert.ratio > 0.9 && t11.rAlert.ratio < 1.1,
+      JSON.stringify({ rRest: t11.rRest, rAlert: t11.rAlert }),
+      'R 基线 lane α0.28；叠静息/告示牌 ratio≈1（非 0.28）'));
+    A.push(record('11-A2 压暗优先级 告示牌 > 余风 > 静息 > 唤醒：告示牌压下仍可见时间；余风按 clusterAlpha 覆盖静息',
+      t11.alertOverWake.timeInkWithWake > 0 && t11.alertOverWake.maxWithWake > 20 &&
+      t11.alertOverWake.maxWithWake / Math.max(1, t11.alertOverWake.maxAlertOnly) > 0.6 &&
+      t11.afterbreezeOverRest.restActive === true && t11.afterbreezeOverRest.wingActive === true &&
+      Math.abs(t11.afterbreezeOverRest.clusterAlpha - 0.5) < 0.06 &&
+      Math.abs(t11.afterbreezeOverRest.ratio - t11.afterbreezeOverRest.clusterAlpha) < 0.12,
+      JSON.stringify({ alertOverWake: t11.alertOverWake, afterbreezeOverRest: t11.afterbreezeOverRest }),
+      '告示牌+唤醒 time 仍可见（≈0.28）；余风+静息 cabin ratio≈clusterAlpha≈0.5'));
+    B.push({ name: '11-B 压暗优先级', value: t11 });
+
+    /* 12 */
+    const t12 = R.t12;
+    A.push(record('12-A1 唤醒中途条件破坏：进入 release 从当前 α 渐回 1，不瞬回 α=1 闪帧',
+      t12.noSnap === true && t12.wakeBreak.atReleasing === true &&
+      t12.wakeBreak.at && t12.wakeBreak.at.mode < 0.7 && t12.wakeBreak.next && t12.wakeBreak.next.mode < 1 &&
+      t12.wakeBreak.end === null,
+      JSON.stringify(t12.wakeBreak),
+      'break 同刻保持当前 mode α 并 releasing；下一帧平滑上升；240ms 后结束'));
+    B.push({ name: '12-B 唤醒释放', value: t12 });
+
+    /* 13 */
+    const t13 = R.t13;
+    A.push(record('13-A1 speed=null 退出低速冻结态，heldMs 固定不随 clock 增长，相位连续前进',
+      t13.speedNull.frozenAt1s === true && t13.speedNull.frozenAfterNull === false &&
+      t13.speedNull.laneStep > 0.45 && t13.speedNull.laneStep < 0.55 &&
+      t13.speedNull.bgStep > 0.45 && t13.speedNull.bgStep < 0.55,
+      JSON.stringify(t13.speedNull), 'frozen=false；0.5s 相位步进≈0.5'));
+    B.push({ name: '13-B speed=null', value: t13 });
+
+    /* 14 */
+    const t14 = R.t14;
+    A.push(record('14-A1 v2 switches 权威并派生 linkSettings 投影（camelCase + dayNight/dayNightSource/mapLaneMode）；!lyrics⇒immersive=false；预演不变式',
+      t14.v2Authoritative.switches.lyrics === false && t14.v2Authoritative.switches.immersive === false &&
+      t14.v2Authoritative.imm === false &&
+      t14.v2Authoritative.linkSettings.nav === true && t14.v2Authoritative.linkSettings.lyrics === false &&
+      t14.v2Authoritative.linkSettings.immersive === false && t14.v2Authoritative.linkSettings.musicWing === false &&
+      t14.v2Authoritative.linkSettings.dayNight === 'night' &&
+      t14.v2Authoritative.linkSettings.dayNightSource === 'manual' &&
+      t14.v2Authoritative.linkSettings.mapLaneMode === 'lane' &&
+      t14.previewInvariant.a1 === false && t14.previewInvariant.p1 === null && t14.previewInvariant.nav1 === true &&
+      t14.previewInvariant.a2 === false && t14.previewInvariant.p2 === null &&
+      t14.previewInvariant.a3 === true && t14.previewInvariant.p3 === false && t14.previewInvariant.imm3 === false,
+      JSON.stringify(t14), '投影一致；不变式成立；imm 双层兜底 false'));
+    B.push({ name: '14-B 开关投影', value: t14 });
+
+    /* 15 */
+    const t15 = R.t15;
+    A.push(record('15-A1 预览页宿主桥模拟流四态（加载/空/断链/未校准）可用且按钮齐全',
+      t15.states.join(',') === 'loading,empty,link-down,unaligned' &&
+      t15.buttons.join(',') === 'off,loading,empty,link-down,unaligned' &&
+      t15.loading.loading === true && t15.loading.gear === null &&
+      t15.empty.gear === null && t15.empty.guide === 'idle' &&
+      t15.linkDown.link === 'down' && t15.linkDown.gear === null && t15.linkDown.guide === null &&
+      t15.unaligned.domain === 'wallClock' && t15.unaligned.aligned === false && t15.unaligned.wake === null,
+      JSON.stringify(t15), '四态按钮与信号语义齐全'));
+    B.push({ name: '15-B 模拟流四态', value: t15 });
 
     /* 可选：保存远端项样片/截图到 deliverables/linkage */
     if (OUT) {

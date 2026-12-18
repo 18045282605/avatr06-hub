@@ -7,9 +7,11 @@
 - 单一写入口：主屏 `:app` 进程的 `VehState`（surge）；远端 `:cluster` 与 hub 信息层只读快照。
 - 快照 JSON schema `v = 2`，AIDL `apiVersion = 2`（只读订阅，无车控写方法）。
 - **时钟域**：`clockDomain = "elapsedRealtime"`。所有 `*Mono`、`chargingChangedAt`、`wakeEpoch`、`monoMs` 均为 `SystemClock.elapsedRealtime()`（Android 全进程同一单调时钟，跨进程无需校准）。
-- 浏览器/WebView 预览：`INFO.VehState.toSignal(base, snapshot, { rxLocalMs })` 以首帧 `rxLocalMs - snapshot.monoMs` 校准偏移 `offsetMs`，`local = remote + offsetMs`；同域宿主传 `{ sameClockDomain: true }`（或 `hostDomain` 一致）偏移为 0。校准只在适配层发生，不改字段语义。
-- **对齐门控**：共享时间戳只有 `timestamps.aligned === true` 才允许参与编排；未校准（浏览器直收远端 mono）时 runtime 忽略 `wakeEpoch/navStartMono/chargingChangedAt`、写 `shared timestamps ignored (aligned=false ...)` 日志，并走本地 `READY + 门关` 边沿，避免 age 为负导致唤醒永久不可见。
-- 缺数铁律：字段 `ever=false` / `stale=true` / `link!=ok` 一律不下发；`toSignal` 每次先清空 base 上 VehState 拥有的旧值（gear/speed/ready/charging/soc/doors/tires/hvac/cabin 车辆字段/timestamps/switches 等），link down 时不再残留 `D/33`；远端按缺数整组不出或降级，不拿旧值驱动动画。
+- 浏览器/WebView 预览：`INFO.VehState.toSignal(base, snapshot, opts)` 负责字段语义；宿主桥 `render/surge/info/host-bridge.js` 在**首帧**锁存 `offsetMs = rxLocalMs - snapshot.monoMs`，后续包/心跳一律复用该 offset、不重算，只有 `reset()` / 页面重载才清。`local = remote + offsetMs`；同域宿主传 `{ sameClockDomain: true }`（或 `hostDomain` 与 `clockDomain` 一致）offset 为 0。校准只在适配层发生，不改字段语义。
+- **对齐门控**：`timestamps.aligned = 已锁存 offset && clockDomain 受支持`（当前仅支持 `elapsedRealtime`）；缺一即 `aligned=false`，此时共享时间戳 `navStartMono/chargingChangedAt/wakeEpoch` 一律置 `null`。runtime 忽略共享时间戳、只打一次 `shared timestamps ignored (aligned=false ...)` 日志，并走本地 `READY + 主驾门关` 边沿，避免 age 为负导致唤醒永久不可见。
+- **新鲜度**：`monoMs` 只是快照构建时刻，心跳复用旧值，**不得用 monoMs 判新鲜**；新鲜度只看宿主 `lastRxLocalMs`（任何回调含心跳都刷新）与 `nowLocal` 的差值 `ageMs = nowLocal - lastRxLocalMs`。`ageMs > 1500ms` 判帧 stale：清空车辆字段（gear/speed/ready/charging/soc/doors/tires/hvac/cabin 车辆字段/timestamps/linkSettings/switches 等）并让 signal 走 `T1→T0` 过渡，不用旧值驱动动画。
+- 缺数铁律：字段 `ever=false` / `stale=true` / `link!=ok` 一律不下发；`toSignal` 每次先清空 base 上 VehState 拥有的旧值（含 `mode/guideState/linkSettings/timestamps`），link down 时不再残留 `D/33` 或旧投影；远端按缺数整组不出或降级，不拿旧值驱动动画。
+- **字段级 stale**：分组 `doors / windows / tiresKPa / hvac / light` 可带 `fields:{成员:{stale,ever,ts}}`。存在 `fields` 时消费端逐字段判定（成员 `stale=true`/`ever=false`/值缺失只丢该成员，不因兄弟缺失或组级 stale 丢整组）；`hvac.ac` 缺失不得让 `fan/tempL` 失效；`tiresKPa` 四轮独立；告示牌按单轮/单门新鲜度判定。无 `fields` 的旧快照退回组级 `stale/ever` 判定。
 
 ## 2. 新增字段（v2 相对 v1）
 
@@ -22,7 +24,7 @@
 | `switches` | object | 7 个远端开关的**当前生效值**（含设置页预演），键固定：`nav/cruise/lyrics/immersive/music-wing/voice/mode-tag` |
 | `switchesPreviewActive` | bool | 是否处于设置页预演态 |
 | `switchesPreview` | object\|null | 预演态的值；仅 `switchesPreviewActive=true` 时作为生效 `switches` 来源；不落盘 |
-| `linkSettings`（v1 兼容） | object | 架构师 v1 快照的 `linkSettings`：hub 适配层读取 `nav/cruise/lyrics/immersive/musicWing/voice/modeTag` 映射为 7 开关（camelCase→kebab），v2 优先 `switches` |
+| `linkSettings`（兼容投影） | object | hub 适配层由生效 `switches` 派生投影：`nav/cruise/lyrics/immersive/musicWing/voice/modeTag`（camelCase）+ `dayNight/dayNightSource/mapLaneMode`；v1 仅有 `linkSettings` 时反向映射 7 开关，v2 以 `switches` 为权威；`!lyrics ⇒ immersive=false` 双层兜底；预演不变式 `switchesPreviewActive=false ⇔ switchesPreview=null` |
 | `hvac.ac` | bool\|null | `HVAC_AC_SWITCH_STATUS`（v1 缺）；与 `hvac.fan` 组成空调缺数判断 |
 | `navGuideState` | string | 可选：`navigating/cruise/idle`，当前仅预留（导航源接入后写入） |
 
@@ -33,12 +35,12 @@
 - `navStartMono`：`guideState` 从非 `navigating` 变为 `navigating` 时记 `SystemClock.elapsedRealtime()`；离开 `navigating` 置 0。
 - `chargingChangedAt`：去抖后 `charging` 布尔值发生变化时记当前 `elapsedRealtime`（含调试 override）。
 - `wakeEpoch`：`readyInd=true` 且 `doors.fl=false`（门信号已知关闭）的上升沿记 `elapsedRealtime`（含门由开→关、READY 由 false→true）；条件破坏后允许下次再触发。
-- 快照每帧带 `monoMs = SystemClock.elapsedRealtime()` 作为最近一次构建时刻；心跳复用同一 JSON。
+- 快照每帧带 `monoMs = SystemClock.elapsedRealtime()` 作为最近一次构建时刻；心跳复用同一 JSON（monoMs 不更新，但任何回调刷新宿主 `lastRxLocalMs`）。
 
 ### 2.2 跨进程时钟对齐
 
 - 主屏与 `:cluster` 同机：都直接用本进程 `SystemClock.elapsedRealtime()` 与快照里的单调时间戳相减，天然同域（同一开机时钟）。
-- hub/Web 侧：按 §1 校准偏移后，将时间戳换算到浏览器单调时钟域；`INFO.runtime.syncState(clock)` 输出 `navElapsed/chargingElapsed/wakeElapsed`，`INFO.runtime.syncProgress(kind, clock, duration)` 给出与主屏同一帧的线性进度。
+- hub/Web 侧：宿主桥首帧锁存偏移后，将时间戳换算到浏览器单调时钟域；`INFO.runtime.syncState(clock)` 输出 `navElapsed/chargingElapsed/wakeElapsed`，`INFO.runtime.syncProgress(kind, clock, duration)` 给出与主屏同一帧的线性进度。aligned=false 时这些共享值全部为 `null`。
 - 验收判据：同一源时刻下，主屏与远端进度逐帧差 `<1e-9`，起始/完成帧差 0（见 `scripts/check-linkage.mjs` 8-A2）。
 
 ## 3. 远端 7 条映射（hub 信息层）
@@ -51,7 +53,13 @@
 | 4 | 告示牌接实车 | `tiresKPa.*` > `doors.{fl,fr,bl,br,trunk}` > `soc` | 短句告示牌 4s（胎压/车门/尾门/电量）；P 档开门归 1 余风不报；stale 忽略 |
 | 5 | 上电唤醒（单屏版） | `readyInd=true` + `doors.fl=false` 上升沿（或 `wakeEpoch`） | 右翼(0–280ms) → 模式标(360–620ms) → 时间(720–1000ms) 依次线性点亮 |
 | 6 | 车速驱动光场 | `speedKmh` 0–120 连续映射 | `k=speed/120`，光场增益 0.25→1.0；`speed=0` 静止无漂移；仅存在 speed 时启用，离线成片不变 |
-| 7 | 设置即预演 | `switches` / `switchesPreviewActive` / `switchesPreview` | 7 开关即时改 `signal.switches`；取消后恢复持久值；hub 侧不落盘（localStorage 0 写入） |
+| 7 | 设置即预演 | `switches` / `switchesPreviewActive` / `switchesPreview` | 7 开关即时改 `signal.switches`；取消后恢复持久值；hub 侧不落盘（localStorage 0 写入）；预演不变式 `previewActive=false ⇔ preview=null` |
+
+补充约束（2026-12-18 本轮）：
+- **压暗优先级**：告示牌 > 余风 > 静息 > 唤醒；各压暗源按绝对上限 `Math.min(v, cap)` 夹紧，绝不连乘；R/静息叠加仍为 0.28（不得叠到 0.078）。
+- **唤醒中途条件破坏**：不瞬回 `α=1`，进入 `releaseMs=240ms` 从当前各层 α 平滑回升，结束后再退出；`reset()` 清释放态。
+- **speed=null**：低速冻结态必须退出并结算 `heldMs`（偏移固定、不随 clock 增长），车道/光场相位连续；离线成片无 speed 时不启用速度光场，速度光场仍归 `RUNTIME.speedField`。
+- **宿主桥**：`render/surge/info/host-bridge.js` 接收 `{snapshotJson, nowLocal, hostDomain}`（或等价入参），按帧喂 `toSignal`，维护首帧 offset/心跳/stale/清字段；预览页 `render/surge-info.html` 提供可切换模拟快照流四态：加载/空/断链/未校准。
 
 ## 4. 主屏 3 条映射（surge）
 
@@ -72,7 +80,8 @@
 
 ## 6. 验证与未验
 
-- hub：`node scripts/check-linkage.mjs --out deliverables/linkage --json deliverables/linkage/gate-linkage.json`（19/19 PASS；样片截图见 `deliverables/linkage/`：新增 3-A3 恢复连续 / 4-A2 link down 清空 / 5-A2 aligned 门控 / 7-A2 v1 linkSettings / 8-A2 真快照流双屏）。
-- hub 构建：`scripts/build.mjs` 的 `manifest.updated` 改为由条目 frontmatter 最大 `updated` 日期派生，不同 `SOURCE_DATE_EPOCH` 跨日生成值一致，CI 仅忽略 `generated_at` 仍通过。
+- hub：`node scripts/check-linkage.mjs`（29/29 PASS：原 19 项保持 PASS；新增 9 首帧锁存/心跳不重算/丢包 stale/未校准、10 字段级 stale 与 link down 清理、11 压暗优先级、12 唤醒中途释放不闪帧、13 speed=null 解冻、14 开关投影与预演不变式、15 预览四态）。
+- hub 构建：`scripts/build.mjs` 的 `manifest.updated` 由条目 frontmatter 最大 `updated` 日期派生，不同 `SOURCE_DATE_EPOCH` 跨日生成值一致，CI 仅忽略 `generated_at` 仍通过。
 - hub 回归：`check-ideas-p0.mjs` 20/20、`check-ideas-p1.mjs` 22/22、`check-lane-arrow-v3.mjs` 25/25、`check-redlines.mjs` 5/5。
-- surge：静态契约与编译验证见 surge 侧交付说明；**实车信号/门/灯/充电枪、真机双进程同帧与 WebView 实时预览未实车/真机验证**，已如实标注。
+- 预览：`render/surge-info.html` 本地静态服务可访问，宿主桥模拟流四态（加载/空/断链/未校准）可切换。
+- surge 侧未在本轮实现/验证（如实标注）：surge 快照尚未输出 `switches` 权威字段与 `linkSettings` 投影、分组 `fields` 元数据、`navStartMono` 无导航源、overlay 宿主未挂载；**实车信号/门/灯/充电枪、真机双进程同帧与 WebView 实时预览未实车/真机验证**。

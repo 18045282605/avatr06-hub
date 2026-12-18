@@ -58,17 +58,21 @@
     return { known: false, open: false };
   }
 
-  /* AC / 风量：优先 cabin.fanLevel / cabin.acOn，其次 raw.hvac（HVAC_FAN_SPEED_STATUS / HVAC_AC_SWITCH_STATUS） */
+  /* AC / 风量：优先 cabin.fanLevel / cabin.acOn，其次 raw.hvac（HVAC_FAN_SPEED_STATUS / HVAC_AC_SWITCH_STATUS）
+   * VehState v2：缺 fields 元数据时逐字段兜底；ac 缺失不得让 fan/tempL 失效 */
   function hvacOf(raw, cabin) {
     const h = raw && raw.hvac && typeof raw.hvac === 'object' ? raw.hvac : null;
-    const fanArr = [cabin && cabin.fanLevel, h && h.fanLevel, raw && raw.fanLevel];
+    const snap = snapOf(raw);
+    const sh = snap && snap.hvac && typeof snap.hvac === 'object' ? snap.hvac : null;
+    const fanArr = [cabin && cabin.fanLevel, h && h.fanLevel, raw && raw.fanLevel, sh ? groupFieldVal(sh, 'fan') : null];
     let fanRaw = null, fanFound = false;
     for (const v of fanArr) if (typeof v === 'number' && Number.isFinite(v)) { fanRaw = v; fanFound = true; break; }
     const fanKnown = fanFound && !(h && h.fanKnown === false);
     const acOn = firstBool(
       cabin && cabin.acOn, cabin && cabin.ac,
       h && h.acOn, h && h.ac,
-      raw && raw.hvacAc, raw && raw.acOn
+      raw && raw.hvacAc, raw && raw.acOn,
+      sh ? groupFieldVal(sh, 'ac') : null
     );
     return {
       fanKnown,
@@ -150,6 +154,24 @@
     if (s.link != null && s.link !== 'ok') return null;   // link down：快照兜底一律不可用
     return s;
   };
+  /* 分组字段级缺数：新 fields 元数据逐字段判定；无 fields 时退回组级 */
+  function groupFieldGood(g, key) {
+    if (!g || typeof g !== 'object') return false;
+    if (INFO.VehState && typeof INFO.VehState.fieldGood === 'function') return INFO.VehState.fieldGood(g, key, true);
+    const v = g[key];
+    if (v === null || v === undefined) return false;
+    const val = (v && typeof v === 'object' && !Array.isArray(v) && ('v' in v || 'stale' in v || 'ever' in v)) ? v.v : v;
+    if (val === null || val === undefined) return false;
+    const meta = g.fields && typeof g.fields === 'object' ? g.fields[key] : null;
+    if (meta) return !(meta.ever === false || meta.stale === true);
+    if (g.fields && typeof g.fields === 'object') return true;
+    return !(g.ever === false || g.stale === true);
+  }
+  function groupFieldVal(g, key) {
+    if (!groupFieldGood(g, key)) return null;
+    const v = g[key];
+    return (v && typeof v === 'object' && !Array.isArray(v) && ('v' in v)) ? v.v : v;
+  }
   const scalarVal = v => {
     if (v == null) return null;
     if (typeof v === 'object' && !Array.isArray(v)) return (v.ever === false || v.stale === true) ? null : (v.v != null ? v.v : null);
@@ -174,6 +196,7 @@
         });
       } else if (typeof src === 'object') {
         TIRE_KEYS.forEach(k => {
+          if (kind === 'kpa' && src.fields && typeof src.fields === 'object' && !groupFieldGood(src, k)) return;
           const v = src[k];
           if (kind === 'kpa') {
             const flat = src[k + 'Kpa'] != null ? src[k + 'Kpa'] : src[k + '_kpa'];
@@ -190,10 +213,21 @@
       }
     };
     take(srcObj, kpa, 'kpa'); take(pSrc, kpa, 'kpa');
-    /* VehState v2：tiresKPa.{fl,fr,rl,rr}（kPa）直接接实车 */
+    /* VehState v2：tiresKPa.{fl,fr,rl,rr}（kPa）直接接实车；四轮逐字段独立 */
     take(raw && raw.tiresKPa, kpa, 'kpa');
-    if (snap && snap.tiresKPa && snap.tiresKPa.stale !== true && snap.tiresKPa.ever !== false) take(snap.tiresKPa, kpa, 'kpa');
-    if (snap && snap.tires && snap.tires.stale !== true && snap.tires.ever !== false) take(snap.tires, kpa, 'kpa');
+    if (snap && snap.tiresKPa && typeof snap.tiresKPa === 'object') {
+      for (const k of TIRE_KEYS) {
+        const v = groupFieldVal(snap.tiresKPa, k);
+        if (typeof v === 'number' && Number.isFinite(v)) kpa[k] = v;
+        else if (v && typeof v === 'object' && typeof v.kpa === 'number' && Number.isFinite(v.kpa)) kpa[k] = v.kpa;
+      }
+    }
+    if (snap && snap.tires && typeof snap.tires === 'object') {
+      for (const k of TIRE_KEYS) {
+        const v = groupFieldVal(snap.tires, k);
+        if (typeof v === 'number' && Number.isFinite(v)) kpa[k] = v;
+      }
+    }
     take(srcObj, warn, 'warn'); take(wSrc, warn, 'warn');
     take(snap && snap.tiresKPa && snap.tiresKPa.warn, warn, 'warn');
     if (srcObj && typeof srcObj.warn === 'boolean') for (const k of TIRE_KEYS) if (warn[k] == null) warn[k] = srcObj.warn;
@@ -206,12 +240,24 @@
     const src = raw && raw.doors && typeof raw.doors === 'object' ? raw.doors : null;
     const main = doorOf(raw);
     if (main.known) out.row1Left = main.open;
-    if (src) for (const k of Object.keys(DOOR_LABEL)) if (typeof src[k] === 'boolean') out[k] = src[k];
-    /* VehState v2：doors.{fl,fr,bl,br,trunk,frunk} → 可读车门/尾门 */
+    if (src) {
+      if (src.fields && typeof src.fields === 'object') {
+        for (const k of Object.keys(DOOR_LABEL)) {
+          const v = groupFieldVal(src, k);
+          if (typeof v === 'boolean') out[k] = v;
+        }
+      } else {
+        for (const k of Object.keys(DOOR_LABEL)) if (typeof src[k] === 'boolean') out[k] = src[k];
+      }
+    }
+    /* VehState v2：doors.{fl,fr,bl,br,trunk,frunk} → 可读车门/尾门（逐字段） */
     const vd = snap && snap.doors && typeof snap.doors === 'object' ? snap.doors : null;
-    if (vd && vd.ever !== false && vd.stale !== true) {
+    if (vd) {
       const map = { fl: 'row1Left', fr: 'row1Right', bl: 'row2Left', br: 'row2Right', trunk: 'trunk', frunk: 'frunk' };
-      for (const k of Object.keys(map)) if (typeof vd[k] === 'boolean') out[map[k]] = vd[k];
+      for (const k of Object.keys(map)) {
+        const v = groupFieldVal(vd, k);
+        if (typeof v === 'boolean') out[map[k]] = v;
+      }
     }
     if (raw && typeof raw.trunk === 'boolean') out.trunk = raw.trunk;
     if (raw && typeof raw.doorTrunk === 'boolean') out.trunk = raw.doorTrunk;

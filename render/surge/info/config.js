@@ -200,7 +200,7 @@
       /* 实车联动（2026-12-18）：驻车/等灯静息 · 低速降噪 · 上电唤醒 · 车速光场 · 双屏时钟域 */
       rest: { dim: 0.28, fadeMs: 200, speedEps: 0.5 },
       lowSpeed: { lowKmh: 3, highKmh: 8, holdMs: 1000 },
-      wake: { wing: { start: 0, dur: 280 }, mode: { start: 360, dur: 260 }, time: { start: 720, dur: 280 } },
+      wake: { wing: { start: 0, dur: 280 }, mode: { start: 360, dur: 260 }, time: { start: 720, dur: 280 }, releaseMs: 240 },
       speedField: { maxKmh: 120, minGain: 0.25, maxGain: 1.0 },
       sync: { clockDomain: 'elapsedRealtime' },
       weatherPulse: { riseMs: 200, holdMs: 800, fallMs: 200, iconMs: 180 },

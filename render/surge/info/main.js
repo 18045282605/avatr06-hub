@@ -13,8 +13,10 @@
 
   const state = {
     form: 'T0', caseName: 'default', skin: 'night',
-    transition: null, t: 0, ready: false, lastFrame: null, logs: [], ambient: 'on'
+    transition: null, t: 0, ready: false, lastFrame: null, logs: [], ambient: 'on',
+    hostMode: 'off'
   };
+  const hostSim = { mode: 'off', bridge: null, origin: null, seq: 0, lastSend: 0, timer: null };
 
   let cv = null, ctx = null, coverCv = null;
 
@@ -776,23 +778,26 @@
     /* 2 驻车/等灯静息：副体压到 0.28 保留（主角时间/AVATR/问候不动）；5 上电唤醒：右翼→模式标→时间依次点亮 */
     const restSt = rt ? rt.restState(rclock) : null;
     const wakeSt = rt ? rt.wakeState(rclock) : null;
+    const wing = rt ? rt.cabinWing(frame, rclock) : null;
     const SECONDARY = { lane: 1, navCard: 1, map: 1, ring: 1, modeTag: 1, musicWing: 1, cabinWing: 1, lyrics: 1, nextLyric: 1, voice: 1, R: 1, hint: 1, max: 1 };
+    /* 压暗优先级：告示牌 > 余风 > 静息 > 唤醒；用绝对上限 Math.min 夹紧，绝不连乘（R/静息保持 0.28，不叠成 0.078） */
     const A = name => {
-      let v = A0(name);
-      if (alert) v *= alert.dimK;
-      else if (restSt && SECONDARY[name]) v *= restSt.dimK;
-      if (wakeSt) {
-        if (name === 'cabinWing' || name === 'musicWing') v *= wakeSt.alpha.wing;
-        else if (name === 'modeTag') v *= wakeSt.alpha.mode;
-        else if (name === 'timeBig') v *= wakeSt.alpha.time;
+      const v = A0(name);
+      let cap = 1;
+      if (alert) cap = alert.dimK;
+      else if (name === 'cabinWing' && wing && wing.active) cap = wing.clusterAlpha;
+      else if (restSt && SECONDARY[name]) cap = restSt.dimK;
+      else if (wakeSt) {
+        if (name === 'cabinWing' || name === 'musicWing') cap = wakeSt.alpha.wing;
+        else if (name === 'modeTag') cap = wakeSt.alpha.mode;
+        else if (name === 'timeBig') cap = wakeSt.alpha.time;
       }
-      return v;
+      return Math.min(v, cap);
     };
     const laneT = rt && rt.laneTime ? rt.laneTime(t, rclock) : t;
     const laneGesture = rt ? rt.laneGesture(rclock) : null;
     const turnAnim = rt ? rt.turnAnim(rclock) : null;
     const laneA = A('lane'), mapA = A('map'), ringA = A('ring'), modeA = A('modeTag');
-    const wing = rt ? rt.cabinWing(frame, rclock) : null;
     const cellHl = rt ? {
       weather: rt.cellHighlight('weather', rclock),
       outdoor: rt.cellHighlight('outdoor', rclock),
@@ -802,7 +807,7 @@
       acFan: rt.cellHighlight('acFan', rclock)
     } : {};
     const iconEnv = rt ? rt.iconHighlight(rclock) : 0;
-    const cabinA = A('cabinWing') * (wing ? wing.clusterAlpha : 1), musicA = A('musicWing');
+    const cabinA = A('cabinWing'), musicA = A('musicWing');
     if (cabinA > 0.004) drawCabinWing(c, cabinA, t, frame.data.cabin || {}, HL.weather || 0, wing, cellHl, iconEnv, frame.data.hvac || null);
     if (musicA > 0.004) {
       /* 仅 T2 出现歌词时封面整体 ×0.72；T2 纯音乐（lyrics off）回 1.0；T3/R 由 musicWing 自身 0.28 副体倍率控制 */
@@ -1562,10 +1567,76 @@
 
   /* ---------- 页面 ---------- */
   function setCanvas(c) { cv = c; ctx = cv.getContext('2d'); }
+  function nowMs() {
+    if (typeof performance !== 'undefined' && performance && typeof performance.now === 'function') return performance.now();
+    return Date.now();
+  }
+  function hostSignalFor(base, nowLocal) {
+    const mode = hostSim.mode;
+    if (!INFO.HostBridge || mode === 'off') return base;
+    if (!hostSim.bridge) {
+      hostSim.bridge = INFO.HostBridge.create({ hostDomain: 'elapsedRealtime' });
+      hostSim.origin = nowLocal; hostSim.seq = 0; hostSim.lastSend = 0;
+    }
+    const b = hostSim.bridge;
+    if (mode === 'loading') {
+      const sig = b.feed({ snapshotJson: null, nowLocal, hostDomain: 'elapsedRealtime', base });
+      sig.visible = false;
+      return sig;
+    }
+    const mono = Math.round(nowLocal);
+    if (!b.state.received || nowLocal - hostSim.lastSend >= 400) {
+      hostSim.lastSend = nowLocal; hostSim.seq++;
+      const snap = INFO.HostBridge.makeSimSnapshot(mode, { nowLocal: mono, monoMs: mono, seq: hostSim.seq });
+      return b.feed({ snapshotJson: snap, nowLocal, hostDomain: 'elapsedRealtime', base });
+    }
+    return b.tick(nowLocal, base);
+  }
+  function updateHostHud() {
+    const el = document.getElementById('hosthud');
+    if (!el) return;
+    if (hostSim.mode === 'off' || !hostSim.bridge) { el.textContent = '关闭'; return; }
+    const st = hostSim.bridge.getState();
+    const label = (INFO.HostBridge && INFO.HostBridge.SIM_LABELS[hostSim.mode]) || hostSim.mode;
+    el.textContent = `${label} | offset=${st.offsetMs == null ? '-' : Math.round(st.offsetMs)} latched=${st.latched} aligned=${st.aligned} age=${Math.round(st.ageMs)}ms stale=${st.stale} rx=${st.received}`;
+  }
+  function syncHostButtons() {
+    const box = document.getElementById('hoststates');
+    if (!box) return;
+    Array.from(box.children).forEach(x => {
+      const m = x.getAttribute('data-host-state');
+      x.classList.toggle('on', (hostSim.mode === 'off' ? 'off' : hostSim.mode) === m);
+    });
+  }
+  function setHostState(mode) {
+    const m = mode === 'off' || !mode ? 'off' : mode;
+    if (m !== 'off' && (!INFO.HostBridge || INFO.HostBridge.SIM_STATES.indexOf(m) < 0)) return;
+    hostSim.mode = m; state.hostMode = m;
+    hostSim.bridge = m === 'off' ? null : INFO.HostBridge.create({ hostDomain: 'elapsedRealtime' });
+    hostSim.origin = nowMs(); hostSim.seq = 0; hostSim.lastSend = 0;
+    if (m === 'empty') { state.form = 'T0'; state.caseName = 'empty'; }
+    else if (m === 'unaligned') { state.form = 'T0'; state.caseName = 'default'; }
+    else if (m === 'loading' || m === 'link-down') { state.form = 'T1-nav'; state.caseName = 'default'; }
+    state.transition = null;
+    const tabs = document.getElementById('tabs');
+    if (tabs) Array.from(tabs.children).forEach(x => x.classList.toggle('on', x.textContent === state.form));
+    syncHostButtons();
+    updateHostHud();
+    draw();
+  }
 
   function draw() {
     if (!state.ready) return null;
-    const frame = renderScene(state.t, { info: true, clockMs: performance.now() });
+    const nowLocal = nowMs();
+    let frame;
+    if (hostSim.mode !== 'off' && INFO.HostBridge) {
+      const base = signalFor(state.form, state.caseName);
+      const sig = hostSignalFor(base, nowLocal);
+      frame = renderScene(state.t, { info: true, clockMs: nowLocal, runtimeClockMs: nowLocal, signal: sig });
+      updateHostHud();
+    } else {
+      frame = renderScene(state.t, { info: true, clockMs: nowLocal });
+    }
     if (frame) updateHud(frame);
     return frame;
   }
@@ -1633,6 +1704,25 @@
     }
     const skinBtn = document.getElementById('skin');
     if (skinBtn) skinBtn.onclick = () => { state.skin = state.skin === 'day' ? 'night' : 'day'; skinBtn.textContent = state.skin === 'day' ? '日间皮' : '夜间皮'; draw(); };
+    const hostBox = document.getElementById('hoststates');
+    if (hostBox && INFO.HostBridge) {
+      const addHostBtn = (mode, label) => {
+        const b = document.createElement('button');
+        b.id = 'host-' + mode;
+        b.className = 'hoststate' + (mode === 'off' ? ' on' : '');
+        b.textContent = label;
+        b.setAttribute('data-host-state', mode);
+        b.onclick = () => setHostState(mode);
+        hostBox.appendChild(b);
+      };
+      addHostBtn('off', '关闭');
+      for (const m of INFO.HostBridge.SIM_STATES) addHostBtn(m, INFO.HostBridge.SIM_LABELS[m] || m);
+      if (!hostSim.timer) {
+        hostSim.timer = setInterval(() => {
+          if (state.ready && hostSim.mode !== 'off') draw();
+        }, 100);
+      }
+    }
     const trSel = document.getElementById('tr');
     if (trSel) {
       const pairs = ['', 'T0>T1', 'T1>T0', 'T2>T0', 'T0>T2', 'T0>R', 'T2>R', 'R>T0', 'T1>T2', 'T2>T1', 'T1-nav>T1-cruise'];
@@ -1672,7 +1762,8 @@
   root.__setForm = f => { state.form = f; state.transition = null; draw(); };
   root.__setCase = c => { state.caseName = c; draw(); };
   root.__setSkin = s => { state.skin = s; draw(); };
+  root.__setHostState = m => { setHostState(m); };
   root.__probe = () => selfTest();
-  root.__info = () => ({ state: { form: state.form, caseName: state.caseName, skin: state.skin, transition: state.transition }, logs: state.logs, frame: state.lastFrame });
-  root.INFO_PREVIEW = { renderScene, selfTest, signalFor, state, setCanvas, laneSwap, resolveLanes, LANE_SETS, LANES5 };
+  root.__info = () => ({ state: { form: state.form, caseName: state.caseName, skin: state.skin, transition: state.transition, hostMode: hostSim.mode }, host: hostSim.bridge ? hostSim.bridge.getState() : null, logs: state.logs, frame: state.lastFrame });
+  root.INFO_PREVIEW = { renderScene, selfTest, signalFor, state, setCanvas, laneSwap, resolveLanes, LANE_SETS, LANES5, setHostState };
 })(typeof window !== 'undefined' ? window : globalThis);
