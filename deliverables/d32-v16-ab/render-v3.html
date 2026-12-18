@@ -63,40 +63,43 @@ function buildNightInk(sampleImg) {
 /* 均匀平铺（夜导航）：
  * mode 920-1035 | 177 | energy 1212-1473 | 177 | nav 1650-2150 | 177 | time 2327-2695 | 177 | weather 2872-3165 | 177 | climate 3342-3544 | 177 | air 3721-3943
  * 右端 3943 → 屏右 89 ≈ 常规 88 边距。 */
-const MOVES_NAV = [
-  { key:'mode',    src:[1040,125,160,100], dx:-129 },
-  { key:'energy',  src:[1225,50,280,190],  dx:-23  },
-  { key:'time',    src:[2335,70,400,165],  dx:-26  },
-  { key:'weather', src:[3100,48,330,190],  dx:-249 },
-  { key:'climate', src:[3465,48,230,190],  dx:-139 },
-];
-/* 歌词+导航共存（最坏情况：12 全角字 @104 压测；按固定降级顺序 Step 1 减空气组）
- * 剩余：mode115 | energy261 | nav500 | lyricW | weather293 | climate202，均匀平铺 920–3943（右留白 89） */
+const SPAN_X0 = 920, SPAN_X1 = 3943;
+/* 导航态：6 个主行模块 = 模式115 / 能耗261 / 合并导航500 / 时间368 / 天气293 / 右端簇360（丝线下 air 行宽360，空调块120居中）
+ * 均匀档 g=(3023-1897)/5 = 225.2px；右端 3943 → 屏右 89 ≈ 常规 88 */
+function computeNavLayout() {
+  const widths = { mode:115, energy:261, nav:500, time:368, weather:293, cluster:360 };
+  const keys = ['mode','energy','nav','time','weather','cluster'];
+  const sum = keys.reduce((a,k)=>a+widths[k],0);
+  const g = (SPAN_X1 - SPAN_X0 - sum) / (keys.length - 1);
+  let x = SPAN_X0; const pos = {};
+  keys.forEach((k,i)=>{ pos[k] = x; x += widths[k] + g; });
+  pos.gap = g; pos.sum = sum; return pos;
+}
+/* 歌词+导航共存最坏：12 全角字 @104；Step 1 已执行（收起发丝线下 air 排，右端簇 360→空调块 120）
+ * 主行 6 块 = 模式115 / 能耗261 / 导航500 / 歌词W / 天气293 / 空调120；均匀档=(3023-sum)/5 */
 const LYR_LONG = '我把夜色折成一条星河慢走'; // 12 个全角字
 function computeCoexLayout() {
-  ctx.save();
-  font(300, 104, SANS); setLS(10.4);
+  ctx.save(); font(300, 104, SANS); setLS(10.4);
   const lyricW = Math.ceil(ctx.measureText(LYR_LONG).width);
   setLS(0); ctx.restore();
-  const widths = [115, 261, 500, lyricW, 293, 202]; // mode, energy, nav, lyric, weather, climate (air dropped)
-  const sum = widths.reduce((a,b)=>a+b,0);
-  const span = 3943 - 920;
-  const g = (span - sum) / (widths.length - 1);
-  let x = 920; const pos = {};
+  const widths = { mode:115, energy:261, nav:500, lyric:lyricW, weather:293, climate:120 };
   const keys = ['mode','energy','nav','lyric','weather','climate'];
-  keys.forEach((k,i)=>{ pos[k] = x; x += widths[i] + g; });
-  pos.gap = g; pos.lyricW = lyricW; pos.span = span; pos.sum = sum;
-  return pos;
+  const sum = keys.reduce((a,k)=>a+widths[k],0);
+  const g = (SPAN_X1 - SPAN_X0 - sum) / (keys.length - 1);
+  let x = SPAN_X0; const pos = {};
+  keys.forEach((k,i)=>{ pos[k] = x; x += widths[k] + g; });
+  pos.gap = g; pos.lyricW = lyricW; pos.sum = sum; return pos;
 }
+function currentLayout() { return C.layout === 'coex' ? computeCoexLayout() : computeNavLayout(); }
 function computeMoves() {
-  if (C.layout !== 'coex') return MOVES_NAV;
-  const L = computeCoexLayout();
-  return [
+  const L = currentLayout();
+  const moves = [
     { key:'mode',    src:[1040,125,160,100], dx: Math.round(L.mode - 1049) },
     { key:'energy',  src:[1225,50,280,190],  dx: Math.round(L.energy - 1235) },
     { key:'weather', src:[3100,48,330,190],  dx: Math.round(L.weather - 3121) },
-    { key:'climate', src:[3465,48,230,190],  dx: Math.round(L.climate - 3481) },
   ];
+  if (C.layout !== 'coex') moves.push({ key:'time', src:[2335,70,400,165], dx: Math.round(L.time - 2353) });
+  return moves;
 }
 
 function snapshot(src, [sx, sy, sw, sh]) {
@@ -114,27 +117,24 @@ function buildNightLayered(inkBase) {
   const ringSnap = snapshot(inkBase, ringBox);
   const lay = document.createElement('canvas'); lay.width = W; lay.height = H;
   const lc = lay.getContext('2d'); lc.drawImage(inkBase, 0, 0);
-  // 清掉旧红灯区 + 旧指令槽 + 旧时间（coex）
+  // 清掉旧红灯区 + 旧指令槽 + 旧空调/空气区（3460..4032 重画）；coex 再清时间
   lc.clearRect(960, 38, 82, 96);
   lc.clearRect(1535, 48, 345, 130);
-  if (C.layout === 'coex') {
-    lc.clearRect(2320, 60, 450, 180);      // 时间不出，腾给歌词
-    lc.clearRect(3690, 40, 342, 200);      // 降级 Step 1：减空气组整组（腾 286px）
-  }
+  lc.clearRect(3455, 40, 595, 200);
+  if (C.layout === 'coex') lc.clearRect(2320, 60, 450, 180);
   const moves = computeMoves();
   const snaps = moves.map(m => ({ m, snap: snapshot(inkBase, m.src) }));
   for (const { m } of snaps) lc.clearRect(m.src[0], m.src[1], m.src[2], m.src[3]);
   for (const { m, snap } of snaps) lc.drawImage(snap, m.src[0] + m.dx, m.src[1]);
-  // 一组一个重心：天气 18°C；小雨/图标 76 档；气候 设定 21°；风量/柱降半档
-  const sW = moves.find(m=>m.key==='weather'), sC = moves.find(m=>m.key==='climate');
+  // 天气组视觉重量：焦点 18°C；小雨/图标降 76 档
+  const sW = moves.find(m=>m.key==='weather');
   scaleAlpha(lay, [3100 + sW.dx, 48, 330, 80], 0.78);
-  scaleAlpha(lay, [3465 + sC.dx, 128, 230, 34], 0.85);
   return { lay, ringSnap, ringBox };
 }
 
-function drawShiftedPlate(plate) {
+function drawShiftedPlate(plate, dx) {
   ctx.fillStyle = '#010203'; ctx.fillRect(0, 0, W, H);
-  ctx.drawImage(plate, C.bgShift || 0, 0, W, H);
+  ctx.drawImage(plate, dx || 0, 0, W, H);
 }
 function drawMaskedSR(img, x0, x1, sw) {
   // 实拍 SR 帧 1042×284 按 1:1 贴回 [0,0,1042,284]；x<900 全透，900–940 渐隐，x≥940 透明
@@ -231,6 +231,74 @@ function drawNavBlock(x0, y0, isDay) {
   ctx.restore();
 }
 
+/* ---------- 右端簇：空调块（设定/风量，120 宽）+ 发丝线下 air 行（香氛/净化/AQI 均分 360 宽） ---------- */
+function drawAirIcon(kind, cx, cy, col, isDay) {
+  ctx.save();
+  ctx.translate(cx - 10, cy - 10);
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.5; ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.shadowBlur = 0;
+  if (kind === 'scent') {
+    // 精油滴 + 两侧飘散弧
+    ctx.beginPath(); ctx.moveTo(10,2.5); ctx.bezierCurveTo(5,8,4.5,12,10,16.5); ctx.bezierCurveTo(15.5,12,15,8,10,2.5); ctx.closePath(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(10,11.5,2.6,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(3,4.5); ctx.quadraticCurveTo(1,8,2.5,12); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(17,4.5); ctx.quadraticCurveTo(19,8,17.5,12); ctx.stroke();
+  } else if (kind === 'purify') {
+    for (const yy of [5,10,15]) {
+      ctx.beginPath(); ctx.moveTo(2.5,yy); ctx.lineTo(15.5,yy); ctx.stroke();
+      if (yy !== 10) { ctx.beginPath(); ctx.arc(15.8,yy,1.8,-Math.PI/2,Math.PI/2); ctx.stroke(); }
+    }
+    ctx.beginPath(); ctx.moveTo(4,19); ctx.lineTo(10,19); ctx.stroke();
+  } else {
+    // AQI 半圆弧 + 指针 + 底座
+    ctx.beginPath(); ctx.arc(10,12,7.5,Math.PI,0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(10,12); ctx.lineTo(14.2,7.6); ctx.stroke();
+    ctx.beginPath(); ctx.arc(10,12,1.4,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(2.5,17.5); ctx.lineTo(17.5,17.5); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawCabinCluster(xCluster, showAir, isDay) {
+  const clusterW = showAir ? 360 : 120;
+  // 夜间发丝线穿过右端簇（air 图标骑线）；日间由 gaps 补线流程绘制
+  if (!isDay) {
+    ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1; ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.moveTo(xCluster, 172.5); ctx.lineTo(xCluster + clusterW, 172.5); ctx.stroke(); ctx.restore();
+  }
+  // 空调块 120 宽（只留 设定温度 + 风量；无风量柱）
+  ctx.save();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.shadowBlur = 0; setLS(0);
+  font(400, 20, SANS); const wSet = ctx.measureText('设定').width;
+  font(500, 34, SAIRA); const wVal = ctx.measureText('21°').width;
+  const totalW = wSet + 6 + wVal;
+  // showAir：在 360 簇内居中；共存（air 收起）：120 块右对齐到簇右缘（守右端 ~89 留白）
+  const cX = showAir ? xCluster + (clusterW - totalW) / 2 : xCluster + 120 - totalW;
+  const cMain = isDay ? '#0A111E' : '#ffffff';
+  const cSec  = isDay ? '#232F40' : alphaWhite(.76);
+  // 设定 21°
+  font(400, 20, SANS); ctx.fillStyle = cSec; ctx.fillText('设定', cX, 116);
+  font(500, 34, SAIRA); ctx.fillStyle = cMain; ctx.fillText('21°', cX + wSet + 6, 116);
+  // 风量 3
+  font(400, 20, SANS); ctx.fillStyle = cSec; ctx.fillText('风量 3', cX, 148);
+  ctx.restore();
+
+  if (!showAir) return;
+  // air 行：发丝线下方平铺一行，三者在同一基线上均分；图标骑 y=172，文字基线 y=210
+  const centers = [xCluster + 60, xCluster + 180, xCluster + 300];
+  const labels = ['香氛 未接', '净化 未接', 'AQI 42 · 优'];
+  const kinds = ['scent', 'purify', 'aqi'];
+  const colTxt = isDay ? '#232F40' : alphaWhite(.76);
+  for (let i = 0; i < 3; i++) {
+    drawAirIcon(kinds[i], centers[i], 172, colTxt, isDay);
+    ctx.save();
+    ctx.font = `400 20px ${SANS}`; ctx.letterSpacing = '1px'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = colTxt; ctx.shadowBlur = 0;
+    ctx.fillText(labels[i], centers[i], 210);
+    ctx.restore();
+  }
+}
+
 /* ---------- 歌词共存块（最长 10 全角字 @104 压测） ---------- */
 function drawLyrics(x0, w, isDay, songX) {
   const cx = x0 + w / 2;
@@ -296,55 +364,60 @@ function drawDayRing(cx, cy) {
 
 /* ---------- 夜组装 ---------- */
 function drawNight(images) {
+  const L = currentLayout();
   const inkBase = buildNightInk(images.d32);
   const { lay, ringSnap, ringBox } = buildNightLayered(inkBase);
-  drawShiftedPlate(images.plate);
+  // 底板亮带对齐：导航对齐时间中心；共存对齐歌词中心
+  const alignCx = (C.layout === 'coex') ? (L.lyric + L.lyricW / 2) : (L.time + 368 / 2);
+  const bgShift = Math.round(alignCx - 2015.5);
+  drawShiftedPlate(images.plate, bgShift);
   drawMaskedSR(images.srOld, SEAM0, SEAM1, 1042);
   if (NO_UI) return;
 
-  // 模式标柔光（新位置 920..1034）
+  const modeDx = Math.round(L.mode - 1049);
   if (!C.baseOnly) {
-    glowFromCanvas(lay, 900, 125, 175, 100, 'rgb(170,198,202)', 14, .38);
-    glowFromCanvas(lay, 900, 125, 175, 100, 'rgb(170,198,202)', 5, .72);
+    glowFromCanvas(lay, 1040 + modeDx - 10, 125, 175, 100, 'rgb(170,198,202)', 14, .38);
+    glowFromCanvas(lay, 1040 + modeDx - 10, 125, 175, 100, 'rgb(170,198,202)', 5, .72);
   }
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(lay, 0, 0); ctx.restore();
 
-  if (C.layout === 'nav') {
-    drawNavBlock(1650, 80, false);
-  } else {
-    const L = computeCoexLayout();
-    drawNavBlock(Math.round(L.nav), 80, false);
+  drawNavBlock(Math.round(L.nav), 80, false);
+  if (C.layout === 'coex') {
     if (!C.baseOnly) drawLyrics(L.lyric, L.lyricW, false, Math.round(L.weather));
+    drawCabinCluster(Math.round(L.climate), false, false); // Step 1：air 行已收起
+  } else {
+    drawCabinCluster(Math.round(L.cluster), true, false);
   }
   if (!C.baseOnly) drawNightRing(ringSnap, ringBox, RING_X);
 }
 
 /* ---------- 日组装（nav 布局） ---------- */
 function drawDay(images) {
+  const L = computeNavLayout();
   ctx.fillStyle = '#E8EAEE'; ctx.fillRect(0, 0, W, H);
   const day = images.dayRef;
   drawMaskedSR(images.srDay, SEAM0, SEAM1, 1042); // 实拍日 D SR 帧 1042×284 1:1
   if (NO_UI) return;
   const patches = [
-    [2320, 0, 745, 284, -26],     // 时间 2353→2327
-    [3100, 48, 330, 190, -249],   // 天气 3121→2872
-    [3465, 48, 230, 190, -139],   // 气候 3481→3342
-    [3700, 0, 332, 284, 0],       // 空气 原 3721–3943
-    [1040, 125, 160, 100, -129],  // 模式 1049→920
-    [1225, 50, 280, 190, -23],    // 能耗 1235→1212
+    [2320, 0, 745, 284, Math.round(L.time - 2353)],     // 时间
+    [3100, 48, 330, 190, Math.round(L.weather - 3121)], // 天气 W2
+    [1040, 125, 160, 100, Math.round(L.mode - 1049)],   // 模式标
+    [1225, 50, 280, 190, Math.round(L.energy - 1235)],  // 能耗
   ];
   for (const [sx, sy, sw, sh, dx] of patches) ctx.drawImage(day, sx, sy, sw, sh, sx + dx, sy, sw, sh);
-  // 发丝线补齐（贴片间隙；nav 块 1650–2150 断开）
-  const ivs = patches.map(([sx, , sw, , dx]) => [sx + dx, sx + dx + sw]).concat([[1650, 2150]]).sort((a,b)=>a[0]-b[0]);
+  // 发丝线补齐（贴片间隙；nav 块区间断开；右端簇区域由 gaps 自动补线供 air 图标骑线）
+  const navX = Math.round(L.nav);
+  const ivs = patches.map(([sx, , sw, , dx]) => [sx + dx, sx + dx + sw]).concat([[navX, navX + 500]]).sort((a,b)=>a[0]-b[0]);
   const merged = [];
   for (const [a,b] of ivs) { if (a > 3944) continue; const bb = Math.min(b, 3944); if (!merged.length || a > merged[merged.length-1][1]) merged.push([a,bb]); else merged[merged.length-1][1] = Math.max(merged[merged.length-1][1], bb); }
   const gaps = []; let cur = 946;
   for (const [a,b] of merged) { if (a > cur) gaps.push([cur, Math.min(a, 3944)]); cur = Math.max(cur, b); }
   if (cur < 3944) gaps.push([cur, 3944]);
   ctx.save(); ctx.strokeStyle = 'rgba(11,18,32,.52)'; ctx.lineWidth = 1; ctx.shadowBlur = 0;
-  for (const [a,b] of gaps) { if (a >= 1650 && b <= 2150) continue; ctx.beginPath(); ctx.moveTo(a, 172.5); ctx.lineTo(b, 172.5); ctx.stroke(); }
+  for (const [a,b] of gaps) { if (a >= navX && b <= navX + 500) continue; ctx.beginPath(); ctx.moveTo(a, 172.5); ctx.lineTo(b, 172.5); ctx.stroke(); }
   ctx.restore();
-  drawNavBlock(1650, 80, true);
+  drawNavBlock(navX, 80, true);
+  drawCabinCluster(Math.round(L.cluster), true, true);
   if (!C.baseOnly) drawDayRing(RING_X, 72);
 }
 
