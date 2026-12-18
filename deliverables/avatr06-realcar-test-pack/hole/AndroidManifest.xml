@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.avatr06.holetest">
+
+    <!-- 仅用于在远端屏（display 1）挂 TYPE_APPLICATION_OVERLAY 测试叠层 -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <application
+        android:label="Avatr06 HoleTest"
+        android:allowBackup="false"
+        android:hardwareAccelerated="true">
+        <activity
+            android:name=".HoleActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:configChanges="orientation|screenSize|keyboardHidden|density">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".HoleGuideActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|keyboardHidden|density" />
+        <receiver
+            android:name=".HoleControlReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.avatr06.holetest.SET" />
+                <action android:name="com.avatr06.holetest.HIDE" />
+                <action android:name="com.avatr06.holetest.SHOW" />
+                <action android:name="com.avatr06.holetest.STATUS" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
