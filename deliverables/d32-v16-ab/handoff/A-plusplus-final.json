@@ -1,0 +1,648 @@
+{
+  "name": "D-32 A++ v3 final",
+  "version": "A++ v3",
+  "status": "layout_finalized",
+  "date": "2026-12-18",
+  "canvas": {
+    "width": 4032,
+    "height": 284,
+    "color_space": "sRGB",
+    "content_band_y": [
+      48,
+      236
+    ],
+    "hairline_y": 172.5,
+    "safe_right_edge_x": 3944
+  },
+  "sr": {
+    "window": [
+      0,
+      0,
+      1042,
+      284
+    ],
+    "content_right_x_approx": 803,
+    "hole_mask": {
+      "transparent_until_x": 900,
+      "feather_px": 40,
+      "feather_x": [
+        900,
+        940
+      ],
+      "covered_from_x": 940,
+      "overwritten_old_dark_edge_x": [
+        934,
+        1041
+      ],
+      "old_dark_edge_rgb": [
+        8,
+        10,
+        10
+      ]
+    },
+    "seam": {
+      "x0": 900,
+      "x1": 940,
+      "width": 40,
+      "anchor": "mode_block_left_edge_920"
+    },
+    "dynamic_rollback": {
+      "if_ink_enters_900_940": "feather_x=940-980",
+      "if_ink_enters_940_1040": "revert_to_A_1042",
+      "night_pr_verified": false
+    }
+  },
+  "layout": {
+    "content_span": [
+      920,
+      3943
+    ],
+    "span_width": 3023,
+    "uniform_gap_rule": "gap = (3023 - sum(module_widths)) / (module_count - 1); all cross-module gaps >64 => tier 64+",
+    "tier_map": {
+      "24": "intra-module attachment / same-column line spacing only",
+      "32": "intra-module attachment only",
+      "48": "min allowed cross-module floor",
+      "64": "upper bound of regular tier; uniform values exceed it => 64+"
+    },
+    "nav_day": {
+      "sum_widths": 1897,
+      "gap_nominal": 225.2,
+      "module_count": 6,
+      "modules": {
+        "mode": {
+          "x0": 920.0,
+          "x1": 1035.0,
+          "width": 115
+        },
+        "energy": {
+          "x0": 1260.2,
+          "x1": 1521.2,
+          "width": 261
+        },
+        "navigation_block": {
+          "x0": 1746.4,
+          "x1": 2246.4,
+          "width": 500
+        },
+        "time": {
+          "x0": 2471.6,
+          "x1": 2839.6,
+          "width": 368
+        },
+        "weather": {
+          "x0": 3064.8,
+          "x1": 3357.8,
+          "width": 293
+        },
+        "right_cluster": {
+          "x0": 3583.0,
+          "x1": 3943.0,
+          "width": 360
+        }
+      },
+      "measured_ink_gaps": {
+        "mode_energy": 225,
+        "energy_nav": 231,
+        "nav_time": 233,
+        "time_weather": 225,
+        "weather_cluster": 241,
+        "min": 225,
+        "max": 241
+      },
+      "ink_boxes": {
+        "mode": [
+          920,
+          140,
+          1035,
+          203
+        ],
+        "energy": [
+          1260,
+          92,
+          1521,
+          234
+        ],
+        "navigation_block": {
+          "box": [
+            1746,
+            80,
+            2246,
+            194
+          ],
+          "x": 1746,
+          "y": 80,
+          "width": 500,
+          "height": 114,
+          "ink": [
+            1752,
+            86,
+            2239,
+            187
+          ]
+        },
+        "time": [
+          2472,
+          82,
+          2840,
+          222
+        ],
+        "weather": [
+          3065,
+          87,
+          3358,
+          221
+        ],
+        "cluster": [
+          3599,
+          92,
+          3940,
+          213
+        ]
+      },
+      "right_margin": {
+        "ink_px": 92,
+        "box_px": 89,
+        "reference_regular_margin_px": 88
+      }
+    },
+    "coex_worst": {
+      "trigger": "lyric 12 full-width chars = 1353px ink width",
+      "step_applied": 1,
+      "sum_widths": 2692,
+      "gap_nominal": 66.2,
+      "module_count": 6,
+      "modules": {
+        "mode": {
+          "x0": 920.0,
+          "x1": 1035.0,
+          "width": 115
+        },
+        "energy": {
+          "x0": 1101.2,
+          "x1": 1362.2,
+          "width": 261
+        },
+        "navigation_block": {
+          "x0": 1428.4,
+          "x1": 1928.4,
+          "width": 500
+        },
+        "lyrics": {
+          "x0": 1994.6,
+          "x1": 3347.6,
+          "width": 1353
+        },
+        "weather": {
+          "x0": 3413.8,
+          "x1": 3706.8,
+          "width": 293
+        },
+        "climate_block": {
+          "x0": 3773.0,
+          "x1": 3943.0,
+          "width": 170,
+          "align": "right_to_3943"
+        }
+      },
+      "measured_ink_gaps": {
+        "mode_energy": 62,
+        "energy_nav": 68,
+        "nav_lyric": 74,
+        "lyric_weather": 78,
+        "weather_climate": 86,
+        "min": 62,
+        "max": 86
+      },
+      "ink_boxes": {
+        "mode": [
+          920,
+          140,
+          1035,
+          203
+        ],
+        "energy": [
+          1097,
+          92,
+          1358,
+          234
+        ],
+        "navigation_block": {
+          "box": [
+            1428,
+            80,
+            1928,
+            194
+          ],
+          "x": 1428,
+          "y": 80,
+          "width": 500,
+          "height": 114,
+          "ink": [
+            1426,
+            86,
+            1913,
+            187
+          ]
+        },
+        "lyrics": [
+          1987,
+          63,
+          3340,
+          213
+        ],
+        "weather": [
+          3418,
+          56,
+          3711,
+          221
+        ],
+        "climate_block": [
+          3797,
+          92,
+          3942,
+          153
+        ]
+      },
+      "right_margin": {
+        "ink_px": 90,
+        "box_px": 89,
+        "reference_regular_margin_px": 88
+      }
+    }
+  },
+  "typography": {
+    "cjk_sans": [
+      "Noto Sans CJK SC",
+      "Noto Sans SC",
+      "Microsoft YaHei"
+    ],
+    "numeric_sans": [
+      "SairaLocal",
+      "Saira"
+    ],
+    "mode": {
+      "label_px": 48,
+      "sub_px": 13,
+      "sub_text": "COMFORT",
+      "sub_tracking": "expanded",
+      "glow": "double layer (night)"
+    },
+    "energy": {
+      "value_px": 34,
+      "value_font": "Saira",
+      "label_px": 20,
+      "unit_px": 16,
+      "curve_note_px": 15,
+      "curve_data": "placeholder_signal_not_connected"
+    },
+    "navigation": {
+      "arrow_px": 56,
+      "value_px": 64,
+      "value_font": "Saira 500",
+      "unit_px": 26,
+      "unit_text": "m",
+      "micro_label_px": 15,
+      "glow": {
+        "night_color": "rgba(190,216,255,.45)",
+        "night_blur_px": 14
+      }
+    },
+    "time": {
+      "clock_px": 88,
+      "clock_font": "Saira 500",
+      "date_px": 20,
+      "text": "21:47",
+      "date_text": "12月18日 周五 · 预计 21:58 到达"
+    },
+    "lyrics": {
+      "main_px": 104,
+      "main_weight": 300,
+      "main_tracking_px": 10.4,
+      "sub_px": 34,
+      "sub_tracking_px": 3.4,
+      "song_px": 20,
+      "song_font": "Saira 400",
+      "song_tracking_px": 2,
+      "worst_case_text": "我把夜色折成一条星河慢走",
+      "worst_case_ink_width": 1353
+    },
+    "weather": {
+      "temp_px": 40,
+      "condition_px": 40,
+      "sub_px": 20,
+      "header_px": 20
+    },
+    "climate": {
+      "label_px": 20,
+      "temp_px": 34,
+      "temp_font": "Saira 500",
+      "wind_label_px": 20,
+      "bars_count": 5,
+      "bars_active": 3,
+      "bars_inactive": 2
+    },
+    "air_row": {
+      "label_px": 20,
+      "label_tracking_px": 1,
+      "icon_px": 20,
+      "icon_line_width": 1.5
+    },
+    "traffic_light": {
+      "number_px": 36,
+      "number_font": "Saira 500",
+      "label_px": 22,
+      "label_text": "绿灯"
+    }
+  },
+  "colors": {
+    "night": {
+      "background_ref": "placeholder plate",
+      "primary": "#FFFFFF",
+      "secondary": "rgba(255,255,255,.76)",
+      "tertiary": "rgba(255,255,255,.52)",
+      "accent_cyan": "#7ED7FF",
+      "mode": "#8EE9BF",
+      "ring": "#60E2BE",
+      "ring_glow": {
+        "near_px": 6,
+        "near_alpha": 0.36,
+        "far_px": 14,
+        "far_alpha": 0.08
+      },
+      "hairline": "rgba(255,255,255,.12)",
+      "lyric_glow": "rgba(255,196,130,.55)",
+      "lyric_glow_blur_px": 24,
+      "wind_bar_active": "rgba(255,255,255,.92)",
+      "wind_bar_inactive": "rgba(255,255,255,.30)"
+    },
+    "day": {
+      "background": "#E8EAEE",
+      "primary": "#0A111E",
+      "secondary": "#232F40",
+      "tertiary": "rgba(83,98,116,.85)",
+      "ring": "#0A6F5C",
+      "ring_outer": "rgba(91,111,133,.80)",
+      "ring_glow": "rgba(10,111,92,.42)",
+      "ring_glow_blur_px": 5,
+      "ring_glow_offset_y": 1,
+      "hairline": "rgba(11,18,32,.52)",
+      "wind_bar_active": "#0A111E",
+      "wind_bar_inactive": "rgba(35,47,64,.38)",
+      "light_label": "#044438"
+    }
+  },
+  "elements": {
+    "traffic_light": {
+      "center": [
+        781,
+        72
+      ],
+      "ink_box": [
+        759,
+        50,
+        802,
+        117
+      ],
+      "right_edge": 802,
+      "transparent_ring": true,
+      "overlap_sr_pixels": {
+        "night_core_ink": 1114,
+        "day_core_ink": 1460
+      },
+      "contrast_vs_real_sr": {
+        "night_median": 11.64,
+        "night_p10": 9.13,
+        "night_min": 5.72,
+        "day_median": 3.82,
+        "day_p10": 3.45,
+        "day_min": 3.35
+      }
+    },
+    "mode": {
+      "ink_box": [
+        920,
+        140,
+        1035,
+        203
+      ],
+      "left_edge": 920,
+      "seam_anchor": true,
+      "overlap_sr_pixels": {
+        "night_total": 1439,
+        "night_seam_band_920_939": 71,
+        "night_on_plate_940_1034": 1368,
+        "day_total": 1501,
+        "day_seam_band_920_939": 88,
+        "day_on_plate_940_1035": 1413
+      }
+    },
+    "energy": {
+      "ink_box": [
+        1260,
+        92,
+        1521,
+        234
+      ],
+      "width": 261
+    },
+    "navigation_block": {
+      "x": 1746,
+      "y": 80,
+      "width": 500,
+      "height": 114,
+      "ink_box": [
+        1752,
+        86,
+        2239,
+        187
+      ],
+      "road_name": false,
+      "road_name_removed": true,
+      "components": [
+        "arrow",
+        "266m",
+        "unit m",
+        "micro_map_3xSS"
+      ],
+      "micro_scrim": {
+        "night_gradient_rgba": [
+          "rgba(10,12,16,.28)",
+          "rgba(10,12,16,.58)",
+          "rgba(10,12,16,.58)",
+          "rgba(10,12,16,.28)"
+        ],
+        "visible_card_edge": false
+      }
+    },
+    "time": {
+      "ink_box": [
+        2472,
+        82,
+        2840,
+        222
+      ],
+      "slot_width": 368,
+      "hidden_in_coex_worst": true
+    },
+    "lyrics": {
+      "ink_box_in_coex_worst": [
+        1987,
+        63,
+        3340,
+        213
+      ],
+      "ink_width": 1353
+    },
+    "weather": {
+      "ink_box": [
+        3065,
+        87,
+        3358,
+        221
+      ],
+      "width": 293,
+      "focus": "18°C / 小雨"
+    },
+    "climate_block": {
+      "width": 170,
+      "nav_position": {
+        "note": "content centered inside right_cluster x 3583-3943"
+      },
+      "coex_position": {
+        "x0": 3773,
+        "x1": 3943,
+        "align": "right"
+      },
+      "rows": {
+        "set_label": "设定",
+        "set_temp": "21°",
+        "set_baseline_y": 116,
+        "wind_label": "风量 3",
+        "wind_baseline_y": 148
+      },
+      "wind_bars": {
+        "count": 5,
+        "width_px": 11,
+        "gap_px": 6,
+        "heights_px": [
+          12,
+          19,
+          26,
+          33,
+          40
+        ],
+        "bottom_y": 154,
+        "radius_px": 1.5,
+        "active_count": 3,
+        "inactive_count": 2,
+        "source": "v16 style"
+      }
+    },
+    "air_row": {
+      "width": 360,
+      "x0": 3583,
+      "x1": 3943,
+      "items": [
+        {
+          "label": "香氛 未接",
+          "center_x": 3643,
+          "icon": "scent"
+        },
+        {
+          "label": "净化 未接",
+          "center_x": 3763,
+          "icon": "purify"
+        },
+        {
+          "label": "AQI 42 · 优",
+          "center_x": 3883,
+          "icon": "aqi"
+        }
+      ],
+      "icon_center_y": 172,
+      "label_baseline_y": 210,
+      "independent_block": false,
+      "removed_in_step": 1
+    },
+    "hairline": {
+      "y": 172.5,
+      "line_width_px": 1
+    }
+  },
+  "degradation_order": [
+    {
+      "step": 0,
+      "action": "none",
+      "free_px": 0,
+      "cumulative_px": 0,
+      "trigger": "lyric <=11 full-width chars (~<=1237px); 12 chars => gap 28px => step 1"
+    },
+    {
+      "step": 1,
+      "action": "hide air row below hairline (香氛/净化/AQI)",
+      "free_px": 190,
+      "cumulative_px": 190,
+      "cluster_width_change": [
+        360,
+        170
+      ],
+      "applied_in_worst_case": true,
+      "result_gap_nominal": 66.2,
+      "result_gap_ink_range": [
+        62,
+        86
+      ]
+    },
+    {
+      "step": 2,
+      "action": "hide climate block (21° / 风量 3 / 5 bars, 170px)",
+      "free_px": 170,
+      "cumulative_px": 360,
+      "trigger": "approx >=14 full-width chars"
+    },
+    {
+      "step": 3,
+      "action": "hide weather W2 whole group (293px)",
+      "free_px": 293,
+      "cumulative_px": 653,
+      "trigger": "longer lyric"
+    },
+    {
+      "step": 4,
+      "action": "lyrics font 104->96->88->single-line ellipsis",
+      "free_px": null,
+      "cumulative_px": null,
+      "note": "final fallback; fixed left group (mode/energy/nav) never yields"
+    }
+  ],
+  "removed_items_forbidden_to_restore": [
+    "道路名",
+    "胎压",
+    "续航",
+    "歌名卡",
+    "巡航设定车速",
+    "常驻挡位",
+    "体感/湿度/风力"
+  ],
+  "frozen": [
+    "canvas 4032x284 sRGB",
+    "content band y in [48,236)",
+    "hairline y=172.5",
+    "SR window [0,0,1042,284]",
+    "hole mask: x<900 transparent + 900-940 40px feather + cover from 940",
+    "all element positions, sizes, font sizes, tracking, colors, opacity, glow radii",
+    "uniform gaps 225.2 (nav/day) and 66.2 (coex worst)",
+    "right margins 92 ink / 89 box (coex worst 90 ink / 89 box)",
+    "traffic light center (781,72), ink box [759,50,802,117], transparent ring",
+    "mode left edge 920 seam anchor",
+    "navigation block 500x114 with NO road name",
+    "climate block 170px with 5 wind bars",
+    "air row 360px, three items evenly split, icon y=172, label baseline y=210",
+    "degradation order step 0->1->2->3->4, fixed left group never yields"
+  ],
+  "free_for_model": [
+    "background atmosphere rendering layers (far/mid/near depth, bloom/glow, glass/frosted/metal/road reflection material, contact shadows, film grain, color grading, rim light, particles/light trails)",
+    "method, style, model, sampler, steps, CFG, LoRA/reference weights, post-processing"
+  ]
+}
