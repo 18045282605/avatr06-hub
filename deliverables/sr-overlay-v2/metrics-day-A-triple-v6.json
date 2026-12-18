@@ -1,0 +1,656 @@
+{
+  "generated_for": "D-32 日间正极性版（版式沿用 v6，只换皮）",
+  "status": "未实车 / 色值待校准",
+  "canvas": [
+    4032,
+    284
+  ],
+  "sr_slot": [
+    0,
+    0,
+    1042,
+    284
+  ],
+  "measured_sr_right_edge": {
+    "x934_1041_D": {
+      "mean_luma": 234.48,
+      "std": 0.17,
+      "rgb": [
+        232,
+        235,
+        237
+      ]
+    },
+    "x934_1041_P": {
+      "mean_luma": 233.86,
+      "std": 0.0,
+      "rgb": [
+        232,
+        234,
+        238
+      ]
+    },
+    "verdict": "平色（非动态画面）→ 采用单套「实测色起点渐变收口」，无需最小安全色备选"
+  },
+  "seam_gradient": {
+    "from_rgb": [
+      232,
+      234,
+      238
+    ],
+    "to_band": "#CFD9E4",
+    "to_out_band": "#000000",
+    "width_px": 40
+  },
+  "palette": {
+    "band_bg": "#CFD9E4",
+    "band_grad": "linear-gradient(90deg,#D9E1EA 0%,#CFD9E4 45%,#C9D4E0 100%)",
+    "out_band": "#000000",
+    "main_ink": "#0B1220",
+    "secondary_ink": "#253345",
+    "hairline": "rgba(11,18,32,.52)",
+    "go": "#0A6F5C"
+  },
+  "states": {
+    "D-idle": {
+      "sample": "samples/day-D-A-triple-v6-idle-4032x284.png",
+      "gear": "D",
+      "state": "idle",
+      "info_ink_px": {
+        "sr_region": 0,
+        "overlay_region": 27563
+      },
+      "hole_vs_baseline": {
+        "diff_px": 0,
+        "diff_bbox": null,
+        "retained_pct": 100.0
+      },
+      "sr_ink_overlap_px": {
+        "self_car": 0,
+        "car_left_mid": 0,
+        "car_right": 0,
+        "cars_top_row": 0,
+        "label_50": 0,
+        "label_46cm": 0,
+        "label_115cm": 0,
+        "icon_round": 0,
+        "speed_box_padded": 0
+      },
+      "bay_bar_px": {
+        "BAY_x0_300_full_height": 0,
+        "BAR_x40_404_y218_284": 0
+      },
+      "sr_light_bbox": null,
+      "sr_lane_bbox": null,
+      "lane_left_edge": {
+        "first_ink_x": null,
+        "col_ink_x304_px": 0,
+        "steady_col_ink_px_x360_380": 0.0,
+        "hard_edge": false
+      },
+      "seam_delta_luma_x1041_1042": {
+        "full_height_mean_abs": 0.65,
+        "content_band_y48_236_mean_abs": 0.654,
+        "top_band_y0_48_mean_abs": 0.643,
+        "bottom_band_y236_284_mean_abs": 0.643,
+        "max_abs": 2.643
+      },
+      "seam_columns": {
+        "col1041_mean_luma": 234.51,
+        "col1042_mean_luma": 233.86,
+        "col1041_rgb": [
+          232.0,
+          235.0,
+          237.0
+        ],
+        "col1042_rgb": [
+          232.0,
+          234.0,
+          238.0
+        ]
+      },
+      "hairline": {
+        "px_in_sr_region": 0,
+        "px_in_overlay": 2902,
+        "mean_delta_luma_on_line": -106.35,
+        "note": "深墨 rgba(11,18,32,.52) 压在亮底上；数值为发丝线相对底色的亮度差（负值=变暗）"
+      },
+      "overlay_ink_outside_band_px": {
+        "y_lt_48": 0,
+        "y_ge_236": 0
+      },
+      "contrast": {
+        "band_bg_rgb": [
+          206,
+          216,
+          227
+        ],
+        "main_ink_rgb": [
+          10,
+          17,
+          30
+        ],
+        "secondary_ink_rgb": [
+          35,
+          47,
+          64
+        ],
+        "main_ratio": 13.09,
+        "secondary_ratio": 9.38
+      },
+      "space_utilization": {
+        "overlay_ink_pct_of_band": 5.052
+      }
+    },
+    "D-music": {
+      "sample": "samples/day-D-A-triple-v6-music-4032x284.png",
+      "gear": "D",
+      "state": "music",
+      "info_ink_px": {
+        "sr_region": 8149,
+        "overlay_region": 45995
+      },
+      "hole_vs_baseline": {
+        "diff_px": 9366,
+        "diff_bbox": [
+          428,
+          48,
+          1038,
+          122
+        ],
+        "retained_pct": 96.835
+      },
+      "sr_ink_overlap_px": {
+        "self_car": 0,
+        "car_left_mid": 0,
+        "car_right": 0,
+        "cars_top_row": 5488,
+        "label_50": 0,
+        "label_46cm": 0,
+        "label_115cm": 0,
+        "icon_round": 0,
+        "speed_box_padded": 0
+      },
+      "bay_bar_px": {
+        "BAY_x0_300_full_height": 0,
+        "BAR_x40_404_y218_284": 0
+      },
+      "sr_light_bbox": [
+        987,
+        49,
+        1036,
+        121
+      ],
+      "sr_lane_bbox": [
+        429,
+        49,
+        620,
+        83
+      ],
+      "lane_left_edge": {
+        "first_ink_x": null,
+        "col_ink_x304_px": 0,
+        "steady_col_ink_px_x360_380": 0.0,
+        "hard_edge": false
+      },
+      "seam_delta_luma_x1041_1042": {
+        "full_height_mean_abs": 0.65,
+        "content_band_y48_236_mean_abs": 0.654,
+        "top_band_y0_48_mean_abs": 0.643,
+        "bottom_band_y236_284_mean_abs": 0.643,
+        "max_abs": 2.643
+      },
+      "seam_columns": {
+        "col1041_mean_luma": 234.51,
+        "col1042_mean_luma": 233.86,
+        "col1041_rgb": [
+          232.0,
+          235.0,
+          237.0
+        ],
+        "col1042_rgb": [
+          232.0,
+          234.0,
+          238.0
+        ]
+      },
+      "hairline": {
+        "px_in_sr_region": 0,
+        "px_in_overlay": 2902,
+        "mean_delta_luma_on_line": -106.35,
+        "note": "深墨 rgba(11,18,32,.52) 压在亮底上；数值为发丝线相对底色的亮度差（负值=变暗）"
+      },
+      "overlay_ink_outside_band_px": {
+        "y_lt_48": 0,
+        "y_ge_236": 0
+      },
+      "contrast": {
+        "band_bg_rgb": [
+          206,
+          216,
+          227
+        ],
+        "main_ink_rgb": [
+          10,
+          17,
+          30
+        ],
+        "secondary_ink_rgb": [
+          35,
+          47,
+          64
+        ],
+        "main_ratio": 13.09,
+        "secondary_ratio": 9.38
+      },
+      "space_utilization": {
+        "overlay_ink_pct_of_band": 8.431
+      }
+    },
+    "D-nav": {
+      "sample": "samples/day-D-A-triple-v6-nav-4032x284.png",
+      "gear": "D",
+      "state": "nav",
+      "info_ink_px": {
+        "sr_region": 18765,
+        "overlay_region": 40608
+      },
+      "hole_vs_baseline": {
+        "diff_px": 20220,
+        "diff_bbox": [
+          305,
+          48,
+          1038,
+          122
+        ],
+        "retained_pct": 93.167
+      },
+      "sr_ink_overlap_px": {
+        "self_car": 0,
+        "car_left_mid": 0,
+        "car_right": 0,
+        "cars_top_row": 16065,
+        "label_50": 0,
+        "label_46cm": 0,
+        "label_115cm": 0,
+        "icon_round": 0,
+        "speed_box_padded": 0
+      },
+      "bay_bar_px": {
+        "BAY_x0_300_full_height": 0,
+        "BAR_x40_404_y218_284": 0
+      },
+      "sr_light_bbox": [
+        987,
+        49,
+        1036,
+        121
+      ],
+      "sr_lane_bbox": [
+        310,
+        48,
+        812,
+        85
+      ],
+      "lane_left_edge": {
+        "first_ink_x": 310,
+        "col_ink_x304_px": 0,
+        "steady_col_ink_px_x360_380": 34.0,
+        "hard_edge": false
+      },
+      "seam_delta_luma_x1041_1042": {
+        "full_height_mean_abs": 0.65,
+        "content_band_y48_236_mean_abs": 0.654,
+        "top_band_y0_48_mean_abs": 0.643,
+        "bottom_band_y236_284_mean_abs": 0.643,
+        "max_abs": 2.643
+      },
+      "seam_columns": {
+        "col1041_mean_luma": 234.51,
+        "col1042_mean_luma": 233.86,
+        "col1041_rgb": [
+          232.0,
+          235.0,
+          237.0
+        ],
+        "col1042_rgb": [
+          232.0,
+          234.0,
+          238.0
+        ]
+      },
+      "hairline": {
+        "px_in_sr_region": 0,
+        "px_in_overlay": 2480,
+        "mean_delta_luma_on_line": -106.35,
+        "note": "深墨 rgba(11,18,32,.52) 压在亮底上；数值为发丝线相对底色的亮度差（负值=变暗）"
+      },
+      "overlay_ink_outside_band_px": {
+        "y_lt_48": 0,
+        "y_ge_236": 0
+      },
+      "contrast": {
+        "band_bg_rgb": [
+          206,
+          216,
+          227
+        ],
+        "main_ink_rgb": [
+          10,
+          17,
+          30
+        ],
+        "secondary_ink_rgb": [
+          35,
+          47,
+          64
+        ],
+        "main_ratio": 13.09,
+        "secondary_ratio": 9.38
+      },
+      "space_utilization": {
+        "overlay_ink_pct_of_band": 7.443
+      }
+    },
+    "D-both": {
+      "sample": "samples/day-D-A-triple-v6-both-4032x284.png",
+      "gear": "D",
+      "state": "both",
+      "info_ink_px": {
+        "sr_region": 18765,
+        "overlay_region": 52047
+      },
+      "hole_vs_baseline": {
+        "diff_px": 20220,
+        "diff_bbox": [
+          305,
+          48,
+          1038,
+          122
+        ],
+        "retained_pct": 93.167
+      },
+      "sr_ink_overlap_px": {
+        "self_car": 0,
+        "car_left_mid": 0,
+        "car_right": 0,
+        "cars_top_row": 16065,
+        "label_50": 0,
+        "label_46cm": 0,
+        "label_115cm": 0,
+        "icon_round": 0,
+        "speed_box_padded": 0
+      },
+      "bay_bar_px": {
+        "BAY_x0_300_full_height": 0,
+        "BAR_x40_404_y218_284": 0
+      },
+      "sr_light_bbox": [
+        987,
+        49,
+        1036,
+        121
+      ],
+      "sr_lane_bbox": [
+        310,
+        48,
+        812,
+        85
+      ],
+      "lane_left_edge": {
+        "first_ink_x": 310,
+        "col_ink_x304_px": 0,
+        "steady_col_ink_px_x360_380": 34.0,
+        "hard_edge": false
+      },
+      "seam_delta_luma_x1041_1042": {
+        "full_height_mean_abs": 0.65,
+        "content_band_y48_236_mean_abs": 0.654,
+        "top_band_y0_48_mean_abs": 0.643,
+        "bottom_band_y236_284_mean_abs": 0.643,
+        "max_abs": 2.643
+      },
+      "seam_columns": {
+        "col1041_mean_luma": 234.51,
+        "col1042_mean_luma": 233.86,
+        "col1041_rgb": [
+          232.0,
+          235.0,
+          237.0
+        ],
+        "col1042_rgb": [
+          232.0,
+          234.0,
+          238.0
+        ]
+      },
+      "hairline": {
+        "px_in_sr_region": 0,
+        "px_in_overlay": 2902,
+        "mean_delta_luma_on_line": -106.35,
+        "note": "深墨 rgba(11,18,32,.52) 压在亮底上；数值为发丝线相对底色的亮度差（负值=变暗）"
+      },
+      "overlay_ink_outside_band_px": {
+        "y_lt_48": 0,
+        "y_ge_236": 0
+      },
+      "contrast": {
+        "band_bg_rgb": [
+          205,
+          216,
+          227
+        ],
+        "main_ink_rgb": [
+          10,
+          17,
+          30
+        ],
+        "secondary_ink_rgb": [
+          35,
+          47,
+          64
+        ],
+        "main_ratio": 13.07,
+        "secondary_ratio": 9.36
+      },
+      "space_utilization": {
+        "overlay_ink_pct_of_band": 9.54
+      }
+    },
+    "P-nav": {
+      "sample": "samples/day-P-A-triple-v6-nav-4032x284.png",
+      "gear": "P",
+      "state": "nav",
+      "info_ink_px": {
+        "sr_region": 18493,
+        "overlay_region": 40608
+      },
+      "hole_vs_baseline": {
+        "diff_px": 20206,
+        "diff_bbox": [
+          305,
+          48,
+          1038,
+          122
+        ],
+        "retained_pct": 93.172
+      },
+      "sr_ink_overlap_px": {
+        "self_car": 0,
+        "car_left_mid": 0,
+        "car_right": 0,
+        "cars_top_row": 15793,
+        "label_50": 0,
+        "label_46cm": 0,
+        "label_115cm": 0,
+        "icon_round": 0,
+        "speed_box_padded": 0
+      },
+      "bay_bar_px": {
+        "BAY_x0_300_full_height": 0,
+        "BAR_x40_404_y218_284": 0
+      },
+      "sr_light_bbox": [
+        987,
+        49,
+        1036,
+        121
+      ],
+      "sr_lane_bbox": [
+        310,
+        48,
+        812,
+        85
+      ],
+      "lane_left_edge": {
+        "first_ink_x": 310,
+        "col_ink_x304_px": 0,
+        "steady_col_ink_px_x360_380": 34.0,
+        "hard_edge": false
+      },
+      "seam_delta_luma_x1041_1042": {
+        "full_height_mean_abs": 0.007,
+        "content_band_y48_236_mean_abs": 0.011,
+        "top_band_y0_48_mean_abs": 0.0,
+        "bottom_band_y236_284_mean_abs": 0.0,
+        "max_abs": 2.0
+      },
+      "seam_columns": {
+        "col1041_mean_luma": 233.86,
+        "col1042_mean_luma": 233.86,
+        "col1041_rgb": [
+          232.0,
+          234.0,
+          238.0
+        ],
+        "col1042_rgb": [
+          232.0,
+          234.0,
+          238.0
+        ]
+      },
+      "hairline": {
+        "px_in_sr_region": 0,
+        "px_in_overlay": 2480,
+        "mean_delta_luma_on_line": -106.35,
+        "note": "深墨 rgba(11,18,32,.52) 压在亮底上；数值为发丝线相对底色的亮度差（负值=变暗）"
+      },
+      "overlay_ink_outside_band_px": {
+        "y_lt_48": 0,
+        "y_ge_236": 0
+      },
+      "contrast": {
+        "band_bg_rgb": [
+          206,
+          216,
+          227
+        ],
+        "main_ink_rgb": [
+          10,
+          17,
+          30
+        ],
+        "secondary_ink_rgb": [
+          35,
+          47,
+          64
+        ],
+        "main_ratio": 13.09,
+        "secondary_ratio": 9.38
+      },
+      "space_utilization": {
+        "overlay_ink_pct_of_band": 7.443
+      }
+    },
+    "P-idle": {
+      "sample": "samples/day-P-A-triple-v6-idle-4032x284.png",
+      "gear": "P",
+      "state": "idle",
+      "info_ink_px": {
+        "sr_region": 0,
+        "overlay_region": 27563
+      },
+      "hole_vs_baseline": {
+        "diff_px": 0,
+        "diff_bbox": null,
+        "retained_pct": 100.0
+      },
+      "sr_ink_overlap_px": {
+        "self_car": 0,
+        "car_left_mid": 0,
+        "car_right": 0,
+        "cars_top_row": 0,
+        "label_50": 0,
+        "label_46cm": 0,
+        "label_115cm": 0,
+        "icon_round": 0,
+        "speed_box_padded": 0
+      },
+      "bay_bar_px": {
+        "BAY_x0_300_full_height": 0,
+        "BAR_x40_404_y218_284": 0
+      },
+      "sr_light_bbox": null,
+      "sr_lane_bbox": null,
+      "lane_left_edge": {
+        "first_ink_x": null,
+        "col_ink_x304_px": 0,
+        "steady_col_ink_px_x360_380": 0.0,
+        "hard_edge": false
+      },
+      "seam_delta_luma_x1041_1042": {
+        "full_height_mean_abs": 0.007,
+        "content_band_y48_236_mean_abs": 0.011,
+        "top_band_y0_48_mean_abs": 0.0,
+        "bottom_band_y236_284_mean_abs": 0.0,
+        "max_abs": 2.0
+      },
+      "seam_columns": {
+        "col1041_mean_luma": 233.86,
+        "col1042_mean_luma": 233.86,
+        "col1041_rgb": [
+          232.0,
+          234.0,
+          238.0
+        ],
+        "col1042_rgb": [
+          232.0,
+          234.0,
+          238.0
+        ]
+      },
+      "hairline": {
+        "px_in_sr_region": 0,
+        "px_in_overlay": 2902,
+        "mean_delta_luma_on_line": -106.35,
+        "note": "深墨 rgba(11,18,32,.52) 压在亮底上；数值为发丝线相对底色的亮度差（负值=变暗）"
+      },
+      "overlay_ink_outside_band_px": {
+        "y_lt_48": 0,
+        "y_ge_236": 0
+      },
+      "contrast": {
+        "band_bg_rgb": [
+          206,
+          216,
+          227
+        ],
+        "main_ink_rgb": [
+          10,
+          17,
+          30
+        ],
+        "secondary_ink_rgb": [
+          35,
+          47,
+          64
+        ],
+        "main_ratio": 13.09,
+        "secondary_ratio": 9.38
+      },
+      "space_utilization": {
+        "overlay_ink_pct_of_band": 5.052
+      }
+    }
+  }
+}
