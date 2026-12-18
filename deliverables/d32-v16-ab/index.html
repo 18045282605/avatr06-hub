@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>D-32 夜导航 · v16 背景/元素/发光回补对照（A / A+）</title>
+<title>夜导航 A++ · 接缝移到 SR 内容边缘（x900→940）+ 背景亮带对齐 2537</title>
 <style>
   @font-face { font-family:'SairaLocal'; src:url('assets/saira-latin-standard-normal.woff2') format('woff2'); font-weight:100 900; font-display:swap; }
   :root{
@@ -19,7 +19,7 @@
   header{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:24px}
   .kicker{font:600 12px/1.4 "SairaLocal",sans-serif;letter-spacing:.18em;color:var(--cyan);text-transform:uppercase;margin-bottom:10px}
   h1{font-size:26px;line-height:1.35;margin:0 0 10px;letter-spacing:.01em}
-  .sub{color:var(--muted);max-width:1120px}
+  .sub{color:var(--muted);max-width:1180px}
   .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
   .tag{border:1px solid var(--line2);background:var(--panel);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--muted)}
   .tag.ok{color:var(--green);border-color:rgba(126,231,176,.35)}
@@ -37,10 +37,11 @@
   .shot .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px}
   .shot .hd b{font-size:14px}
   .shot .thumb{background:#000;padding:8px 0;overflow-x:auto}
+  .shot .thumb a{display:block}
   .shot .thumb img{display:block;width:100%;height:auto}
   .shot .cap{padding:9px 14px;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}
   .scroll-x{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#000}
-  .scroll-x img{display:block;max-width:none;height:auto}
+  .scroll-x img{display:block;width:100%;height:auto}
   .crops{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:12px}
   .crop{background:#000;border:1px solid var(--line);border-radius:8px;overflow:hidden}
   .crop img{display:block;width:100%;height:auto}
@@ -57,17 +58,16 @@
   .b-keep{color:var(--grey);border-color:rgba(154,164,178,.35);background:rgba(154,164,178,.06)}
   .reason{color:var(--muted)}
   .reason b{color:#c6d2e2;font-weight:600}
-  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chips-wrap{display:flex;flex-wrap:wrap;gap:8px}
   .chip{font-size:12px;padding:2px 7px;border-radius:4px;border:1px solid var(--line2);background:#0b1017;color:var(--muted)}
   .chip.h{color:var(--blue);border-color:rgba(141,185,255,.35)}
-  .chips-wrap{display:flex;flex-wrap:wrap;gap:8px}
   ul{margin:8px 0 0;padding-left:20px}
   li{margin:4px 0}
   .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   @media(max-width:1000px){.two-col{grid-template-columns:1fr}}
   .small{font-size:12px;color:var(--muted)}
   code{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#0a0f16;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:#cfe0f5}
-  .metric{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+  .metric{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
   .metric .m{background:#0b1017;border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:170px}
   .metric .m .v{font:600 18px/1.3 "SairaLocal",sans-serif;color:#fff}
   .metric .m .k{font-size:11px;color:var(--muted)}
@@ -78,130 +78,193 @@
   @media(max-width:1100px){.thumb-strip{grid-template-columns:1fr}}
   .ref{background:#000;border:1px solid var(--line);border-radius:8px;overflow:hidden}
   .ref img{display:block;width:100%;height:auto}
-  .shot .thumb a{display:block}
   .ref .c{padding:8px 12px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);background:var(--panel)}
+  .notice{border-left:3px solid var(--amber);background:rgba(255,199,90,.06);padding:10px 14px;border-radius:0 8px 8px 0;color:#e9d9b6;font-size:13px;margin:12px 0}
+  .strike{text-decoration:line-through;color:var(--dim)}
+  .safe{font-family:"SairaLocal",ui-monospace,monospace}
 </style>
 </head>
 <body>
 <div class="wrap">
 
 <header>
-  <div class="kicker">avatr06 · remote screen · D-32 night nav</div>
-  <h1>D-32 夜导航：v16 背景 / 元素 / 发光回补对照（A / A+）</h1>
-  <div class="sub">方向已定：<b>走 A</b>——布局用现在的 D-32，坐标 / 字号 / 间距 / 四态一律不动；只补 v16 的原背景、元素与发光，SR 洞 <code>[0,0,1042,284]</code> 保留。A+ 只在 A 上做接缝压暗对比（α 0.15–0.3），并标清会压暗 SR。B（v16 全屏）不出，只作背景参考。</div>
+  <div class="kicker">avatr06 · remote screen · D-32 night nav · A++</div>
+  <h1>夜导航 A++：接缝移到 SR 内容边缘（x900→940）+ 背景亮带对齐 2537</h1>
+  <div class="sub">按要求：不在 SR 窗口外沿 x1042 做接缝；改在 <b>SR 显示内容边缘</b>。r4 baseline：SR 内容 bbox 到 x≈803，右侧 934–1041 恒暗 <code>RGB(8,10,10)</code>。旧背景往左铺到 <b>x≈900</b>，40px 渐变到 <b>x≈940</b>，盖掉这段暗边；整张底板右移 <b>521px</b>，亮带 / 底座中心 2015.5 → 2536.5≈<b>2537</b>，对齐 D-32 时间锚 2537 / 歌词中心 2531。D-32 布局、坐标、字号、间距、四态一律不动。旧 A+（x=1042 压暗）<span class="strike">作废</span>，仅存档。</div>
   <div class="tags">
     <span class="tag warn">供圈选 · 非验收</span>
     <span class="tag">2026-12-18</span>
-    <span class="tag">基准：v16 @ 11e6a4d / D-32 A‴ v6</span>
-    <span class="tag ok">背景：sr-old-bg 纯底板 t=13.000s</span>
-    <span class="tag">仓库只读 · 未 commit / push</span>
+    <span class="tag ok">主方案：x900 起渐隐 → x940 满铺</span>
+    <span class="tag warn">动态回退：安全线 940→980 / A 1042</span>
+    <span class="tag">夜 P 独立帧缺失 · 待实车</span>
+    <span class="tag">仓库只读 · 未 push</span>
   </div>
 </header>
 
 <div class="lead">
-  <b>先说结论：</b>夜导航 9 个 D-32 模块中，己方复画的部分 <span class="em">几乎全部能在原位保留</span>；A 只做三件事——① 洞外铺回 v16 纯底板；② 给模式标、266 m 补回 v16 发光（微地图回补 v16 画法）；③ 把 v16 仍缺的「体感 / 湿度 / 风力」补在气候组下方空档。D-32 的坐标、字号、间距、四态<span class="em">一处未动</span>。<b>SR 洞内一律不改</b>：旧图里自带的导引 / 红绿灯保持原样，v16 灯环的 GO 柔光受洞限制未重绘，列为仍缺待裁。
+  <b>结论：</b>A++ 把接缝从 SR 窗口外沿 x1042（A 的硬接缝，均值 |Δluma| 5.06）移到 SR 内容边缘 <b>x900→940</b>（40px 线性 α 渐变），并覆盖 940–1041 的恒暗边 <code>RGB(8,10,10)</code>。样张实测：A++ 渐隐区相邻列 |Δluma| 均值 <b>0.68–0.88</b>（max 4.3），x940–1041 的 (8,10,10) 像素占比从 A 的 <b>86.2%</b> 降到 <b>0%</b>；D-32 红绿灯原位 1012,72 因旧暗边被盖，改从 D-32 墨层重绘在背景上（坐标不动）。底板右移 521px 后，y172 亮带落在 21:47 正下方（2537），与 D-32 构图对齐。
 </div>
 
-<h2>1 · 样张：A / A+（4032×284；总览缩略，点击看原图，局部见裁切）</h2>
+<h2>1 · 样张：A++ vs A（4032×284；点击看原图）</h2>
 <div class="grid2">
   <div class="shot">
-    <div class="hd"><b>A · D-32 布局 + v16 背景/元素/发光（SR 洞保留）</b><span><a href="night-nav-A-4032x284.png">原图 4032×284</a> · <a href="night-nav-A-annotated-4032x416.png">标注版</a></span></div>
-    <div class="thumb"><a href="night-nav-A-4032x284.png"><img src="night-nav-A-4032x284.png" alt="A 夜导航样张 4032×284"></a></div>
-    <div class="cap">洞外：纯底板 + 模式标柔光 + 266 蓝柔光 + v16 微地图画法 + 体感/湿度/风力两行；洞内：旧图占位（含原车 SR / 旧导引 / 旧红绿灯），不改。</div>
+    <div class="hd"><b>A++ · 接缝 x900→940 + 底板右移 521（亮带对齐 2537）</b><span><a href="night-nav-Aplusplus-4032x284.png">原图 4032×284</a> · <a href="night-nav-Aplusplus-annotated-4032x416.png">标注版</a></span></div>
+    <div class="thumb"><a href="night-nav-Aplusplus-4032x284.png"><img src="night-nav-Aplusplus-4032x284.png" alt="A++ 夜导航样张 4032×284"></a></div>
+    <div class="cap">SR 可见 0–900（旧图占位）+ 900–940 线性渐隐；940–1042 铺底板（盖掉暗边）；D-32 红灯 1012 原位重绘；布局不动。</div>
   </div>
   <div class="shot">
-    <div class="hd"><b>A+ · A + 接缝压暗（叠层侧 x1042–1082，α 0.30→0）</b><span><a href="night-nav-Aplus-4032x284.png">原图 4032×284</a> · <a href="night-nav-Aplus-annotated-4032x416.png">标注版</a></span></div>
-    <div class="thumb"><a href="night-nav-Aplus-4032x284.png"><img src="night-nav-Aplus-4032x284.png" alt="A+ 夜导航样张 4032×284"></a></div>
-    <div class="cap">40px 接缝渐变模拟「套滤镜」，<b>不是真滤镜</b>：真滤镜会连 SR 一起压暗；本样张只压叠层侧接缝，不改 SR。图顶已烘焙说明。</div>
+    <div class="hd"><b>A（旧）· 接缝仍在 SR 外沿 x1042（对照）</b><span><a href="night-nav-A-4032x284.png">原图 4032×284</a> · <a href="night-nav-A-annotated-4032x416.png">标注版</a></span></div>
+    <div class="thumb"><a href="night-nav-A-4032x284.png"><img src="night-nav-A-4032x284.png" alt="A 夜导航样张 4032×284"></a></div>
+    <div class="cap">底板未移位：亮带中心在 2015.5（与 D-32 锚 2537 错位 521.5）；SR 暗边 934–1041 露出；跨缝 |Δluma| 均值 5.06。</div>
   </div>
 </div>
 
 <div class="crops">
-  <div class="crop"><img src="assets/crop-A-left.png" alt="A 左侧细节"><div class="c">A 左段：模式标柔光 / 能耗 / 指令槽 + 266 蓝柔光（D-32 原位）</div></div>
-  <div class="crop"><img src="assets/crop-A-mid.png" alt="A 中段细节"><div class="c">A 中段：v16 微地图画法落在 D-32 槽 1895,74（带局部暗衬）+ 时间原位</div></div>
-  <div class="crop"><img src="assets/crop-A-right.png" alt="A 右翼细节"><div class="c">A 右翼：D-32 原位 + 补 v16 体感 / 湿度 / 风力（基线 190 / 220）</div></div>
-  <div class="crop"><img src="assets/crop-A-mode.png" alt="模式标发光细节"><div class="c">模式标 cx1110：舒适色 + 双层柔光（近 5px / 远 14px），坐标不动</div></div>
-  <div class="crop"><img src="assets/crop-A-seam.png" alt="A 接缝"><div class="c">A 接缝（SR 洞右缘 x1042）：硬接缝，无压暗</div></div>
-  <div class="crop"><img src="assets/crop-Aplus-seam.png" alt="A+ 接缝"><div class="c">A+ 接缝：叠层侧 40px 压暗（α0.30→0）；SR 侧未动</div></div>
+  <div class="crop"><img src="assets/crop-Aplusplus-seam.png" alt="A++ 接缝细节"><div class="c">A++ 接缝细节（x760–1160）：SR 内容边缘 → 900–940 渐隐 → 底板；红灯 9 / 绿灯原位重绘；无硬切</div></div>
+  <div class="crop"><img src="assets/crop-Aplusplus-mid.png" alt="A++ 中段"><div class="c">A++ 中段：底板右移 521 后，y172 亮带中心≈2537 落在 21:47 正下方</div></div>
+  <div class="crop"><img src="assets/crop-A-left.png" alt="A++ 左段"><div class="c">A++ 左段：模式标柔光 / 能耗 / 指令槽 + 266 蓝柔光（D-32 原位）</div></div>
+  <div class="crop"><img src="assets/crop-A-right.png" alt="A++ 右翼"><div class="c">A++ 右翼：D-32 原位 + v16 体感 / 湿度 / 风力两行</div></div>
+  <div class="crop"><img src="assets/crop-A-seam.png" alt="A 接缝"><div class="c">A 旧接缝 x1042：SR 暗边外沿硬切</div></div>
+  <div class="crop"><img src="assets/crop-Aplusplus-annotated-seam.png" alt="A++ 标注局部"><div class="c">A++ 标注局部：② 新接缝 900–940；③ 旧暗边 934–1041；④ 红灯 1012 原位重绘</div></div>
 </div>
 
 <h3>标注版（图内编号 + 底部图例）</h3>
-<div class="scroll-x"><a href="night-nav-A-annotated-4032x416.png"><img src="night-nav-A-annotated-4032x416.png" alt="A 标注版" style="width:100%"></a></div>
-<div class="scroll-x" style="margin-top:12px"><a href="night-nav-Aplus-annotated-4032x416.png"><img src="night-nav-Aplus-annotated-4032x416.png" alt="A+ 标注版" style="width:100%"></a></div>
+<div class="scroll-x"><a href="night-nav-Aplusplus-annotated-4032x416.png"><img src="night-nav-Aplusplus-annotated-4032x416.png" alt="A++ 标注版"></a></div>
+<div class="scroll-x" style="margin-top:12px"><a href="night-nav-A-annotated-4032x416.png"><img src="night-nav-A-annotated-4032x416.png" alt="A 标注版"></a></div>
 
-<h3>参考对照（非本次产出）</h3>
-<div class="thumb-strip">
-  <div class="ref"><img src="assets/d32-ref-v5-nav-4032x284.png" alt="D-32 现状"><div class="c"><b>D-32 现状（A‴ v5 夜导航样张）</b>：v6 仅改导引左缘渐隐（x304 α0→x352）与下一句基线 210，主版式一致。平底 <code>#0A0C10</code>，无背景光场、无 266/模式标柔光，微地图为简化占位。</div></div>
-  <div class="ref"><img src="assets/v16-ref-t1-nav-4032x284.png" alt="v16 原样张"><div class="c"><b>v16 原样张（T1-nav）</b>：仅作背景 / 发光 / 元素参考；含用户已删的「星澜路」，本版未恢复。v16 布局为另一套锚点，不用于 A。</div></div>
-</div>
+<div class="notice">旧 A+（在 x=1042 做 α0.30→0 压暗）按要求<b>已作废</b>，不再作为候选；只留存档：<a href="night-nav-Aplus-4032x284.png">旧 A+ 图</a> / <a href="night-nav-Aplus-annotated-4032x416.png">旧 A+ 标注</a>。</div>
 
-<h2>2 · A vs A+：保留 / 丢失 / 接缝观感 / 实现成本</h2>
+<h2>2 · A vs A++：保留 / 丢失 / 接缝观感 / 实现成本</h2>
 <table>
-  <thead><tr><th style="width:120px">项</th><th>A</th><th>A+</th></tr></thead>
+  <thead><tr><th style="width:120px">项</th><th>A</th><th>A++（新，主看）</th></tr></thead>
   <tbody>
     <tr>
       <td><b>做法</b></td>
-      <td>D-32 现状墨层（坐标 / 字号 / 间距 / 四态全不动）+ 洞外铺 sr-old-bg 纯底板 + 回补模式标柔光 / 266 蓝柔光 / v16 微地图画法 / 体感·湿度·风力；SR 洞内旧图占位。</td>
-      <td>A + 叠层侧接缝渐变：<code>x1042→1082（40px）</code> 黑色 α <b>0.30→0</b>；不动 SR 侧。</td>
+      <td>D-32 布局不动 + 洞外铺纯底板（未移位）+ 模式标/266 柔光 + v16 微地图 + 体感两行；SR 可见到 x1042，接缝在 x1042。</td>
+      <td>同 A 的 D-32 布局 / 元素 / 发光；<b>SR 可见收到 x900</b>，900→940 线性渐隐，940→1042 铺底板盖暗边；<b>底板整张右移 521px</b>（亮带 2015.5→2536.5≈2537）；红灯 1012 从 D-32 墨层原位重绘。</td>
     </tr>
     <tr>
       <td><b>保留</b></td>
       <td>
         <div class="chips-wrap">
-          <span class="chip h">D-32 全部坐标/字号/间距/四态</span><span class="chip h">SR 洞 [0,0,1042,284]</span><span class="chip h">洞外 v16 纯底板（极光/地平线/刻度）</span><span class="chip h">模式标舒适色 + 柔光</span><span class="chip h">266 m 蓝柔光 18px</span><span class="chip h">v16 微地图 3×SS 路网/路线</span><span class="chip h">体感 17° / 湿度 72% / 东北风 2 级</span><span class="chip h">D-32 能耗/时间/空气组/气候组原位</span>
+          <span class="chip h">D-32 全部坐标/字号/间距/四态</span><span class="chip h">SR 槽 0–1042 可见</span><span class="chip h">v16 底板（原位）</span><span class="chip h">模式标柔光</span><span class="chip h">266 蓝柔光</span><span class="chip h">v16 微地图</span><span class="chip h">体感/湿度/风力</span>
         </div>
       </td>
-      <td>同 A 全部；额外保留接缝处的层次过渡（视觉上压住亮底板与 SR 的硬切）。</td>
+      <td>同 A 全部；额外：SR 内容边缘到叠层过渡连续（无 x1042 硬切）；<b>旧暗边 934–1041 被盖掉</b>；亮带对齐 2537；D-32 红灯原位保留。</td>
     </tr>
     <tr>
       <td><b>丢失 / 代价</b></td>
+      <td>SR 暗边 934–1041 露出，与底板硬切；亮带错位 521.5px；y172 亮带经过微地图槽需暗衬。</td>
       <td>
         <ul>
-          <li>洞内原 v16 内容不可恢复：原左背景、模式标原槽 404–604、时间小号 404、发丝线 x336–1042。</li>
-          <li>v16 灯环 cx1153 / GO 柔光 14px：D-32 已把红绿灯放进 SR 右上角 1012,72（洞内），本版不改 SR，<b>未重绘</b>。</li>
-          <li>旧纯底板亮带中心≈2016 与 D-32 锚 2537 <b>错位≈521px</b>；亮带 y172 行均≈106 / 峰 239，直接叠在 D-32 平底假设上有可读性风险。</li>
-          <li>体感 / 湿度 / 风力因 D-32 无原槽，分成两行补在气候组下空档（非 v16 单行）。</li>
-          <li>道路名 / 胎压 / 续航 / 歌名卡 / 巡航设定车速 / 常驻挡位：用户明确删除，未恢复。</li>
+          <li>SR 窗口内的 900–1041（内容 bbox≈803 以外的残余 + 934–1041 暗边）被叠层底板覆盖，不再可见（实现上洞由 1042 收到 900 + 40px 羽化）。</li>
+          <li>若动态帧出现车 / 线进入 900–940，会被渐隐吃掉 → 按回退规则退到安全线 940→980（见 §3）。</li>
+          <li>夜 P / R 独立动态帧共享盘未取到，安全线需实车补验。</li>
+          <li>底板右移 521 后，原图右缘 521px（x3511–4032，基本为暗部）被裁掉，不影响构图。</li>
+          <li>用户明确删除六项仍未恢复（道路名 / 胎压 / 续航 / 歌名卡 / 巡航设定车速 / 常驻挡位）。</li>
         </ul>
       </td>
-      <td>同 A，且接缝右侧 40px 叠层被压暗：内容带右条均值 <b>20.44 → 18.13</b>（约 −11%）；A+ 不是真滤镜，<b>不会也不能压暗 SR</b>；若扩宽压暗带到灯环/标签（x≥1083）会压暗绿灯文字与微地图左缘。</td>
     </tr>
     <tr>
       <td><b>接缝观感</b></td>
-      <td>硬接缝：SR 旧图右缘直接切到叠层纯底板。样张实测跨缝 <code>|Δluma|</code>（x1041 vs x1042，内容带）：<b>均值 5.06</b> / 最大 90.3（峰值在 y172 光带）。</td>
-      <td>暗带柔化：同口径 <b>均值 3.86</b> / 最大 60.7；40px 暗带肉眼可见但不突兀。接缝两侧色温/亮度仍不同，不是真正融合。</td>
+      <td>硬接缝：x1041→1042 跨缝 <code>|Δluma|</code> 均值 <b>5.06</b> / 最大 90.3；SR 暗边 (8,10,10) 直接贴底板。</td>
+      <td>柔化：渐隐区相邻列 <code>|Δluma|</code> 均值 <b>0.68–0.88</b> / 最大 4.3（x899→940 逐列）；x940–1041 恒暗 (8,10,10) 像素占比 <b>86.2% → 0%</b>（颜色变到底板暗蓝 RGB≈7,9.4,14.1 + 光带）。</td>
+    </tr>
+    <tr>
+      <td><b>背景亮带</b></td>
+      <td>y172 &gt;180 亮带中心约 <b>2015.5</b>；D-32 时间锚 2537 / 歌词中心 2531 → 偏左约 <b>521px</b>。</td>
+      <td>底板右移 521 → 亮带中心约 <b>2536.5≈2537</b>；样张中亮带正落在 21:47 下方，微地图槽基本避开亮带主峰（右缘仍有少量重叠，保留局部暗衬 0.58）。</td>
     </tr>
     <tr>
       <td><b>实现成本</b></td>
-      <td><b>中</b>。复用 D-32 叠层与洞；主要成本：① 背景从平底换成旧底板/动态光场（本样张为静态纯底板占位）；② 模式标/266 柔光（Canvas shadow 或模糊层）；③ 微地图 3×SS 画法 + 局部暗衬；④ 两行体感文字。坐标零改动，风险集中在「旧底板亮带与 D-32 锚错位」。</td>
-      <td><b>中 + 极小</b>。在 A 上多一段 40px 水平渐变（叠层侧），不碰 SR，无权限/窗口变化；唯一成本是控制 40px 上限与 α≤0.30，避免压暗灯环/标签。</td>
+      <td><b>中</b>：D-32 叠层 + 纯底板 + 柔光 + 微地图 + 体感两行；洞保持 1042。</td>
+      <td><b>中 +（较小增量）</b>：① 洞 mask 由 <code>[0,0,1042,284]</code> 收到 x900，900–940 做 α 0→1 羽化（叠层一侧改绘制/透明区域，不新增窗口，不改 SR）；② 底板 dx=+521；③ 红灯 1012 从 D-32 墨层重绘到新背景上（现有叠层文字层同样可画）；④ 实车补夜 P / R 动态帧验证安全线。</td>
     </tr>
     <tr>
       <td><b>适用</b></td>
-      <td>要完整恢复 v16 氛围与元素，且接受先按旧底板直接叠（错位问题另行圈选处理）。</td>
-      <td>在 A 上进一步柔化接缝，接受叠层侧轻微压暗；<b>不建议真滤镜</b>（会压暗 SR，且洞内不可控）。</td>
+      <td>接受 x1042 硬接缝与底板错位。</td>
+      <td><b>推荐主看</b>：想要接缝在内容边缘、盖掉 SR 暗边、亮带对齐 D-32 锚点；接受洞收到 x900 与动态帧复验成本。</td>
     </tr>
   </tbody>
 </table>
 
 <div class="metric">
-  <div class="m"><div class="v">5.06 → 3.86</div><div class="k">跨缝 |Δluma| 均值（内容带；A → A+）</div></div>
-  <div class="m"><div class="v">90.3 → 60.7</div><div class="k">跨缝 |Δluma| 最大（y172 光带处）</div></div>
-  <div class="m"><div class="v">20.44 → 18.13</div><div class="k">接缝右 40px 均值 luma（A → A+，约 −11%）</div></div>
-  <div class="m"><div class="v">0 px → 0 px</div><div class="k">SR 侧改动（A+ 只压叠层侧）</div></div>
-  <div class="m"><div class="v">≈521 px</div><div class="k">旧底板亮带中心 2016 vs D-32 锚 2537 错位</div></div>
+  <div class="m"><div class="v">5.06 → 0.68–0.88</div><div class="k">接缝 |Δluma| 均值（A x1042 vs A++ x899→940 渐隐区）</div></div>
+  <div class="m"><div class="v">90.3 → 4.3</div><div class="k">接缝 |Δluma| 最大（A vs A++ 渐隐区）</div></div>
+  <div class="m"><div class="v">86.2% → 0%</div><div class="k">x940–1041 中恒暗 RGB(8,10,10) 像素占比</div></div>
+  <div class="m"><div class="v">2015.5 → 2536.5</div><div class="k">底板亮带中心（对齐 2537）</div></div>
+  <div class="m"><div class="v">1042 → 900 + 40px</div><div class="k">SR 可见 / 洞边界（900–940 线性羽化）</div></div>
 </div>
 
-<h2>3 · v16 → D-32 差异对照（含 A 回补处置）</h2>
+<h2>3 · 安全线依据（用了哪些帧 / 哪些列 / 动态风险）</h2>
+<div class="small" style="margin-bottom:8px">口径：内容带 y∈[48,236) 全高 284 像素；luma = 通道均值（0–255）；“暗边” = 恒 <code>RGB(8,10,10)</code>。r4 baseline 给出：SR 内容 bbox 到 x≈803，右侧 934–1041 恒暗。共享盘可用的独立底图：夜 D（A‴ v4/v5 样张左槽，四态共用同一 SR 基帧，v4 与 v5 在 x≥780 差 0 px）+ 日 D baseline + 日 P baseline；<b>夜 P 独立帧缺失</b>（sr-overlay-ref 实拍两张为日间 P/D）。</div>
+<table>
+  <thead><tr><th style="width:170px">帧 / 来源</th><th>关键列实测</th><th style="width:230px">判定</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><b>夜 D · r4 baseline</b><br><span class="small">用户给定口径</span></td>
+      <td>SR 内容 bbox 到 <b>x≈803</b>；右侧 <b>934–1041 恒暗 RGB(8,10,10)</b>。</td>
+      <td>暗边起点 = 934；覆盖区可到 900–1041。</td>
+    </tr>
+    <tr>
+      <td><b>夜 D · 共享盘复测</b><br><span class="small">night-A-triple-v5-nav（idle / music / both 同 SR 基帧）；night-A-triple-v4-nav 同列一致</span></td>
+      <td>
+        x803 mean luma 19.6 / max 52.7（26% &gt;14）｜x860 mean 12.7 / max 24.7｜x880 mean 11.1 / max 20.3｜<b>x900 mean 10.0 / max 15.7（96% &lt;14）</b>｜x920 max 13.0｜<b>x934 max 11.0｜x940 max 11.0</b>｜x960 max 9.7｜x980–1041 = RGB(8,10,10)。首列全列 luma≤14 @<b>x911</b>，≤12 @<b>x925</b>。<br>
+        <span class="small">注：样张 x990–1033 的绿灯环/文字是 D-32 叠层墨，不是 SR 内容；A++ 已从墨层原位重绘。</span>
+      </td>
+      <td><b>安全</b>：880 后无车/线墨迹，900 处仅残余微光（max 15.7），934 起全列恒暗。<b>900 起渐隐 / 940 满铺</b>成立；未见车/线进入 900–1040。</td>
+    </tr>
+    <tr>
+      <td><b>日 D · baseline</b><br><span class="small">sr-day-baseline/day-D-baseline-d1.png</span></td>
+      <td>x803 luma 215.1（车景渐隐）；x880–900 仍有渐变（min 221→225 vs bg 232,235,237）；<b>x900–1041 全部在 bg ±7 内</b>，x928 起全列 ±3；x900–1041 max|Δbg| = <b>7</b>（无 UI/车/线）。</td>
+      <td><b>安全</b>：900–940 覆盖不影响内容；日间底色 <code>#E8EAEE</code> 与 SR 底色近似。</td>
+    </tr>
+    <tr>
+      <td><b>日 P · baseline</b><br><span class="small">sr-day-baseline/day-P-baseline-d1.png</span></td>
+      <td>x780 起已是纯 bg (232,234,238)；<b>x900–1041 max|Δbg| = 0</b>。</td>
+      <td><b>安全</b>：900–1041 无任何内容。</td>
+    </tr>
+    <tr style="background:rgba(255,199,90,.05)">
+      <td><b>夜 P / R / 泊车动态</b><br><span class="small">共享盘无独立帧；sr-overlay-ref 实拍为日间</span></td>
+      <td>未取到夜 P / R 的 4032×284 独立 baseline；共享盘夜 D 只覆盖 D 档 SR 基帧（四态共基帧）。</td>
+      <td><b>动态风险</b>：见下方回退规则；图上黄标；列待实车确认。</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="two-col" style="margin-top:14px">
+  <div class="panel">
+    <h3 style="margin-top:0">安全线结论与回退规则</h3>
+    <ul>
+      <li><b>主方案</b>：SR 可见到 <b>x900</b>；900→940 线性 α 渐隐（40px）；<b>940–1042 满铺底板</b>，盖掉 934–1041 暗边。</li>
+      <li><b>为什么不是 803</b>：803 是内容墨迹最右；840–900 还有渐变残余（max 20.3@880 / 15.7@900），若 803 就切会切到残影；900 处 96% 已 &lt;14，切在 900 最稳。</li>
+      <li><b>回退 1</b>：若实车动态帧（夜 P / R / 泊车 / 导航线）在 <b>900–940</b> 出现车或线，渐隐起点右移到 <b>940</b>、满铺右移到 <b>980</b>（安全线 940→980）。</li>
+      <li><b>回退 2</b>：若 <b>940–1040</b> 也出现墨迹，退回 <b>A 的 x1042 接缝</b>（旧 A+ 压暗仍作废）。</li>
+      <li>回退发生时在样张上用黄线标出安全线位置，并同步改洞 mask（900→940）与阈值，不改 D-32 元素坐标。</li>
+    </ul>
+  </div>
+  <div class="panel">
+    <h3 style="margin-top:0">实现注意（不改 D-32 布局 / 不改 SR 窗口）</h3>
+    <ul>
+      <li>叠层窗口仍 4032×284、层级高于 SR；<b>洞 mask 从 <code>[0,0,1042,284]</code> 收到 <code>[0,0,900,284]</code></b>，900–940 做 α 0→1 羽化（逐列线性），940 起叠层全不透明。</li>
+      <li>SR 窗口 / <code>AdsViewActivity</code> / CarModelActivity 均不改；P↔D 同槽互斥逻辑不变。</li>
+      <li>底板右移 521px：背景层绘制 offset +521（右缘裁掉 521px 暗部）；亮带中心 2015.5→2536.5≈2537。</li>
+      <li>D-32 红绿灯原位 1012,72 原落在旧图暗边里；A++ 从 D-32 墨层（x≥940）提取后重绘在背景上，<b>坐标不动</b>。</li>
+      <li>底板 y172 亮带仍经过微地图槽左部，保留局部暗衬 0.58（待圈选）。</li>
+    </ul>
+  </div>
+</div>
+
+<h2>4 · v16 → D-32 差异对照（含 A++ 处置）</h2>
 <div class="small" style="margin-bottom:8px">分类：<span class="badge b-ok">可原样恢复</span> / <span class="badge b-move">需改位</span> / <span class="badge b-del">必须删除</span>；D-32 保持不动项标 <span class="badge b-keep">D-32 不动</span>。原因四类：SR 洞让位 / 对比度 / 用户明确删除 / 过度简化。</div>
 <table>
   <thead>
     <tr>
       <th style="width:150px">v16 原元素 / 原样式</th>
       <th style="width:290px">D-32 现状</th>
-      <th style="width:180px">差异原因</th>
-      <th style="width:110px">分类</th>
-      <th style="width:290px">A 版回补处置（D-32 布局不动）</th>
+      <th style="width:170px">差异原因</th>
+      <th style="width:105px">分类</th>
+      <th style="width:300px">A++ 处置（D-32 布局不动）</th>
     </tr>
   </thead>
   <tbody>
@@ -211,21 +274,21 @@
       <td>夜平底 <code>#0A0C10</code>；日全高亮底 <code>#E8EAEE</code>；仅 40px 接缝过渡；无极光 / 光带 / 倒影。</td>
       <td class="reason"><b>过度简化</b><br>叠层先做平底保接缝</td>
       <td class="c"><span class="badge b-ok">可原样恢复</span></td>
-      <td><b>已回补（洞外）</b>：sr-old-bg 纯底板 t=13.000s（无闪电、无烤入模式标），SR 洞内保留旧图占位。旧亮带与 D-32 锚错位 521px 列为待圈选。</td>
+      <td><b>已回补</b>：sr-old-bg 纯底板 t=13.000s（无闪电/无烤入模式标），<b>右移 521px</b> 对齐 2537；覆盖到 x900，900–940 渐隐，940–1042 盖旧暗边；SR 窗口内 0–900 保留旧图占位。</td>
     </tr>
     <tr>
       <td><b>z1 光场结构</b>：刻度 / 光流 / 光斑 / 量程 x1496–2536 / 闪电 / 速度线；物后轻压 0.90±0.03。</td>
       <td>无；仅留发丝线与元素，无物后轻压。</td>
       <td class="reason"><b>过度简化</b></td>
       <td class="c"><span class="badge b-ok">可原样恢复</span></td>
-      <td>随纯底板恢复刻度 / 地平线 / 光斑；量程 / 闪电属爆表动态，本静帧不含；物后轻压待动态验收。</td>
+      <td>随纯底板恢复（右移 521 后量程/刻度中心随亮带对齐 2537）；爆表闪电属动态，本静帧不含；物后轻压待动态验收。</td>
     </tr>
     <tr>
       <td><b>发丝线</b>：y=172 / 1px / 白 12% / <code>shadowBlur=0</code> / 物后断开；v16 唯一发丝线。</td>
       <td>y172 / 1px 同；洞内 0 px、x1042 起 40px 淡入；nav 在微地图 x1886–2307 断开；日间改深墨 α.52。</td>
       <td class="reason"><b>SR 洞让位</b>（起点/淡入）<br><b>对比度</b>（日间）</td>
       <td class="c"><span class="badge b-ok">可原样恢复</span></td>
-      <td>夜间参数一致，沿用 D-32 现状发丝线 + 纯底板自带光带；洞内 x&lt;1042 不发墨。</td>
+      <td>沿用 D-32 现状发丝线 + 纯底板自带光带；A++ 接缝移到 900–940 后，发丝线/光带在 900–940 与 SR 内容叠化；洞内 x&lt;900 不发墨。</td>
     </tr>
     <tr>
       <td><b>材质隔离</b>：文字 / 卡片不得有镜像倒影；湿地面只反射背景光场；歌词下方圆点短线 v16 已删。</td>
@@ -239,7 +302,7 @@
       <td>D-32 §11.7 全高 <code>#E8EAEE</code> / <code>#0A111E</code> / <code>#232F40</code> / <code>#536274</code>，色值待实车。</td>
       <td class="reason"><b>对比度</b>（强光可读）<br>叠层日间适配</td>
       <td class="c"><span class="badge b-move">需改位</span></td>
-      <td>本样张仅夜导航；日间另行实车校准，不在本次回补范围。</td>
+      <td>本样张仅夜导航；日间安全线同 x900–940（日 D/P 已核 900–1041 无内容），色值另行实车校准。</td>
     </tr>
 
     <tr class="grp"><td colspan="5">驾驶模式 · 发光 · 灰阶字号</td></tr>
@@ -255,7 +318,7 @@
       <td>去发光：266 / 时间 / 歌词无柔光，灯环无 GO 柔光；日间仅灯环轻投影 dy1 σ2 α.22。</td>
       <td class="reason"><b>过度简化</b><br>为叠层清晰去发光</td>
       <td class="c"><span class="badge b-ok">可原样恢复</span></td>
-      <td><b>已回补</b>：266 蓝柔光 18px、模式标双层柔光；灯环在 SR 槽内未加（受洞限制，列仍缺）；次级保持 0。</td>
+      <td><b>已回补</b>：266 蓝柔光 18px、模式标双层柔光；D-32 红灯（1012,72）已原位重绘但 GO 柔光仍未加（洞内/待裁）；次级保持 0。</td>
     </tr>
     <tr>
       <td><b>驾驶模式色板 + 发光（D-16）</b>：舒适 <code>rgb(170,198,202)</code> 188°；运动 22.5° / 节能 84° / 智能 217.5°；模式标按目标色相 ±6° 且 S≥15%；切换色晕峰值 <code>rgb(244,136,88)</code> α≤.35、≤24px、0–120ms 升 / 120–400ms 回落；常驻色晕 α0；T3 时 ×1.6 + 三三角 + 涟漪 r0→520。</td>
@@ -288,8 +351,8 @@
       <td>不补（原槽在洞内；D-32 大字时间已保留时间信息）。</td>
     </tr>
     <tr>
-      <td><b>导航卡框</b> 640×152 @1696,72（落位框无壳）；<br><b>转向箭头</b> 88×88 @1720,77（线宽 2 圆头圆角 3×SS）；<br><b>距离 266 m</b> 右对齐 2312 基线 152 Saira 88/500 + 蓝柔光 18px；<br><b>前方 · 右转</b> 20/400 +.42em @1836 基线 100 76%；<br><b>路名</b> 34/400 @1836 基线 216。</td>
-      <td>改为<b>指令槽</b> [1553,56,1870,158]：前方·右转 / 箭头 / 266 m 合槽（266 仍大、尖括号 m 20/400）；无卡框；<b>路名已删</b>；无蓝柔光。</td>
+      <td><b>导航卡框</b> 640×152 @1696,72（落位框无壳）；<br><b>转向箭头</b> 88×88 @1720,77；<br><b>距离 266 m</b> 右对齐 2312 基线 152 Saira 88/500 + 蓝柔光 18px；<br><b>前方 · 右转</b> 20/400 +.42em @1836 基线 100 76%；<br><b>路名</b> 34/400 @1836 基线 216。</td>
+      <td>改为<b>指令槽</b> [1553,56,1870,158]：前方·右转 / 箭头 / 266 m 合槽（266 仍大、单位 m 20/400）；无卡框；<b>路名已删</b>；无蓝柔光。</td>
       <td class="reason"><b>重排</b>（非洞直接冲突）<br><b>用户明确删除</b>（路名）<br><b>过度简化</b>（去柔光）</td>
       <td class="c"><span class="badge b-ok">可原样恢复</span><br><span class="badge b-del" style="margin-top:4px">路名必须删除</span></td>
       <td><b>已回补</b>：指令槽 / 箭头 / 266m 全部保持 D-32 原位字号，补 266 蓝柔光 18px；道路名不恢复。</td>
@@ -299,35 +362,35 @@
       <td>移到 <b>1895,74</b>；简化为直路网格占位 + 「静态占位 · MAP」标注；共存态删微地图（P1）。</td>
       <td class="reason"><b>重排</b>（非洞冲突）<br><b>过度简化</b>（占位化）</td>
       <td class="c"><span class="badge b-ok">可原样恢复</span></td>
-      <td><b>已回补 v16 画法</b>：槽位仍为 D-32 的 1895,74（406×135），重绘 3×SS 路网 / 路线 / 起终点，保留「静态占位·MAP」标注；加局部暗衬 0.58 压旧底板亮带（待圈选）。</td>
+      <td><b>已回补 v16 画法</b>：槽位仍为 D-32 的 1895,74（406×135），重绘 3×SS 路网 / 路线 / 起终点，保留「静态占位·MAP」标注；局部暗衬 0.58（亮带右移后仍轻微经过槽内，待圈选）。</td>
     </tr>
     <tr>
       <td><b>灯环</b>：cx1153 cy172 r36；亮弧 4.5px + GO 柔光 <code>shadowBlur 14</code>；暗轨 3.6px 白 30%；顶缺口 24° / 336° 域；数字 Saira 42/500；<code>绿灯</code> 30 @基线130、<code>前方路口</code> 30 @基线232；<b>HUD 距离分级</b>（&gt;200 只距离 / 50–200 加路口名 / &lt;50 加倒计时与绿灯文字）。</td>
       <td>环移到 SR 右上角 <b>(1012,72)</b>（bbox 990–1033×50–117，距接缝 9px）；无 GO 柔光；无距离分级表，红绿灯四态常驻。</td>
       <td class="reason"><b>SR 洞让位</b>（挤入 SR 角）<br><b>过度简化</b>（去分级/柔光）</td>
-      <td class="c"><span class="badge b-move">需改位</span><br><span class="chip" style="margin-top:4px">落 SR 洞内</span></td>
-      <td>D-32 环位 1012 在 SR 洞内：A 不改洞，由旧图占位承载；<b>GO 柔光未重绘</b>，列为仍缺待裁（原车 SR 提供或特例叠画）。HUD 分级逻辑可恢复。</td>
+      <td class="c"><span class="badge b-move">需改位</span><br><span class="chip" style="margin-top:4px">落旧暗边区</span></td>
+      <td>A++ 盖掉 940–1041 暗边后，把红绿灯 / 绿灯标签从 D-32 墨层原位（1012,72）重绘到新背景上，<b>坐标不动</b>；GO 柔光仍未加（待裁）；HUD 分级逻辑可恢复。</td>
     </tr>
     <tr>
       <td><b>导引 / 车道指示</b>：v16 信息层不自绘，由原车 SR 承担（v16 仅登记车速覆盖区 X57–243 y87–184、BAR x40–404 y≥218 禁墨）。</td>
       <td>D-32 在 SR 区叠画导引 [313,48,812,85]（左缘 x304 α0→x352），红绿灯 1012 同落 SR 区；样张由旧底图 + 叠画共同呈现。</td>
       <td class="reason"><b>SR 洞让位</b><br>SR 复合元素</td>
       <td class="c"><span class="badge b-del">必须让位</span></td>
-      <td>保持 D-32 旧图占位自带，不重绘、不移动；洞内 0 改动。</td>
+      <td>A++ 中导引仍在 SR 可见区（x313–812 &lt; 900）由旧图占位保留，不重绘、不移动；900–940 渐隐区不涉导引。</td>
     </tr>
     <tr>
       <td><b>SR 洞 / 车速覆盖区 / BAY·BAR</b>：v16 无洞；车速覆盖区 X57–243×y87–184 禁可读文字；BAY 已取消；BAR x40–404 y≥218 禁墨。</td>
-      <td>SR 洞 <code>[0,0,1042,284]</code>（实车已核：差集 bbox 严格、洞内保留率 93.6–100%、6 帧无闪）；洞内可读文字 0。</td>
+      <td>SR 洞 <code>[0,0,1042,284]</code>（实车已核）；洞内可读文字 0；SR 窗 934–1041 恒暗边。</td>
       <td class="reason"><b>SR 洞让位</b>（原车 SR 槽）</td>
       <td class="c"><span class="badge b-del">必须让位</span></td>
-      <td>洞保留；旧图占位（原车 SR + 旧导引/红绿灯）；洞外背景/文字不再受 BAY/BAR 限制。</td>
+      <td>A++：<b>洞收到 [0,0,900,284] + 900–940 α 羽化</b>（SR 窗口仍 1042 不改）；覆盖 940–1042 暗边；洞内 x&lt;900 仍 0 可读文字。</td>
     </tr>
     <tr>
       <td><b>时间大字（T0）</b>：<code>21:47</code> Saira 100/500 wdth125，居中 2016，基线 152，框 1776–2256；T1-nav 无大字时间。</td>
       <td>T0 / 导航态均出大字时间；导航锚 <b>2537</b>，bbox [2353,82,2721,222] / 空闲 [2360,82,2713,222] + 副行日期/到达时间。</td>
       <td class="reason"><b>重排</b>（非洞冲突）<br>常驻时间</td>
       <td class="c"><span class="badge b-move">需改位</span></td>
-      <td>保持 D-32 锚 2537 与副行不动（布局不动）。</td>
+      <td>保持 D-32 锚 2537 与副行不动；A++ 底板亮带已对齐 2537。</td>
     </tr>
 
     <tr class="grp"><td colspan="5">右翼 · 卡片 · 状态元素</td></tr>
@@ -357,7 +420,7 @@
       <td>D-32 §4.10.5 状态表全部保留；非 D-32 形态仍按 v16 字号（96）；坐标 / 字号按 D-32 状态表不动。</td>
       <td class="reason">非本样张范围<br>沿用 v16</td>
       <td class="c"><span class="badge b-keep">D-32 不动</span></td>
-      <td>本版只出夜导航 A / A+；其余形态沿用 D-32，背景 / 发光回补规则同 A。</td>
+      <td>本版只出夜导航 A / A++；其余形态沿用 D-32；接缝 x900–940 与背景右移规则同 A++。</td>
     </tr>
   </tbody>
 </table>
@@ -366,10 +429,10 @@
   <div class="panel">
     <h3 style="margin-top:0">D-32 新增 / 改排（保留现状，不回填 v16）</h3>
     <ul>
-      <li><b>能耗 + 曲线占位</b>：14.2 kWh/100km + 曲线 y180–208 + 「能耗曲线 · 占位（信号未接）」；v16 T1-nav 无此模块，A 保持 D-32 原位。</li>
-      <li><b>大字时间 21:47 + 副行</b>：「12月18日 周五 · 预计 21:58 到达」；锚 2537，D-32 新增常驻信息。</li>
-      <li><b>空气组线性图标</b>：香氛 / 净化 / AQI 20×20 1.5px 线图标 + 「未接」显式占位；v16 为 20 号文字读数，A 保持 D-32。</li>
-      <li><b>模式标位 cx1110</b>（原 404→1049–1164）：D-32 已改位，A 不动坐标，只补发光。</li>
+      <li><b>能耗 + 曲线占位</b>：14.2 kWh/100km + 曲线 y180–208 + 「能耗曲线 · 占位（信号未接）」；v16 T1-nav 无此模块，A++ 保持 D-32 原位。</li>
+      <li><b>大字时间 21:47 + 副行</b>：「12月18日 周五 · 预计 21:58 到达」；锚 2537，A++ 亮带已对齐。</li>
+      <li><b>空气组线性图标</b>：香氛 / 净化 / AQI 20×20 1.5px 线图标 + 「未接」显式占位。</li>
+      <li><b>模式标位 cx1110</b>：D-32 已改位，A++ 不动坐标，只补发光。</li>
     </ul>
   </div>
   <div class="panel" style="border-color:rgba(255,107,107,.35)">
@@ -382,49 +445,52 @@
       <span class="chip" style="color:var(--red);border-color:rgba(255,107,107,.4)">巡航设定车速</span>
       <span class="chip" style="color:var(--red);border-color:rgba(255,107,107,.4)">常驻挡位</span>
     </div>
-    <div class="small" style="margin-top:10px">以上六项在 A / A+ 均未出现；v16 原样张中的「星澜路」仅作样式参考，未回填。</div>
+    <div class="small" style="margin-top:10px">以上六项在 A / A++ 均未出现；v16 原样张中的「星澜路」仅作样式参考，未回填。</div>
   </div>
 </div>
 
-<h2>4 · 仍缺 / 必须让位 / 待圈选</h2>
+<h2>5 · 仍缺 / 必须让位 / 待圈选</h2>
 <div class="two-col">
   <div class="panel">
-    <h3 style="margin-top:0">仍缺（A / A+ 未补或受洞限制）</h3>
+    <h3 style="margin-top:0">仍缺（A++ 未补或受洞限制）</h3>
     <ul>
-      <li><b>灯环 GO 柔光 14px</b>：D-32 红绿灯在 SR 右上角 1012,72（洞内），本版不改 SR → 未重绘；需原车 SR 提供或另裁特例。</li>
-      <li><b>导引 / 车道指示</b>：随旧图占位保留，未按 v16 细化；洞内 0 改动。</li>
+      <li><b>灯环 GO 柔光 14px</b>：D-32 红灯 1012 已原位重绘在背景上，但 GO 柔光未加（原图在旧暗边内；柔光外扩会进 940–980 已覆盖区，是否重绘待裁）。</li>
+      <li><b>导引 / 车道指示</b>：随旧图占位保留（x313–812 全在 SR 可见区），未按 v16 细化。</li>
       <li><b>T3 模式高亮 / 模式切换色晕 / 模式涟漪</b>：动态规则未在静帧体现，可恢复。</li>
-      <li><b>HUD 距离分级</b>：D-32 常驻完整信息；v16 的分级显隐逻辑未改 D-32 状态表。</li>
+      <li><b>HUD 距离分级</b>：D-32 常驻完整信息；v16 分级显隐逻辑未改 D-32 状态表。</li>
       <li><b>音乐翼其余元素</b>（歌手 / 进度 / 时间码 / 电平柱）：D-32 未留槽位。</li>
       <li><b>v16 歌词 96 / 下一句 42</b>：D-32 已改 104 / 34（用户裁定），未回退。</li>
     </ul>
   </div>
   <div class="panel">
-    <h3 style="margin-top:0">必须让位（SR 洞 [0,0,1042,284]）</h3>
+    <h3 style="margin-top:0">必须让位（A++ 接缝 x900→940 / SR 窗内）</h3>
     <ul>
-      <li>洞内原 v16 内容：原左背景、原模式标槽 404–604、时间小号 404、发丝线 x336–1042、原车速覆盖区 / BAY / BAR 规则。</li>
-      <li>D-32 红绿灯 1012,72 与导引 313–812：按 D-32 现状落洞内，由旧图占位 / 原车 SR 承载，不重绘。</li>
-      <li>用户明确删除六项：道路名 / 胎压 / 续航 / 歌名卡 / 巡航设定车速 / 常驻挡位（不是让位，是不可恢复）。</li>
+      <li>SR 窗内 900–1041：内容 bbox≈803 以外的残余微光 + 934–1041 暗边，被叠层底板覆盖（实现上洞收到 900 + 40px 羽化）。</li>
+      <li>旧图占位中的红灯（1012,72）被底板盖住后，已从 D-32 墨层原位重绘（坐标不动）；不是让位。</li>
+      <li>洞内 0–900：原 v16 左背景、原模式标槽 404–604、时间小号 404、发丝线 x336–900 等仍在洞内，不恢复。</li>
+      <li>用户明确删除六项：道路名 / 胎压 / 续航 / 歌名卡 / 巡航设定车速 / 常驻挡位（不可恢复）。</li>
     </ul>
   </div>
 </div>
 
 <div class="panel ask" style="margin-top:16px">
-  <h3 style="margin-top:0">请用户圈选（先选，不送验收）</h3>
+  <h3 style="margin-top:0">请用户圈选（先看，不送验收）</h3>
   <ol>
-    <li class="q"><b>A 还是 A+？</b> A = 硬接缝、无叠层压暗；A+ = 叠层侧 40px 接缝压暗（α0.30→0，均值 luma −11%，不压 SR）。</li>
-    <li><b>旧纯底板亮带错位（≈521px）怎么处理？</b> 纯底板亮带 / 底座中心≈2016，D-32 锚点 2537；可选：接受现状 / 允许底板水平平移 521px / 允许局部暗衬 / 换爆点帧（需盖掉烤入的「运动 SPORT」模式标）。</li>
-    <li><b>微地图槽局部暗衬 0.58</b>（压住旧底板亮带，避免穿过微地图）是否保留？去掉则完全无壳，但 y172 亮带会穿过地图。</li>
-    <li><b>体感 / 湿度 / 风力</b> 补在气候组下方空档（3481，基线 190/220，分两行，20号 76%）是否接受？或改为不做（回到 D-32 现状）。</li>
-    <li><b>灯环 GO 柔光</b>：接受留在洞内不补（原车 SR 承担），还是要另裁特例 / 改位？</li>
-    <li><b>旧底板下 y172 亮带对比度</b>：D-32 元素跨 y172（模式标底部、微地图）需实车/静态复测；是否允许在跨带模块加局部暗衬？</li>
+    <li class="q"><b>A++ 是否作为定稿方向？</b> 接缝 x900→940（40px 渐隐），底板右移 521 对齐 2537；旧 A+（x1042 压暗）作废。</li>
+    <li><b>洞 mask 收到 x900（+900–940 羽化）</b> 是否接受？SR 窗口仍 1042 不改；需要叠层在这 40px 做 α 羽化并盖掉暗边。</li>
+    <li><b>动态安全线</b>：共享盘无夜 P / R 独立帧；是否按「900→940 主方案 + 若 900–940 进车/线退至 940→980 + 若 940–1040 进墨退回 A 1042」执行并实车补验？</li>
+    <li><b>红灯 1012 的 GO 柔光</b>：先在背景上重绘无柔光版（本样张），还是同时补 14px GO 柔光（会进入 940–980 覆盖区）？</li>
+    <li><b>微地图槽局部暗衬 0.58</b>：亮带右移后仍轻微经过槽内，是否保留？</li>
+    <li><b>体感 / 湿度 / 风力</b>：补在气候组下空档（3481，基线 190/220，两行）是否接受？</li>
   </ol>
 </div>
 
+<div class="notice">证据边界：夜 D 复测来自共享盘 A‴ v4/v5 样张左 1042px（四态共用同一 SR 基帧，v4 与 v5 在 x≥780 差 0 px）；日 D/P 来自 sr-day-baseline 原图；夜 P / R 无独立 4032×284 帧（sr-overlay-ref 两张实拍为日间）。所有动态安全线结论待实车补验。</div>
+
 <footer>
-  文件：<a href="night-nav-A-4032x284.png">night-nav-A-4032x284.png</a> · <a href="night-nav-Aplus-4032x284.png">night-nav-Aplus-4032x284.png</a> · <a href="night-nav-A-annotated-4032x416.png">A 标注版</a> · <a href="night-nav-Aplus-annotated-4032x416.png">A+ 标注版</a> · 渲染源 <a href="render.html">render.html</a><br>
-  基准：v16 规格 @ <code>spec/info-layer-v16</code> / <code>11e6a4d</code>；D-32 规格（§4.10 / §11.7）与 v5/v6 样张；背景：<code>sr-old-bg/source.md</code> 指向的纯底板 <code>plate-v13-t13-4032x284.png</code>（t=13.000s，无闪电/无烤入模式标）。<br>
-  本页为供圈选草案，不是验收；仓库源码未改动、未 commit / push。微地图 / 能耗曲线为显式占位数据。
+  文件：<a href="night-nav-Aplusplus-4032x284.png">night-nav-Aplusplus-4032x284.png</a> · <a href="night-nav-Aplusplus-annotated-4032x416.png">A++ 标注版</a> · <a href="night-nav-A-4032x284.png">A 对照</a> · <a href="night-nav-A-annotated-4032x416.png">A 标注版</a> · 渲染源 <a href="render.html">render.html</a><br>
+  基准：v16 规格 @ <code>spec/info-layer-v16</code> / <code>11e6a4d</code>；D-32 规格（§4.10 / §11.7）与 v5/v6 样张；背景：<code>sr-old-bg/source.md</code> 指向的纯底板 <code>plate-v13-t13-4032x284.png</code>（t=13.000s）；r4 baseline 暗边口径：内容 bbox≈803，934–1041 恒 RGB(8,10,10)。<br>
+  本页为供圈选草案，不是验收；未改业务源码、未 push。微地图 / 能耗曲线为显式占位数据。
 </footer>
 
 </div>

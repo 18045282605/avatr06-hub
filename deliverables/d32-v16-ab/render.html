@@ -22,6 +22,9 @@ const params = new URLSearchParams(location.search);
 const MODE = params.get('mode') || 'A';
 const ANNOT = params.get('annot') === '1';
 const ADD_BODY = params.get('body') !== '0';
+const SEAM_X0 = (MODE === 'A++') ? 900 : 1042;       // A++：背景盖到 SR 内容边缘（900→940 渐变）
+const SEAM_X1 = (MODE === 'A++') ? 940 : 1042;
+const BG_SHIFT = (MODE === 'A++') ? 521 : 0;        // A++：底板右移 521px，亮带中心 2016→2537
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 
@@ -57,14 +60,15 @@ function buildD32Ink(sampleImg) {
   x.drawImage(sampleImg, 0, 0, W, H);
   const img = x.getImageData(0, 0, W, H);
   const d = img.data;
+  const INK_X0 = (MODE === 'A++') ? 940 : HOLE_W; // A++：940 起是恒暗边，只留 D-32 叠层墨（红灯 990–1033 等）
   for (let py = 0; py < H; py++) {
     const inBand = py >= 48 && py < 236;
     const br = inBand ? 10 : 0, bg = inBand ? 12 : 0, bb = inBand ? 16 : 0;
-    for (let px = 0; px < HOLE_W; px++) {
+    for (let px = 0; px < INK_X0; px++) {
       const i = (py * W + px) * 4;
       d[i] = d[i + 1] = d[i + 2] = d[i + 3] = 0;
     }
-    for (let px = HOLE_W; px < W; px++) {
+    for (let px = INK_X0; px < W; px++) {
       // 微地图槽区域清零：稍后用 v16 精细微地图在 D-32 现槽位重画
       if (px >= 1880 && px < 2310 && py >= 48 && py < 236) {
         const i = (py * W + px) * 4;
@@ -258,6 +262,87 @@ function drawAnnotations(mode) {
   ctx.drawImage(base, 0, 0);
 
   const GREEN = '#7EE7B0', AMBER = '#FFC75A', RED = '#FF6B6B', CYAN = '#7FD7FF', GREY = '#9AA4B2';
+  let items;
+
+  if (mode === 'A++') {
+    // SR 窗口仍 0..1042；实际可见 / 遮罩区
+    box(0.5, 0.5, 899, 283, RED, [10, 6]);
+    badge(1, 26, 28, RED);
+    box(900, 2, 40, 280, AMBER, [4, 4]);
+    badge(2, 920, 26, AMBER);
+    box(934, 48, 107, 188, CYAN, [4, 4]);
+    badge(3, 1028, 34, CYAN);
+
+    box(983, 42, 58, 84, GREEN);
+    badge(4, 990, 34, GREEN);
+
+    box(1042, 130, 128, 86, GREEN);
+    badge(5, 1052, 120, GREEN);
+
+    box(1228, 54, 276, 184, GREY, [4, 4]);
+    badge(6, 1250, 44, GREY);
+
+    box(1548, 52, 328, 112, GREEN);
+    badge(7, 1570, 42, GREEN);
+
+    box(1888, 70, 418, 142, GREEN);
+    badge(8, 1905, 60, GREEN);
+
+    box(2346, 76, 382, 152, GREY, [4, 4]);
+    badge(9, 2362, 65, GREY);
+
+    box(3110, 48, 846, 190, GREEN);
+    badge(10, 3130, 38, GREEN);
+
+    box(1834, 186, 380, 42, GREY, [4, 4]);
+    badge(11, 1850, 174, GREY);
+
+    // 背景亮带对齐提示
+    badge(12, 2537, 30, CYAN);
+
+    items = [
+      [1, RED,   'SR 可见区 0–900（旧图占位）；SR 窗口仍 [0,0,1042,284]，实现上洞收到 900 + 40px α 羽化'],
+      [2, AMBER, '新接缝：旧背景铺到 x900，40px 线性渐变到 x940（α0→1）；取代 A 在 x1042 的接缝'],
+      [3, CYAN,  '被盖掉的旧暗边：SR 934–1041 恒 RGB(8,10,10)（r4 baseline / 夜 D 复测）；A++ 不再露出'],
+      [4, GREEN, 'D-32 红绿灯原位 1012,72：旧图暗边被盖后从 D-32 墨层重绘在背景上，坐标不动'],
+      [5, GREEN, '模式标 cx1110 原位 + 舒适色双层柔光（近 5px / 远 14px）'],
+      [6, GREY,  '能耗 + 曲线占位：D-32 原位不动'],
+      [7, GREEN, '指令槽 / 箭头 / 266m 原位 + 266 蓝柔光 18px'],
+      [8, GREEN, '微地图 1895,74 原位 + v16 3×SS 路网/路线 + 局部暗衬 0.58'],
+      [9, GREY,  '时间 21:47 + 副行：D-32 原位不动'],
+      [10, GREEN,'右翼原位不动 + 恢复体感/湿度/风力（气候组下空档，两行）'],
+      [11, GREY, '用户明确删除（未恢复）：道路名 · 胎压 · 续航 · 歌名卡 · 巡航设定车速 · 常驻挡位'],
+      [12, CYAN, '底板右移 521px：亮带 / 底座中心 2015.5 → 2536.5≈2537，对齐 D-32 时间锚 2537 / 歌词中心 2531'],
+    ];
+    if (true) {
+      const extra2 = extra;
+      ctx.save();
+      ctx.fillStyle = '#07090c'; ctx.fillRect(0, H, W, extra2);
+      ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.beginPath(); ctx.moveTo(0, H + .5); ctx.lineTo(W, H + .5); ctx.stroke();
+      const colW = 1990, rowH = 20, y0 = H + 22;
+      font(400, 15, SANS); ctx.textBaseline = 'middle';
+      items.forEach((it, i) => {
+        const col = i < 6 ? 0 : 1;
+        const row = i < 6 ? i : i - 6;
+        const x = 24 + col * colW;
+        const y = y0 + row * rowH;
+        const [no, colr, text] = it;
+        ctx.beginPath(); ctx.arc(x + 9, y, 9, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(4,8,12,.92)'; ctx.fill();
+        ctx.strokeStyle = colr; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = colr; font(700, 12, SAIRA);
+        ctx.textAlign = 'center'; ctx.fillText(String(no), x + 9, y + 0.5);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#d6dde6'; font(400, 15, SANS);
+        ctx.fillText(text, x + 26, y + 0.5);
+      });
+      ctx.fillStyle = 'rgba(255,220,140,.9)'; font(400, 14, SANS);
+      ctx.textAlign = 'right';
+      ctx.fillText('供圈选 · 非验收 · 布局=D-32 现状不动 · 动态风险：若实车帧车/线进入 900–940 → 退到安全线 940→980；进入 940–1040 → 退回 A（1042）', W - 24, H + extra - 12);
+      ctx.restore();
+      return;
+    }
+  }
 
   // 编号框/徽章
   box(0.5, 0.5, 1041, 283, RED, [10, 6]);
@@ -299,7 +384,7 @@ function drawAnnotations(mode) {
   ctx.fillStyle = '#07090c'; ctx.fillRect(0, H, W, extra);
   ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.beginPath(); ctx.moveTo(0, H + .5); ctx.lineTo(W, H + .5); ctx.stroke();
 
-  const items = [
+  items = [
     [1, RED,   'SR 洞 [0,0,1042,284] 保留·遮罩（旧图占位，不改洞内）'],
     [2, CYAN,  '背景回补：sr-old-bg 纯底板 t=13.000s（洞外全铺）；旧亮带中心≈2016 与 D-32 锚 2537 错位≈521px（待圈选）'],
     [3, GREEN, '模式标 cx1110 原位（D-32 不动）+ 恢复舒适模式色/柔光（v16 D-16 色板）'],
@@ -352,12 +437,34 @@ async function main() {
     d32ref: await loadImage('assets/d32-ref-v5-nav-4032x284.png'),
   };
 
-  // 1) 背景：旧纯底板全屏；SR 洞 0..1042 用旧图占位（保留洞）
+  // 1) 背景 + SR 占位
   ctx.clearRect(0, 0, W, H);
-  ctx.drawImage(images.plate, 0, 0, W, H);
-  ctx.drawImage(images.srOld, 0, 0, HOLE_W, H);
+  if (MODE === 'A++') {
+    // 底板整张右移 521px（亮带中心 2015.5 → 2536.5≈2537）
+    ctx.fillStyle = '#010203';
+    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(images.plate, BG_SHIFT, 0, W, H);
+    // SR 可见区 0..900 不透明；900→940 线性 α 1→0（底板盖掉 940–1042 暗边）
+    const tmp = document.createElement('canvas');
+    tmp.width = W; tmp.height = H;
+    const tc = tmp.getContext('2d');
+    tc.drawImage(images.srOld, 0, 0, HOLE_W, H);
+    const g = tc.createLinearGradient(SEAM_X0, 0, SEAM_X1, 0);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    tc.globalCompositeOperation = 'destination-in';
+    tc.fillStyle = '#000';
+    tc.fillRect(0, 0, SEAM_X0, H);
+    tc.fillStyle = g;
+    tc.fillRect(SEAM_X0, 0, SEAM_X1 - SEAM_X0, H);
+    ctx.drawImage(tmp, 0, 0);
+  } else {
+    // A / A+：旧纯底板全屏；SR 洞 0..1042 用旧图占位（保留洞）
+    ctx.drawImage(images.plate, 0, 0, W, H);
+    ctx.drawImage(images.srOld, 0, 0, HOLE_W, H);
+  }
 
-  // 2) D-32 现状墨（x≥1042；微地图槽已清零）
+  // 2) D-32 现状墨（A/A+ x≥1042；A++ x≥940；微地图槽已清零）
   const ink = buildD32Ink(images.d32ref);
 
   // 3) v16 发光回补（先于墨，叠加在底板上）
