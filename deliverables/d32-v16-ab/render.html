@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>D-32 vs v16 · 夜导航 A / A+ / B 渲染源</title>
+<style>
+  @font-face { font-family: 'SairaLocal'; src: url('assets/saira-latin-standard-normal.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: block; }
+  @font-face { font-family: 'SairaLocal'; src: url('assets/saira-latin-ext-standard-normal.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: block; unicode-range: U+0000-00FF; }
+  html, body { margin: 0; padding: 0; background: #000; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="cv" width="4032" height="284"></canvas>
+<script>
+const W = 4032, H = 284;
+const HOLE = { x1: 1042 };
+const GO = '#60E2BE';
+const SANS = '"Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", sans-serif';
+const SAIRA = '"SairaLocal", "Saira", sans-serif';
+
+const params = new URLSearchParams(location.search);
+const MODE = params.get('mode') || 'A';       // A | A+ | B
+const ANNOT = params.get('annot') === '1';
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const im = new Image();
+    im.onload = () => resolve(im);
+    im.onerror = () => reject(new Error('load fail ' + src));
+    im.src = src;
+  });
+}
+
+function font(weight, size, family) {
+  ctx.font = `${weight} ${size}px ${family}`;
+}
+function setLS(px) {
+  if ('letterSpacing' in ctx) ctx.letterSpacing = px + 'px';
+}
+function alphaWhite(a) { return `rgba(255,255,255,${a})`; }
+
+function roundRect(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+/* ---------- 背景 / SR / 地图槽 ---------- */
+async function drawBase(mode, images) {
+  ctx.clearRect(0, 0, W, H);
+  ctx.drawImage(images.plate, 0, 0, W, H);
+
+  if (mode === 'A' || mode === 'A+') {
+    // SR 槽 [0,0,1042,284]：旧图占位（模糊/压暗），只作占位，不参与恢复
+    ctx.drawImage(images.srPlaceholder, 0, 0, 1042, H);
+    // 占位标注（放在 SR 顶带，带外 y<48）
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,.55)';
+    roundRect(ctx, 16, 12, 430, 24, 5); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.78)';
+    font(400, 14, SANS);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText('SR 槽占位（旧图）· [0,0,1042,284] 保留·遮罩', 26, 29);
+    // 斜向网格提示
+    ctx.strokeStyle = 'rgba(255,255,255,.055)';
+    ctx.lineWidth = 1;
+    for (let x = -284; x < 1042; x += 28) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 284, 284); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  if (mode === 'B') {
+    // 左侧地图槽：旧 D-26 426×284 左贴边占位图（右 40px 羽化，由预生成 RGBA 提供）
+    ctx.drawImage(images.d26map, 0, 0, 426, H);
+  }
+}
+
+/* ---------- 信息层（v16 夜导航 T1-nav） ---------- */
+function drawHairline(clipLeft) {
+  ctx.save();
+  if (clipLeft != null) {
+    ctx.beginPath(); ctx.rect(clipLeft, 0, W - clipLeft, H); ctx.clip();
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,.12)';
+  ctx.lineWidth = 1;
+  ctx.shadowBlur = 0;
+  const x0 = clipLeft != null ? clipLeft : 336;
+  // 物后断开：微地图槽 x1249–1655
+  ctx.beginPath();
+  ctx.moveTo(x0 + 0.5, 172.5);
+  ctx.lineTo(1249, 172.5);
+  ctx.moveTo(1655, 172.5);
+  ctx.lineTo(3944, 172.5);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawTimeSmall(x) {
+  ctx.save();
+  font(400, 20, SAIRA);
+  ctx.fillStyle = alphaWhite(.76);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.shadowBlur = 0; setLS(0);
+  ctx.fillText('21:47', x, 74);
+  ctx.restore();
+}
+
+function drawModeTag(cx, opts) {
+  ctx.save();
+  const col = 'rgb(170,198,202)'; // v16 D-16 舒适固定色板 188°
+  // 驾驶模式发光：膜框外扩 ≤24px 的柔和色晕（常驻轻发光；切换瞬态色晕为动画）
+  const g = ctx.createRadialGradient(cx, 168, 8, cx, 168, 96);
+  g.addColorStop(0, 'rgba(170,198,202,.16)');
+  g.addColorStop(.45, 'rgba(170,198,202,.07)');
+  g.addColorStop(1, 'rgba(170,198,202,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.ellipse(cx, 168, 96, 52, 0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.shadowColor = 'rgba(170,198,202,.55)';
+  ctx.shadowBlur = 14;
+  ctx.fillStyle = col;
+  font(500, 36, SANS); setLS(0);
+  ctx.fillText('舒适', cx, 172);
+
+  ctx.shadowBlur = 8;
+  ctx.fillStyle = 'rgba(170,198,202,.82)';
+  font(500, 16, SAIRA);
+  setLS(6.72); // +.42em
+  ctx.fillText('COMFORT', cx, 204);
+  setLS(0);
+  ctx.restore();
+}
+
+function drawRing(cx, cy) {
+  ctx.save();
+  const R = 36;
+  const start = -78 * Math.PI / 180;
+  const sweep = 336 * Math.PI / 180;
+  const CW = false; // canvas angles clockwise with y-down; positive direction is clockwise
+  // 暗轨 3.6px 白 30%
+  ctx.strokeStyle = 'rgba(255,255,255,.30)';
+  ctx.lineWidth = 3.6;
+  ctx.lineCap = 'butt';
+  ctx.shadowBlur = 0;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, start, start + sweep, CW);
+  ctx.stroke();
+  // 亮弧 4.5px GO + shadowBlur 14（最终画幅 px）
+  ctx.strokeStyle = GO;
+  ctx.lineWidth = 4.5;
+  ctx.shadowColor = 'rgba(96,226,190,.80)';
+  ctx.shadowBlur = 14;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, start, start + sweep * (9 / 9), CW);
+  ctx.stroke();
+  // 数字 9（几何居中）
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = GO;
+  font(500, 42, SAIRA);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('9', cx, cy + 1);
+  // 标签
+  ctx.textBaseline = 'alphabetic';
+  font(400, 30, SANS);
+  ctx.fillStyle = 'rgba(96,226,190,.92)';
+  ctx.fillText('绿灯', cx, 130);
+  ctx.fillStyle = alphaWhite(.76);
+  ctx.fillText('前方路口', cx, 232);
+  ctx.restore();
+}
+
+function drawMinimap(x0, y0) {
+  const w = 406, h = 135, SS = 3;
+  const off = document.createElement('canvas');
+  off.width = w * SS; off.height = h * SS;
+  const c = off.getContext('2d');
+  c.scale(SS, SS);
+  c.lineCap = 'butt'; c.lineJoin = 'round';
+
+  const line = (x1, y1, x2, y2, lw, a) => {
+    c.strokeStyle = alphaWhite(a); c.lineWidth = lw;
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+  };
+  // minor 1.0 / .09
+  for (const y of [14, 28, 84, 112, 126]) line(6, y + .5, 400, y + .5, 1, .09);
+  for (const x of [18, 46, 74, 142, 208, 238, 306, 342, 374]) line(x + .5, 6, x + .5, 129, 1, .09);
+  // secondary 1.4 / .16
+  for (const y of [20, 70, 118]) line(6, y + .5, 400, y + .5, 1.4, .16);
+  for (const x of [38, 180, 340]) line(x + .5, 6, x + .5, 129, 1.4, .16);
+  // main 2.0 / .28
+  for (const y of [44, 96]) line(6, y + .5, 400, y + .5, 2.0, .28);
+  for (const x of [104, 270]) line(x + .5, 6, x + .5, 129, 2.0, .28);
+
+  // 主干道车道虚线 1px 实5空5 α.22
+  c.strokeStyle = alphaWhite(.22); c.lineWidth = 1; c.setLineDash([5, 5]);
+  for (const y of [44, 96]) { c.beginPath(); c.moveTo(6, y + .5); c.lineTo(400, y + .5); c.stroke(); }
+  for (const x of [104, 270]) { c.beginPath(); c.moveTo(x + .5, 6); c.lineTo(x + .5, 129); c.stroke(); }
+  c.setLineDash([]);
+
+  // 斑马线 + 停止线
+  for (const y of [55.5, 58.5, 61.5]) line(94.5, y, 114.5, y, 1.2, .30);
+  line(94.5, 64.5, 114.5, 64.5, 1.2, .34);
+
+  // 路线：起 (104.5,122) → 圆角 r10 → 东至 (384.5,44.5)
+  const routePath = () => {
+    c.beginPath();
+    c.moveTo(104.5, 122);
+    c.lineTo(104.5, 44.5 + 10);
+    c.arcTo(104.5, 44.5, 104.5 + 10, 44.5, 10);
+    c.lineTo(384.5, 44.5);
+  };
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  c.strokeStyle = alphaWhite(.10); c.lineWidth = 6; routePath(); c.stroke();
+  c.strokeStyle = alphaWhite(.92); c.lineWidth = 3; routePath(); c.stroke();
+
+  // 起点 / 终点
+  c.fillStyle = alphaWhite(.82); c.beginPath(); c.arc(104.5, 122, 3, 0, Math.PI * 2); c.fill();
+  const g = c.createRadialGradient(384.5, 44.5, 0, 384.5, 44.5, 14);
+  g.addColorStop(0, alphaWhite(.16)); g.addColorStop(1, alphaWhite(0));
+  c.fillStyle = g; c.beginPath(); c.arc(384.5, 44.5, 14, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = alphaWhite(.92); c.lineWidth = 1.6; c.beginPath(); c.arc(384.5, 44.5, 5, 0, Math.PI * 2); c.stroke();
+  c.fillStyle = alphaWhite(.96); c.beginPath(); c.arc(384.5, 44.5, 1.8, 0, Math.PI * 2); c.fill();
+
+  ctx.drawImage(off, x0, y0, w, h);
+}
+
+function drawTurnArrow(x0, y0) {
+  const SS = 3, w = 88, h = 88;
+  const off = document.createElement('canvas');
+  off.width = w * SS; off.height = h * SS;
+  const c = off.getContext('2d');
+  c.scale(SS, SS);
+  c.strokeStyle = alphaWhite(1);
+  c.lineWidth = 2;
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  c.shadowBlur = 0;
+  // 竖段 + 圆弧 + 横段
+  c.beginPath();
+  c.moveTo(17, 81);
+  c.lineTo(17, 40);
+  c.arcTo(17, 26, 31, 26, 14);
+  c.lineTo(60, 26);
+  c.stroke();
+  // 开放箭头折线
+  c.beginPath();
+  c.moveTo(58, 10);
+  c.lineTo(80, 26);
+  c.lineTo(58, 42);
+  c.stroke();
+  ctx.drawImage(off, x0, y0, w, h);
+}
+
+function drawNavCard() {
+  // 箭头 88×88 @1720,77
+  drawTurnArrow(1720, 77);
+
+  // 距离 266 m：右对齐 2312 基线 152，Saira 88/500，蓝柔光 18px
+  ctx.save();
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#fff';
+  ctx.shadowColor = 'rgba(190,216,255,.45)';
+  ctx.shadowBlur = 18;
+  font(500, 88, SAIRA); setLS(0);
+  ctx.fillText('266', 2280, 152);
+  ctx.shadowBlur = 0;
+  font(400, 36, SAIRA);
+  ctx.fillStyle = alphaWhite(.92);
+  ctx.fillText('m', 2312, 152);
+  ctx.restore();
+
+  // 前方 · 右转
+  ctx.save();
+  font(400, 20, SAIRA);
+  setLS(8.4); // +.42em
+  ctx.fillStyle = alphaWhite(.76);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.shadowBlur = 0;
+  ctx.fillText('前方 · 右转', 1836, 100);
+  setLS(0);
+  ctx.restore();
+}
+
+function drawWeatherIcon(x, y) {
+  // 36×36 云 + 雨线，线宽2，左缘=3120
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = alphaWhite(.92);
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.shadowBlur = 0;
+  // 云
+  ctx.beginPath();
+  ctx.moveTo(8, 23);
+  ctx.bezierCurveTo(1, 23, 1, 13, 9, 13);
+  ctx.bezierCurveTo(11, 6, 23, 6, 25, 13);
+  ctx.bezierCurveTo(33, 13, 33, 23, 26, 23);
+  ctx.closePath();
+  ctx.stroke();
+  // 雨线
+  for (const dx of [11, 17, 23]) {
+    ctx.beginPath(); ctx.moveTo(dx + 2, 27); ctx.lineTo(dx - 1, 33); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawCabinWing() {
+  ctx.save();
+  ctx.textBaseline = 'alphabetic';
+  ctx.shadowBlur = 0; setLS(0);
+
+  // 天况图标 36×36 @3120,86
+  drawWeatherIcon(3120, 86);
+
+  // 天况名 小雨 Noto 500 34 +.20em @3168 baseline116
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#fff';
+  font(500, 34, SANS); setLS(6.8);
+  ctx.fillText('小雨', 3168, 116);
+  setLS(0);
+
+  // 今日 11°–24° 右对齐 3680 baseline116 20 +.10em 76%
+  font(400, 20, SANS); setLS(2);
+  ctx.fillStyle = alphaWhite(.76);
+  ctx.textAlign = 'right';
+  ctx.fillText('今日 11°–24°', 3680, 116);
+  setLS(0);
+
+  // 室外 18°C @3120 baseline148 20 +.10em 76%
+  font(400, 20, SANS); setLS(2);
+  ctx.fillStyle = alphaWhite(.76);
+  ctx.textAlign = 'left';
+  ctx.fillText('室外 18°C', 3120, 148);
+  setLS(0);
+
+  // 体感 17° · 湿度 72% · 东北风 2 级 @3260 baseline148 20 +.10em 76%
+  font(400, 20, SANS); setLS(2);
+  ctx.fillStyle = alphaWhite(.76);
+  ctx.fillText('体感 17° · 湿度 72% · 东北风 2 级', 3260, 148);
+  setLS(0);
+
+  // AQI 轨 y182（比例段不叠画：轨底只画在比例段右侧）
+  const seg = 560 * Math.min(1, 42 / 300);
+  ctx.fillStyle = alphaWhite(.12);
+  ctx.fillRect(3120 + seg, 182, 560 - seg, 1);
+  ctx.fillStyle = alphaWhite(.76);
+  ctx.fillRect(3120, 182, seg, 1);
+
+  // AQI 42 · 优 @3120 baseline210 20 76%
+  font(400, 20, SANS); setLS(2);
+  ctx.fillStyle = alphaWhite(.76);
+  ctx.fillText('AQI 42 · 优', 3120, 210);
+  setLS(0);
+
+  // 空调卡：设定 21°
+  font(400, 20, SANS); setLS(2);
+  ctx.fillStyle = alphaWhite(.76);
+  ctx.fillText('设定', 3720, 116);
+  const lblW = ctx.measureText('设定').width;
+  setLS(0);
+  ctx.fillStyle = '#fff';
+  font(500, 34, SAIRA);
+  ctx.fillText('21°', 3720 + lblW + 8, 116);
+
+  // 风量 3 @3720 baseline148 20 +.10em 76%
+  font(400, 20, SANS); setLS(2);
+  ctx.fillStyle = alphaWhite(.76);
+  ctx.fillText('风量 3', 3720, 148);
+  setLS(0);
+
+  // 风量柱 5 根：宽20 间距12，高 8/16/24/32/40，底 y208，点亮 3 根
+  const heights = [8, 16, 24, 32, 40];
+  for (let i = 0; i < 5; i++) {
+    const x = 3720 + i * (20 + 12);
+    const hh = heights[i];
+    ctx.fillStyle = i < 3 ? alphaWhite(.92) : alphaWhite(.24);
+    ctx.fillRect(x, 208 - hh, 20, hh);
+  }
+  ctx.restore();
+}
+
+function drawV16Layer(opts) {
+  const { mode } = opts;
+  const clipped = mode !== 'B';
+  ctx.save();
+  if (clipped) {
+    ctx.beginPath(); ctx.rect(1042, 0, W - 1042, H); ctx.clip();
+  }
+  drawHairline(clipped ? 1042 : null);
+  if (mode === 'B') {
+    drawTimeSmall(404);
+    drawModeTag(504);
+  } else {
+    drawTimeSmall(1060);
+    drawModeTag(2560);
+  }
+  drawRing(1153, 172);
+  drawMinimap(1249, 74);
+  drawNavCard();
+  drawCabinWing();
+  ctx.restore();
+}
+
+function drawSeamGradient() {
+  // A+：只压 x1042→x1082（40px），α 0.30→0；模拟“套滤镜”的接缝压暗，非真滤镜
+  ctx.save();
+  ctx.beginPath(); ctx.rect(1042, 0, 40, H); ctx.clip();
+  const g = ctx.createLinearGradient(1042, 0, 1082, 0);
+  g.addColorStop(0, 'rgba(0,0,0,.30)');
+  g.addColorStop(.35, 'rgba(0,0,0,.18)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(1042, 0, 40, H);
+  ctx.restore();
+}
+
+function drawAplusNote() {
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.60)';
+  roundRect(ctx, 1052, 8, 1010, 28, 5); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,196,90,.75)'; ctx.lineWidth = 1;
+  roundRect(ctx, 1052, 8, 1010, 28, 5); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,214,130,.96)';
+  font(400, 14, SANS);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText('A+ 接缝压暗/渐变 α 0.30→0（x1042–1082，40px）· 不是真滤镜；真滤镜会压暗 SR；只能压接缝（扩宽会压暗灯环标签）', 1064, 27);
+  ctx.restore();
+}
+
+/* ---------- 标注层（annotated 输出） ---------- */
+function pill(text, x, y, color, opts = {}) {
+  const size = opts.size || 15;
+  ctx.save();
+  font(500, size, SANS);
+  const w = ctx.measureText(text).width + 18;
+  const h = size + 12;
+  const px = Math.max(4, Math.min(W - w - 4, x));
+  const py = Math.max(4, y);
+  ctx.fillStyle = 'rgba(4,8,12,.84)';
+  roundRect(ctx, px, py, w, h, 5); ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = 1.2;
+  roundRect(ctx, px, py, w, h, 5); ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(text, px + 9, py + size + 2);
+  ctx.restore();
+  return { x: px, y: py, w, h };
+}
+
+function box(x, y, w, h, color, dash = [8, 5]) {
+  ctx.save();
+  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.setLineDash(dash);
+  ctx.strokeRect(x, y, w, h);
+  ctx.restore();
+}
+
+function drawAnnotations(mode) {
+  // 扩大画布底部 64px 放图例（仅 annotated 输出）
+  const extra = 64;
+  const base = document.createElement('canvas');
+  base.width = W; base.height = H;
+  base.getContext('2d').drawImage(cv, 0, 0);
+  cv.height = H + extra;
+  ctx.fillStyle = '#07090c'; ctx.fillRect(0, 0, W, H + extra);
+  ctx.drawImage(base, 0, 0);
+
+  const GREEN = '#7EE7B0', AMBER = '#FFC75A', RED = '#FF6B6B', CYAN = '#7FD7FF', GREY = '#9AA4B2';
+
+  if (mode === 'A' || mode === 'A+') {
+    box(0.5, 0.5, 1041, 283, RED, [10, 6]);
+    pill('SR 洞 [0,0,1042,284] 保留·遮罩（旧图占位）', 18, 190, RED, { size: 16 });
+
+    box(2438, 126, 244, 92, AMBER);
+    pill('模式标：洞内→改位 cx2560 · 模式色+柔光恢复', 2040, 6, AMBER);
+
+    box(1048, 50, 86, 40, AMBER);
+    pill('时间小号：洞内→改位 x1060,74', 1146, 4, AMBER);
+
+    box(1068, 92, 178, 148, GREEN);
+    pill('灯环 cx1153 + GO 柔光 14px 原样恢复', 1068, 242, GREEN);
+
+    box(1245, 70, 414, 142, GREEN);
+    pill('微地图 406×135 @1249,74 原样恢复', 1260, 6, GREEN, { size: 14 });
+
+    box(1714, 68, 610, 154, GREEN);
+    pill('转向箭头 88×88 @1720,77 + 266m 88/500 + 蓝柔光 18px 原样恢复', 1730, 242, GREEN);
+
+    box(3110, 48, 770, 190, GREEN);
+    pill('座舱翼 3120–3868 原样恢复：天气卡 + 空调卡 + 风量柱（四行基线 116/148/182/210）', 3118, 242, GREEN, { size: 14 });
+
+    box(1834, 186, 380, 42, GREY, [4, 4]);
+    pill('道路名（星澜路）：用户明确删除，不恢复', 1840, 202, GREY, { size: 13 });
+
+    if (mode === 'A+') {
+      box(1050, 8, 1020, 30, AMBER, [4, 4]);
+      pill('A+：接缝渐变 α0.30→0（x1042–1082）· 不是真滤镜，会压暗 SR，只能压接缝', 1064, 46, AMBER, { size: 14 });
+    }
+  } else {
+    box(2110, 0.5, 1922, 283, AMBER, [10, 6]);
+    pill('B：不保留 SR（原车 SR 槽被背景+左地图槽覆盖）', 2150, 200, AMBER, { size: 16 });
+    box(0.5, 0.5, 426, 283, CYAN, [8, 5]);
+    pill('D-26 左侧地图槽 426×284（旧占位图，右 40px 羽化）', 14, 244, CYAN);
+    pill('原车 SR 车模/车速/原导引被盖 → 需自绘车速（占位图含 60 km/h）', 470, 244, AMBER, { size: 14 });
+
+    box(430, 126, 170, 92, GREEN);
+    pill('模式标原样原位 cx504 + 模式色+柔光', 360, 6, GREEN, { size: 14 });
+    box(1048, 50, 86, 40, GREEN);
+    pill('时间小号原样 x404,74', 860, 4, GREEN, { size: 13 });
+    box(1068, 92, 178, 148, GREEN);
+    pill('灯环 cx1153 + GO 柔光原样', 1068, 242, GREEN);
+    box(1245, 70, 414, 142, GREEN);
+    pill('微地图 @1249,74 原样', 1260, 6, GREEN, { size: 13 });
+    box(1714, 68, 610, 154, GREEN);
+    pill('箭头/266m/前方·右转 + 蓝柔光原样', 1730, 242, GREEN);
+    box(3110, 48, 770, 190, GREEN);
+    pill('座舱翼原样恢复（天气卡+空调卡+风量柱）', 3118, 242, GREEN, { size: 14 });
+    box(1834, 186, 380, 42, GREY, [4, 4]);
+    pill('道路名：用户明确删除，不恢复', 1840, 202, GREY, { size: 13 });
+  }
+
+  // 图例
+  const ly = H + 8;
+  ctx.save();
+  ctx.fillStyle = '#07090c'; ctx.fillRect(0, H, W, extra);
+  ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.moveTo(0, H + .5); ctx.lineTo(W, H + .5); ctx.stroke();
+  font(400, 15, SANS); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  const legend = [
+    [GREEN, '绿 = 已恢复 / 原样保留'],
+    [AMBER, '琥珀 = 需改位 / 风险'],
+    [RED, '红 = SR 洞 / 必须让位'],
+    [CYAN, '青 = 左侧地图槽占位'],
+    [GREY, '灰 = 用户明确删除（不恢复）'],
+  ];
+  let lx = 24;
+  for (const [c, t] of legend) {
+    ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.strokeRect(lx, ly + 2, 16, 12);
+    ctx.fillStyle = '#cfd6df'; ctx.fillText(t, lx + 24, ly + 14);
+    lx += ctx.measureText(t).width + 70;
+  }
+  ctx.fillStyle = 'rgba(255,220,140,.9)';
+  ctx.textAlign = 'right';
+  ctx.fillText('供圈选 · 非验收 · 背景：sr-old-bg 纯底板（t=13.000s）· SR 旧图占位', W - 24, ly + 14);
+  ctx.restore();
+}
+
+async function main() {
+  await document.fonts.ready;
+  try { await Promise.all([
+    document.fonts.load(`500 88px ${SAIRA}`),
+    document.fonts.load(`400 20px ${SAIRA}`),
+    document.fonts.load(`500 34px ${SANS}`),
+    document.fonts.load(`400 20px ${SANS}`),
+  ]); } catch (e) {}
+  const images = {
+    plate: await loadImage('assets/plate-v13-t13-4032x284.png'),
+    srPlaceholder: await loadImage('assets/sr-placeholder-1042x284.png'),
+    d26map: await loadImage('assets/d26-map-426x284-left-feather.png'),
+  };
+  await drawBase(MODE, images);
+  ctx.save();
+  if (MODE !== 'B') { /* SR 占位已画，信息层内部按 clip 处理 */ }
+  drawV16Layer({ mode: MODE });
+  ctx.restore();
+  if (MODE === 'A+') {
+    drawSeamGradient();
+    drawAplusNote();
+  }
+  if (ANNOT) drawAnnotations(MODE);
+  document.title = `ready-${MODE}${ANNOT ? '-annot' : ''}`;
+  window.__rendered = true;
+}
+main().catch(err => {
+  document.body.insertAdjacentHTML('beforeend', `<pre style="color:#f88;position:fixed;left:0;top:0;font:14px monospace">${err.stack || err}</pre>`);
+});
+</script>
+</body>
+</html>
