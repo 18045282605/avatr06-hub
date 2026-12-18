@@ -146,9 +146,10 @@ function drawMaskedSR(img, x0, x1, sw) {
   ctx.drawImage(tmp, 0, 0);
 }
 
-/* ---------- 合并导航块（箭头 + 266m + 道路名 融入微地图） W=500 H=150 ---------- */
+/* ---------- 合并导航块（箭头 + 266m + 单位，无道路名，融入微地图） W=500 H=114 ---------- */
 function drawNavBlock(x0, y0, isDay) {
-  const w = 500, h = 150, SS = 3;
+  // 合并导航块：箭头 + 266m + 单位（无道路名）；外框占位 500 不变（守 177 间隙与右端 89），高度收紧 150→114
+  const w = 500, h = 114, SS = 3;
   const base = isDay ? [10,17,30] : [255,255,255];
   const col = a => `rgba(${base[0]},${base[1]},${base[2]},${a})`;
   const K = isDay ? 1.15 : 1.0;
@@ -156,30 +157,30 @@ function drawNavBlock(x0, y0, isDay) {
   const c = off.getContext('2d'); c.scale(SS, SS);
   c.lineCap = 'butt'; c.lineJoin = 'round';
   const line = (x1,y1,x2,y2,lw,a) => { c.strokeStyle=col(Math.min(1,a*K)); c.lineWidth=lw; c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2,y2); c.stroke(); };
-  // 细/次/主三级路网（融进整块）
-  for (const y of [18, 36, 78, 100, 132]) line(6, y + .5, 494, y + .5, 1, .09);
-  for (const x of [28, 60, 110, 156, 206, 236, 316, 360, 414, 462]) line(x + .5, 6, x + .5, 144, 1, .09);
-  for (const y of [28, 64, 116]) line(6, y + .5, 494, y + .5, 1.4, .16);
-  for (const x of [44, 190, 390]) line(x + .5, 6, x + .5, 144, 1.4, .16);
-  for (const y of [48, 96]) line(6, y + .5, 494, y + .5, 2.0, .28);
-  for (const x of [126, 286]) line(x + .5, 6, x + .5, 144, 2.0, .28);
+  // 三级路网（铺满 500×114）
+  for (const y of [14, 28, 72, 90, 104]) line(6, y + .5, 494, y + .5, 1, .09);
+  for (const x of [28, 60, 110, 156, 206, 236, 316, 360, 414, 462]) line(x + .5, 6, x + .5, 108, 1, .09);
+  for (const y of [24, 58, 92]) line(6, y + .5, 494, y + .5, 1.4, .16);
+  for (const x of [44, 190, 390]) line(x + .5, 6, x + .5, 108, 1.4, .16);
+  for (const y of [44, 84]) line(6, y + .5, 494, y + .5, 2.0, .28);
+  for (const x of [130, 300]) line(x + .5, 6, x + .5, 108, 2.0, .28);
   c.strokeStyle = col(.22 * K); c.lineWidth = 1; c.setLineDash([5, 5]);
-  for (const y of [48, 96]) { c.beginPath(); c.moveTo(6, y + .5); c.lineTo(494, y + .5); c.stroke(); }
-  for (const x of [126, 286]) { c.beginPath(); c.moveTo(x + .5, 6); c.lineTo(x + .5, 144); c.stroke(); }
+  for (const y of [44, 84]) { c.beginPath(); c.moveTo(6, y + .5); c.lineTo(494, y + .5); c.stroke(); }
+  for (const x of [130, 300]) { c.beginPath(); c.moveTo(x + .5, 6); c.lineTo(x + .5, 108); c.stroke(); }
   c.setLineDash([]);
   // 斑马线 + 停止线（转角处）
-  for (const yy of [61.5, 64.5, 67.5]) line(243, yy, 263, yy, 1.2, .30);
-  line(243, 70.5, 263, 70.5, 1.2, .34);
-  // 路线：起 (252,126) → 上 (252,58) 圆角 r10 → 东至 (466,48)
-  const route = () => { c.beginPath(); c.moveTo(252,126); c.lineTo(252,58); c.arcTo(252,48,262,48,10); c.lineTo(466,48); };
+  for (const yy of [57.5, 60.5, 63.5]) line(276, yy, 296, yy, 1.2, .30);
+  line(276, 66.5, 296, 66.5, 1.2, .34);
+  // 路线：起 (286,100) → 上 (286,54) 圆角 r10 → 东至 (470,44)
+  const route = () => { c.beginPath(); c.moveTo(286,100); c.lineTo(286,54); c.arcTo(286,44,296,44,10); c.lineTo(470,44); };
   c.lineCap='round'; c.lineJoin='round';
   c.strokeStyle=col(.10); c.lineWidth=6; route(); c.stroke();
   c.strokeStyle=col(.92); c.lineWidth=3; route(); c.stroke();
-  c.fillStyle=col(.82); c.beginPath(); c.arc(252,126,3,0,Math.PI*2); c.fill();
-  const g = c.createRadialGradient(466,48,0,466,48,14); g.addColorStop(0,col(.16)); g.addColorStop(1,col(0));
-  c.fillStyle=g; c.beginPath(); c.arc(466,48,14,0,Math.PI*2); c.fill();
-  c.strokeStyle=col(.92); c.lineWidth=1.6; c.beginPath(); c.arc(466,48,5,0,Math.PI*2); c.stroke();
-  c.fillStyle=col(.96); c.beginPath(); c.arc(466,48,1.8,0,Math.PI*2); c.fill();
+  c.fillStyle=col(.82); c.beginPath(); c.arc(286,100,3,0,Math.PI*2); c.fill();
+  const g = c.createRadialGradient(470,44,0,470,44,14); g.addColorStop(0,col(.16)); g.addColorStop(1,col(0));
+  c.fillStyle=g; c.beginPath(); c.arc(470,44,14,0,Math.PI*2); c.fill();
+  c.strokeStyle=col(.92); c.lineWidth=1.6; c.beginPath(); c.arc(470,44,5,0,Math.PI*2); c.stroke();
+  c.fillStyle=col(.96); c.beginPath(); c.arc(470,44,1.8,0,Math.PI*2); c.fill();
 
   if (!isDay) {
     // 微地图暗衬 0.58 保留（无边框、无可见卡片边）
@@ -196,10 +197,10 @@ function drawNavBlock(x0, y0, isDay) {
   ctx.save();
   font(400, 15, SANS); ctx.textAlign='left'; ctx.textBaseline='alphabetic';
   ctx.fillStyle = isDay ? 'rgba(83,98,116,.85)' : 'rgba(255,255,255,.52)';
-  ctx.fillText('静态占位 · MAP', x0 + 12, y0 + 22);
+  ctx.fillText('静态占位 · MAP', x0 + 12, y0 + 20);
   ctx.restore();
 
-  // 转向箭头 56×56（原 88 缩放 0.636；线宽 2；3×SS）
+  // 转向箭头 56×56（内部间距：左缘 20；离 266 的间距 28）
   const AS = 3, aw = 56, ah = 56;
   const aoff = document.createElement('canvas'); aoff.width = aw*AS; aoff.height = ah*AS;
   const ac = aoff.getContext('2d'); ac.scale(AS, AS);
@@ -210,26 +211,20 @@ function drawNavBlock(x0, y0, isDay) {
   ac.moveTo(17*sx, 81*sy); ac.lineTo(17*sx, 40*sy); ac.arcTo(17*sx, 26*sy, 31*sx, 26*sy, 14*sx); ac.lineTo(60*sx, 26*sy);
   ac.stroke();
   ac.beginPath(); ac.moveTo(58*sx, 10*sy); ac.lineTo(80*sx, 26*sy); ac.lineTo(58*sx, 42*sy); ac.stroke();
-  ctx.drawImage(aoff, x0 + 16, y0 + 58, aw, ah);
+  ctx.drawImage(aoff, x0 + 20, y0 + 29, aw, ah);
 
-  // 266 m（字号重新优化：64/26；夜保留蓝柔光）
+  // 266 m（只留箭头 + 266m + 单位；字号 64 / 26；夜保留蓝柔光）
   ctx.save();
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
-  const mainColor = isDay ? '#0A111E' : '#ffffff';
-  ctx.fillStyle = mainColor;
+  ctx.fillStyle = isDay ? '#0A111E' : '#ffffff';
   if (!isDay) { ctx.shadowColor = 'rgba(190,216,255,.45)'; ctx.shadowBlur = 14; }
   font(500, 64, SAIRA); setLS(0);
-  ctx.fillText('266', x0 + 84, y0 + 94);
+  ctx.fillText('266', x0 + 104, y0 + 72);
   const w266 = ctx.measureText('266').width;
   ctx.shadowBlur = 0;
   font(400, 26, SAIRA);
   ctx.fillStyle = isDay ? '#232F40' : alphaWhite(.92);
-  ctx.fillText('m', x0 + 84 + w266 + 6, y0 + 94);
-
-  // 道路名（本轮按指令槽要素纳入合并导航块；26px）
-  font(400, 26, SANS); setLS(0);
-  ctx.fillStyle = isDay ? '#232F40' : alphaWhite(.76);
-  ctx.fillText('星澜路', x0 + 84, y0 + 134);
+  ctx.fillText('m', x0 + 104 + w266 + 6, y0 + 72);
   ctx.restore();
 }
 
@@ -312,10 +307,10 @@ function drawNight(images) {
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(lay, 0, 0); ctx.restore();
 
   if (C.layout === 'nav') {
-    drawNavBlock(1650, 62, false);
+    drawNavBlock(1650, 80, false);
   } else {
     const L = computeCoexLayout();
-    drawNavBlock(Math.round(L.nav), 62, false);
+    drawNavBlock(Math.round(L.nav), 80, false);
     if (!C.baseOnly) drawLyrics(L.lyric, L.lyricW, false, Math.round(L.weather));
   }
   if (!C.baseOnly) drawNightRing(ringSnap, ringBox, RING_X);
@@ -346,7 +341,7 @@ function drawDay(images) {
   ctx.save(); ctx.strokeStyle = 'rgba(11,18,32,.52)'; ctx.lineWidth = 1; ctx.shadowBlur = 0;
   for (const [a,b] of gaps) { if (a >= 1650 && b <= 2150) continue; ctx.beginPath(); ctx.moveTo(a, 172.5); ctx.lineTo(b, 172.5); ctx.stroke(); }
   ctx.restore();
-  drawNavBlock(1650, 62, true);
+  drawNavBlock(1650, 80, true);
   if (!C.baseOnly) drawDayRing(RING_X, 72);
 }
 
