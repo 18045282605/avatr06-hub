@@ -97,11 +97,156 @@
     "verdict": "该帧 SR 为斜俯视车位/停车场场景：白色线为车位框线，无道路透视车道线；无跨行连续的细亮线轨迹（最长 35 行），霍夫最强峰仅 173 px。因此 AR-HUD 车道导引几何无法从本帧量出，样张几何为设计假设（待实车道路帧校准）。"
   },
   "states": {
+    "t0": {
+      "sample": "samples/night-A-triple-t0-4032x284.png",
+      "info_ink_px": {
+        "sr_region": 0,
+        "overlay_region": 21758
+      },
+      "sr_vs_baseline": {
+        "diff_px": 0,
+        "diff_bbox": null,
+        "max_diff": 0,
+        "retained_pct": 100.0
+      },
+      "sr_ink_overlap_px": {
+        "self_car": 0,
+        "car_left_mid": 0,
+        "car_right": 0,
+        "cars_top_row": 0,
+        "label_50": 0,
+        "label_46cm": 0,
+        "label_115cm": 0,
+        "icon_round": 0,
+        "speed_box_padded": 0,
+        "sr_content_columns_x107_933": 0,
+        "sr_right_dark_margin_x934_1041": 0
+      },
+      "sr_ink_bbox": null,
+      "sr_ink_rows": {
+        "min_y": null,
+        "max_y": null
+      },
+      "sr_light_bbox": null,
+      "sr_lane_bbox": null,
+      "self_car_padded_ink_px": 0,
+      "seam_delta_luma_x1041_1042": {
+        "full_height_mean_abs": 0.076,
+        "content_band_mean_abs": 0.0
+      },
+      "hairline": {
+        "px_in_sr_region": 0,
+        "bbox": [
+          1043,
+          172,
+          3943,
+          172
+        ],
+        "row_y172_mean_luma_overlay": 43.43,
+        "row_y171_mean_luma_overlay": 14.51,
+        "row_y173_mean_luma_overlay": 14.14
+      },
+      "overlay_ink_outside_band_px": {
+        "y_lt_48": 0,
+        "y_ge_236": 0
+      },
+      "elements": {
+        "gear_x1130_1345_y48_100": [
+          1221,
+          49,
+          1239,
+          73
+        ],
+        "mode_tag_x1130_1345_y120_236": [
+          1169,
+          140,
+          1284,
+          203
+        ],
+        "cmd_slot_x1400_1850": [
+          1440,
+          61,
+          1591,
+          73
+        ],
+        "minimap_x1855_2270": null,
+        "song_card_x1400_1800": null,
+        "avatr_x1400_1700_y48_100": [
+          1440,
+          61,
+          1591,
+          73
+        ],
+        "time_center_x2300_2780": [
+          2360,
+          82,
+          2713,
+          222
+        ],
+        "weather_x3120_3440": [
+          3121,
+          87,
+          3414,
+          221
+        ],
+        "vehicle_x3460_3710": [
+          3480,
+          56,
+          3693,
+          213
+        ],
+        "ac_or_cover_x3700_3900": [
+          3720,
+          92,
+          3867,
+          207
+        ]
+      },
+      "mode_tag": {
+        "bbox": [
+          1169,
+          140,
+          1284,
+          203
+        ],
+        "center_x": 1226.5,
+        "baseline_y_locked": 172,
+        "ink_bottom_y": 203
+      },
+      "gaps_px": {
+        "seam_to_mode": 127,
+        "mode_to_cmd": 155,
+        "cmd_to_minimap": null,
+        "minimap_to_time": null,
+        "time_to_weather": 407,
+        "weather_to_vehicle": 65,
+        "vehicle_to_ac": 26
+      },
+      "contrast": {
+        "band_bg_rgb": [
+          10,
+          12,
+          16
+        ],
+        "main_text_rgb_p90": [
+          255,
+          243,
+          226
+        ],
+        "main_text_ratio": 17.87,
+        "secondary_rgb_p90": [
+          196,
+          196,
+          197
+        ],
+        "secondary_ratio": 11.23
+      }
+    },
     "cruise": {
-      "sample": "samples/night-A3-cruise-4032x284.png",
+      "sample": "samples/night-A-triple-cruise-4032x284.png",
       "info_ink_px": {
         "sr_region": 7032,
-        "overlay_region": 18685
+        "overlay_region": 23669
       },
       "sr_vs_baseline": {
         "diff_px": 8509,
@@ -171,19 +316,28 @@
         "y_ge_236": 0
       },
       "elements": {
-        "mode_tag_x1130_1345": [
+        "gear_x1130_1345_y48_100": [
+          1221,
+          49,
+          1239,
+          73
+        ],
+        "mode_tag_x1130_1345_y120_236": [
           1169,
           140,
           1284,
           203
         ],
-        "cmd_slot_x1380_1790": [
-          1400,
+        "cmd_slot_x1400_1850": [
+          1440,
           56,
-          1556,
+          1596,
           153
         ],
-        "time_center_x2085_2990": [
+        "minimap_x1855_2270": null,
+        "song_card_x1400_1800": null,
+        "avatr_x1400_1700_y48_100": null,
+        "time_center_x2300_2780": [
           2353,
           82,
           2721,
@@ -195,25 +349,18 @@
           3414,
           221
         ],
-        "ac_x3700_3900": [
+        "vehicle_x3460_3710": [
+          3480,
+          56,
+          3693,
+          213
+        ],
+        "ac_or_cover_x3700_3900": [
           3720,
           92,
           3867,
           207
-        ],
-        "song_card_x3120_3440": [
-          3121,
-          87,
-          3414,
-          221
-        ],
-        "cover_x3700_3900": [
-          3720,
-          92,
-          3867,
-          207
-        ],
-        "eq_x3480_3700": null
+        ]
       },
       "mode_tag": {
         "bbox": [
@@ -228,10 +375,12 @@
       },
       "gaps_px": {
         "seam_to_mode": 127,
-        "mode_to_cmd": 115,
-        "cmd_to_time": 796,
+        "mode_to_cmd": 155,
+        "cmd_to_minimap": null,
+        "minimap_to_time": null,
         "time_to_weather": 399,
-        "weather_to_ac": 305
+        "weather_to_vehicle": 65,
+        "vehicle_to_ac": 26
       },
       "contrast": {
         "band_bg_rgb": [
@@ -254,10 +403,10 @@
       }
     },
     "nav": {
-      "sample": "samples/night-A3-nav-4032x284.png",
+      "sample": "samples/night-A-triple-nav-4032x284.png",
       "info_ink_px": {
         "sr_region": 18628,
-        "overlay_region": 22220
+        "overlay_region": 34800
       },
       "sr_vs_baseline": {
         "diff_px": 20336,
@@ -318,28 +467,42 @@
           3943,
           172
         ],
-        "row_y172_mean_luma_overlay": 43.43,
-        "row_y171_mean_luma_overlay": 14.51,
-        "row_y173_mean_luma_overlay": 14.14
+        "row_y172_mean_luma_overlay": 43.74,
+        "row_y171_mean_luma_overlay": 14.87,
+        "row_y173_mean_luma_overlay": 14.5
       },
       "overlay_ink_outside_band_px": {
         "y_lt_48": 0,
         "y_ge_236": 0
       },
       "elements": {
-        "mode_tag_x1130_1345": [
+        "gear_x1130_1345_y48_100": [
+          1221,
+          49,
+          1239,
+          73
+        ],
+        "mode_tag_x1130_1345_y120_236": [
           1169,
           140,
           1284,
           203
         ],
-        "cmd_slot_x1380_1790": [
-          1381,
+        "cmd_slot_x1400_1850": [
+          1441,
           56,
-          1778,
+          1838,
           158
         ],
-        "time_center_x2085_2990": [
+        "minimap_x1855_2270": [
+          1872,
+          74,
+          2269,
+          208
+        ],
+        "song_card_x1400_1800": null,
+        "avatr_x1400_1700_y48_100": null,
+        "time_center_x2300_2780": [
           2353,
           82,
           2721,
@@ -351,25 +514,18 @@
           3414,
           221
         ],
-        "ac_x3700_3900": [
+        "vehicle_x3460_3710": [
+          3480,
+          56,
+          3693,
+          213
+        ],
+        "ac_or_cover_x3700_3900": [
           3720,
           92,
           3867,
           207
-        ],
-        "song_card_x3120_3440": [
-          3121,
-          87,
-          3414,
-          221
-        ],
-        "cover_x3700_3900": [
-          3720,
-          92,
-          3867,
-          207
-        ],
-        "eq_x3480_3700": null
+        ]
       },
       "mode_tag": {
         "bbox": [
@@ -384,10 +540,12 @@
       },
       "gaps_px": {
         "seam_to_mode": 127,
-        "mode_to_cmd": 96,
-        "cmd_to_time": 574,
+        "mode_to_cmd": 156,
+        "cmd_to_minimap": 33,
+        "minimap_to_time": 83,
         "time_to_weather": 399,
-        "weather_to_ac": 305
+        "weather_to_vehicle": 65,
+        "vehicle_to_ac": 26
       },
       "contrast": {
         "band_bg_rgb": [
@@ -410,10 +568,10 @@
       }
     },
     "media": {
-      "sample": "samples/night-A3-media-4032x284.png",
+      "sample": "samples/night-A-triple-media-4032x284.png",
       "info_ink_px": {
         "sr_region": 6097,
-        "overlay_region": 91408
+        "overlay_region": 98322
       },
       "sr_vs_baseline": {
         "diff_px": 8026,
@@ -483,48 +641,50 @@
         "y_ge_236": 0
       },
       "elements": {
-        "mode_tag_x1130_1345": [
+        "gear_x1130_1345_y48_100": [
+          1221,
+          49,
+          1239,
+          73
+        ],
+        "mode_tag_x1130_1345_y120_236": [
           1169,
           140,
           1284,
           203
         ],
-        "cmd_slot_x1380_1790": null,
-        "time_center_x2085_2990": [
-          2085,
-          62,
-          2980,
+        "cmd_slot_x1400_1850": null,
+        "minimap_x1855_2270": null,
+        "song_card_x1400_1800": [
+          1440,
+          110,
+          1759,
+          235
+        ],
+        "avatr_x1400_1700_y48_100": null,
+        "time_center_x2300_2780": [
+          2312,
+          63,
+          2779,
           223
         ],
         "weather_x3120_3440": [
-          3120,
-          110,
-          3439,
-          235
+          3121,
+          87,
+          3414,
+          221
         ],
-        "ac_x3700_3900": [
+        "vehicle_x3460_3710": [
+          3480,
+          56,
+          3693,
+          213
+        ],
+        "ac_or_cover_x3700_3900": [
           3720,
           60,
           3867,
           207
-        ],
-        "song_card_x3120_3440": [
-          3120,
-          110,
-          3439,
-          235
-        ],
-        "cover_x3700_3900": [
-          3720,
-          60,
-          3867,
-          207
-        ],
-        "eq_x3480_3700": [
-          3497,
-          210,
-          3679,
-          231
         ]
       },
       "mode_tag": {
@@ -559,9 +719,9 @@
       },
       "song_card": {
         "bbox": [
-          3120,
+          1440,
           110,
-          3439,
+          1759,
           235
         ],
         "w": 320,
@@ -570,10 +730,11 @@
       },
       "gaps_px": {
         "seam_to_mode": 127,
-        "mode_to_cmd": null,
-        "cmd_to_time": null,
-        "time_to_weather": 139,
-        "weather_to_ac": 280
+        "mode_to_song_card": 155,
+        "song_card_to_lyric": 322,
+        "lyric_to_weather": 140,
+        "weather_to_vehicle": 65,
+        "vehicle_to_cover": 26
       },
       "contrast": {
         "band_bg_rgb": [
@@ -598,10 +759,10 @@
   },
   "weather_variants": {
     "W1_cruise": {
-      "sample": "samples/night-A3-cruise-W1-4032x284.png",
+      "sample": "samples/night-A-triple-cruise-W1-4032x284.png",
       "info_ink_px": {
         "sr_region": 7032,
-        "overlay_region": 15877
+        "overlay_region": 20861
       },
       "sr_vs_baseline": {
         "diff_px": 8509,
@@ -671,19 +832,28 @@
         "y_ge_236": 0
       },
       "elements": {
-        "mode_tag_x1130_1345": [
+        "gear_x1130_1345_y48_100": [
+          1221,
+          49,
+          1239,
+          73
+        ],
+        "mode_tag_x1130_1345_y120_236": [
           1169,
           140,
           1284,
           203
         ],
-        "cmd_slot_x1380_1790": [
-          1400,
+        "cmd_slot_x1400_1850": [
+          1440,
           56,
-          1556,
+          1596,
           153
         ],
-        "time_center_x2085_2990": [
+        "minimap_x1855_2270": null,
+        "song_card_x1400_1800": null,
+        "avatr_x1400_1700_y48_100": null,
+        "time_center_x2300_2780": [
           2353,
           82,
           2721,
@@ -695,25 +865,18 @@
           3191,
           85
         ],
-        "ac_x3700_3900": [
+        "vehicle_x3460_3710": [
+          3480,
+          56,
+          3693,
+          213
+        ],
+        "ac_or_cover_x3700_3900": [
           3720,
           92,
           3867,
           207
-        ],
-        "song_card_x3120_3440": [
-          3122,
-          63,
-          3191,
-          85
-        ],
-        "cover_x3700_3900": [
-          3720,
-          92,
-          3867,
-          207
-        ],
-        "eq_x3480_3700": null
+        ]
       },
       "mode_tag": {
         "bbox": [
@@ -728,10 +891,12 @@
       },
       "gaps_px": {
         "seam_to_mode": 127,
-        "mode_to_cmd": 115,
-        "cmd_to_time": 796,
+        "mode_to_cmd": 155,
+        "cmd_to_minimap": null,
+        "minimap_to_time": null,
         "time_to_weather": 400,
-        "weather_to_ac": 528
+        "weather_to_vehicle": 288,
+        "vehicle_to_ac": 26
       },
       "contrast": {
         "band_bg_rgb": [
