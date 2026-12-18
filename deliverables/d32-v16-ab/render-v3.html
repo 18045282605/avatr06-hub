@@ -24,10 +24,10 @@ const ctx = cv.getContext('2d');
 
 const CFG = {
   night:      { kind: 'night', layout: 'nav',  bgShift: 496 },
-  coex:       { kind: 'night', layout: 'coex', bgShift: 487 },
+  coex:       { kind: 'night', layout: 'coex', bgShift: 629 },
   day:        { kind: 'day',   layout: 'nav' },
   basenight:  { kind: 'night', layout: 'nav',  bgShift: 496, baseOnly: true },
-  basecoex:   { kind: 'night', layout: 'coex', bgShift: 487, baseOnly: true },
+  basecoex:   { kind: 'night', layout: 'coex', bgShift: 629, baseOnly: true },
   baseday:    { kind: 'day',   layout: 'nav',  baseOnly: true },
 };
 const C = CFG[MODE] || CFG.night;
@@ -70,15 +70,34 @@ const MOVES_NAV = [
   { key:'weather', src:[3100,48,330,190],  dx:-249 },
   { key:'climate', src:[3465,48,230,190],  dx:-139 },
 ];
-/* 歌词+导航共存（最长 10 字压测）：
- * mode 920-1035 |48| energy 1083-1344 |48| nav 1392-1892 |48| 歌词 1940-3064 |48| weather 3112-3405 |48| climate 3453-3655 |64| air 3719-3941 */
-const MOVES_COEX = [
-  { key:'mode',    src:[1040,125,160,100], dx:-129 },
-  { key:'energy',  src:[1225,50,280,190],  dx:-152 },
-  { key:'weather', src:[3100,48,330,190],  dx:-9   },
-  { key:'climate', src:[3465,48,230,190],  dx:-28  },
-  { key:'air',     src:[3705,60,250,180],  dx:-2   },
-];
+/* 歌词+导航共存（最坏情况：12 全角字 @104 压测；按固定降级顺序 Step 1 减空气组）
+ * 剩余：mode115 | energy261 | nav500 | lyricW | weather293 | climate202，均匀平铺 920–3943（右留白 89） */
+const LYR_LONG = '我把夜色折成一条星河慢走'; // 12 个全角字
+function computeCoexLayout() {
+  ctx.save();
+  font(300, 104, SANS); setLS(10.4);
+  const lyricW = Math.ceil(ctx.measureText(LYR_LONG).width);
+  setLS(0); ctx.restore();
+  const widths = [115, 261, 500, lyricW, 293, 202]; // mode, energy, nav, lyric, weather, climate (air dropped)
+  const sum = widths.reduce((a,b)=>a+b,0);
+  const span = 3943 - 920;
+  const g = (span - sum) / (widths.length - 1);
+  let x = 920; const pos = {};
+  const keys = ['mode','energy','nav','lyric','weather','climate'];
+  keys.forEach((k,i)=>{ pos[k] = x; x += widths[i] + g; });
+  pos.gap = g; pos.lyricW = lyricW; pos.span = span; pos.sum = sum;
+  return pos;
+}
+function computeMoves() {
+  if (C.layout !== 'coex') return MOVES_NAV;
+  const L = computeCoexLayout();
+  return [
+    { key:'mode',    src:[1040,125,160,100], dx: Math.round(L.mode - 1049) },
+    { key:'energy',  src:[1225,50,280,190],  dx: Math.round(L.energy - 1235) },
+    { key:'weather', src:[3100,48,330,190],  dx: Math.round(L.weather - 3121) },
+    { key:'climate', src:[3465,48,230,190],  dx: Math.round(L.climate - 3481) },
+  ];
+}
 
 function snapshot(src, [sx, sy, sw, sh]) {
   const t = document.createElement('canvas'); t.width = sw; t.height = sh;
@@ -98,26 +117,18 @@ function buildNightLayered(inkBase) {
   // 清掉旧红灯区 + 旧指令槽 + 旧时间（coex）
   lc.clearRect(960, 38, 82, 96);
   lc.clearRect(1535, 48, 345, 130);
-  if (C.layout === 'coex') lc.clearRect(2320, 60, 450, 180);
-  const moves = C.layout === 'coex' ? MOVES_COEX : MOVES_NAV;
+  if (C.layout === 'coex') {
+    lc.clearRect(2320, 60, 450, 180);      // 时间不出，腾给歌词
+    lc.clearRect(3690, 40, 342, 200);      // 降级 Step 1：减空气组整组（腾 286px）
+  }
+  const moves = computeMoves();
   const snaps = moves.map(m => ({ m, snap: snapshot(inkBase, m.src) }));
-  // 清源区（air 在 nav 不动；coex 要清 air）
-  for (const { m } of snaps) {
-    if (m.key === 'time' && C.layout === 'coex') continue;
-    lc.clearRect(m.src[0], m.src[1], m.src[2], m.src[3]);
-  }
-  for (const { m, snap } of snaps) {
-    if (m.key === 'time' && C.layout === 'coex') continue;
-    lc.drawImage(snap, m.src[0] + m.dx, m.src[1]);
-  }
-  if (C.layout === 'nav') {
-    // 一组一个重心：天气 18°C；小雨/图标 76 档；气候 设定 21°；风量/柱降半档
-    scaleAlpha(lay, [3100 - 249, 48, 330, 80], 0.78);
-    scaleAlpha(lay, [3465 - 139, 128, 230, 34], 0.85);
-  } else {
-    scaleAlpha(lay, [3100 - 9, 48, 330, 80], 0.78);
-    scaleAlpha(lay, [3465 - 28, 128, 230, 34], 0.85);
-  }
+  for (const { m } of snaps) lc.clearRect(m.src[0], m.src[1], m.src[2], m.src[3]);
+  for (const { m, snap } of snaps) lc.drawImage(snap, m.src[0] + m.dx, m.src[1]);
+  // 一组一个重心：天气 18°C；小雨/图标 76 档；气候 设定 21°；风量/柱降半档
+  const sW = moves.find(m=>m.key==='weather'), sC = moves.find(m=>m.key==='climate');
+  scaleAlpha(lay, [3100 + sW.dx, 48, 330, 80], 0.78);
+  scaleAlpha(lay, [3465 + sC.dx, 128, 230, 34], 0.85);
   return { lay, ringSnap, ringBox };
 }
 
@@ -223,28 +234,26 @@ function drawNavBlock(x0, y0, isDay) {
 }
 
 /* ---------- 歌词共存块（最长 10 全角字 @104 压测） ---------- */
-function drawLyrics(x0, w, isDay) {
+function drawLyrics(x0, w, isDay, songX) {
   const cx = x0 + w / 2;
   ctx.save();
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  // 最长压测：10 个全角字（当前 8 字样张 +25%）
   font(300, 104, SANS); setLS(10.4);
   ctx.fillStyle = isDay ? '#0A111E' : '#ffffff';
   if (!isDay) { ctx.shadowColor = 'rgba(255,196,130,.55)'; ctx.shadowBlur = 24; }
-  ctx.fillText('我把夜色折成一条星河', cx, 152);
+  ctx.fillText(LYR_LONG, cx, 152); // 12 全角字最坏压测
   ctx.shadowBlur = 0;
-  // 下一句 34
   font(300, 34, SANS); setLS(3.4);
   ctx.fillStyle = isDay ? '#232F40' : alphaWhite(.76);
   ctx.fillText('你把雾留在窗上', cx, 210);
   setLS(0);
   ctx.restore();
-  // 歌名纯文字（右翼 74 轨）
+  // 歌名纯文字（右翼 74 轨，位于天气组上方）
   ctx.save();
   font(400, 20, SAIRA); setLS(2);
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = isDay ? '#232F40' : alphaWhite(.76);
-  ctx.fillText('夜航 · 雾屿', 3112, 74);
+  ctx.fillText('夜航 · 雾屿', songX, 74);
   setLS(0);
   ctx.restore();
 }
@@ -305,8 +314,9 @@ function drawNight(images) {
   if (C.layout === 'nav') {
     drawNavBlock(1650, 62, false);
   } else {
-    drawNavBlock(1392, 62, false);
-    if (!C.baseOnly) drawLyrics(1940, 1124, false);
+    const L = computeCoexLayout();
+    drawNavBlock(Math.round(L.nav), 62, false);
+    if (!C.baseOnly) drawLyrics(L.lyric, L.lyricW, false, Math.round(L.weather));
   }
   if (!C.baseOnly) drawNightRing(ringSnap, ringBox, RING_X);
 }
