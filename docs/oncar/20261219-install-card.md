@@ -9,7 +9,7 @@
 | 安装序 | 包 | 包名 | 大小 / sha256 | 下载（到期北京时间） |
 |---|---|---|---|---|
 | 1 主屏 | `avatr06-surge-main-3b5af4d.apk` | `com.avatar06.overview`（06 总览） | 38,925,197 B<br>`d84906ecdd182599b55fe40de5ef65e340e71fbb465f545ed2be98956d07d7b4` | https://transfr.one/6b2f86a6-fc/avatr06-surge-main-3b5af4d.apk?raw=1<br>到期 **2026-12-26 17:19** |
-| 2 远端叠层 | `sr-overlay-proto-debug.apk` | `com.avatar06.overlay` | 49,541 B<br>`f73f97fa9b279f4a3b9a0af9f184ccc3183e46ccecc3a4d625e304ca5e5c918a` | https://transfr.one/6b2f8041-4d/sr-overlay-proto-debug.apk?raw=1<br>到期 **2026-12-26 16:52** |
+| 2 远端叠层 | `sr-overlay-proto-debug.apk` | `com.avatar06.overlay` | 49,541 B<br>`4576a3a05f5dafecb9dbde15b25a27f84d5832e75a89e2a5ea3fc2a6474aa43d` | https://transfr.one/6b2f894e-fb/sr-overlay-proto-debug.apk?raw=1<br>到期 **2026-12-26 17:30** |
 
 ```bash
 sha256sum avatr06-surge-main-3b5af4d.apk sr-overlay-proto-debug.apk
@@ -93,7 +93,7 @@ ADB=adb bash overlay-proto/scripts/switch-ui.sh clear
 ### ③ 模式标接缝
 - 主屏右端齿轮进设置切驾驶模式（或远端 `switch-ui.sh sim drive=comfort|sport|eco|smart`）逐档检查；目标：模式标按最新接缝规格右对齐 `x≈1042`（参考 bbox 约 `[900,141,1048,214]`），红绿灯在其左侧 SR 层 `781/802`，不重叠、不裁切。
 - [ ] 四模式色/文案（舒适/运动/节能/智能）正确，模式标与红绿灯最小间距 >0、无叠墨。
-- [ ] **重点核对已知差异**：远端叠层包源码仍是 `MODE_CX=1110` 居中；若实车仍居中而非接缝右对齐 1042，如实记差异回传，不现场改包。
+- [ ] **接缝已修**：远端叠层包 `MODE_CX=1042` 已修，实车确认模式标右缘≈1042，与红绿灯无重叠/裁切。
 
 ### ④ 主屏 3D / 灯 / 门 / 充电
 - [ ] **3D 车模**：主屏打开后车模加载可见、可转、无黑屏/崩溃（模拟器 TCG 曾崩，车机必须实测 WebGL2/KTX2/冷启）。
@@ -135,7 +135,7 @@ ADB=adb bash overlay-proto/scripts/switch-ui.sh clear
 
 - 两包均**未实机安装**；`adb install` 被 policy 4 拦，`DirectInstallHdb5` 实装、签名覆盖、升级保留数据、重启授权保留未验。
 - 红绿灯红/黄/绿**实车数据源未接**（仅 SIM 渲染验过）；转向/刹车/限速无；导航、歌词、音乐、语音、天气、氛围灯、导航剩余、ACC、AQI 等为占位/未接或待实车验。
-- 模式标接缝版式：远端叠层包 `MODE_CX=1110` 居中 vs hub 最新接缝右对齐 1042，实车重点核对并回传差异。
+- 模式标接缝版式：远端叠层包 `MODE_CX=1042` 已修，实车右缘位置与无重叠/裁切未验。
 - 主屏 3D：仅 TCG 模拟器崩/卡，实车 WebGL2/KTX2、冷启耗时、内存/温度、60fps 未验；灯光/门/充电真车 key 取值与 ≤500ms 时序未验。
 - 日间色值/背光/色温未实车校准；系统栏图标层级、Android 12 `solid` alpha=1.0、洞内触摸是否真正落到 SR、息屏恢复、≥10 分钟长稳、开机自启、默认 HOME/桌面抢占均未验。
 - 安全层（倒车影像/系统告警/转向灯弹层）是否压在叠层之上未验；`am start --display 1 -S` 被 `DisplayControlPolicy` 拦（`result=102`），`move-stack` 回退约 5.1s 瞬态并重建 SR，只在停车 P 档使用。
