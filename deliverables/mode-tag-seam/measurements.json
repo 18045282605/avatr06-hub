@@ -1,0 +1,767 @@
+{
+ "source": "hub next@75261f4 + fix/mode-label-seam",
+ "anchors": {
+  "mode_seam_x": 1042,
+  "mode_big_base_y": 172,
+  "mode_micro_base_y": 71,
+  "ring_cx": 781,
+  "ring_cy": 72
+ },
+ "note": "preview=surge-info.html?form=…&skin=night|day&t=13（四模式加 &mode=…）；film=surge-film.html?skin=night|day；量测均为同帧有/无信息层差集（preview）或信息层色墨掩膜（film）",
+ "preview": {
+  "four_modes": {
+   "night": {
+    "舒适": {
+     "ring_bbox_diff2": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "ring_bbox_diff10": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1043,
+      203
+     ],
+     "mode_bbox_diff10": [
+      914,
+      143,
+      1041,
+      203
+     ],
+     "ring_cx": 781,
+     "mode_right_anchor": 1042,
+     "gap_x_px": 112,
+     "overlap_px": 0
+    },
+    "运动": {
+     "ring_bbox_diff2": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "ring_bbox_diff10": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "mode_bbox_diff2": [
+      955,
+      143,
+      1043,
+      203
+     ],
+     "mode_bbox_diff10": [
+      955,
+      143,
+      1041,
+      203
+     ],
+     "ring_cx": 781,
+     "mode_right_anchor": 1042,
+     "gap_x_px": 153,
+     "overlap_px": 0
+    },
+    "节能": {
+     "ring_bbox_diff2": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "ring_bbox_diff10": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "mode_bbox_diff2": [
+      967,
+      142,
+      1043,
+      203
+     ],
+     "mode_bbox_diff10": [
+      969,
+      143,
+      1040,
+      203
+     ],
+     "ring_cx": 781,
+     "mode_right_anchor": 1042,
+     "gap_x_px": 165,
+     "overlap_px": 0
+    },
+    "智能": {
+     "ring_bbox_diff2": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "ring_bbox_diff10": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "mode_bbox_diff2": [
+      951,
+      142,
+      1043,
+      203
+     ],
+     "mode_bbox_diff10": [
+      951,
+      143,
+      1041,
+      203
+     ],
+     "ring_cx": 781,
+     "mode_right_anchor": 1042,
+     "gap_x_px": 149,
+     "overlap_px": 0
+    }
+   },
+   "day": {
+    "舒适": {
+     "ring_bbox_diff2": [
+      756,
+      49,
+      802,
+      121
+     ],
+     "ring_bbox_diff10": [
+      757,
+      50,
+      802,
+      117
+     ],
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1041,
+      203
+     ],
+     "mode_bbox_diff10": [
+      914,
+      142,
+      1041,
+      203
+     ],
+     "ring_cx": 781,
+     "mode_right_anchor": 1042,
+     "gap_x_px": 112,
+     "overlap_px": 0
+    },
+    "运动": {
+     "ring_bbox_diff2": [
+      756,
+      49,
+      802,
+      121
+     ],
+     "ring_bbox_diff10": [
+      757,
+      50,
+      802,
+      117
+     ],
+     "mode_bbox_diff2": [
+      955,
+      143,
+      1041,
+      203
+     ],
+     "mode_bbox_diff10": [
+      955,
+      143,
+      1041,
+      203
+     ],
+     "ring_cx": 781,
+     "mode_right_anchor": 1042,
+     "gap_x_px": 153,
+     "overlap_px": 0
+    },
+    "节能": {
+     "ring_bbox_diff2": [
+      756,
+      49,
+      802,
+      121
+     ],
+     "ring_bbox_diff10": [
+      757,
+      50,
+      802,
+      117
+     ],
+     "mode_bbox_diff2": [
+      969,
+      142,
+      1039,
+      203
+     ],
+     "mode_bbox_diff10": [
+      969,
+      142,
+      1039,
+      203
+     ],
+     "ring_cx": 781,
+     "mode_right_anchor": 1042,
+     "gap_x_px": 167,
+     "overlap_px": 0
+    },
+    "智能": {
+     "ring_bbox_diff2": [
+      756,
+      49,
+      802,
+      121
+     ],
+     "ring_bbox_diff10": [
+      757,
+      50,
+      802,
+      117
+     ],
+     "mode_bbox_diff2": [
+      951,
+      142,
+      1041,
+      203
+     ],
+     "mode_bbox_diff10": [
+      951,
+      142,
+      1041,
+      203
+     ],
+     "ring_cx": 781,
+     "mode_right_anchor": 1042,
+     "gap_x_px": 149,
+     "overlap_px": 0
+    }
+   }
+  },
+  "forms": {
+   "T0": {
+    "night": {
+     "ring_bbox_diff2": null,
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1043,
+      203
+     ],
+     "mode_kind": "big y=172 right-aligned 1042",
+     "ring_cx": 781,
+     "mode_right_anchor": 1042,
+     "overlap_px": 0
+    },
+    "day": {
+     "ring_bbox_diff2": null,
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1041,
+      203
+     ],
+     "mode_kind": "big y=172 right-aligned 1042",
+     "ring_cx": 781,
+     "mode_right_anchor": 1042,
+     "overlap_px": 0
+    }
+   },
+   "T1-nav": {
+    "night": {
+     "ring_bbox_diff2": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1043,
+      203
+     ],
+     "mode_kind": "big y=172 right-aligned 1042",
+     "ring_cx": 781,
+     "mode_right_anchor": 1042,
+     "overlap_px": 0
+    },
+    "day": {
+     "ring_bbox_diff2": [
+      756,
+      49,
+      802,
+      121
+     ],
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1041,
+      203
+     ],
+     "mode_kind": "big y=172 right-aligned 1042",
+     "ring_cx": 781,
+     "mode_right_anchor": 1042,
+     "overlap_px": 0
+    }
+   },
+   "T1-cruise": {
+    "night": {
+     "ring_bbox_diff2": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1043,
+      203
+     ],
+     "mode_kind": "big y=172 right-aligned 1042",
+     "ring_cx": 781,
+     "mode_right_anchor": 1042,
+     "overlap_px": 0
+    },
+    "day": {
+     "ring_bbox_diff2": [
+      756,
+      49,
+      802,
+      121
+     ],
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1041,
+      203
+     ],
+     "mode_kind": "big y=172 right-aligned 1042",
+     "ring_cx": 781,
+     "mode_right_anchor": 1042,
+     "overlap_px": 0
+    }
+   },
+   "T2": {
+    "night": {
+     "ring_bbox_diff2": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "mode_bbox_diff2": [
+      1002,
+      54,
+      1041,
+      73
+     ],
+     "mode_kind": "micro y=71 right-aligned 1042",
+     "nav_distance_bbox_diff8": [
+      846,
+      111,
+      1017,
+      152
+     ],
+     "ring_cx": 781,
+     "mode_right_anchor": 1042,
+     "overlap_px": 0
+    },
+    "day": {
+     "ring_bbox_diff2": [
+      756,
+      49,
+      802,
+      121
+     ],
+     "mode_bbox_diff2": [
+      1002,
+      54,
+      1040,
+      72
+     ],
+     "mode_kind": "micro y=71 right-aligned 1042",
+     "nav_distance_bbox_diff8": [
+      846,
+      111,
+      1016,
+      152
+     ],
+     "ring_cx": 781,
+     "mode_right_anchor": 1042,
+     "overlap_px": 0
+    }
+   },
+   "T3": {
+    "night": {
+     "ring_bbox_diff2": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "mode_bbox_diff2": [
+      1003,
+      54,
+      1041,
+      73
+     ],
+     "mode_kind": "micro y=71 right-aligned 1042",
+     "nav_distance_bbox_diff8": [
+      846,
+      111,
+      1017,
+      152
+     ],
+     "ring_cx": 781,
+     "mode_right_anchor": 1042,
+     "overlap_px": 0
+    },
+    "day": {
+     "ring_bbox_diff2": [
+      757,
+      50,
+      802,
+      118
+     ],
+     "mode_bbox_diff2": [
+      1002,
+      54,
+      1040,
+      72
+     ],
+     "mode_kind": "micro y=71 right-aligned 1042",
+     "nav_distance_bbox_diff8": [
+      846,
+      111,
+      1016,
+      152
+     ],
+     "ring_cx": 781,
+     "mode_right_anchor": 1042,
+     "overlap_px": 0
+    }
+   },
+   "R": {
+    "night": {
+     "ring_bbox_diff2": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "mode_bbox_diff2": [
+      1003,
+      54,
+      1041,
+      73
+     ],
+     "mode_kind": "micro y=71 right-aligned 1042",
+     "nav_distance_bbox_diff8": [
+      846,
+      111,
+      1017,
+      152
+     ],
+     "ring_cx": 781,
+     "mode_right_anchor": 1042,
+     "overlap_px": 0
+    },
+    "day": {
+     "ring_bbox_diff2": [
+      757,
+      50,
+      802,
+      118
+     ],
+     "mode_bbox_diff2": [
+      1002,
+      54,
+      1040,
+      72
+     ],
+     "mode_kind": "micro y=71 right-aligned 1042",
+     "nav_distance_bbox_diff8": [
+      846,
+      111,
+      1016,
+      152
+     ],
+     "ring_cx": 781,
+     "mode_right_anchor": 1042,
+     "overlap_px": 0
+    }
+   }
+  }
+ },
+ "film": {
+  "four_modes": {
+   "night": {
+    "舒适": {
+     "t": 10.0,
+     "ring_green_bbox": [
+      761,
+      51,
+      802,
+      116
+     ],
+     "mode_bbox_color_ink_incl_pips": [
+      914,
+      127,
+      1040,
+      203
+     ],
+     "mode_right_anchor": 1042,
+     "ring_cx": 781,
+     "gap_x_px": 112,
+     "overlap_px": 0
+    },
+    "运动": {
+     "t": 20.5,
+     "ring_green_bbox": [
+      761,
+      51,
+      802,
+      116
+     ],
+     "mode_bbox_color_ink_incl_pips": [
+      955,
+      127,
+      1040,
+      203
+     ],
+     "mode_right_anchor": 1042,
+     "ring_cx": 781,
+     "gap_x_px": 153,
+     "overlap_px": 0
+    },
+    "节能": {
+     "t": 30.5,
+     "ring_green_bbox": [
+      761,
+      51,
+      802,
+      116
+     ],
+     "mode_bbox_color_ink_incl_pips": [
+      970,
+      127,
+      1040,
+      203
+     ],
+     "mode_right_anchor": 1042,
+     "ring_cx": 781,
+     "gap_x_px": 168,
+     "overlap_px": 0
+    },
+    "智能": {
+     "t": 31.85,
+     "ring_green_bbox": [
+      761,
+      51,
+      802,
+      116
+     ],
+     "mode_bbox_color_ink_incl_pips": [
+      951,
+      127,
+      1040,
+      203
+     ],
+     "mode_right_anchor": 1042,
+     "ring_cx": 781,
+     "gap_x_px": 149,
+     "overlap_px": 0
+    }
+   },
+   "day": {
+    "舒适": {
+     "t": 10.0,
+     "ring_green_bbox": [
+      761,
+      51,
+      802,
+      116
+     ],
+     "mode_bbox_color_ink_incl_pips": [
+      880,
+      115,
+      1079,
+      203
+     ],
+     "mode_right_anchor": 1042,
+     "ring_cx": 781,
+     "gap_x_px": 78,
+     "overlap_px": 0
+    },
+    "运动": {
+     "t": 20.5,
+     "ring_green_bbox": [
+      761,
+      51,
+      802,
+      116
+     ],
+     "mode_bbox_color_ink_incl_pips": [
+      880,
+      115,
+      1079,
+      215
+     ],
+     "mode_right_anchor": 1042,
+     "ring_cx": 781,
+     "gap_x_px": 78,
+     "overlap_px": 0
+    },
+    "节能": {
+     "t": 30.5,
+     "ring_green_bbox": [
+      761,
+      51,
+      802,
+      116
+     ],
+     "mode_bbox_color_ink_incl_pips": [
+      880,
+      115,
+      1079,
+      215
+     ],
+     "mode_right_anchor": 1042,
+     "ring_cx": 781,
+     "gap_x_px": 78,
+     "overlap_px": 0
+    },
+    "智能": {
+     "t": 31.85,
+     "ring_green_bbox": [
+      761,
+      51,
+      802,
+      116
+     ],
+     "mode_bbox_color_ink_incl_pips": [
+      880,
+      115,
+      1079,
+      203
+     ],
+     "mode_right_anchor": 1042,
+     "ring_cx": 781,
+     "gap_x_px": 78,
+     "overlap_px": 0
+    }
+   }
+  },
+  "forms": {
+   "T0": {
+    "t": 1.5,
+    "mode_bbox_color_ink": [
+     914,
+     127,
+     1040,
+     203
+    ],
+    "mode_kind": "film big y=172 right-aligned 1042 (+4 pips y127–139)",
+    "ring_green_bbox": null,
+    "mode_right_anchor": 1042,
+    "ring_cx": 781,
+    "overlap_px": 0
+   },
+   "T1-cruise": {
+    "t": 10.0,
+    "mode_bbox_color_ink": [
+     914,
+     127,
+     1040,
+     203
+    ],
+    "mode_kind": "film big y=172 right-aligned 1042 (+4 pips y127–139)",
+    "ring_green_bbox": [
+     761,
+     51,
+     802,
+     116
+    ],
+    "mode_right_anchor": 1042,
+    "ring_cx": 781,
+    "overlap_px": 0
+   },
+   "T2": {
+    "t": 13.0,
+    "mode_bbox_color_ink": [
+     1003,
+     55,
+     1040,
+     73
+    ],
+    "mode_kind": "film micro y=71 right-aligned 1042 (nav distance occupies y111–152, gap 37px)",
+    "ring_green_bbox": [
+     761,
+     51,
+     802,
+     116
+    ],
+    "mode_right_anchor": 1042,
+    "ring_cx": 781,
+    "overlap_px": 0
+   },
+   "T1-nav": {
+    "t": 17.0,
+    "mode_bbox_color_ink": [
+     1003,
+     55,
+     1040,
+     73
+    ],
+    "mode_kind": "film micro y=71 right-aligned 1042 (nav distance occupies y111–152, gap 37px)",
+    "ring_green_bbox": [
+     759,
+     51,
+     802,
+     116
+    ],
+    "mode_right_anchor": 1042,
+    "ring_cx": 781,
+    "overlap_px": 0
+   },
+   "T3": {
+    "t": 24.0,
+    "mode_bbox_color_ink": [
+     936,
+     128,
+     1039,
+     193
+    ],
+    "mode_kind": "film big y=172 right-aligned 1042 (+4 pips y127–139)",
+    "ring_green_bbox": [
+     763,
+     73,
+     802,
+     93
+    ],
+    "mode_right_anchor": 1042,
+    "ring_cx": 781,
+    "overlap_px": 0
+   }
+  }
+ }
+}

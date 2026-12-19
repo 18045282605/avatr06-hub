@@ -9,6 +9,15 @@ bg.width = W; bg.height = H;
 const g = bg.getContext('2d');
 /* 可见 SR 右上角红绿灯环心唯一来源：INFO.CFG.RING.cxT1（781；T1/T2/R 全路径统一，不随模式/页面变化） */
 const RING_CX = (INFO.CFG && INFO.CFG.RING && INFO.CFG.RING.cxT1 != null) ? INFO.CFG.RING.cxT1 : 781;
+/* 驾驶模式标接缝锚点唯一来源：INFO.CFG.MODE_TAG（右对齐 seamX=1042；大标 y=172 / 微标 y=71） */
+const MODE_TAG = Object.assign({ seamX: 1042, yBig: 172, yMicro: 71 }, (INFO.CFG && INFO.CFG.MODE_TAG) || {});
+function filmModeAnchor(form) {
+  /* 影片 T2/T1-nav 的导航距离占据接缝中段 (846–1017, y111–151)，沿用 20 微标置顶 y=71 避让；
+   * 其余形态用 36/16 大标 y=172；锚点 x 均为右对齐接缝 1042，环心 RING_CX=781 独立不随动。 */
+  if (form === 'T2' || form === 'T1-nav' || form === 'IMM' || form === 'R') return { x: MODE_TAG.seamX, y: MODE_TAG.yMicro, micro: true };
+  return { x: MODE_TAG.seamX, y: MODE_TAG.yBig, micro: false };
+}
+const modeTagCx = micro => micro ? MODE_TAG.seamX - 20 : MODE_TAG.seamX - 60;
 const tx = document.createElement('canvas');
 tx.width = W; tx.height = H;
 const x = tx.getContext('2d');
@@ -139,10 +148,12 @@ function filmInfoState(t, S) {
       lyricProgress: info => clamp((info.t - ST.musicIn) / (ST.musicOut - ST.musicIn))
     }, extra || {});
     /* 左簇坑位（卡框 404 / 车道·微地图 1190）恒定；灯环固定在可见 SR 右上角 RING_CX=781，切形态/模式不挪位；
-     * 模式标恢复 36/16 大形态 + 四档三角 + D-13 色晕，锚点固定 (504,172)（压掉各分支旧迁移 pos）；
+     * 模式标锚点移到接缝右对齐 MODE_TAG.seamX=1042（大标 y=172 / 微标 y=71），由 filmModeAnchor(form) 统一给出；
      * 卡框内箭头右移 190px 给模式标让位，避免 36/16 墨迹与箭头重叠 */
-    o.microMode = false;
-    o.pos = { cardX: 404, laneX: 1190, mapX: 1190, ringCx: RING_CX, modeX: 504, modeY: 172, modeMix: 0, arrowX: 594 };
+    const mt = filmModeAnchor(form);
+    const extraPos = (extra && extra.pos) ? extra.pos : null;
+    o.microMode = (extra && extra.microMode != null) ? extra.microMode : mt.micro;
+    o.pos = Object.assign({ cardX: 404, laneX: 1190, mapX: 1190, ringCx: RING_CX, modeX: mt.x, modeY: mt.y, modeMix: mt.micro ? 1 : 0, arrowX: 594 }, extraPos || {});
     return o;
   };
   let o;
@@ -161,7 +172,13 @@ function filmInfoState(t, S) {
     const alpha = Object.assign({}, plan.alpha);
     alpha.map = 0;
     alpha.navCard = 1.0 * clamp(ms / 380);
-    o = ops('T2', { from: 'T1', to: 'T2', ms, alpha, gate: fadeK });
+    const m0 = filmModeAnchor('T1-cruise'), m1 = filmModeAnchor('T2');
+    const mpos = {
+      modeX: m0.x,
+      modeY: lerp(m0.y, m1.y, clamp(ms / 180)),
+      modeMix: INFO.modeGlyphMix('T1-cruise', 'T2', 'T1>T2', ms)
+    };
+    o = ops('T2', { from: 'T1', to: 'T2', ms, alpha, gate: fadeK, pos: mpos, microMode: true });
   } else if (t < ST.navIn) {
     o = ops('T2', { gate: fadeK });
   } else if (t < ST.navIn + FILM_NAV_X) {
@@ -196,39 +213,38 @@ function filmInfoState(t, S) {
     /* 19.60 起 0–140ms 标签与箭头在 T1-nav 锚点(702)一起淡出，不回跳 544；距离数字仍随 navCard 原 19.80–20.00 淡出 */
     const fadeLabel = 1 - clamp(ms / (FILM_NAV_XF * 1000));
     const navFx = { oldLabel: 0, label: fadeLabel, arrow: fadeLabel, newAnchor: true };
-    o = ops('T1-cruise', { from: 'T1-nav', to: 'T1-cruise', ms: Math.min(ms, 200), alpha, gate: fadeK, navFx });
+    const m0 = filmModeAnchor('T1-nav'), m1 = filmModeAnchor('T1-cruise');
+    const mpos = {
+      modeX: m0.x,
+      modeY: lerp(m0.y, m1.y, clamp((ms - 120) / 180)),
+      modeMix: INFO.modeGlyphMix('T2', 'T1-cruise', 'T2>T1', ms)
+    };
+    o = ops('T1-cruise', { from: 'T1-nav', to: 'T1-cruise', ms: Math.min(ms, 200), alpha, gate: fadeK, navFx, pos: mpos, microMode: false });
   } else if (t < ST.burst) {
     o = ops('T1-cruise', { gate: smooth(ST.modeIn, ST.modeIn + 0.6, t) * (1 - smooth(ST.park, ST.park + 0.5, t)) * fadeK });
   } else if (t < ST.burst + FILM_T3_IN) {
     /* T1-cruise → T3：信息压到 0.28、座舱翼收、MAX 弹出，车道/灯环位置平滑收向 T3 槽位 */
     const ms = (t - ST.burst) * 1000;
     const u = clamp(ms / 140);
-    const p = clamp(ms / 280);
     const alpha = {
       lane: 1 - 0.72 * u, ring: 1 - 0.72 * u, modeTag: 1 - 0.72 * u,
       cabinWing: 1 - smooth(0, 280, ms), max: clamp((ms - 60) / 140),
       lyrics: 0, nextLyric: 0, musicWing: 0, navCard: 0, map: 0, timeBig: 0, avatr: 0, greeting: 0, voice: 0, R: 0, hint: 0
     };
-    const m0 = INFO.modeAnchor('T1-cruise'), m1 = INFO.modeAnchor('T3');
-    /* 模式标字形交叉淡变放在后半段（140–280ms）：前半段 modeTag α 从 1→0.28 已占 Δα 0.0857/帧，
-     * 后半段 α 稳定在 0.28 再换字形，单层 Δα ≤0.034/帧，位置沿用 280ms 线性迁移 ≤6px/帧 */
-    const pos = { cardX: lerp(1696, 404, p), laneX: lerp(1250, 1190, p), ringCx: RING_CX, modeX: lerp(m0.x, m1.x, p), modeY: lerp(m0.y, m1.y, p), modeMix: clamp((ms - 140) / 140) };
-    o = ops('T3', { alpha, pos, gate: fadeK, microMode: true });
+    /* T1-cruise 与 T3 均为大标接缝 (1042,172)，只切 α/内容，不换字形不挪位 */
+    o = ops('T3', { alpha, gate: fadeK });
   } else if (t < ST.burstOver) {
-    o = ops('T3', { gate: fadeK, microMode: true });
+    o = ops('T3', { gate: fadeK });
   } else if (t < ST.burstOver + FILM_T3_OUT) {
     const ms = (t - ST.burstOver) * 1000;
     const u = smooth(80, 360, ms);
-    const p = smooth(0, 360, ms);
     const alpha = {
       lane: 0.28 + 0.72 * u, ring: 0.28 + 0.72 * u, modeTag: 0.28 + 0.72 * u,
       cabinWing: u, max: 1 - clamp(ms / 360),
       lyrics: 0, nextLyric: 0, musicWing: 0, navCard: 0, map: 0, timeBig: 0, avatr: 0, greeting: 0, voice: 0, R: 0, hint: 0
     };
-    const m0 = INFO.modeAnchor('T3'), m1 = INFO.modeAnchor('T1-cruise');
-    /* 模式标字形在 360ms 内 micro→non-micro 交叉淡变（1→0），与位置迁移同窗 */
-    const pos = { cardX: lerp(404, 1696, p), laneX: lerp(1190, 1250, p), ringCx: RING_CX, modeX: lerp(m0.x, m1.x, p), modeY: lerp(m0.y, m1.y, p), modeMix: 1 - clamp(ms / 360) };
-    o = ops('T1-cruise', { from: 'T3', to: 'T1-cruise', ms, alpha, pos, gate: fadeK });
+    /* T3 与 T1-cruise 均为大标接缝 (1042,172)，无位移/无字形切换 */
+    o = ops('T1-cruise', { from: 'T3', to: 'T1-cruise', ms, alpha, gate: fadeK });
   } else {
     /* 驻车：巡航层与 park 主角同窗镜像交叉（32.20–32.90s），任一帧 max(信息, filmParkTime) ≥0.5，
      * 不再出现 1933–1952 全屏 max α<0.5 的空场；尾部 fadeOut 由 fadeK / finish 接管 */
@@ -281,7 +297,7 @@ function makeInfoEnv(A, pos, microMode) {
     if (mapK > 0.01) e *= 1 - 0.8 * mapK * band(px, pos.cardX - 447 + 203, 203);
     if (laneK > 0.01) e *= 1 - 0.8 * laneK * band(px, pos.laneX + 202, 202);
     if (ringK > 0.01) e *= 1 - 0.7 * ringK * band(px, pos.ringCx, 60);
-    if (modeK > 0.01) e *= 1 - 0.7 * modeK * band(px, microMode ? 404 : 504, 100);
+    if (modeK > 0.01) e *= 1 - 0.7 * modeK * band(px, modeTagCx(microMode), 100);
     return e;
   };
 }
@@ -291,7 +307,7 @@ function makeInfoGaps(A, pos) {
   if (A('lane') > 0.01) q.push([pos.laneX, pos.laneX + 404, 20, A('lane')]);
   if (A('map') > 0.01) q.push([pos.cardX - 447 + 20, pos.cardX - 447 + 386, 30, A('map')]);
   if (A('ring') > 0.01) q.push([pos.ringCx - 44, pos.ringCx + 44, 16, A('ring')]);
-  if (A('modeTag') > 0.01) q.push([446, 562, 14, A('modeTag')]);
+  if (A('modeTag') > 0.01) q.push([MODE_TAG.seamX - 136, MODE_TAG.seamX + 8, 14, A('modeTag')]);
   return q;
 }
 
@@ -323,7 +339,7 @@ function drawPools(ctx, t, S, hy, A, pos, microMode) {
   drawPool(ctx, pos.cardX + 320, hy, 200, [238, 238, 236], 0.07 * Math.max(A('navCard'), A('map')));
   const age = S.M.age, flash = age < 3 ? Math.exp(-age * 3) : 0;
   /* 模式标脚下水面柔光是氛围层：固定中性白，不随模式染色（模式色只在模式标 + 墨框外扩 ≤24px 的瞬时色晕里） */
-  drawPool(ctx, microMode ? 404 : 504, hy, 150 + 120 * flash, UI_WARM, (0.09 + 0.2 * flash) * A('modeTag'));
+  drawPool(ctx, modeTagCx(microMode), hy, 150 + 120 * flash, UI_WARM, (0.09 + 0.2 * flash) * A('modeTag'));
 }
 
 /* 发丝线行亮度归一：仅 x336..3944 / y=172 一行；按 tx 信息层在该行的覆盖率预算提亮后的目标行均 luma≈57.5 */
@@ -333,8 +349,8 @@ function lockHairlineRow(ctx, txCtx) {
   let aSum = 0, bSum = 0;
   let nT = 0;
   for (let x = X0; x < X1; x++) {
-    /* 模式标瞬时色晕（x≈400–620）叠加在 tx 上：不计入整行亮度预算，避免色晕影响整条发丝线亮度（色晕只留在自身椭圆内） */
-    if (x >= 400 && x <= 620) continue;
+    /* 模式标瞬时色晕（接缝区 x≈882–1062）叠加在 tx 上：不计入整行亮度预算，避免色晕影响整条发丝线亮度（色晕只留在自身椭圆内） */
+    if (x >= MODE_TAG.seamX - 160 && x <= MODE_TAG.seamX + 20) continue;
     const i = x * 4, a = txRow[i + 3] / 255;
     nT++;
     if (a > 0) { aSum += a; bSum += a * (0.2126 * txRow[i] + 0.7152 * txRow[i + 1] + 0.0722 * txRow[i + 2]); }
@@ -441,7 +457,7 @@ function renderFrame(t, overlay, infoOn = true) {
   /* 信息层彻底不发光：不再给信息锚点叠水面柔光池，高光只保留地平线 y=172 的 1px 发丝线 */
   const G = { gaps, env: ienv };
   drawReadyRing(m, t, S, hy);
-  /* 模式涟漪恢复并修正：环心 (504,172)、r 上限 520、两圈间隔 160ms（v9 曾整条撤掉） */
+  /* 模式涟漪：环心随模式标移到接缝中心 MODE_X（见 core.js）、r 上限 520、两圈间隔 160ms */
   drawModeRipple(m, t, S, hy);
   finish(m, t, S, Math.round(t * FPS));
   /* 发丝线：影片只保留 INFO 锁定线（y=172 / 1px / rgba(255,255,255,.12) / shadowBlur=0），

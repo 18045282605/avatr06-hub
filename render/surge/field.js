@@ -645,7 +645,7 @@ function drawModeRipple(m, t, S, hy) {
   for (const [d, k] of [[0, 1], [0.16, 0.55]]) {
     const a = age - d;
     if (a <= 0 || a > 1.2) continue;
-    /* §4.4：环心 (MODE_X=504,172)、r 上限 520、两圈间隔 160ms（d=0 / 0.16s） */
+    /* §4.4：环心 (MODE_X=接缝模式标中心, 172)、r 上限 520、两圈间隔 160ms（d=0 / 0.16s） */
     const u = a / 1.2, rx = 36 + (520 - 36) * easeOut(u), al = 0.5 * k * Math.pow(1 - u, 1.5);
     m.strokeStyle = rgba(col, al);
     m.lineWidth = 1.4;

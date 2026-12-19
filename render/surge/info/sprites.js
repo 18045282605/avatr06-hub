@@ -195,6 +195,13 @@
     drawSprite(ctx, sp, cx, baseY, alphaOf(alpha));
   }
 
+  /* 右对齐时的屏幕墨框（右缘对齐 rightX；与 drawRight 同一 cx 口径） */
+  function inkBoxRight(key, rightX, baseY) {
+    const sp = get(key);
+    if (!sp) return null;
+    return inkBox(key, rightX - sp.visW / 2, baseY);
+  }
+
   /* 右对齐绘制：cx 是右缘 */
   function drawRight(ctx, key, rightX, baseY, alpha) {
     const sp = get(key);
@@ -237,5 +244,5 @@
     ctx.restore();
   }
 
-  INFO.sprites = { init, get, draw, drawExact, drawRight, drawHL, drawRightHL, highlightEnv, HL_BOOST, INK_ALPHA, inkBox, define, cache, dist: distSprite, setSkin, skin };
+  INFO.sprites = { init, get, draw, drawExact, drawRight, drawHL, drawRightHL, highlightEnv, HL_BOOST, INK_ALPHA, inkBox, inkBoxRight, define, cache, dist: distSprite, setSkin, skin };
 })(typeof window !== 'undefined' ? window : globalThis);
