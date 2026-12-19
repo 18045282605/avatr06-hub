@@ -1,8 +1,8 @@
 {
   "schema": "avatr06.files/1",
-  "generated_at": "2026-12-19T09:34:46.205Z",
-  "count": 92,
-  "total_bytes": 160806662,
+  "generated_at": "2026-12-19T16:04:51.750Z",
+  "count": 94,
+  "total_bytes": 160867988,
   "items": [
     {
       "id": "general/20261213/camera-line-receipt-v5.7.md",
@@ -378,6 +378,32 @@
       "url": "/content/files/hmi/20261213/verdict-mijia.md",
       "referenced_by": [
         "hmi-mijia-panel"
+      ]
+    },
+    {
+      "id": "hmi/20261219/阿维塔06车机HMI_交接文档_20261219.md",
+      "name": "阿维塔06车机HMI_交接文档_20261219.md",
+      "ext": "md",
+      "size_bytes": 40156,
+      "sha256": "9f9bbed52f7355194393253a2f11546749a96cdc6d004d9eafe1cd398725f38c",
+      "modified": "2026-12-19T16:03:57.623Z",
+      "path": "content/files/hmi/20261219/阿维塔06车机HMI_交接文档_20261219.md",
+      "url": "/content/files/hmi/20261219/阿维塔06车机HMI_交接文档_20261219.md",
+      "referenced_by": [
+        "hmi-handoff-20261219"
+      ]
+    },
+    {
+      "id": "hmi/20261219/阿维塔06渲染层_设计理念与总结.md",
+      "name": "阿维塔06渲染层_设计理念与总结.md",
+      "ext": "md",
+      "size_bytes": 21170,
+      "sha256": "37a0dc3d21621a5da03a378555eafe214a602b09610867bd9a2fe23c60fdc8a5",
+      "modified": "2026-12-19T16:03:57.627Z",
+      "path": "content/files/hmi/20261219/阿维塔06渲染层_设计理念与总结.md",
+      "url": "/content/files/hmi/20261219/阿维塔06渲染层_设计理念与总结.md",
+      "referenced_by": [
+        "hmi-render-philosophy-20261219"
       ]
     },
     {
