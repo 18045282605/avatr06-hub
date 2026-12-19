@@ -14,8 +14,15 @@
   const state = {
     form: 'T0', caseName: 'default', skin: 'night',
     transition: null, t: 0, ready: false, lastFrame: null, logs: [], ambient: 'on',
-    demo: null, demoRaf: 0
+    demo: null, demoRaf: 0,
+    hostMode: 'off', overlayMode: 'full'
   };
+  /* 实车叠层预览（仅预览宿主）：洞 [0,0,1042,284] 暗底占位，信息层裁到 x≥1042，
+   * 发丝线从 x=1042 起 32px α 0→0.12 渐入；不影响 surge-film.html 与 __frame(t)。 */
+  const OVERLAY_HOLE_W = 1042;
+  const OVERLAY_HAIR_FADE = 32;
+  const OVERLAY_DARK = '#0a0a0a';
+  const hostSim = { mode: 'off', bridge: null, origin: null, seq: 0, lastSend: 0, timer: null };
 
   let cv = null, ctx = null, coverCv = null;
   let dayPlateImg = null;
@@ -124,7 +131,8 @@
   }
 
   /* ---------- 底板（轻量光场替身；只为信息层提供压暗参照） ---------- */
-  function drawBackdrop(c, t, skin) {
+  /* 车速驱动光场（6）：field 为空时与旧基线逐字节一致；有 speed 时 gain 连续映射 0–120，0 速静止。 */
+  function drawBackdrop(c, t, skin, field) {
     if (skin === 'day' && dayPlateImg) {
       c.drawImage(dayPlateImg, 0, 0, W, H);
       return;
@@ -133,6 +141,9 @@
     const sky = day ? [[16, 22, 38], [26, 35, 55], [38, 50, 74]] : [[1, 2, 5], [4, 7, 15], [9, 14, 27]];
     const gnd = day ? [[30, 38, 58], [20, 27, 43], [15, 20, 33]] : [[8, 11, 19], [4, 6, 11], [1, 2, 4]];
     const hz = 172;
+    const fk = field && typeof field.gain === 'number' ? field.gain : 1;
+    const fkMotion = field && typeof field.k === 'number' ? field.k : 0;
+    const ft = field ? (field.static ? 0 : t) : 0;
     let gr = c.createLinearGradient(0, 0, 0, hz);
     gr.addColorStop(0, `rgb(${sky[0].join(',')})`); gr.addColorStop(0.55, `rgb(${sky[1].join(',')})`); gr.addColorStop(1, `rgb(${sky[2].join(',')})`);
     c.fillStyle = gr; c.fillRect(0, 0, W, hz);
@@ -143,11 +154,28 @@
     c.save();
     c.globalCompositeOperation = 'lighter';
     const rg = c.createRadialGradient(2016, hz, 0, 2016, hz, 1500);
-    rg.addColorStop(0, day ? 'rgba(255,232,200,0.20)' : 'rgba(255,214,170,0.13)');
-    rg.addColorStop(0.4, day ? 'rgba(255,224,180,0.06)' : 'rgba(120,190,230,0.05)');
+    if (field) {
+      rg.addColorStop(0, day ? `rgba(255,232,200,${(0.20 * fk).toFixed(4)})` : `rgba(255,214,170,${(0.13 * fk).toFixed(4)})`);
+      rg.addColorStop(0.4, day ? `rgba(255,224,180,${(0.06 * fk).toFixed(4)})` : `rgba(120,190,230,${(0.05 * fk).toFixed(4)})`);
+    } else {
+      rg.addColorStop(0, day ? 'rgba(255,232,200,0.20)' : 'rgba(255,214,170,0.13)');
+      rg.addColorStop(0.4, day ? 'rgba(255,224,180,0.06)' : 'rgba(120,190,230,0.05)');
+    }
     rg.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = rg;
     c.fillRect(0, 0, W, H);
+    /* 车速光场：0 速静止无漂移；速度抬升时两团柔光沿 X 缓慢流动（只看 t，不看墙钟） */
+    if (field && fkMotion > 0) {
+      for (let i = 0; i < 2; i++) {
+        const cx = 2016 + (i === 0 ? -1 : 1) * (260 + 180 * ft) + 240 * Math.sin(ft * (0.7 + i * 0.35) + i * 2.1);
+        const a = 0.10 * fk * fkMotion * (0.75 + 0.25 * Math.sin(ft * 1.1 + i * 1.7));
+        const g2 = c.createRadialGradient(cx, hz - 24, 0, cx, hz - 24, 620);
+        g2.addColorStop(0, day ? `rgba(255,236,210,${a.toFixed(4)})` : `rgba(200,220,255,${a.toFixed(4)})`);
+        g2.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = g2;
+        c.fillRect(0, 0, W, H);
+      }
+    }
     c.restore();
     /* 刻度：只做基底，不参与信息层 ink 判定 */
     c.save();
@@ -157,7 +185,7 @@
       const prof = Math.pow(1 - d, 1.7);
       const tall = (x % 40 === 0) ? 1 : 0;
       const hgt = 2 + 11 * prof + 7 * tall * prof;
-      const a = (0.10 + 0.18 * prof + 0.10 * tall * prof) * base;
+      const a = (0.10 + 0.18 * prof + 0.10 * tall * prof) * base * fk;
       c.strokeStyle = `rgba(220,232,255,${a.toFixed(3)})`;
       c.lineWidth = 1;
       c.beginPath(); c.moveTo(x + 0.5, hz - hgt); c.lineTo(x + 0.5, hz); c.stroke();
@@ -175,6 +203,33 @@
     c.globalAlpha = 1;
     c.fillStyle = INFO.skin === 'day' ? (D.hair || '#070C14') : HL.rgba;
     c.fillRect(HL.x0, HL.y, HL.x1 - HL.x0, HL.lw || 1);
+    c.restore();
+  }
+  /* 实车叠层专用发丝线：从 x=1042 起，32px 内 α 0→0.12 渐入（洞内不画） */
+  function drawHairlineOverlay(c) {
+    const HL = C.HAIRLINE || { x1: 3944, y: 172, lw: 1, rgba: 'rgba(255,255,255,0.12)' };
+    const x0 = OVERLAY_HOLE_W, fade = OVERLAY_HAIR_FADE, y = HL.y, lw = HL.lw || 1;
+    const x1 = HL.x1;
+    c.save();
+    c.shadowBlur = 0;
+    c.shadowColor = 'transparent';
+    c.globalAlpha = 1;
+    const g = c.createLinearGradient(x0, 0, x0 + fade, 0);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(1, HL.rgba || 'rgba(255,255,255,0.12)');
+    c.fillStyle = g;
+    c.fillRect(x0, y, fade, lw);
+    c.fillStyle = HL.rgba || 'rgba(255,255,255,0.12)';
+    c.fillRect(x0 + fade, y, Math.max(0, x1 - (x0 + fade)), lw);
+    c.restore();
+  }
+  function applyOverlayHole(c) {
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = 'source-over';
+    c.globalAlpha = 1;
+    c.fillStyle = OVERLAY_DARK;
+    c.fillRect(0, 0, OVERLAY_HOLE_W, H);
     c.restore();
   }
 
@@ -285,26 +340,41 @@
     c.restore();
   }
 
-  function drawFanBars(c, a, t, cabin) {
+  function drawFanBars(c, a, t, cabin, wing) {
     const K = (C.CABIN || {}).fan;
     if (!K) return;
     const level = Math.max(1, Math.min(5, Math.round(Number((cabin || {}).fanLevel) || 3)));
     const day = INFO.skin === 'day';
-    /* 一屏一个呼吸：量柱固定静态（原风量柱各自的呼吸撤掉），不再发光 */
+    /* 一屏一个呼吸：量柱固定静态（原风量柱各自的呼吸撤掉），不再发光。
+     * 1.2 余风散场：wing.barMix[i] 逐档 1→0（140ms/档），随后整簇由 clusterAlpha 淡出。 */
+    const mix = wing && wing.active && Array.isArray(wing.barMix) ? wing.barMix : null;
     for (let i = 0; i < K.n; i++) {
-      const lit = i < level;
+      const litK = mix ? mix[i] : (i < level ? 1 : 0);
       const h = K.h[i];
-      const ai = 1;
       const x = K.x0 + i * K.pitch, y = K.bottom - h;
       c.save();
-      if (lit) {
+      if (mix) {
+        const g = c.createLinearGradient(0, y, 0, K.bottom);
+        if (day) {
+          g.addColorStop(0, `rgba(31,51,72,${(lerp(0.42, 0.86, litK) * a).toFixed(4)})`);
+          g.addColorStop(1, `rgba(31,51,72,${(lerp(0.42, 0.52, litK) * a).toFixed(4)})`);
+        } else {
+          const topR = 255, topG = lerp(244, 236, litK), topB = lerp(226, 210, litK);
+          const botR = 255, botG = 244, botB = 226;
+          const topA = lerp(K.dim, K.gradTopA, litK) * a;
+          const botA = lerp(K.dim, K.gradBotA, litK) * a;
+          g.addColorStop(0, `rgba(${topR},${Math.round(topG)},${Math.round(topB)},${topA})`);
+          g.addColorStop(1, `rgba(${botR},${Math.round(botG)},${Math.round(botB)},${botA})`);
+        }
+        c.fillStyle = g;
+      } else if (litK >= 0.999) {
         const g = c.createLinearGradient(0, y, 0, K.bottom);
         if (day) {
           g.addColorStop(0, `rgba(31,51,72,${(0.86 * a).toFixed(4)})`);
           g.addColorStop(1, `rgba(31,51,72,${(0.52 * a).toFixed(4)})`);
         } else {
-          g.addColorStop(0, `rgba(${K.gradTop.join(',')},${K.gradTopA * ai * a})`);
-          g.addColorStop(1, `rgba(${K.gradBot.join(',')},${K.gradBotA * ai * a})`);
+          g.addColorStop(0, `rgba(${K.gradTop.join(',')},${K.gradTopA * a})`);
+          g.addColorStop(1, `rgba(${K.gradBot.join(',')},${K.gradBotA * a})`);
         }
         c.fillStyle = g;
       } else {
@@ -386,7 +456,7 @@
     c.restore();
   }
 
-  function drawCabinWing(c, a, t, cabin, hlWeather) {
+  function drawCabinWing(c, a, t, cabin, hlWeather, wing) {
     if (!(a > 0.003)) return;
     const hlW = hlWeather || 0;
     const K = C.CABIN || { rows: { a: 116, b: 148, track: 182, c: 210 } };
@@ -411,7 +481,7 @@
     /* 空调卡 3720–3868 */
     INFO.sprites.drawHL(c, 'acTemp', 3720 + INFO.sprites.get('acTemp').visW / 2, rows.a, a, hlW);
     INFO.sprites.drawHL(c, 'acFan', 3720 + INFO.sprites.get('acFan').visW / 2, rows.b, a, hlW);
-    drawFanBars(c, a, t, cabin);
+    drawFanBars(c, a, t, cabin, wing);
     c.restore();
   }
 
@@ -706,17 +776,42 @@
 
   /* ---------- 信息层主体绘制（预览与影片共用同一套 INFO 绘制路径） ---------- */
   function drawInfoContent(c, o) {
-    const frame = o.frame, pos = o.pos, A = o.A, targetForm = o.targetForm, microMode = o.microMode, t = o.t, opts = o.opts || {};
-    /* 信息层验收图不再出旧车道示意（opts.hideLane）；影片 surge-film.html 未传该开关，保持既有画面与 B5 门禁 */
-    const laneA = opts.hideLane ? 0 : A('lane'), mapA = A('map'), ringA = A('ring'), modeA = A('modeTag');
+    const frame = o.frame, pos = o.pos, A0 = o.A, targetForm = o.targetForm, microMode = o.microMode, t = o.t, opts = o.opts || {};
     const HL = opts.highlights || {};
     /* 三处错峰呼吸：歌词 / 灯环 / 时间各自 ±3%，相位分别错开 0 / 1.7 / 3.3s（周期 5s），其余元素静止 */
     const brLyric = 1 + 0.03 * Math.sin(2 * Math.PI * t / 5.0);
     const brRing = 1 + 0.03 * Math.sin(2 * Math.PI * (t - 1.7) / 5.0);
     const brTime = 1 + 0.03 * Math.sin(2 * Math.PI * (t - 3.3) / 5.0);
     /* z3 右翼（座舱 / 音乐互斥） */
+    const rt = INFO.runtime;
+    const rclock = opts.runtimeClockMs != null ? opts.runtimeClockMs : Math.round(t * 1000);
+    if (rt) rt.observe(frame, rclock);
+    /* 8.1 短句告示牌：其余层按 dimK 压到 0.28（不减坐标、不撤场）；告示牌自身在最后绘制 */
+    const alert = rt ? rt.alertState(rclock) : null;
+    /* 2 驻车/等灯静息：副体压到 0.28 保留（主角时间/AVATR/问候不动）；5 上电唤醒：右翼→模式标→时间依次点亮 */
+    const restSt = rt ? rt.restState(rclock) : null;
+    const wakeSt = rt ? rt.wakeState(rclock) : null;
+    const wing = rt ? rt.cabinWing(frame, rclock) : null;
+    const SECONDARY = { lane: 1, navCard: 1, map: 1, ring: 1, modeTag: 1, musicWing: 1, cabinWing: 1, lyrics: 1, nextLyric: 1, voice: 1, R: 1, hint: 1, max: 1 };
+    /* 压暗优先级：告示牌 > 余风 > 静息 > 唤醒；用绝对上限 Math.min 夹紧，绝不连乘（R/静息保持 0.28，不叠成 0.078） */
+    const A = name => {
+      if (opts.hideLane && name === 'lane') return 0;
+      const v = A0(name);
+      let cap = 1;
+      if (alert) cap = alert.dimK;
+      else if (name === 'cabinWing' && wing && wing.active) cap = wing.clusterAlpha;
+      else if (restSt && SECONDARY[name]) cap = restSt.dimK;
+      else if (wakeSt) {
+        if (name === 'cabinWing' || name === 'musicWing') cap = wakeSt.alpha.wing;
+        else if (name === 'modeTag') cap = wakeSt.alpha.mode;
+        else if (name === 'timeBig') cap = wakeSt.alpha.time;
+      }
+      return Math.min(v, cap);
+    };
+    const laneT = rt && rt.laneTime ? rt.laneTime(t, rclock) : t;
+    const laneA = A('lane'), mapA = A('map'), ringA = A('ring'), modeA = A('modeTag');
     const cabinA = A('cabinWing'), musicA = A('musicWing');
-    if (cabinA > 0.004) drawCabinWing(c, cabinA, t, frame.data.cabin || {}, HL.weather || 0);
+    if (cabinA > 0.004) drawCabinWing(c, cabinA, t, frame.data.cabin || {}, HL.weather || 0, wing);
     if (musicA > 0.004) {
       /* 仅 T2 出现歌词时封面整体 ×0.72；T2 纯音乐（lyrics off）回 1.0；T3/R 由 musicWing 自身 0.28 副体倍率控制 */
       const t2Lyric = frame.state === 'T2' && !!(frame.visibility && frame.visibility.lyrics);
@@ -780,7 +875,7 @@
     if (laneA > 0.004) {
       const curLanes = (frame.data.lanes && frame.data.lanes.length) ? frame.data.lanes : LANES5;
       const sw = opts.laneState ? opts.laneState : resolveLanes(curLanes, opts.clockMs);
-      INFO.lane.drawLane(c, { x0: pos.laneX, alpha: laneA, alphaMul: laneA, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0, lanes: sw.lanes, lanesPrev: sw.lanesPrev, mix: sw.mix, progress: sw.progress, t, reducedMotion: (typeof REDUCED_MOTION === 'function' && REDUCED_MOTION()) || !!(opts && opts.reducedMotion) });
+      INFO.lane.drawLane(c, { x0: pos.laneX, alpha: laneA, alphaMul: laneA, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0, lanes: sw.lanes, lanesPrev: sw.lanesPrev, mix: sw.mix, progress: sw.progress, t: laneT, reducedMotion: (typeof REDUCED_MOTION === 'function' && REDUCED_MOTION()) || !!(opts && opts.reducedMotion) });
     } else if (!opts.laneState && laneSwap.key != null) {
       /* 车道层不可见：复位，重新出现时不从旧集合淡入 */
       laneSwap.key = null; laneSwap.cur = null; laneSwap.prev = null; laneSwap.pending = null;
@@ -873,6 +968,20 @@
       c.fillStyle = INFO.skin === 'day' ? `rgba(30,28,24,${maxA})` : `rgba(255,246,224,${maxA})`;
       c.fillRect(2524, 166, 12, 12);
     }
+    /* 8.1 车况短句告示牌：借用 R 档位置（短词 66 / 基线 152，人话 25 / 基线 96），4s 后淡回 */
+    if (alert && alert.env > 0.004) {
+      const cond = alert.cond || {};
+      if (cond.title) {
+        const tk = 'alertTitle:' + cond.title;
+        if (!INFO.sprites.cache[tk]) INFO.sprites.define(tk, cond.title, { size: 66, wght: 500, cjkWght: 500, track: 0.16, color: '#fff3e2' });
+        INFO.sprites.draw(c, tk, 2016, 152, alert.env);
+      }
+      if (cond.detail) {
+        const dk = 'alertDetail:' + cond.detail;
+        if (!INFO.sprites.cache[dk]) INFO.sprites.define(dk, cond.detail, { size: 25, wght: 400, cjkWght: 400, track: 0.10, color: 'rgb(255,255,255)' });
+        INFO.sprites.draw(c, dk, 2016, 96, alert.env);
+      }
+    }
   }
 
   /* 供影片页调用：按外部喂入的 INFO 形态 / 信号 / 转场 / envelope 画整套信息层（无底板、无发丝线） */
@@ -913,10 +1022,13 @@
     opts = opts || {};
     applySkin(state.skin);
     const infoOn = opts.info !== false;
+    const realCarOverlay = opts.realCarOverlay === true;
     const tr = state.transition;
     const targetForm = tr ? tr.to : state.form;
-    const sig = signalFor(targetForm, state.caseName);
-    const frame = INFO.signal.normalize(sig, performance.now ? performance.now() : 0);
+    /* opts.signal 允许外部注入任意 InfoSignalV1（采样/门禁用）；缺省仍走内置 signalFor */
+    const sig = opts.signal || signalFor(targetForm, state.caseName);
+    const rtClock0 = opts.runtimeClockMs != null ? opts.runtimeClockMs : (opts.clockMs != null ? opts.clockMs : Math.round(t * 1000));
+    const frame = INFO.signal.normalize(sig, rtClock0);
     state.lastFrame = frame;
     state.logs = INFO.signal.logs.slice();
     const pair = tr ? mkey(tr.from) + '>' + mkey(tr.to) : null;
@@ -961,11 +1073,28 @@
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
+    const rt = INFO.runtime;
+    /* info:false 仅画干净底板（采样/样片底板用），不推进运行态、不染灯，避免污染 state 信号的时间线 */
+    if (infoOn && rt && rt.observe) rt.observe(frame, rtClock0);
+    const bgT = rt && rt.backgroundTime ? rt.backgroundTime(t, rtClock0) : t;
+    const speedNow = frame.data && typeof frame.data.speed === 'number' ? frame.data.speed : null;
+    const fieldNow = rt && rt.speedField && speedNow != null ? rt.speedField(speedNow) : null;
     /* v15 静帧合成：opts.plate 给定外部底板（影片 t=13.000s 关闭信息层的干净底板，自带发丝线）时不画替身光场 */
     const plate = opts.plate || null;
-    if (plate) ctx.drawImage(plate, 0, 0, W, H); else drawBackdrop(ctx, t, state.skin);
-    /* 信息层发丝线：锁死常量；任何形态都绘制，与信息层开关无关（有/无信息层差集里自消） */
-    drawHairline(ctx);
+    if (plate) ctx.drawImage(plate, 0, 0, W, H); else drawBackdrop(ctx, bgT, state.skin, fieldNow);
+    /* 4.1 氛围灯低饱和雾色：只染 z0–z1 背景（发丝线 / 信息层之前），模式色优先、仅叠加 */
+    if (infoOn && !plate && rt && rt.lampFog) {
+      const lamp = rt.lampFog(rtClock0);
+      if (lamp && lamp.alpha > 0.0005) {
+        ctx.save();
+        ctx.fillStyle = `rgba(${lamp.r},${lamp.g},${lamp.b},${lamp.alpha.toFixed(4)})`;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+    }
+    /* 信息层发丝线：锁死常量；任何形态都绘制，与信息层开关无关（有/无信息层差集里自消）
+     * 实车叠层预览：从 x≥1042 起 32px α 0→0.12 渐入，洞内不画 */
+    if (realCarOverlay) drawHairlineOverlay(ctx); else drawHairline(ctx);
     /* z0 光场底（连同发丝线）亮度倍率：CHG 稳态 0.35；过渡按 baseLight 轨道线性，不再一帧跳变 */
     if (baseLight < 0.9999) {
       ctx.save();
@@ -976,10 +1105,12 @@
     const microMode = (drawForm === 'T2' || drawForm === 'IMM' || drawForm === 'T3' || drawForm === 'R');
     if (!infoOn) {
       if (opts.occlusion) drawOcclusion(ctx, occlusionBoxes(pos, A, microMode, drawForm, drawFrame, drawPair, drawMs));
+      if (realCarOverlay) applyOverlayHole(ctx);
       return frame;
     }
     if (!tr && frame.form === 'CHG') {
       /* CHG 稳态净屏：z0 0.35 + 发丝线，z1–z6 ink 0 */
+      if (realCarOverlay) applyOverlayHole(ctx);
       return frame;
     }
     const infoA = (name) => (name === 'lane' ? 0 : A(name));
@@ -995,21 +1126,21 @@
     else if (!srcImm && dstImm) ambFade = INFO.ambient ? INFO.ambient.fadeInAt(ms) : 1;
     else if (srcImm && !dstImm) ambFade = INFO.ambient ? INFO.ambient.fadeOutAt(ms) : Math.max(0, 1 - ms / 240);
     if (ambFade > 0.0001 && !opts.noAmbient && state.ambient !== 'off' && INFO.ambient) {
-      INFO.ambient.draw(ctx, t, {
+      INFO.ambient.draw(ctx, bgT, {
         fade: ambFade,
         eLow: opts.eLow,
         reducedMotion: opts.reducedMotion,
-        frozen: opts.frozen
+        frozen: opts.frozen != null ? opts.frozen : (rt ? rt.frozenBackground() : false)
       });
     }
 
-    const baseOpts = Object.assign({}, opts.lyricProgress != null || state.lyricProgress == null ? opts : Object.assign({}, opts, { lyricProgress: state.lyricProgress }), { hideLane: true });
+    const baseOpts = Object.assign({}, opts, { runtimeClockMs: rtClock0, lyricProgress: opts.lyricProgress != null ? opts.lyricProgress : state.lyricProgress, hideLane: true });
     const seq = state.demo === 'light-rgy' && INFO.lightSeq ? INFO.lightSeq.at(t) : null;
     const dOpts = seq ? Object.assign({}, baseOpts, { lightSeq: seq }) : baseOpts;
     drawInfoContent(ctx, { frame: drawFrame, pos, A: infoA, targetForm: drawForm, microMode, pair: drawPair, ms: drawMs, t, opts: dOpts });
+    if (realCarOverlay) applyOverlayHole(ctx);
     return frame;
   }
-
   /* ---------- 墨迹测量（全部基于「有 / 无信息层」同帧差集） ---------- */
   function pixels(canvas) {
     return canvas.getContext('2d').getImageData(0, 0, W, H).data;
@@ -1448,10 +1579,91 @@
 
   /* ---------- 页面 ---------- */
   function setCanvas(c) { cv = c; ctx = cv.getContext('2d'); }
+  function nowMs() {
+    if (typeof performance !== 'undefined' && performance && typeof performance.now === 'function') return performance.now();
+    return Date.now();
+  }
+  function hostSignalFor(base, nowLocal) {
+    const mode = hostSim.mode;
+    if (!INFO.HostBridge || mode === 'off') return base;
+    if (!hostSim.bridge) {
+      hostSim.bridge = INFO.HostBridge.create({ hostDomain: 'elapsedRealtime' });
+      hostSim.origin = nowLocal; hostSim.seq = 0; hostSim.lastSend = 0;
+    }
+    const b = hostSim.bridge;
+    if (mode === 'loading') {
+      const sig = b.feed({ snapshotJson: null, nowLocal, hostDomain: 'elapsedRealtime', base });
+      sig.visible = false;
+      return sig;
+    }
+    const mono = Math.round(nowLocal);
+    if (!b.state.received || nowLocal - hostSim.lastSend >= 400) {
+      hostSim.lastSend = nowLocal; hostSim.seq++;
+      const snap = INFO.HostBridge.makeSimSnapshot(mode, { nowLocal: mono, monoMs: mono, seq: hostSim.seq });
+      return b.feed({ snapshotJson: snap, nowLocal, hostDomain: 'elapsedRealtime', base });
+    }
+    return b.tick(nowLocal, base);
+  }
+  function updateHostHud() {
+    const el = document.getElementById('hosthud');
+    if (!el) return;
+    if (hostSim.mode === 'off' || !hostSim.bridge) { el.textContent = '关闭'; return; }
+    const st = hostSim.bridge.getState();
+    const label = (INFO.HostBridge && INFO.HostBridge.SIM_LABELS[hostSim.mode]) || hostSim.mode;
+    el.textContent = `${label} | offset=${st.offsetMs == null ? '-' : Math.round(st.offsetMs)} latched=${st.latched} aligned=${st.aligned} age=${Math.round(st.ageMs)}ms stale=${st.stale} rx=${st.received}`;
+  }
+  function syncHostButtons() {
+    const box = document.getElementById('hoststates');
+    if (!box) return;
+    Array.from(box.children).forEach(x => {
+      const m = x.getAttribute('data-host-state');
+      x.classList.toggle('on', (hostSim.mode === 'off' ? 'off' : hostSim.mode) === m);
+    });
+  }
+  function setHostState(mode) {
+    const m = mode === 'off' || !mode ? 'off' : mode;
+    if (m !== 'off' && (!INFO.HostBridge || INFO.HostBridge.SIM_STATES.indexOf(m) < 0)) return;
+    hostSim.mode = m; state.hostMode = m;
+    hostSim.bridge = m === 'off' ? null : INFO.HostBridge.create({ hostDomain: 'elapsedRealtime' });
+    hostSim.origin = nowMs(); hostSim.seq = 0; hostSim.lastSend = 0;
+    if (m === 'empty') { state.form = 'T0'; state.caseName = 'empty'; }
+    else if (m === 'unaligned') { state.form = 'T0'; state.caseName = 'default'; }
+    else if (m === 'loading' || m === 'link-down') { state.form = 'T1-nav'; state.caseName = 'default'; }
+    state.transition = null;
+    /* 切换宿主状态时重置 runtime，释放上一状态的 wake/alert/门边沿等残留 */
+    if (INFO.runtime && typeof INFO.runtime.reset === 'function') INFO.runtime.reset();
+    const tabs = document.getElementById('tabs');
+    if (tabs) Array.from(tabs.children).forEach(x => x.classList.toggle('on', x.textContent === state.form));
+    syncHostButtons();
+    updateHostHud();
+    draw();
+  }
+  function syncOverlayButtons() {
+    const box = document.getElementById('overlaymodes');
+    if (!box) return;
+    Array.from(box.children).forEach(x => {
+      x.classList.toggle('on', x.getAttribute('data-overlay') === state.overlayMode);
+    });
+  }
+  function setOverlayMode(mode) {
+    state.overlayMode = mode === 'car' ? 'car' : 'full';
+    syncOverlayButtons();
+    draw();
+  }
 
   function draw() {
     if (!state.ready) return null;
-    const frame = renderScene(state.t, { info: true, clockMs: performance.now() });
+    const nowLocal = nowMs();
+    const realCarOverlay = state.overlayMode === 'car';
+    let frame;
+    if (hostSim.mode !== 'off' && INFO.HostBridge) {
+      const base = signalFor(state.form, state.caseName);
+      const sig = hostSignalFor(base, nowLocal);
+      frame = renderScene(state.t, { info: true, clockMs: nowLocal, runtimeClockMs: nowLocal, signal: sig, realCarOverlay });
+      updateHostHud();
+    } else {
+      frame = renderScene(state.t, { info: true, clockMs: nowLocal, realCarOverlay });
+    }
     if (frame) updateHud(frame);
     return frame;
   }
@@ -1462,8 +1674,31 @@
     const flags = Object.keys(frame.visibility).filter(k => frame.visibility[k]);
     el.textContent = `${frame.form}${state.caseName !== 'default' ? ' · ' + state.caseName : ''} | source=${frame.source} | valid=${frame.valid} age=${frame.ageMs}ms` +
       ` | vis=${flags.join(',') || 'none'} | lane α=${(frame.alpha.lane || 0).toFixed(2)} ring α=${(frame.alpha.ring || 0).toFixed(2)}` +
+      ` | overlay=${state.overlayMode}` +
       (state.demo === 'light-rgy' ? ' | demo=light-rgy（演示序列；实车红绿灯信号未接）' : '') +
       (state.logs.length ? ' | log=' + state.logs.join('; ') : '');
+  }
+
+  /* 36 项自检面板：逐项显示 PASS/FAIL（不只在 console） */
+  function renderSelfTestPanel(checks) {
+    const box = document.getElementById('selftest');
+    if (!box) return;
+    const keys = Object.keys(checks || {});
+    const pass = keys.filter(k => checks[k]).length;
+    box.innerHTML = '';
+    const head = document.createElement('div');
+    head.className = 'st-summary' + (pass === keys.length ? ' pass' : ' fail');
+    head.textContent = `自检 ${pass}/${keys.length} PASS` + (pass === keys.length ? '' : ` · ${keys.length - pass} FAIL`);
+    box.appendChild(head);
+    for (const k of keys) {
+      const ok = !!checks[k];
+      const row = document.createElement('div');
+      row.className = 'st-item ' + (ok ? 'pass' : 'fail');
+      row.setAttribute('data-check', k);
+      row.setAttribute('data-status', ok ? 'PASS' : 'FAIL');
+      row.textContent = `${ok ? 'PASS' : 'FAIL'} ${k}`;
+      box.appendChild(row);
+    }
   }
 
   async function init() {
@@ -1482,6 +1717,7 @@
     state.t = parseFloat(q.get('t') || '0');
     const test = selfTest();
     state.demo = demoQ === 'light-rgy' ? 'light-rgy' : null;
+    renderSelfTestPanel(test.checks);
     draw();
     return { ok: true, size: [W, H], checks: test.checks, metrics: test, logs: state.logs };
   }
@@ -1542,6 +1778,38 @@
         draw();
       };
     }
+    const ovBox = document.getElementById('overlaymodes');
+    if (ovBox) {
+      const modes = [['full', '全幅母版'], ['car', '实车叠层']];
+      for (const [m, label] of modes) {
+        const b = document.createElement('button');
+        b.id = 'overlay-' + m;
+        b.className = 'overlaymode' + (m === state.overlayMode ? ' on' : '');
+        b.textContent = label;
+        b.setAttribute('data-overlay', m);
+        b.onclick = () => setOverlayMode(m);
+        ovBox.appendChild(b);
+      }
+    }
+    const hostBox = document.getElementById('hoststates');
+    if (hostBox && INFO.HostBridge) {
+      const addHostBtn = (mode, label) => {
+        const b = document.createElement('button');
+        b.id = 'host-' + mode;
+        b.className = 'hoststate' + (mode === 'off' ? ' on' : '');
+        b.textContent = label;
+        b.setAttribute('data-host-state', mode);
+        b.onclick = () => setHostState(mode);
+        hostBox.appendChild(b);
+      };
+      addHostBtn('off', '关闭');
+      for (const m of INFO.HostBridge.SIM_STATES) addHostBtn(m, INFO.HostBridge.SIM_LABELS[m] || m);
+      if (!hostSim.timer) {
+        hostSim.timer = setInterval(() => {
+          if (state.ready && hostSim.mode !== 'off') draw();
+        }, 100);
+      }
+    }
     const trSel = document.getElementById('tr');
     if (trSel) {
       const pairs = ['', 'T0>T1', 'T1>T0', 'T2>T0', 'T0>T2', 'T0>R', 'T2>R', 'R>T0', 'T1>T2', 'T2>T1', 'T1-nav>T1-cruise'];
@@ -1557,10 +1825,29 @@
   }
 
   /* ---------- 暴露给 capture-film.mjs / 调试 ---------- */
-  root.__init = async function () {
-    installPage();
-    return await init();
-  };
+  let bootPromise = null;
+  async function bootInfo() {
+    if (bootPromise) return bootPromise;
+    bootPromise = (async () => {
+      installPage();
+      return await init();
+    })();
+    return bootPromise;
+  }
+  root.__init = bootInfo;
+  /* 预览页打开即自动初始化（仅 surge-info.html；surge-film.html 有自己的 __init，不受影响） */
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    const autoBoot = () => {
+      if (root.__init !== bootInfo) return;
+      if (!document.getElementById('hud')) return;
+      bootInfo().catch(err => {
+        const el = document.getElementById('hud');
+        if (el) el.textContent = '初始化失败：' + (err && err.message ? err.message : err);
+      });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', autoBoot, { once: true });
+    else setTimeout(autoBoot, 0);
+  }
   root.__frame = function (t) {
     state.t = t || 0;
     renderScene(state.t, { info: true, clockMs: (state.t || 0) * 1000 });
@@ -1581,7 +1868,9 @@
   root.__setCase = c => { state.caseName = c; draw(); };
   root.__setSkin = s => { state.skin = s; draw(); };
   root.__setDemo = d => { state.demo = d === 'light-rgy' ? 'light-rgy' : null; draw(); };
+  root.__setHostState = m => { setHostState(m); };
+  root.__setOverlayMode = m => { setOverlayMode(m); };
   root.__probe = () => selfTest();
-  root.__info = () => ({ state: { form: state.form, caseName: state.caseName, skin: state.skin, transition: state.transition }, logs: state.logs, frame: state.lastFrame });
-  root.INFO_PREVIEW = { renderScene, selfTest, signalFor, state, setCanvas, laneSwap, resolveLanes, LANE_SETS, LANES5 };
+  root.__info = () => ({ state: { ready: state.ready, form: state.form, caseName: state.caseName, skin: state.skin, transition: state.transition, hostMode: hostSim.mode, overlayMode: state.overlayMode }, host: hostSim.bridge ? hostSim.bridge.getState() : null, logs: state.logs, frame: state.lastFrame });
+  root.INFO_PREVIEW = { renderScene, selfTest, signalFor, state, setCanvas, laneSwap, resolveLanes, LANE_SETS, LANES5, setHostState, setOverlayMode };
 })(typeof window !== 'undefined' ? window : globalThis);

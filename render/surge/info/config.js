@@ -157,6 +157,34 @@
       xfade: 360
     },
 
+    /* 运行态（灵感 P0）：余风散场 / 变化格提亮 / 降级阶梯；不改冻结值与离线成片 */
+    RUNTIME: {
+      afterbreeze: { stepMs: 140, fadeMs: 240, fanMax: 5, fallbackStartLevel: 5 },
+      /* 实车联动（2026-12-18）：驻车/等灯静息 · 低速降噪 · 上电唤醒 · 车速光场 · 双屏时钟域 */
+      rest: { dim: 0.28, fadeMs: 200, speedEps: 0.5 },
+      lowSpeed: { lowKmh: 3, highKmh: 8, holdMs: 1000 },
+      wake: { wing: { start: 0, dur: 280 }, mode: { start: 360, dur: 260 }, time: { start: 720, dur: 280 }, releaseMs: 240 },
+      speedField: { maxKmh: 120, minGain: 0.25, maxGain: 1.0 },
+      sync: { clockDomain: 'elapsedRealtime' },
+      weatherPulse: { riseMs: 200, holdMs: 800, fallMs: 200, iconMs: 180 },
+      degrade: {
+        frameBudgetMs: 14, p95WindowMs: 2000, overBudgetHoldMs: 2000,
+        dropStreakTrigger: 3, recoverP95Ms: 12, recoverHoldMs: 3000
+      },
+      /* 灵感 P1 五条运行态（3.1 / 3.2 / 4.1 / 8.1 / 10.2）；默认全静默，不改离线成片 */
+      laneRaise: { liftPx: 4, upMs: 180, backMs: 180, baselineAlpha: 0.76, oldDim: 0.30, baseStatic: 0.40 },
+      turnArrow: { outMs: 150, inMs: 200 },
+      lamp: { fadeMs: 600, maxAlpha: 0.12, maxSpread: 20, modeConflictDeg: 90, modeConflictWeight: 0.35 },
+      alert: {
+        holdMs: 4000, fadeMs: 140, dim: 0.28,
+        tireLowKpa: 220, tireSpreadKpa: 40, socLowPct: 20
+      },
+      slowmo: {
+        fpsLow: 45, fpsLowHoldMs: 500, overBudgetMs: 33, overStreak: 3,
+        recoverFps: 50, recoverHoldMs: 2000, timeScale: 0.5
+      }
+    },
+
     /* 时序（ms，全部线性） */
     MOTION: {
       T01: 660, T10: 660, T20: 660, T02: 660, RT0: 660, RT2: 440,
