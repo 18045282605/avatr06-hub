@@ -6,7 +6,7 @@
 | 权威源 | 本文件（hub `docs/vehstate-linkage-contract-v2.md`） |
 | 镜像 | surge `docs/双屏联动契约_VehState_v2.md`（逐字同正文） |
 | 基线提交 | hub `bf6f332`（2026-12-18 16:22） |
-| 正文校验 | `BODY-SHA256` = `2b32047e4efdac050fcbae2b512895703c437303a9cc467f756be22ce30a9abc`（下方 `<!-- BODY-START -->` 之后到文末） |
+| 正文校验 | `BODY-SHA256` = `fa36587be4c19470921b2da2e052d1618c17c3434b8f8f67ae0b6050747806d9`（下方 `<!-- BODY-START -->` 之后到文末） |
 
 **同步规则**
 
@@ -97,8 +97,8 @@
 
 ## 6. 验证与未验
 
-- hub：`node scripts/check-linkage.mjs`（35/35 PASS：原 19 项保持 PASS；9–15 为首帧锁存/心跳/字段级 stale/压暗/开关/四态；16 预览自动初始化与 36 项自检面板、17 断链清值、18 唤醒 releasing 中途续接、19 告示条件消失即释放、20 宿主切换无残留、21 实车叠层预览洞内暗底/0 墨与发丝线渐入）。
+- hub：`node scripts/check-linkage.mjs`（35/35 PASS：原 19 项保持 PASS；9–15 为首帧锁存/心跳/字段级 stale/压暗/开关/四态；16 预览自动初始化与 36 项自检面板、17 断链清值、18 唤醒 releasing 中途续接、19 告示条件消失后走既有 140ms 线性淡出（不新写曲线，逐帧 Δα≤40、无单帧硬切）、20 宿主切换无残留、21 实车叠层预览洞内暗底/0 墨与发丝线渐入）。
 - hub 构建：`scripts/build.mjs` 的 `manifest.updated` 由条目 frontmatter 最大 `updated` 日期派生，不同 `SOURCE_DATE_EPOCH` 跨日生成值一致，CI 仅忽略 `generated_at` 仍通过。
 - hub 回归：`check-ideas-p0.mjs` 20/20、`check-ideas-p1.mjs` 22/22、`check-lane-arrow-v3.mjs` 25/25、`check-redlines.mjs` 5/5。
 - 预览：`render/surge-info.html` 本地静态服务可访问，宿主桥模拟流四态（加载/空/断链/未校准）可切换。
-- surge 侧未在本轮实现/验证（如实标注）：surge 快照尚未输出 `switches` 权威字段与 `linkSettings` 投影、分组 `fields` 元数据、`navStartMono` 无导航源、overlay 宿主未挂载；**实车信号/门/灯/充电枪、真机双进程同帧与 WebView 实时预览未实车/真机验证**。
+- surge 侧已实现/部分验证：快照输出 `switches` 权威字段与 `linkSettings` 投影、分组 `fields` 元数据；`VehBus`/`ClusterStateCache` 按 `fields` 逐字段消费（单字段缺失不拖垮整组、单胎缺失不整卡降级），`assembleDebug --offline` 构建通过；`navStartMono` 仍无导航源（恒 0，标未接，不编数据）、overlay 宿主未挂载；**实车信号/门/灯/充电枪、真机双进程同帧与 WebView 实时预览未实车/真机验证**。
