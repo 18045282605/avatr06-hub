@@ -13,7 +13,8 @@
 
   const state = {
     form: 'T0', caseName: 'default', skin: 'night',
-    transition: null, t: 0, ready: false, lastFrame: null, logs: [], ambient: 'on'
+    transition: null, t: 0, ready: false, lastFrame: null, logs: [], ambient: 'on',
+    demo: null, demoRaf: 0
   };
 
   let cv = null, ctx = null, coverCv = null;
@@ -787,16 +788,31 @@
     }
     if (ringA > 0.004) {
       const light = frame.data.light;
+      /* 演示序列（lightSeq）按层交叉淡变；常规单层走 frame.data.light，几何全部复用 ring.js */
+      const ringLayers = (opts.lightSeq && opts.lightSeq.layers && opts.lightSeq.layers.length)
+        ? opts.lightSeq.layers
+        : [{
+            colorKey: light ? light.color.key : 'green',
+            colorCss: light ? light.color.css : 'rgb(96,226,190)',
+            remainSec: light ? light.remainSec : null,
+            totalSec: light ? light.totalSec : 20,
+            showNumber: true,
+            alpha: 1
+          }];
       /* A++ v3：可见 SR 内容右缘 x=803；整组（含日间轻投影）裁到 x≤803 → 墨层右缘不越 802 */
       c.save();
       c.beginPath(); c.rect(0, 0, 803, H); c.clip();
-      INFO.ring.draw(c, {
-        cx: pos.ringCx, cy: 72, r: 20, profile: 'd32',
-        remainSec: light ? light.remainSec : null, totalSec: light ? light.totalSec : 20,
-        colorCss: light ? light.color.css : 'rgb(96,226,190)', colorKey: light ? light.color.key : 'green',
-        showNumber: true, glowMul: frame.glow.visible ? frame.glow.alphaMul : 0,
-        boostNum: HL.light || 0, boostLabel: HL.light || 0
-      }, ringA * brRing);
+      for (const ly of ringLayers) {
+        if (!(ly.alpha > 0.003)) continue;
+        INFO.ring.draw(c, {
+          cx: pos.ringCx, cy: 72, r: 20, profile: 'd32',
+          remainSec: ly.remainSec, totalSec: ly.totalSec,
+          colorCss: ly.colorCss, colorKey: ly.colorKey,
+          showNumber: ly.showNumber !== false,
+          glowMul: frame.glow.visible ? frame.glow.alphaMul : 0,
+          boostNum: HL.light || 0, boostLabel: HL.light || 0
+        }, ringA * brRing * ly.alpha);
+      }
       c.restore();
     }
     if (modeA > 0.004) {
@@ -987,7 +1003,9 @@
       });
     }
 
-    const dOpts = Object.assign({}, opts.lyricProgress != null || state.lyricProgress == null ? opts : Object.assign({}, opts, { lyricProgress: state.lyricProgress }), { hideLane: true });
+    const baseOpts = Object.assign({}, opts.lyricProgress != null || state.lyricProgress == null ? opts : Object.assign({}, opts, { lyricProgress: state.lyricProgress }), { hideLane: true });
+    const seq = state.demo === 'light-rgy' && INFO.lightSeq ? INFO.lightSeq.at(t) : null;
+    const dOpts = seq ? Object.assign({}, baseOpts, { lightSeq: seq }) : baseOpts;
     drawInfoContent(ctx, { frame: drawFrame, pos, A: infoA, targetForm: drawForm, microMode, pair: drawPair, ms: drawMs, t, opts: dOpts });
     return frame;
   }
@@ -1444,6 +1462,7 @@
     const flags = Object.keys(frame.visibility).filter(k => frame.visibility[k]);
     el.textContent = `${frame.form}${state.caseName !== 'default' ? ' · ' + state.caseName : ''} | source=${frame.source} | valid=${frame.valid} age=${frame.ageMs}ms` +
       ` | vis=${flags.join(',') || 'none'} | lane α=${(frame.alpha.lane || 0).toFixed(2)} ring α=${(frame.alpha.ring || 0).toFixed(2)}` +
+      (state.demo === 'light-rgy' ? ' | demo=light-rgy（演示序列；实车红绿灯信号未接）' : '') +
       (state.logs.length ? ' | log=' + state.logs.join('; ') : '');
   }
 
@@ -1453,6 +1472,7 @@
     buildCover();
     state.ready = true;
     const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams('');
+    const demoQ = q.get('demo');
     state.skin = q.get('skin') === 'day' ? 'day' : 'night';
     state.ambient = q.get('ambient') === '0' ? 'off' : 'on';
     state.lyricProgress = q.get('lp') != null && q.get('lp') !== '' ? parseFloat(q.get('lp')) : null;
@@ -1461,6 +1481,7 @@
     if (q.get('from') && q.get('to')) state.transition = { from: q.get('from'), to: q.get('to'), ms: parseFloat(q.get('ms') || '0') };
     state.t = parseFloat(q.get('t') || '0');
     const test = selfTest();
+    state.demo = demoQ === 'light-rgy' ? 'light-rgy' : null;
     draw();
     return { ok: true, size: [W, H], checks: test.checks, metrics: test, logs: state.logs };
   }
@@ -1501,6 +1522,26 @@
     }
     const skinBtn = document.getElementById('skin');
     if (skinBtn) skinBtn.onclick = () => { state.skin = state.skin === 'day' ? 'night' : 'day'; skinBtn.textContent = state.skin === 'day' ? '日间皮' : '夜间皮'; draw(); };
+    const rgyBtn = document.getElementById('rgy');
+    if (rgyBtn) {
+      rgyBtn.onclick = () => {
+        state.demo = state.demo === 'light-rgy' ? null : 'light-rgy';
+        rgyBtn.classList.toggle('on', state.demo === 'light-rgy');
+        if (state.demo) {
+          state.form = 'T1-nav'; state.transition = null;
+          if (!state.demoRaf) {
+            const tick = ts => {
+              if (state.demo !== 'light-rgy') { state.demoRaf = 0; return; }
+              state.t = (ts % 4000) / 1000;
+              draw();
+              state.demoRaf = requestAnimationFrame(tick);
+            };
+            state.demoRaf = requestAnimationFrame(tick);
+          }
+        }
+        draw();
+      };
+    }
     const trSel = document.getElementById('tr');
     if (trSel) {
       const pairs = ['', 'T0>T1', 'T1>T0', 'T2>T0', 'T0>T2', 'T0>R', 'T2>R', 'R>T0', 'T1>T2', 'T2>T1', 'T1-nav>T1-cruise'];
@@ -1539,6 +1580,7 @@
   root.__setForm = f => { state.form = f; state.transition = null; draw(); };
   root.__setCase = c => { state.caseName = c; draw(); };
   root.__setSkin = s => { state.skin = s; draw(); };
+  root.__setDemo = d => { state.demo = d === 'light-rgy' ? 'light-rgy' : null; draw(); };
   root.__probe = () => selfTest();
   root.__info = () => ({ state: { form: state.form, caseName: state.caseName, skin: state.skin, transition: state.transition }, logs: state.logs, frame: state.lastFrame });
   root.INFO_PREVIEW = { renderScene, selfTest, signalFor, state, setCanvas, laneSwap, resolveLanes, LANE_SETS, LANES5 };

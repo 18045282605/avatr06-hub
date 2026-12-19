@@ -152,7 +152,8 @@
     vis.lane = masterVisible && navAlive && !!lanes && !imm &&
       ((variant === 'cruise' && state !== 'T1') || (state === 'T1' && variant === 'cruise') || state === 'R' || state === 'T3');
     vis.ring = masterVisible && !!sw.nav && navAlive && light.known && state !== 'CHG' && !imm;
-    vis.lightNumber = vis.ring && light.remainSec != null;
+    /* D-21：仅黄灯不出数字（其余两色 remainSec 非空才出） */
+    vis.lightNumber = vis.ring && light.remainSec != null && light.color.key !== 'amber';
     /* R 档：歌词/下一句一律不出，R 字与提示语独占中心，杜绝幽灵叠字 */
     vis.lyrics = masterVisible && !!sw.lyrics && hasLyrics && (state === 'T2' || state === 'T3' || imm);
     vis.nextLyric = vis.lyrics && !!nextText && (state === 'T2' || state === 'T3') && !imm;
