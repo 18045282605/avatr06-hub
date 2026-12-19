@@ -1,0 +1,41 @@
+{
+  "schema": "surge.sample-sha256/1",
+  "source": "打包机本机全量渲染结果（next@62afddb，Chrome 157.0.8103.38，包内 SurgeCJK 字体子集；5 帧 SHA256 与上一版 3392c08 完全一致）",
+  "fps": 60,
+  "width": 4032,
+  "height": 284,
+  "duration_sec": 34.2,
+  "total_frames": 2052,
+  "samples": [
+    {
+      "frame": 0,
+      "time_sec": 0.0,
+      "file": "frame_00000.png",
+      "sha256": "f6f70810db88aaf54c93e1333d911fa057bdac7da813d32d569a5dfe30f64db3"
+    },
+    {
+      "frame": 720,
+      "time_sec": 12.0,
+      "file": "frame_00720.png",
+      "sha256": "d700bdf46b75d30edde2fd2badbc2972cbed210f394d16b1ca09fdaf0584a92a"
+    },
+    {
+      "frame": 1026,
+      "time_sec": 17.1,
+      "file": "frame_01026.png",
+      "sha256": "640bf86647b8fd60b75ce989abaedf361c182f8d067ea159ee11268ff9c9d450"
+    },
+    {
+      "frame": 1334,
+      "time_sec": 22.233333333333334,
+      "file": "frame_01334.png",
+      "sha256": "eb48929fb3178edcd8a713b8454acb4f7c2141ab36d5033f4a160010bdeeaca4"
+    },
+    {
+      "frame": 2051,
+      "time_sec": 34.18333333333333,
+      "file": "frame_02051.png",
+      "sha256": "0fa58da4413d666c1f71222662f2b9964ca5282bc561e6cd27a6e31cc5934ffe"
+    }
+  ]
+}
