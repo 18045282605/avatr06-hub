@@ -1,6 +1,6 @@
 {
   "schema": "avatr06.files/1",
-  "generated_at": "2026-12-19T09:34:46.205Z",
+  "generated_at": "2026-12-19T15:58:29.144Z",
   "count": 92,
   "total_bytes": 160806662,
   "items": [
@@ -118,6 +118,7 @@
       "path": "content/files/general/20261213/verdict-camera.md",
       "url": "/content/files/general/20261213/verdict-camera.md",
       "referenced_by": [
+        "hmi-car3d-knowledge",
         "gen-verdict-archive"
       ]
     },
@@ -233,7 +234,8 @@
       "path": "content/files/hmi/20261213/avatr06-car-model-gltf-source.zip",
       "url": "/content/files/hmi/20261213/avatr06-car-model-gltf-source.zip",
       "referenced_by": [
-        "hmi-car3d-assets"
+        "hmi-car3d-assets",
+        "hmi-car3d-knowledge"
       ]
     },
     {
@@ -246,6 +248,7 @@
       "path": "content/files/hmi/20261213/avatr06-cockpit-kb.html",
       "url": "/content/files/hmi/20261213/avatr06-cockpit-kb.html",
       "referenced_by": [
+        "hmi-car3d-knowledge",
         "hmi-cockpit-kb-html"
       ]
     },
@@ -259,6 +262,8 @@
       "path": "content/files/hmi/20261213/car_full.html",
       "url": "/content/files/hmi/20261213/car_full.html",
       "referenced_by": [
+        "hmi-car3d-elements",
+        "hmi-car3d-knowledge",
         "hmi-design-md"
       ]
     },
@@ -272,6 +277,7 @@
       "path": "content/files/hmi/20261213/DESIGN.md",
       "url": "/content/files/hmi/20261213/DESIGN.md",
       "referenced_by": [
+        "hmi-car3d-knowledge",
         "hmi-design-md"
       ]
     },
