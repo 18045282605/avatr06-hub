@@ -31,7 +31,10 @@ const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; cha
 export const FILM_TIMES = [2.0, 3.6, 5.0, 9.0, 13.0, 17.0, 21.0, 30.5, 33.0];
 export const INFO_FORMS = ["T0", "T1-nav", "T1-cruise", "T2", "T3", "R", "CHG", "voice", "IMM"];
 export const CONTRAST_ZONES = [
-  { form: "T1-nav", name: "前方路口", x0: 1070, x1: 1235, y0: 202, y1: 234 },
+  /* A++ v3 定稿：红绿灯落在可见 SR 右上角（环心 781,72 / r20 / 墨框 [759,50,802,117]），
+   * 原「前方路口」旧环位 y202–234 区已随旧几何撤除；本区改测新「绿灯」标签（实测墨框约 [760,98,800,117]），
+   * 判据/阈值不变（D-14 次级静置 ≥2.5:1）。 */
+  { form: "T1-nav", name: "绿灯（A++ v3 可见 SR 右上角）", x0: 759, x1: 803, y0: 95, y1: 121 },
   { form: "T1-nav", name: "前方·右转", x0: 1836, x1: 2130, y0: 80, y1: 104 },
   { form: "T2", name: "歌手", x0: 3110, x1: 3420, y0: 126, y1: 152, trigger: "music" },
   { form: "T2", name: "时间码", x0: 3110, x1: 3460, y0: 188, y1: 214 },
