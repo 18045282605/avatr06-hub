@@ -706,7 +706,8 @@
   /* ---------- 信息层主体绘制（预览与影片共用同一套 INFO 绘制路径） ---------- */
   function drawInfoContent(c, o) {
     const frame = o.frame, pos = o.pos, A = o.A, targetForm = o.targetForm, microMode = o.microMode, t = o.t, opts = o.opts || {};
-    const laneA = A('lane'), mapA = A('map'), ringA = A('ring'), modeA = A('modeTag');
+    /* 信息层验收图不再出旧车道示意（opts.hideLane）；影片 surge-film.html 未传该开关，保持既有画面与 B5 门禁 */
+    const laneA = opts.hideLane ? 0 : A('lane'), mapA = A('map'), ringA = A('ring'), modeA = A('modeTag');
     const HL = opts.highlights || {};
     /* 三处错峰呼吸：歌词 / 灯环 / 时间各自 ±3%，相位分别错开 0 / 1.7 / 3.3s（周期 5s），其余元素静止 */
     const brLyric = 1 + 0.03 * Math.sin(2 * Math.PI * t / 5.0);
@@ -883,7 +884,7 @@
   function renderInfoFrame(c, ops) {
     const s = evalInfoFrame(ops);
     if (s.frame.form === 'CHG') return s;
-    drawInfoContent(c, { frame: s.frame, pos: s.pos, A: s.A, targetForm: s.targetForm, microMode: s.microMode, pair: s.pair, ms: s.ms, t: ops.t || 0, opts: ops });
+    drawInfoContent(c, { frame: s.frame, pos: s.pos, A: s.A, targetForm: s.targetForm, microMode: s.microMode, pair: s.pair, ms: s.ms, t: ops.t || 0, opts: Object.assign({}, ops, { hideLane: true }) });
     return s;
   }
 
@@ -965,7 +966,8 @@
       /* CHG 稳态净屏：z0 0.35 + 发丝线，z1–z6 ink 0 */
       return frame;
     }
-    const boxes = occlusionBoxes(pos, A, microMode, drawForm, drawFrame, drawPair, drawMs);
+    const infoA = (name) => (name === 'lane' ? 0 : A(name));
+    const boxes = occlusionBoxes(pos, infoA, microMode, drawForm, drawFrame, drawPair, drawMs);
     if (state.skin !== 'day') drawOcclusion(ctx, boxes);
 
     /* v15 沉浸式氛围层：z1 内子层，底板之后、96 号歌词之前；仅 immersive=on 且未被 R/CHG/L3 顶掉时存在。
@@ -985,8 +987,8 @@
       });
     }
 
-    const dOpts = opts.lyricProgress != null || state.lyricProgress == null ? opts : Object.assign({}, opts, { lyricProgress: state.lyricProgress });
-    drawInfoContent(ctx, { frame: drawFrame, pos, A, targetForm: drawForm, microMode, pair: drawPair, ms: drawMs, t, opts: dOpts });
+    const dOpts = Object.assign({}, opts.lyricProgress != null || state.lyricProgress == null ? opts : Object.assign({}, opts, { lyricProgress: state.lyricProgress }), { hideLane: true });
+    drawInfoContent(ctx, { frame: drawFrame, pos, A: infoA, targetForm: drawForm, microMode, pair: drawPair, ms: drawMs, t, opts: dOpts });
     return frame;
   }
 
