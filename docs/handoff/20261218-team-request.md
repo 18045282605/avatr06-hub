@@ -54,8 +54,9 @@
 - 权威源：hub `docs/vehstate-linkage-contract-v2.md`，版本 **v2.1**（头部标基线 `bf6f332`，正文与 `b17bdad` / `0da48f9` 一致）。
 - 镜像：surge `docs/双屏联动契约_VehState_v2.md`（surge 分支 `a8a44ff` 提交）。
 - 同步规则：只改 hub → 走 PR → 合并后回灌镜像；镜像侧禁止独立改正文；两侧 `BODY-SHA256` 必须相等；不等即视为破裂，镜像整段重写。
-- **实现基线（已裁）**：hub `feat/linkage-sync@b17bdad` + `review/pr5-linkage-fix@157f990` 的 P0/P1 六项修复（自动初始化、形态迁移、余风包络、唤醒预淡、告示牌交叉淡变、stale 回闪）；`review/pr5-linkage-fix` 不整支合；surge PR#1 不关、不合，转只读参考。
-- **落地提示（实测）**：`feat/linkage-sync` 远端 tip 现为 `0da48f9`（比裁决的 `b17bdad` 多 1 笔：v2.1 文件头 + linkSettings 投影 + check-linkage 25 行），是否纳入待确认；`157f990` 的契约正文（`## 1.` 起 sha 前缀 `97af45ee…`）与 v2.1 权威不同，P0/P1 涉及的行为条款须经 hub PR 追加到 v2.1 正文并重算 `BODY-SHA256`，不得直接取该文件。
+- **实现基线（已裁）**：hub `feat/linkage-sync@0da48f9`（`b17bdad` 为前序：+ v2.1 头部同步、`vehstate.js` linkSettings 投影、`check-linkage.mjs` 25 行）+ `review/pr5-linkage-fix@157f990` 的 P0/P1 六项**代码修复**（自动初始化、形态迁移、余风包络、唤醒预淡、告示牌交叉淡变、stale 回闪）；`review/pr5-linkage-fix` 不整支合；surge PR#1 不关、不合，转只读参考。
+- **P0/P1 契约条款落地规则（已裁）**：`157f990` **契约文件不整份取**（其正文 `## 1.` 起 sha 前缀 `97af45ee…`、151 行，v2.1 权威 `eb399f29…`、104 行）；行为条款（余风包络、告示牌交叉淡变、唤醒预淡、stale 不回闪）**逐个 diff，只并入 PR#5 代码实际依赖的那些**，在 hub 以 v2.1 正文为底追加并重算 `BODY-SHA256`，**diff 清单附在 PR 里**。
+- **样张与判据**：`deliverables/linkage/**` 样张、`gate-linkage.*`、`metrics-linkage.json` 随补丁一起取，作验收工具与证据；若带入新判据，**单独列出，不许顺手加红线**。
 - **需要对方确认**：surge `single-apk` 代码是否已实现 `switches` 权威字段、`linkSettings` 投影、分组 `fields`、`aligned` 门控。当前契约 §6 自己标了"surge 侧未在本轮实现"，需给出实际状态。
 
 ## 6. 权限现状
@@ -85,13 +86,13 @@
 
 > **已裁（2026-12-18 终裁）：契约权威 + 实现基线 + 冻结收窄**
 > 1. 契约：**hub v2.1 正文为唯一权威**（两侧 sha 一致），"以哪侧契约为准"不再讨论。
-> 2. 实现基线：**hub `feat/linkage-sync@b17bdad` + `review/pr5-linkage-fix@157f990` 的 P0/P1 修复**；surge PR#1 **不关、不合，转只读参考**。
+> 2. 实现基线：**hub `feat/linkage-sync@0da48f9`（`b17bdad` 为前序）+ `review/pr5-linkage-fix@157f990` 的 P0/P1 代码修复**；`157f990` 契约文件不整份取，行为条款逐个 diff、只并入 PR#5 代码实际依赖的那些，在 hub 以 v2.1 正文为底追加并重算 `BODY-SHA256`，diff 清单附在 PR 里；`deliverables/linkage/**` 样张、`gate-linkage.*`、`metrics-linkage.json` 随补丁取作验收工具/证据，带入新判据单独列出、不许顺手加红线；surge PR#1 **不关、不合，转只读参考**。
 > 3. 冻结范围收窄为两条：**① 不合入 main；② 两仓 linkage 分支不互合**。r3 原始件从解冻前置**降为证据留档缺口，按 P1 跟踪，不再阻塞基线**。
-> 4. 解冻后第一步：出**只读清单**，列出 surge 线相对 hub 基线的独有提交与文件，逐条给 cherry-pick / 丢弃建议。
+> 4. 解冻后第一步：出**只读清单**（已出：`docs/plan/20261218-surge-only-inventory.md`），列出 surge 线相对 hub 基线的独有提交与文件，逐条给 cherry-pick / 丢弃建议。
 > 冻结期间 H5/H12/S6/S7 不合入 main；其余步骤不受影响。详见 `docs/plan/20261218-merge-order.md` 顶部裁决块。
 
 1. **H1 门禁**：合 `spec/d32-sr-overlay` 会把 `check-redlines` 从 5 条扩到 11 条并带入 3 条既有 FAIL（第 7/9/11 条）。接受 known-fail 还是先修？
-2. ~~PR#5 基线~~ **已裁**：实现基线 = `feat/linkage-sync@b17bdad` + `review/pr5-linkage-fix@157f990` 的 P0/P1 修复（不整支合）；**不合入 main**。待确认：远端 tip `0da48f9` 是否纳入。
+2. ~~PR#5 基线~~ **已裁**：实现基线 = `feat/linkage-sync@0da48f9`（`b17bdad` 为前序）+ `review/pr5-linkage-fix@157f990` 的 P0/P1 代码修复（不整支合，契约不整份取，行为条款逐个 diff 后按 v2.1 追加）；**不合入 main**。
 3. ~~surge S7~~ **已裁**：surge PR#1 不关、不合、转只读参考；`feat/lean-linkage@1def5cd` **不合入 main**、不与 hub 基线互合。解冻后第一步出只读清单（独有提交/文件 + cherry-pick/丢弃建议）。
 4. **`render/film-lanes`** 是否已被 `render/film-info-unify` 覆盖？
 5. **`trae/infolayer-settings` / `trae/door-speedlimit-switch`** 是否已被 lean-ui / lean-linkage 收敛？
