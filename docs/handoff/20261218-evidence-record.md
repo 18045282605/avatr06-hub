@@ -15,7 +15,7 @@
 | `r4-slim.tar.gz` | 17 MB | 279 项 | `10aa709de253c7bca2f22d55c193079fb4d70b39d4a72cd3b2c082cc1ebd000c` |
 | `r4-rawlogs.tar.gz` | 24 MB | 32 项 | `23ac20da4f175b5248f47d8efbf19ffaa4d58ef1e00c6d920c1d84c03f0d3a47` |
 
-**精选集入库位置**：`docs/handoff/evidence-20261218/`（39 个文件 / 1,689,494 字节，`manifest.sha256` 在同目录）。
+**精选集入库位置**：`docs/handoff/evidence-20261218/`（43 个文件 / 2,799,902 字节，`manifest.sha256` 在同目录；2026-12-19 从 `r4-slim.tar.gz` 补入日间 P/D baseline 4 张）。
 
 ---
 
@@ -127,7 +127,7 @@
 
 ## 八、产物清单
 
-### 8.1 已入库精选集（39 文件，1,689,494 字节）
+### 8.1 已入库精选集（43 文件，2,799,902 字节）
 
 清单与 sha256 见：`docs/handoff/evidence-20261218/manifest.sha256`
 
@@ -138,6 +138,7 @@
 - 日志：`logcat-sample.txt`（536K，≤2MB 直接收）
 - 性能数据：`perf-summary.json`
 - 关键截图：d-d0 / d-d1 / p-d0 / p-d1 / solid / hole / move-stack-before / move-stack-after / after-hide 共 9 张
+- 日间 baseline（2026-12-19 补入，取自 `r4-slim.tar.gz` 的 `s4-sr/day/`、`s4-sr/day-d/`）：`s4-sr/day/baseline-d0.jpg`、`s4-sr/day/baseline-d1.jpg`、`s4-sr/day-d/baseline-d0.jpg`、`s4-sr/day-d/baseline-d1.jpg` 共 4 张
 
 ### 8.2 未入库 / 需向用户索取
 

@@ -112,7 +112,7 @@
 | # | 交接包说法 | 仓库实际 | 判定 | 依据 |
 |---|---|---|---|---|
 | 23 | §9.1（L229–231）overlay 只有 `start-oncar.sh`，install/switch/restore 不存在 | `feat/overlay-ui@284f4c3` 四个脚本齐全：`overlay-proto/scripts/{install,start,switch,restore}-oncar.sh`，另有 `overlay-proto/docs/oncar-test-checklist.md` | **修正** | 交接包只查了 `feat/overlay-proto` |
-| 24 | §9.2（L236）APK 不在仓库 | 仓库确无 `.apk`；`feat/overlay-ui` 的 `docs/changes/20261218-overlay-ui.md:6` 记录 `49541 B` / sha256 `410f9b7d…` | **采纳** | 二进制未入库；是否即实车验证包待确认 |
+| 24 | §9.2（L236）APK 不在仓库 | `feat/overlay-ui` 的 `docs/changes/20261218-overlay-ui.md:6` 记录 `49541 B` / sha256 `410f9b7d…`；**2026-12-19 已按 `overlay-proto/build.sh` 重建并入库 surge `dist/sr-overlay-proto-debug.apk`**（49,541 B，重建 sha256 `b09467724588651ed73bdebcec93188d6affda17cce95adb944ff5a1bb5bc4fb`，未实机安装） | **已补（surge）** | 构建入口 `overlay-proto/build.sh`；未实机安装 |
 | 25 | §9.1（L232）`scripts/check-linkage.mjs` 35/35 PASS | 脚本在 `feat/linkage-sync@b17bdad`；契约 §6 记 35/35 | **采纳** | 文档记录，未在本轮复跑 |
 | 26 | §10（L265 起）禁止双写文件与分工边界 | 与收口包规则一致；但 `chore/consolidation-v0` 另含 surge 契约镜像，需按 v2.1 同步规则管理 | **采纳** | 契约头部同步规则 |
 
@@ -207,7 +207,7 @@
 | 3 | 证据包三处：`logcat-sample.txt` manifest FAIL（期望值是解码后 hash）怎么修？hub `tmp-test.md` 是否删？全量 `r4-slim.tar.gz`（17MB/279 项）与 41MB 原始 logcat 何时补？ | §0.1/§0.2：manifest 37/38、文档字节数 1,689,494 与实测 1,873,098 差 183,604 B；`tmp-test.md` 在定稿头未清 | 证据可复核、CI 校验、A 级引用范围 |
 | 4 | 两个 v17 变体以谁为基线：`render/film-info-unify` 还是 `feat/linkage-sync`（多 v18/v19、surge-info.html/runtime/host-bridge/vehstate）？BAY 按 v10 取消、改用车速区 57–243/87–184 是否确认无异议？ | §2.4/§2.5；notes 仍写 x=803 接缝（已被证据推翻），`fs-info-layer.md:73` 仍列旧 BAY | `content/entries/**` 真源、`data/`/`llms.txt` 重建、接缝 40px 淡入复验 |
 | 5 | surge 契约字段 `switches` / 分组 `fields` / `aligned` 谁补、何时补？`navStartMono` 无源怎么处理、文件名是否统一？接手后 main 由谁合、H1 3 条既有门禁 FAIL 接受还是先修？ | `lean-linkage` 只有 `linkSettings`，契约 §6 自标未实现；PR#1/PR#5 已冻结（`c7801a7`），但 H1 与契约落地不冻结 | hub PR#5 解冻条件、两仓契约同步、合并排期 |
-| 6 | overlay 实车验证包是否就是 `feat/overlay-ui` 4 脚本 + APK（49,541 B，`410f9b7d…`）？r3 补测单/信号单（含 §9 写测试）是否执行？权限方案 A/B/C 与 appop 预置路径？ | 定稿 perf 仍是 `HoleTest` 包；notes 称 overlay-ui 实车三态与分支文档矛盾；权限稿未复跑 | 下一轮实车排期、权限对接、回滚 |
+| 6 | overlay 实车验证包是否就是 `feat/overlay-ui` 4 脚本 + APK（49,541 B，原记录 `410f9b7d…`；2026-12-19 重建入库 sha256 `b0946772…`，未实机安装）？r3 补测单/信号单（含 §9 写测试）是否执行？权限方案 A/B/C 与 appop 预置路径？ | 定稿 perf 仍是 `HoleTest` 包；notes 称 overlay-ui 实车三态与分支文档矛盾；权限稿未复跑 | 下一轮实车排期、权限对接、回滚 |
 
 ---
 
