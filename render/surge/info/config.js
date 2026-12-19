@@ -24,7 +24,9 @@
     MAP: { x: 1249, y: 74, w: 406, h: 135, dx: -447 },
     LANE: { x: 1250, y: 96, w: 404, h: 100, unit: 52, gap: 12, step: 64, arrow: 34, ay: 108, ah: 64 },
     LANE_T2: { x: 1190, y: 96, w: 404, h: 100 },
-    RING: { r: 36, gap: 24, cy: 172, cxT1: 1153, cxT2: 1104 },
+    /* A++ v3 定稿（b8a5904 / 46e3ff8）：红绿灯落在「可见 SR 右上角」（原生 SR 可见内容右缘 x=803）
+     * 环心 (781,72) / r20 / 标签基线 115 → 夜墨 [759,50,802,117]，右缘 802 ≤ 803；T1/T2/R 统一同一环位 */
+    RING: { r: 20, gap: 24, cy: 72, cxT1: 781, cxT2: 781 },
     BADGE: { x: 404, w: 200, cx: 504 },
     MUSIC: { l: 3120, r: 3868, y0: 56, y1: 232, cover: 148, rows: { a: 116, b: 148, track: 182, c: 210 } },
     ZONE: { drive: [404, 1654], stage: [1616, 2416], play: [3120, 3868] },
@@ -44,10 +46,12 @@
 
     /* 灯环（3× 离屏；shadowBlur 写 42 = 14 × SS） */
     RING_GFX: {
-      r: 36, w: 3.6, arcW: 4.5, gapDeg: 24, startDeg: -78, sweepDeg: 336,
+      r: 20, w: 3.6, arcW: 4.0, gapDeg: 24, startDeg: -78, sweepDeg: 336,
       trackAlpha: 0.30, arcAlpha: 1.0, cap: 'butt', ss: 3, span: 128, labelDx: -132,
       glow: { color: 'rgba(96,226,190,0.80)', blur: 42 },
-      number: { size: 36, wght: 500 }
+      number: { size: 25, wght: 500 },
+      /* A++ v3 紧凑环（同 D-32 几何参数）：r20 / 数字 25/500 / 标签 20/400 环下基线参数 115 → 夜墨 [759,50,802,117] */
+      d32: { r: 20, cy: 72, w: 3.6, arcW: 4.0, numberSize: 25, numberDy: 9, labelBase: 115 }
     },
 
     /* 车道发光层（v6.1 恢复，404×100 @ (x0,122)）
@@ -194,6 +198,7 @@
       laneOuter: '#5B6F85',
       laneCar: '#14202E',
       go: '#0A6F5C',
+      goLabel: '#044438',
       amber: '#8A5A00',
       red: '#A32626',
       ringTrack: '#5B6F85'
