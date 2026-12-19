@@ -122,4 +122,4 @@
 ## 7. 分支与 PR
 
 - 分支：`render/b-20261219-handoff-ingest`，基于 hub `next@86f5f44`。
-- PR：目标 `next`，不合 `main`；编号见 PR 回执。
+- PR：https://github.com/18045282605/avatr06-hub/pull/27（目标 `next`，不合 `main`）。
