@@ -23,7 +23,7 @@
 | --- | --- | --- |
 | `render/surge/info/main.js` | — | `1b068c250e3ca626d7204bc2ba2dcee12d0067a54d206ad0e73fe84a54ed1ca3` |
 | `deliverables/d32-v16-ab/render-v3.html` | — | `98e9851d69cda86af5e84af115fd780e840c671bcb1f34d915622ab977ef7b14` |
-| `deliverables/day-skin-close/report.md` | — | `3c60dbf2014a3f632d4d45196c2c00bb041466092a3497982fe2a0e2699dfb7e` |
+| `deliverables/day-skin-close/report.md` | — | `fcb05d9add2c6111993127c8374013ae12eb02d81d18986a2b8767653baf3714` |
 | `deliverables/day-skin-close/metrics.json` | — | `179ab78ee876e020027b99817dfc2de1ba76a6ae4cb5eca17a211acf8ff6b9c8` |
 | `deliverables/day-skin-close/v040/metrics.json` | — | `a013b232dcf113e313d3f7b82fd964e5be54a711ecbd57dcd9e2c4c1fd67e612` |
 | `deliverables/day-skin-close/v040/geometry.json` | — | `7783c476b35bf6d07153fd148dfebb130368d6b22d07f313dec029bfa4c74624` |
@@ -49,9 +49,9 @@
 - 红/黄灯：渲染分支已有但实车数据源未接，未出红/黄验收样张（不编造）；hub `ring.js` 的 D-21「黄灯不出数字」保护缺失（在未合的 `fix/d18-align`），因数据未接触发不到。
 - 3.226 存量按 accepted 保留「未修」；最小改法（墨色 `(90,102,117)` → 4.9）未实施，待创始人另行拍板。
 
-## 待裁 / 待补
+## 已定 / 待裁 / 待补
 
-- 影片 `surge-film.html` 是否也要撤旧车道（若撤需同步调整 B5 门禁口径，本轮不碰门禁，故保留）。
+- **已定（创始人 2026-12-19）**：影片 `surge-film.html` 车道保留，不删；不再为车道出样张、不改 B5 门禁；PR #17 按当前状态收口。
 - 红绿灯红/黄实车数据源接入（当前「未接」）。
 - 日间 B 版是否需要在 next 上单独落地（当前只有 A 版大气弥散；四项门槛实测已过）。
 - 3.226 是否由创始人批准应用最小改法（本轮未修）。

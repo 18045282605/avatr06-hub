@@ -102,7 +102,7 @@
 - 核对结果：contact sheet 中 T1-cruise 的旧车道示意来自**生产 `render/surge/info/main.js`**（`surge-info.html` 生产信息层，`signal.js` 车道可见性 + `main.js` 调用 `INFO.lane.drawLane`），**不是** `render-v3.html` 测试页残留（render-v3 内查无车道绘制代码）。
 - 处理（仅信息层生产输出停绘，不破门禁）：
   - `render/surge/info/main.js`：`drawInfoContent()` 读取 `opts.hideLane`；为真时 `laneA=0` 且不调用 `INFO.lane.drawLane(...)`；`renderInfoFrame()` 与 `renderScene()`（`surge-info.html` 信息层路径）默认传 `hideLane: true`，遮挡盒计算同步把 lane 归零。
-  - 影片路径 `render/surge/main.js` 直接调用 `INFO.drawInfoContent()` 且不传 `hideLane`，保持既有车道画面；实测若全局删车道，`check-visual-gates` 第 5 项 B5「其余 UI 文字/舞台」会因无 UI 亮墨变 unresolved → 5 PASS 变 4 PASS/1 FAIL，故不改影片、不改门禁判据。
+  - 影片路径 `render/surge/main.js` 直接调用 `INFO.drawInfoContent()` 且不传 `hideLane`，保持既有车道画面；实测若全局删车道，`check-visual-gates` 第 5 项 B5「其余 UI 文字/舞台」会因无 UI 亮墨变 unresolved → 5 PASS 变 4 PASS/1 FAIL，故不改影片、不改门禁判据。**创始人 2026-12-19 已定：影片车道保留，不删；不再为车道出样张、不改 B5。**
   - `signal.js` 车道可见性公式保持不变（未改）。
 - 重出结果：`T1-cruise`、`T2`、`T3`、`R` 4 张日间样张由生产页重新渲染，旧车道区域已清空；其余 5 形态与改前逐字节一致。contact sheet 已换用更新后的生产图（信息层 T1-cruise 无旧车道）。
 
