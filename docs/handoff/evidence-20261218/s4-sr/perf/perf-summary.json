@@ -1,0 +1,53 @@
+{
+  "layer": "SurfaceView[com.huawei.hibaic.adshmiic/com.huawei.mdwmdashboardcastimpl.view.AdsViewActivity](BLAST)#3085",
+  "raw_snapshots": 227,
+  "capture_start": "2026-12-18 12:09:03.464",
+  "capture_end": "(manual stop before 10min; last snapshot in raw)",
+  "unique_frames": 4133,
+  "observed_span_s": 172.16,
+  "avg_fps": 24.01,
+  "desired_interval_ms": {
+    "n": 4132,
+    "mean": 41.67,
+    "p50": 41.63,
+    "p90": 44.35,
+    "p95": 45.31,
+    "p99": 48.07,
+    "max": 58.02
+  },
+  "actual_present_interval_ms": {
+    "n": 4132,
+    "mean": 41.66,
+    "p50": 33.49,
+    "p90": 50.01,
+    "p95": 50.09,
+    "p99": 66.67,
+    "max": 66.84
+  },
+  "present_minus_desired_ms": {
+    "n": 4133,
+    "mean": 20.75,
+    "p50": 20.53,
+    "p90": 30.28,
+    "p95": 33.63,
+    "p99": 36.6,
+    "max": 39.66
+  },
+  "desired_minus_ready_ms": {
+    "n": 4133,
+    "mean": -4.5,
+    "p50": -3.72,
+    "p90": -2.53,
+    "p95": -2.03,
+    "p99": -0.5,
+    "max": 1.95
+  },
+  "drop_ge_1p5x_median_desired": 0,
+  "drop_ge_2x_median_desired": 0,
+  "long_gap_gt_100ms": 0,
+  "long_gap_gt_200ms": 0,
+  "vsync_missed_gt_1frame": 1163,
+  "vsync_missed_gt_2frame": 0,
+  "drop_ge_1p5x_median_desired_pct": 0.0,
+  "vsync_missed_gt_1frame_pct": 28.14
+}

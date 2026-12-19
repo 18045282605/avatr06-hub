@@ -119,10 +119,12 @@
 
 ## 六、协作边界
 
-| # | 规则 | 来源 |
+| # | 规则 | 执行方式 |
 |---|---|---|
-| 1 | 同一文件**不双写**；要动别人的文件先在 PR 里说清文件列表与意图 | 团队工作规则 |
-| 2 | 分支从 main 起，PR base 用 main 或指定上游分支；**main 由当前团队合**，接手方不碰 main | 本次交接包约定 |
-| 3 | 契约两仓**同名同文**，由当前团队统一后发布 | VehState v2 契约文档头部注释 + 本次交接包 §5 |
-| 4 | 设计真源 = 规格文件（hub `content/entries/remote-screen/fs-info-layer.md`）+ 渲染参数（hub `render/surge/info/config.js`）；`deliverables/` 下的产物**不入库、不作为真源** | hub 仓库结构 + 本次交接包 §3 |
-| 5 | 每轮改动留 `docs/changes/YYYYMMDD-<泳道>.md`：改了哪些文件、验证了什么、没验什么、有无破坏性变更 | 团队工作规则 |
+| 1 | **同一文件不双写**；动前在 PR description 第一行注明 `Exclusive-file: <path>`；动前先查 `git log -1 --author=<对方> <path>` | PR 描述 + git log 检查 |
+| 2 | **分支规范**：接手方 PR base = `next`（不直接碰 main）；`next` 合入 main 走 squash/rebase merge，禁用 create merge commit；紧急修复走 `hotfix/*`（base=main），合入 main 后立即回灌 `next`（merge main→next） | GitHub 分支保护 + PR 模板 |
+| 3 | **main 只做发布口**：开分支保护，仅接受 PR、必须状态检查全绿；**接手方不直接推 main**；当前方每天或每批一次把 `next` 快进/合并到 main，commit message `chore(release): merge next@<sha>` | GitHub branch protection |
+| 4 | **契约两仓同名同文**，CI 里加 sha256 比对 job（hub `scripts/check-contract-sync.mjs`，surge 同名，job 名 `contract-sync`），**不一致直接红灯**；双方任何一方改契约必须两仓同步 commit | CI workflow |
+| 5 | **交接批次制**：一个批次一份 `docs/changes/YYYYMMDD-<泳道>.md`，必须写清：改了哪些文件（仓库相对路径 + 分支 + commit sha）、验了什么、没验什么、有无破坏性变更；批次 md 随 PR 一起提交，合入 `next` 即视为交接完成，**不再逐条来回确认** | PR 必附 + 分支保护 |
+| 6 | **`next` 集成分支**必须过 4 个门禁才允许合并：① `scripts/check-linkage.mjs`（hub）或 surge 侧联动门禁；② `scripts/check-redlines.mjs`；③ 构建产物一致性（APK/dist zip SHA256 上传 PR comments）；④ 契约同文校验（见 #4） | CI 状态检查 |
+| 7 | **设计真源** = 规格文件（hub `content/entries/remote-screen/fs-info-layer.md`）+ 渲染参数（hub `render/surge/info/config.js`）；`deliverables/` 下产物**不入库、不作为真源** | 仓库结构约束 |

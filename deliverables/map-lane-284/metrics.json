@@ -1,0 +1,2111 @@
+{
+  "on-straight-426": {
+    "meta": {
+      "slot": [
+        829,
+        1255
+      ],
+      "placement": "centered",
+      "w": 426,
+      "comp": "straight"
+    },
+    "overlap": {
+      "T1-cruise": {
+        "slot": [
+          829,
+          1255
+        ],
+        "mode_box_overlap_px": 0.0,
+        "mode_ink_overlap_px": 0.0,
+        "ring_body_overlap_px": 0.0,
+        "ring_label_overlap_px": 0.0,
+        "gap_mode_center_to_slot_px": -325,
+        "gap_slot_to_mode_box_px": 225,
+        "gap_slot_to_ring_body_px": 35,
+        "gap_slot_to_ring_label_px": 5,
+        "gap_slot_to_wing_px": 1865
+      },
+      "T2": {
+        "slot": [
+          1179,
+          1605
+        ],
+        "mode_box_overlap_px": 0.0,
+        "mode_ink_overlap_px": 0.0,
+        "ring_body_overlap_px": 0.0,
+        "ring_label_overlap_px": 0.0,
+        "gap_mode_center_to_slot_px": -675,
+        "gap_slot_to_mode_box_px": 575,
+        "gap_slot_to_ring_body_px": 35,
+        "gap_slot_to_ring_label_px": 5,
+        "gap_slot_to_wing_px": 1515
+      }
+    },
+    "seams": {
+      "left": {
+        "mean": 0.671,
+        "p95": 1.0,
+        "max": 1.0,
+        "inband_mean": 0.982,
+        "outband_mean": 0.06
+      },
+      "right": {
+        "mean": 0.671,
+        "p95": 1.0,
+        "max": 1.0,
+        "inband_mean": 0.983,
+        "outband_mean": 0.06
+      }
+    },
+    "out_of_band": {
+      "info_ink_px": 0,
+      "bg_cover_px": 40721,
+      "bg_cover_pct_full_outband": 10.52,
+      "outband_total_px": 387072,
+      "slot_nominal_outband_px": 40896
+    },
+    "green": {
+      "count": 1634,
+      "pct": 0.2156
+    },
+    "S": {
+      "clean_bg_rgb": [
+        10.0,
+        12.0,
+        16.0
+      ],
+      "clean_bg_hsl_s": 23.08,
+      "clean_bg_abs_r_minus_b": 6.0,
+      "b5_region_rgb": [
+        13.99,
+        17.32,
+        22.16
+      ],
+      "b5_region_hsl_s": 22.62,
+      "b5_region_abs_r_minus_b": 8.18,
+      "mode_tag": {
+        "rgb": [
+          170.0,
+          197.9,
+          201.9
+        ],
+        "h": 187.5,
+        "s": 23.15,
+        "px": 536
+      }
+    },
+    "contrast": {
+      "time": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "front_label": {
+        "cr_median": 11.32,
+        "cr_worst": 11.24,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          11,
+          13,
+          18
+        ]
+      },
+      "light_label": {
+        "cr_median": 10.31,
+        "cr_worst": 10.31,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "weather_name": {
+        "cr_median": 19.57,
+        "cr_worst": 19.57,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "ac_temp": {
+        "cr_median": 19.57,
+        "cr_worst": 19.57,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "today_range": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "outdoor": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "metrics": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "aqi_read": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "fan_read": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      }
+    }
+  },
+  "on-straight-505": {
+    "meta": {
+      "slot": [
+        790,
+        1295
+      ],
+      "placement": "centered",
+      "w": 505,
+      "comp": "straight"
+    },
+    "overlap": {
+      "T1-cruise": {
+        "slot": [
+          790,
+          1295
+        ],
+        "mode_box_overlap_px": 0.0,
+        "mode_ink_overlap_px": 0.0,
+        "ring_body_overlap_px": 4,
+        "ring_label_overlap_px": 34,
+        "gap_mode_center_to_slot_px": -286,
+        "gap_slot_to_mode_box_px": 186,
+        "gap_slot_to_ring_body_px": 0,
+        "gap_slot_to_ring_label_px": 0,
+        "gap_slot_to_wing_px": 1825
+      },
+      "T2": {
+        "slot": [
+          1140,
+          1645
+        ],
+        "mode_box_overlap_px": 0.0,
+        "mode_ink_overlap_px": 0.0,
+        "ring_body_overlap_px": 4,
+        "ring_label_overlap_px": 34,
+        "gap_mode_center_to_slot_px": -636,
+        "gap_slot_to_mode_box_px": 536,
+        "gap_slot_to_ring_body_px": 0,
+        "gap_slot_to_ring_label_px": 0,
+        "gap_slot_to_wing_px": 1475
+      }
+    },
+    "seams": {
+      "left": {
+        "mean": 0.674,
+        "p95": 1.0,
+        "max": 1.0,
+        "inband_mean": 0.984,
+        "outband_mean": 0.068
+      },
+      "right": {
+        "mean": 0.674,
+        "p95": 1.0,
+        "max": 1.0,
+        "inband_mean": 0.983,
+        "outband_mean": 0.069
+      }
+    },
+    "out_of_band": {
+      "info_ink_px": 0,
+      "bg_cover_px": 48307,
+      "bg_cover_pct_full_outband": 12.48,
+      "outband_total_px": 387072,
+      "slot_nominal_outband_px": 48480
+    },
+    "green": {
+      "count": 1634,
+      "pct": 0.2156
+    },
+    "S": {
+      "clean_bg_rgb": [
+        10.0,
+        12.0,
+        16.0
+      ],
+      "clean_bg_hsl_s": 23.08,
+      "clean_bg_abs_r_minus_b": 6.0,
+      "b5_region_rgb": [
+        14.71,
+        18.37,
+        23.41
+      ],
+      "b5_region_hsl_s": 22.82,
+      "b5_region_abs_r_minus_b": 8.7,
+      "mode_tag": {
+        "rgb": [
+          170.0,
+          197.9,
+          201.9
+        ],
+        "h": 187.5,
+        "s": 23.15,
+        "px": 536
+      }
+    },
+    "contrast": {
+      "time": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "front_label": {
+        "cr_median": 11.32,
+        "cr_worst": 8.94,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          31,
+          37,
+          44
+        ]
+      },
+      "light_label": {
+        "cr_median": 10.31,
+        "cr_worst": 9.27,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          22,
+          25,
+          31
+        ]
+      },
+      "weather_name": {
+        "cr_median": 19.57,
+        "cr_worst": 19.57,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "ac_temp": {
+        "cr_median": 19.57,
+        "cr_worst": 19.57,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "today_range": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "outdoor": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "metrics": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "aqi_read": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "fan_read": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      }
+    }
+  },
+  "on-straight-610": {
+    "meta": {
+      "slot": [
+        737,
+        1347
+      ],
+      "placement": "centered",
+      "w": 610,
+      "comp": "straight"
+    },
+    "overlap": {
+      "T1-cruise": {
+        "slot": [
+          737,
+          1347
+        ],
+        "mode_box_overlap_px": 0.0,
+        "mode_ink_overlap_px": 0.0,
+        "ring_body_overlap_px": 57,
+        "ring_label_overlap_px": 87,
+        "gap_mode_center_to_slot_px": -233,
+        "gap_slot_to_mode_box_px": 133,
+        "gap_slot_to_ring_body_px": 0,
+        "gap_slot_to_ring_label_px": 0,
+        "gap_slot_to_wing_px": 1773
+      },
+      "T2": {
+        "slot": [
+          1087,
+          1697
+        ],
+        "mode_box_overlap_px": 0.0,
+        "mode_ink_overlap_px": 0.0,
+        "ring_body_overlap_px": 57,
+        "ring_label_overlap_px": 87,
+        "gap_mode_center_to_slot_px": -583,
+        "gap_slot_to_mode_box_px": 483,
+        "gap_slot_to_ring_body_px": 0,
+        "gap_slot_to_ring_label_px": 0,
+        "gap_slot_to_wing_px": 1423
+      }
+    },
+    "seams": {
+      "left": {
+        "mean": 0.672,
+        "p95": 1.0,
+        "max": 1.0,
+        "inband_mean": 0.984,
+        "outband_mean": 0.06
+      },
+      "right": {
+        "mean": 0.668,
+        "p95": 1.0,
+        "max": 1.0,
+        "inband_mean": 0.988,
+        "outband_mean": 0.041
+      }
+    },
+    "out_of_band": {
+      "info_ink_px": 0,
+      "bg_cover_px": 58382,
+      "bg_cover_pct_full_outband": 15.083,
+      "outband_total_px": 387072,
+      "slot_nominal_outband_px": 58560
+    },
+    "green": {
+      "count": 1639,
+      "pct": 0.2162
+    },
+    "S": {
+      "clean_bg_rgb": [
+        10.0,
+        12.0,
+        16.0
+      ],
+      "clean_bg_hsl_s": 23.08,
+      "clean_bg_abs_r_minus_b": 6.0,
+      "b5_region_rgb": [
+        15.62,
+        19.71,
+        25.03
+      ],
+      "b5_region_hsl_s": 23.14,
+      "b5_region_abs_r_minus_b": 9.41,
+      "mode_tag": {
+        "rgb": [
+          170.0,
+          197.9,
+          201.9
+        ],
+        "h": 187.5,
+        "s": 23.15,
+        "px": 536
+      }
+    },
+    "contrast": {
+      "time": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "front_label": {
+        "cr_median": 11.1,
+        "cr_worst": 8.48,
+        "bg_med": [
+          12.0,
+          15.0,
+          20.0
+        ],
+        "bg_worst": [
+          35,
+          41,
+          49
+        ]
+      },
+      "light_label": {
+        "cr_median": 10.18,
+        "cr_worst": 5.87,
+        "bg_med": [
+          11.0,
+          14.0,
+          19.0
+        ],
+        "bg_worst": [
+          52,
+          60,
+          72
+        ]
+      },
+      "weather_name": {
+        "cr_median": 19.57,
+        "cr_worst": 19.57,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "ac_temp": {
+        "cr_median": 19.57,
+        "cr_worst": 19.57,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "today_range": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "outdoor": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "metrics": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "aqi_read": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "fan_read": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      }
+    }
+  },
+  "on-curve-426": {
+    "meta": {
+      "slot": [
+        829,
+        1255
+      ],
+      "placement": "centered",
+      "w": 426,
+      "comp": "curve"
+    },
+    "overlap": {
+      "T1-cruise": {
+        "slot": [
+          829,
+          1255
+        ],
+        "mode_box_overlap_px": 0.0,
+        "mode_ink_overlap_px": 0.0,
+        "ring_body_overlap_px": 0.0,
+        "ring_label_overlap_px": 0.0,
+        "gap_mode_center_to_slot_px": -325,
+        "gap_slot_to_mode_box_px": 225,
+        "gap_slot_to_ring_body_px": 35,
+        "gap_slot_to_ring_label_px": 5,
+        "gap_slot_to_wing_px": 1865
+      },
+      "T2": {
+        "slot": [
+          1179,
+          1605
+        ],
+        "mode_box_overlap_px": 0.0,
+        "mode_ink_overlap_px": 0.0,
+        "ring_body_overlap_px": 0.0,
+        "ring_label_overlap_px": 0.0,
+        "gap_mode_center_to_slot_px": -675,
+        "gap_slot_to_mode_box_px": 575,
+        "gap_slot_to_ring_body_px": 35,
+        "gap_slot_to_ring_label_px": 5,
+        "gap_slot_to_wing_px": 1515
+      }
+    },
+    "seams": {
+      "left": {
+        "mean": 0.645,
+        "p95": 1.0,
+        "max": 1.0,
+        "inband_mean": 0.975,
+        "outband_mean": 0.0
+      },
+      "right": {
+        "mean": 0.644,
+        "p95": 1.0,
+        "max": 1.0,
+        "inband_mean": 0.972,
+        "outband_mean": 0.0
+      }
+    },
+    "out_of_band": {
+      "info_ink_px": 0,
+      "bg_cover_px": 40704,
+      "bg_cover_pct_full_outband": 10.516,
+      "outband_total_px": 387072,
+      "slot_nominal_outband_px": 40896
+    },
+    "green": {
+      "count": 1634,
+      "pct": 0.2156
+    },
+    "S": {
+      "clean_bg_rgb": [
+        10.0,
+        12.0,
+        16.0
+      ],
+      "clean_bg_hsl_s": 23.08,
+      "clean_bg_abs_r_minus_b": 6.0,
+      "b5_region_rgb": [
+        14.23,
+        17.59,
+        22.46
+      ],
+      "b5_region_hsl_s": 22.43,
+      "b5_region_abs_r_minus_b": 8.23,
+      "mode_tag": {
+        "rgb": [
+          170.0,
+          197.9,
+          201.9
+        ],
+        "h": 187.5,
+        "s": 23.15,
+        "px": 536
+      }
+    },
+    "contrast": {
+      "time": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "front_label": {
+        "cr_median": 11.32,
+        "cr_worst": 11.24,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          11,
+          13,
+          18
+        ]
+      },
+      "light_label": {
+        "cr_median": 10.31,
+        "cr_worst": 10.31,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "weather_name": {
+        "cr_median": 19.57,
+        "cr_worst": 19.57,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "ac_temp": {
+        "cr_median": 19.57,
+        "cr_worst": 19.57,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "today_range": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "outdoor": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "metrics": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "aqi_read": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "fan_read": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      }
+    }
+  },
+  "off": {
+    "meta": {
+      "slot": null,
+      "placement": "-",
+      "w": 0,
+      "comp": "-"
+    },
+    "out_of_band": {
+      "info_ink_px": 0,
+      "bg_cover_px": 0,
+      "bg_cover_pct_full_outband": 0.0,
+      "outband_total_px": 387072,
+      "slot_nominal_outband_px": 0
+    },
+    "green": {
+      "count": 1634,
+      "pct": 0.2156
+    },
+    "S": {
+      "clean_bg_rgb": [
+        10.0,
+        12.0,
+        16.0
+      ],
+      "clean_bg_hsl_s": 23.08,
+      "clean_bg_abs_r_minus_b": 6.0,
+      "b5_region_rgb": [
+        10.0,
+        12.0,
+        16.0
+      ],
+      "b5_region_hsl_s": 23.08,
+      "b5_region_abs_r_minus_b": 6.0,
+      "mode_tag": {
+        "rgb": [
+          170.0,
+          197.9,
+          201.9
+        ],
+        "h": 187.5,
+        "s": 23.15,
+        "px": 536
+      }
+    },
+    "contrast": {
+      "time": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "front_label": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "light_label": {
+        "cr_median": 10.31,
+        "cr_worst": 10.31,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "weather_name": {
+        "cr_median": 19.57,
+        "cr_worst": 19.57,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "ac_temp": {
+        "cr_median": 19.57,
+        "cr_worst": 19.57,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "today_range": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "outdoor": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "metrics": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "aqi_read": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "fan_read": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      }
+    }
+  },
+  "transition-mid-426": {
+    "meta": {
+      "slot": [
+        829,
+        1255
+      ],
+      "placement": "centered",
+      "w": 426,
+      "comp": "straight"
+    },
+    "overlap": {
+      "T1-cruise": {
+        "slot": [
+          829,
+          1255
+        ],
+        "mode_box_overlap_px": 0.0,
+        "mode_ink_overlap_px": 0.0,
+        "ring_body_overlap_px": 0.0,
+        "ring_label_overlap_px": 0.0,
+        "gap_mode_center_to_slot_px": -325,
+        "gap_slot_to_mode_box_px": 225,
+        "gap_slot_to_ring_body_px": 35,
+        "gap_slot_to_ring_label_px": 5,
+        "gap_slot_to_wing_px": 1865
+      },
+      "T2": {
+        "slot": [
+          1179,
+          1605
+        ],
+        "mode_box_overlap_px": 0.0,
+        "mode_ink_overlap_px": 0.0,
+        "ring_body_overlap_px": 0.0,
+        "ring_label_overlap_px": 0.0,
+        "gap_mode_center_to_slot_px": -675,
+        "gap_slot_to_mode_box_px": 575,
+        "gap_slot_to_ring_body_px": 35,
+        "gap_slot_to_ring_label_px": 5,
+        "gap_slot_to_wing_px": 1515
+      }
+    },
+    "seams": {
+      "left": {
+        "mean": 0.02,
+        "p95": 0.0,
+        "max": 1.0,
+        "inband_mean": 0.0,
+        "outband_mean": 0.06
+      },
+      "right": {
+        "mean": 0.02,
+        "p95": 0.0,
+        "max": 1.0,
+        "inband_mean": 0.0,
+        "outband_mean": 0.06
+      }
+    },
+    "out_of_band": {
+      "info_ink_px": 0,
+      "bg_cover_px": 40721,
+      "bg_cover_pct_full_outband": 10.52,
+      "outband_total_px": 387072,
+      "slot_nominal_outband_px": 40896
+    },
+    "green": {
+      "count": 1634,
+      "pct": 0.2156
+    },
+    "S": {
+      "clean_bg_rgb": [
+        10.0,
+        12.0,
+        16.0
+      ],
+      "clean_bg_hsl_s": 23.08,
+      "clean_bg_abs_r_minus_b": 6.0,
+      "b5_region_rgb": [
+        12.12,
+        14.74,
+        19.23
+      ],
+      "b5_region_hsl_s": 22.7,
+      "b5_region_abs_r_minus_b": 7.12,
+      "mode_tag": {
+        "rgb": [
+          170.0,
+          197.9,
+          201.9
+        ],
+        "h": 187.5,
+        "s": 23.15,
+        "px": 536
+      }
+    },
+    "contrast": {
+      "time": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "front_label": {
+        "cr_median": 11.32,
+        "cr_worst": 11.25,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          11,
+          13,
+          17
+        ]
+      },
+      "light_label": {
+        "cr_median": 10.31,
+        "cr_worst": 10.31,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "weather_name": {
+        "cr_median": 19.57,
+        "cr_worst": 19.57,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "ac_temp": {
+        "cr_median": 19.57,
+        "cr_worst": 19.57,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "today_range": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "outdoor": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "metrics": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "aqi_read": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "fan_read": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      }
+    },
+    "blend_max_diff": 1.0
+  },
+  "left426-on-straight": {
+    "meta": {
+      "slot": [
+        0,
+        426
+      ],
+      "placement": "left-flush",
+      "w": 426,
+      "comp": "straight"
+    },
+    "overlap": {
+      "T1-cruise": {
+        "slot": [
+          0,
+          426
+        ],
+        "mode_box_overlap_px": 22,
+        "mode_ink_overlap_px": 0.0,
+        "ring_body_overlap_px": 0.0,
+        "ring_label_overlap_px": 0.0,
+        "gap_mode_center_to_slot_px": 78,
+        "gap_slot_to_mode_box_px": 0,
+        "gap_slot_to_ring_body_px": 288,
+        "gap_slot_to_ring_label_px": 258,
+        "gap_slot_to_wing_px": 2694
+      },
+      "T2": {
+        "slot": [
+          0,
+          426
+        ],
+        "mode_box_overlap_px": 22,
+        "mode_ink_overlap_px": 0.0,
+        "ring_body_overlap_px": 0.0,
+        "ring_label_overlap_px": 0.0,
+        "gap_mode_center_to_slot_px": 78,
+        "gap_slot_to_mode_box_px": 0,
+        "gap_slot_to_ring_body_px": 638,
+        "gap_slot_to_ring_label_px": 608,
+        "gap_slot_to_wing_px": 2694
+      }
+    },
+    "seams": {
+      "left": "canvas edge x=0 (no seam)",
+      "right": {
+        "mean": 0.671,
+        "p95": 1.0,
+        "max": 1.0,
+        "inband_mean": 0.983,
+        "outband_mean": 0.06
+      }
+    },
+    "out_of_band": {
+      "info_ink_px": 0,
+      "bg_cover_px": 40808,
+      "bg_cover_pct_full_outband": 10.543,
+      "outband_total_px": 387072,
+      "slot_nominal_outband_px": 40896
+    },
+    "green": {
+      "count": 1634,
+      "pct": 0.2156
+    },
+    "S": {
+      "clean_bg_rgb": [
+        10.0,
+        12.0,
+        16.0
+      ],
+      "clean_bg_hsl_s": 23.08,
+      "clean_bg_abs_r_minus_b": 6.0,
+      "b5_region_rgb": [
+        10.0,
+        12.0,
+        16.0
+      ],
+      "b5_region_hsl_s": 23.08,
+      "b5_region_abs_r_minus_b": 6.0,
+      "mode_tag": {
+        "rgb": [
+          170.0,
+          197.9,
+          201.9
+        ],
+        "h": 187.5,
+        "s": 23.15,
+        "px": 536
+      }
+    },
+    "contrast": {
+      "time": {
+        "cr_median": 11.32,
+        "cr_worst": 11.18,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          11,
+          14,
+          19
+        ]
+      },
+      "front_label": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "light_label": {
+        "cr_median": 10.31,
+        "cr_worst": 10.31,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "weather_name": {
+        "cr_median": 19.57,
+        "cr_worst": 19.57,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "ac_temp": {
+        "cr_median": 19.57,
+        "cr_worst": 19.57,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "today_range": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "outdoor": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "metrics": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "aqi_read": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "fan_read": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      }
+    },
+    "speed": {
+      "speed_number": {
+        "core_px": 3327,
+        "fg_median_rgb": [
+          245.0,
+          245.0,
+          245.0
+        ],
+        "bg_median_luma": 11.65,
+        "bg_max_luma": 78.09,
+        "cr_median": 17.97,
+        "cr_p05": 12.85,
+        "cr_min": 7.81,
+        "threshold": 12.99,
+        "pass_median": true,
+        "pass_all_core": false,
+        "needed_total_scrim_alpha_for_all": 0.664,
+        "no_scrim_cr_median": 16.92,
+        "no_scrim_cr_min": 3.64
+      },
+      "speed_unit": {
+        "core_px": 53,
+        "fg_median_rgb": [
+          185.0,
+          186.0,
+          188.0
+        ],
+        "bg_median_luma": 12.44,
+        "bg_max_luma": 12.72,
+        "cr_median": 10.03,
+        "cr_p05": 9.12,
+        "cr_min": 9.05,
+        "threshold": 8.9,
+        "pass_median": true,
+        "pass_all_core": true,
+        "needed_total_scrim_alpha_for_all": 0.0,
+        "no_scrim_cr_median": 9.74,
+        "no_scrim_cr_min": 9.68
+      }
+    }
+  },
+  "left426-on-curve": {
+    "meta": {
+      "slot": [
+        0,
+        426
+      ],
+      "placement": "left-flush",
+      "w": 426,
+      "comp": "curve"
+    },
+    "overlap": {
+      "T1-cruise": {
+        "slot": [
+          0,
+          426
+        ],
+        "mode_box_overlap_px": 22,
+        "mode_ink_overlap_px": 0.0,
+        "ring_body_overlap_px": 0.0,
+        "ring_label_overlap_px": 0.0,
+        "gap_mode_center_to_slot_px": 78,
+        "gap_slot_to_mode_box_px": 0,
+        "gap_slot_to_ring_body_px": 288,
+        "gap_slot_to_ring_label_px": 258,
+        "gap_slot_to_wing_px": 2694
+      },
+      "T2": {
+        "slot": [
+          0,
+          426
+        ],
+        "mode_box_overlap_px": 22,
+        "mode_ink_overlap_px": 0.0,
+        "ring_body_overlap_px": 0.0,
+        "ring_label_overlap_px": 0.0,
+        "gap_mode_center_to_slot_px": 78,
+        "gap_slot_to_mode_box_px": 0,
+        "gap_slot_to_ring_body_px": 638,
+        "gap_slot_to_ring_label_px": 608,
+        "gap_slot_to_wing_px": 2694
+      }
+    },
+    "seams": {
+      "left": "canvas edge x=0 (no seam)",
+      "right": {
+        "mean": 0.644,
+        "p95": 1.0,
+        "max": 1.0,
+        "inband_mean": 0.972,
+        "outband_mean": 0.0
+      }
+    },
+    "out_of_band": {
+      "info_ink_px": 0,
+      "bg_cover_px": 40800,
+      "bg_cover_pct_full_outband": 10.541,
+      "outband_total_px": 387072,
+      "slot_nominal_outband_px": 40896
+    },
+    "green": {
+      "count": 1634,
+      "pct": 0.2156
+    },
+    "S": {
+      "clean_bg_rgb": [
+        10.0,
+        12.0,
+        16.0
+      ],
+      "clean_bg_hsl_s": 23.08,
+      "clean_bg_abs_r_minus_b": 6.0,
+      "b5_region_rgb": [
+        10.0,
+        12.0,
+        16.0
+      ],
+      "b5_region_hsl_s": 23.08,
+      "b5_region_abs_r_minus_b": 6.0,
+      "mode_tag": {
+        "rgb": [
+          170.0,
+          197.9,
+          201.9
+        ],
+        "h": 187.5,
+        "s": 23.15,
+        "px": 536
+      }
+    },
+    "contrast": {
+      "time": {
+        "cr_median": 11.32,
+        "cr_worst": 8.92,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          32,
+          37,
+          44
+        ]
+      },
+      "front_label": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "light_label": {
+        "cr_median": 10.31,
+        "cr_worst": 10.31,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "weather_name": {
+        "cr_median": 19.57,
+        "cr_worst": 19.57,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "ac_temp": {
+        "cr_median": 19.57,
+        "cr_worst": 19.57,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "today_range": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "outdoor": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "metrics": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "aqi_read": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "fan_read": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      }
+    },
+    "speed": {
+      "speed_number": {
+        "core_px": 3328,
+        "fg_median_rgb": [
+          245.0,
+          245.0,
+          245.0
+        ],
+        "bg_median_luma": 12.44,
+        "bg_max_luma": 84.88,
+        "cr_median": 17.88,
+        "cr_p05": 12.3,
+        "cr_min": 7.02,
+        "threshold": 12.99,
+        "pass_median": true,
+        "pass_all_core": false,
+        "needed_total_scrim_alpha_for_all": 0.689,
+        "no_scrim_cr_median": 16.78,
+        "no_scrim_cr_min": 3.17
+      },
+      "speed_unit": {
+        "core_px": 54,
+        "fg_median_rgb": [
+          185.0,
+          186.0,
+          188.0
+        ],
+        "bg_median_luma": 12.72,
+        "bg_max_luma": 80.3,
+        "cr_median": 9.68,
+        "cr_p05": 8.09,
+        "cr_min": 5.09,
+        "threshold": 8.9,
+        "pass_median": true,
+        "pass_all_core": false,
+        "needed_total_scrim_alpha_for_all": 0.751,
+        "no_scrim_cr_median": 9.68,
+        "no_scrim_cr_min": 2.68
+      }
+    }
+  },
+  "left426-off": {
+    "meta": {
+      "slot": null,
+      "placement": "left-flush",
+      "w": 0,
+      "comp": "-"
+    },
+    "out_of_band": {
+      "info_ink_px": 0,
+      "bg_cover_px": 0,
+      "bg_cover_pct_full_outband": 0.0,
+      "outband_total_px": 387072,
+      "slot_nominal_outband_px": 0
+    },
+    "green": {
+      "count": 1634,
+      "pct": 0.2156
+    },
+    "S": {
+      "clean_bg_rgb": [
+        10.0,
+        12.0,
+        16.0
+      ],
+      "clean_bg_hsl_s": 23.08,
+      "clean_bg_abs_r_minus_b": 6.0,
+      "b5_region_rgb": [
+        10.0,
+        12.0,
+        16.0
+      ],
+      "b5_region_hsl_s": 23.08,
+      "b5_region_abs_r_minus_b": 6.0,
+      "mode_tag": {
+        "rgb": [
+          170.0,
+          197.9,
+          201.9
+        ],
+        "h": 187.5,
+        "s": 23.15,
+        "px": 536
+      }
+    },
+    "contrast": {
+      "time": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "front_label": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "light_label": {
+        "cr_median": 10.31,
+        "cr_worst": 10.31,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "weather_name": {
+        "cr_median": 19.57,
+        "cr_worst": 19.57,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "ac_temp": {
+        "cr_median": 19.57,
+        "cr_worst": 19.57,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "today_range": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "outdoor": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "metrics": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "aqi_read": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      },
+      "fan_read": {
+        "cr_median": 11.32,
+        "cr_worst": 11.32,
+        "bg_med": [
+          10.0,
+          12.0,
+          16.0
+        ],
+        "bg_worst": [
+          10,
+          12,
+          16
+        ]
+      }
+    }
+  }
+}
