@@ -43,6 +43,8 @@
     if (typeof key === 'string' && (key.startsWith('dist:') || key.startsWith('distT2:') || key.startsWith('light:'))) return D.inkPrimary || '#0B1220';
     if (typeof key === 'string' && key.startsWith('fmodeZh')) return D.inkMain || '#181613';
     if (typeof key === 'string' && key.startsWith('fmode')) return D.inkSecondary || '#1E1C18';
+    if (typeof key === 'string' && (key.startsWith('modeZh:') || key.startsWith('modeMicro:'))) return D.inkMain || '#181613';
+    if (typeof key === 'string' && key.startsWith('modeEn:')) return D.inkSecondary || '#1E1C18';
     return D.inkSecondary || '#1E1C18';
   }
   function dayOpts(key, o) {
@@ -83,6 +85,19 @@
     mk('modeZh', T.modeZh, { size: 36, wght: 500, cjkWght: 500, track: 0.16, color: 'rgb(255,246,234)' });
     mk('modeEn', T.modeEn, { size: 16, wght: 500, track: 0.42, color: 'rgb(255,235,206)' });
     mk('modeMicro', T.modeMicro, { size: 20, wght: 500, cjkWght: 500, track: 0.10, color: 'rgb(255,255,255)' });
+    /* 预览四模式：按 frame.data.mode 选文案/色值（色值与影片 MODE_MARK_COL = satBoost(模式色,0.68) 一致）；日间由 dayColor 走深墨 */
+    const MODE_PREVIEW = {
+      '舒适': { en: 'COMFORT', rgb: [139, 221, 233] },
+      '运动': { en: 'SPORT', rgb: [229, 163, 121] },
+      '节能': { en: 'ECO', rgb: [193, 232, 134] },
+      '智能': { en: 'SMART', rgb: [132, 168, 232] }
+    };
+    for (const zh of Object.keys(MODE_PREVIEW)) {
+      const md = MODE_PREVIEW[zh], col = 'rgb(' + md.rgb.join(',') + ')';
+      mk('modeZh:' + zh, zh, { size: 36, wght: 500, cjkWght: 500, track: 0.16, color: col });
+      mk('modeEn:' + zh, md.en, { size: 16, wght: 500, track: 0.42, color: col });
+      mk('modeMicro:' + zh, zh, { size: 20, wght: 500, cjkWght: 500, track: 0.10, color: col });
+    }
     mk('navLabel', T.navLabel, { size: 20, wght: 400, cjkWght: 400, track: 0.42, color: 'rgb(255,255,255)' });
     mk('unit', 'm', { size: 20, wght: 400, track: 0, color: 'rgb(255,255,255)', tabular: true });
     mk('unitT2', 'm', { size: 20, wght: 400, track: 0, color: 'rgb(255,255,255)', tabular: true });
