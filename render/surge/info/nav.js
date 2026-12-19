@@ -196,7 +196,10 @@
     const cardX = g.cardX != null ? g.cardX : 1696;
     const mix = Math.max(0, Math.min(1, g.compactMix != null ? g.compactMix : 0));
     const distRight = cardX + 616;
-    const labelX = cardX + 140;
+    const showTurn = g.showTurn !== false;
+    const ax = g.arrowX != null ? g.arrowX : cardX + 24;
+    /* 有转向箭头时标签让开箭头墨框（+20px），避免影片左簇/紧凑卡文字压箭头；无箭头（巡航）保持原位 */
+    const labelX = showTurn ? Math.max(cardX + 140, ax + AR.w + 20) : cardX + 140;
     const d = g.data || {};
     const dist = Math.max(0, Math.round(Number(d.distanceM || 0)));
     const hlD = g.hlDist || 0;
@@ -211,8 +214,7 @@
     drawScale('dist:' + dist, 'unit', 1 - mix);
     drawScale('distT2:' + dist, 'unitT2', mix);
     /* 巡航没有转向指令：showTurn=false 时不画转弯箭头；若距离也缺则上层 navCard α=0 整卡不出 */
-    if (g.showTurn !== false) {
-      const ax = g.arrowX != null ? g.arrowX : cardX + 24;
+    if (showTurn) {
       drawTurnArrow(ctx, { x: ax, y: AR.yT1, w: AR.w, h: AR.h }, a, 0, g.hlTurn || 0);
     }
     const nl = INFO.sprites.get('navLabel');

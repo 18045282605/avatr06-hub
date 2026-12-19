@@ -307,6 +307,52 @@ const filmZoneCRExpr = `(function(t, x0, x1, y0, y1){
   return { t, p99, p10, cr: (lin(p99) + 0.05) / (lin(p10) + 0.05) };
 })`;
 
+/* 影片路径导航标签 vs 转向箭头：用「跳过 navLabel 绘制」同帧 tx 差分隔离标签墨，再与 drawTurnArrow 墨框求交 */
+const filmNavOverlapExpr = `(function(t){
+  const W = 4032, H = 284;
+  const S = INFO.sprites;
+  const origDraw = S.draw;
+  const st = filmInfoState(t, surgeState(t));
+  const pos = st.pos;
+  const showTurn = st.frame.data.showTurn !== false;
+  const ax = pos.arrowX != null ? pos.arrowX : pos.cardX + 24;
+  const AR = INFO.CFG.ARROW;
+  window.__frame(t);
+  const txCtx = tx.getContext('2d');
+  const normal = txCtx.getImageData(0, 0, W, H).data;
+  S.draw = function(ctx, key) { if (key === 'navLabel') return; return origDraw.apply(S, arguments); };
+  let skipped;
+  try { window.__frame(t); skipped = txCtx.getImageData(0, 0, W, H).data; } finally { S.draw = origDraw; }
+  const lab = { x0: 1e9, y0: 1e9, x1: -1, y1: -1, n: 0 };
+  const labMask = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4;
+    if (normal[i + 3] - skipped[i + 3] > 4) {
+      labMask[y * W + x] = 1; lab.n++;
+      if (x < lab.x0) lab.x0 = x; if (x > lab.x1) lab.x1 = x;
+      if (y < lab.y0) lab.y0 = y; if (y > lab.y1) lab.y1 = y;
+    }
+  }
+  let arrow = null, overlap = 0;
+  if (showTurn) {
+    const ac = document.createElement('canvas'); ac.width = W; ac.height = H;
+    const actx = ac.getContext('2d');
+    INFO.nav.drawTurnArrow(actx, { x: ax, y: AR.yT1, w: AR.w, h: AR.h }, 1, 0, 0);
+    const ad = actx.getImageData(0, 0, W, H).data;
+    arrow = { x0: 1e9, y0: 1e9, x1: -1, y1: -1, n: 0 };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      if (ad[i + 3] > 4) {
+        arrow.n++;
+        if (x < arrow.x0) arrow.x0 = x; if (x > arrow.x1) arrow.x1 = x;
+        if (y < arrow.y0) arrow.y0 = y; if (y > arrow.y1) arrow.y1 = y;
+        if (labMask[y * W + x]) overlap++;
+      }
+    }
+  }
+  return { t, form: st.targetForm, cardX: pos.cardX, arrowX: ax, showTurn, label: lab.n ? lab : null, arrow, overlap };
+})`;
+
 const b5MetricsExpr = `(function(t){
   window.__frame(t);
   const W = 4032, H = 284;
@@ -521,12 +567,26 @@ export async function runVisualGates() {
       if (trig.cr >= D14_TRIGGER_MIN) r4Details.push(ok(`${loc}（触发窗口）: ${actual} ≥${D14_TRIGGER_MIN}:1`));
       else r4Details.push(fail(loc + "（触发窗口）", actual, `≥${D14_TRIGGER_MIN}:1`, "D-14 歌手触发窗口对比度不足 10:1（unresolved 亦不通过）"));
     }
+    /* 附加不重叠断言（仅新增检查，不放宽上述判据）：影片 T1-nav / T2 导航标签墨与转向箭头墨重叠 0px */
+    await openPage(cdp, `http://127.0.0.1:${server.port}/surge-film.html`);
+    for (const t of [17.0, 13.0]) {
+      const r = await cdp.evalJs(`(${filmNavOverlapExpr})(${t})`);
+      const loc = `surge-film.html ${r.form}（t=${t.toFixed(2)}s）· 导航标签不压转向箭头`;
+      const labelTxt = r.label ? `x${r.label.x0}–${r.label.x1} × y${r.label.y0}–${r.label.y1}` : "unresolved（未检出标签墨）";
+      const arrowTxt = r.showTurn
+        ? (r.arrow && r.arrow.n > 0 ? `x${r.arrow.x0}–${r.arrow.x1} × y${r.arrow.y0}–${r.arrow.y1}` : "unresolved（未检出箭头墨）")
+        : "无转向箭头（showTurn=false）";
+      const actual = `标签墨 ${labelTxt}；箭头墨 ${arrowTxt}；重叠=${r.overlap}px`;
+      const okOverlap = !!r.label && r.overlap === 0 && (!r.showTurn || (!!r.arrow && r.arrow.n > 0));
+      if (okOverlap) r4Details.push(ok(`${loc}: ${actual}`));
+      else r4Details.push(fail(loc, actual, "标签墨与转向箭头墨重叠 0px（双方可检出）", "影片路径导航标签与转向箭头重叠"));
+    }
     const ruleContrast = {
       name: "v16 次级对比度逐区（D-14：静置≥2.5:1 / 歌手触发窗口≥10:1）",
       ok: r4Details.every(d => d.ok),
       details: r4Details,
-      passSummary: "7 个次级区静置 CR 均 ≥2.5:1；歌手切歌触发窗口（t=12.00s，0–800ms 内）CR ≥10:1",
-      expected: `7 区静置：WCAG CR=(lin(p99)+0.05)/(lin(p10)+0.05) ≥${D14_STATIC_MIN}；歌手触发窗口（t0=11.30s，采样 t=12.00s ∈ 0–800ms）CR ≥${D14_TRIGGER_MIN}（不再按静态 10:1 判）`
+      passSummary: "7 个次级区静置 CR 均 ≥2.5:1；歌手切歌触发窗口（t=12.00s，0–800ms 内）CR ≥10:1；影片 T1-nav / T2 导航标签与转向箭头重叠 0px",
+      expected: `7 区静置：WCAG CR=(lin(p99)+0.05)/(lin(p10)+0.05) ≥${D14_STATIC_MIN}；歌手触发窗口（t0=11.30s，采样 t=12.00s ∈ 0–800ms）CR ≥${D14_TRIGGER_MIN}（不再按静态 10:1 判）；新增影片导航标签墨与转向箭头墨重叠 0px（T1-nav t=17.00s 含箭头 / T2 t=13.00s 无箭头）`
     };
 
     // ---------- rule 5: B5 D-13 模式色常驻（背景 / 模式标 / 其余 UI 三项拆开） ----------
