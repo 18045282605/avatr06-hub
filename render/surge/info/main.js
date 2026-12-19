@@ -29,6 +29,8 @@
   const D = C.DAY || {};
   /* 可见 SR 右上角红绿灯环心唯一来源：CFG.RING.cxT1（781）；不随模式标宽度/模式/页面变化 */
   const RING_CX = (C.RING && C.RING.cxT1 != null) ? C.RING.cxT1 : 781;
+  /* 驾驶模式标接缝锚点唯一来源：右对齐 seamX=1042；大标 y=172 / 微标 y=71 */
+  const MODE_TAG = Object.assign({ seamX: 1042, yBig: 172, yMicro: 71, enDy: 32 }, C.MODE_TAG || {});
   const MODE_NAMES = ['舒适', '运动', '节能', '智能'];
   function modeKey(prefix, frame) {
     const m = frame && frame.data && frame.data.mode;
@@ -504,12 +506,10 @@
   }
 
   function modeMicroForm(f) { return f === 'T2' || f === 'IMM' || f === 'T3' || f === 'R'; }
+  /* 锚点语义：x = 右对齐接缝（seamX=1042），y = 基线；大标 zh/en 逐行右对齐，微标单行右对齐。
+   * T2/T3/R 维持微标 y=71（接缝中段 y111–151 有导航距离，避免叠墨）；环心 RING_CX=781 独立不随动。 */
   function modeAnchor(form) {
-    if (modeMicroForm(form)) {
-      const sp = INFO.sprites && INFO.sprites.get ? INFO.sprites.get('modeMicro') : null;
-      return { x: 404 + (sp ? sp.visW / 2 : 0), y: 71 };
-    }
-    return { x: 504, y: 172 };
+    return { x: MODE_TAG.seamX, y: modeMicroForm(form) ? MODE_TAG.yMicro : MODE_TAG.yBig };
   }
   /* 模式标字形过渡：non-micro（modeZh+modeEn 36/16）⇄ micro（modeMicro 20）双字形同锚交叉淡变。
    * 时长取「单层 Δα≤0.12」可行值（alpha 变化 + 交叉斜率叠加后仍≤0.12）；位置仍走既有迁移。 */
@@ -558,7 +558,7 @@
       /* 沉浸式与 T2 同槽位：只切显示内容/氛围层，左簇与卡框零位移 */
       cardX = 404; laneX = 1190; ringCx = RING_CX;
     }
-    /* 模式标锚点：骑线 (504,172) ⇄ 微标签 (404+visW/2,71)，按 180ms 线性位移，源/目标 seam 与静态帧一致 */
+    /* 模式标锚点：接缝右对齐 x=1042 恒定；大标 y=172 ⇄ 微标 y=71 按 180ms 线性位移，源/目标 seam 与静态帧一致 */
     const srcForm = pair ? pair.split('>')[0] : form;
     const dstForm = pair ? pair.split('>')[1] : form;
     const A0 = modeAnchor(srcForm), A1 = modeAnchor(dstForm);
@@ -596,6 +596,7 @@
     const b = [];
     const add = (x0, y0, x1, y1) => { if (x1 > x0 && y1 > y0) b.push([x0, y0, x1, y1]); };
     const txt = (key, cx, baseY) => { const r = S.inkBox(key, cx, baseY); if (r) add(r[0], r[1], r[2], r[3]); };
+    const txtRight = (key, rightX, baseY) => { const r = S.inkBoxRight(key, rightX, baseY); if (r) add(r[0], r[1], r[2], r[3]); };
     const cxOf = key => S.get(key).visW / 2;
 
     if (A('timeBig') > 0.01) txt('timeBig', 2016, 152);
@@ -604,8 +605,12 @@
     if (A('greeting') > 0.01) txt('greeting', 2016, 220);
     if (A('modeTag') > 0.01) {
       const mk = modeKey('modeMicro', frame), zk = modeKey('modeZh', frame), ek = modeKey('modeEn', frame);
-      if (microMode) txt(mk, 404 + cxOf(mk), 71);
-      else { txt(zk, 504, 172); txt(ek, 504, 204); }
+      const mTag = modeAnchor(targetForm);
+      const mRight = pos.modeX != null ? pos.modeX : mTag.x;
+      const mBase = pos.modeY != null ? pos.modeY : mTag.y;
+      const mMicro = pos.modeMix != null ? clamp01(pos.modeMix) : (microMode ? 1 : 0);
+      if (mMicro < 0.999) { txtRight(zk, mRight, mBase); txtRight(ek, mRight, mBase + MODE_TAG.enDy); }
+      if (mMicro > 0.001) txtRight(mk, mRight, mBase);
     }
     if (A('navCard') > 0.01) {
       /* 卡内字段按实测墨迹收框；巡航无转弯箭头，箭头框也不参与物后轻压 */
@@ -723,11 +728,15 @@
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     const add = r => { if (r) { x0 = Math.min(x0, r[0]); y0 = Math.min(y0, r[1]); x1 = Math.max(x1, r[2]); y1 = Math.max(y1, r[3]); } };
     if (mix < 0.999) {
-      add(S.inkBox('fmodeZh:' + fm.b, mx, my));
-      add(S.inkBox('fmodeEn:' + fm.b, mx, my + 32));
-      add([mx - 35, my - 45, mx + 35, my - 33]);           // 4 枚三角行（间距 19、半宽 6.5、高 12）
+      /* mx = 右对齐接缝；zh/en 逐行右对齐 */
+      add(S.inkBoxRight('fmodeZh:' + fm.b, mx, my));
+      add(S.inkBoxRight('fmodeEn:' + fm.b, mx, my + MODE_TAG.enDy));
+      const spEn = S.get('fmodeEn:' + fm.b);
+      const enCx = mx - (spEn ? spEn.visW / 2 : 0);
+      const pipCx = Math.min(MODE_TAG.seamX - 35, enCx);
+      add([pipCx - 35, my - 45, pipCx + 35, my - 33]);     // 4 枚三角行（间距 19、半宽 6.5、高 12）
     }
-    if (mix > 0.001) add(S.inkBox('fmodeMicro:' + fm.b, mx, my));
+    if (mix > 0.001) add(S.inkBoxRight('fmodeMicro:' + fm.b, mx, my));
     return x1 > x0 && y1 > y0 ? [x0, y0, x1, y1] : null;
   }
   function drawFilmModeHalo(c, fm, mx, my, mix, modeA) {
@@ -936,32 +945,35 @@
         };
         if (body > 0.0005) {
           const dxO = fm.sw ? -10 * clamp01(fm.age / 0.18) : 0, dxN = fm.sw ? 10 * (1 - clamp01((fm.age - 0.15) / 0.18)) : 0;
-          if (fm.sw && fm.zhOut > 0.0005) INFO.sprites.draw(c, 'fmodeZh:' + fm.a, mx + dxO, my, body * fm.zhOut);
-          if (fm.sw && fm.enOut > 0.0005 && enTopOk('fmodeEn:' + fm.a, mx + dxO, my + 32)) INFO.sprites.draw(c, 'fmodeEn:' + fm.a, mx + dxO, my + 32, body * fm.enOut);
-          if (fm.zhIn > 0.0005) INFO.sprites.draw(c, 'fmodeZh:' + fm.b, mx + dxN, my, body * fm.zhIn);
-          if (fm.enIn > 0.0005 && enTopOk('fmodeEn:' + fm.b, mx + dxN, my + 32)) INFO.sprites.draw(c, 'fmodeEn:' + fm.b, mx + dxN, my + 32, body * fm.enIn);
-          drawFilmPips(c, mx, my - 33, fm, body);
+          if (fm.sw && fm.zhOut > 0.0005) INFO.sprites.drawRight(c, 'fmodeZh:' + fm.a, mx + dxO, my, body * fm.zhOut);
+          if (fm.sw && fm.enOut > 0.0005 && enTopOk('fmodeEn:' + fm.a, mx + dxO, my + MODE_TAG.enDy)) INFO.sprites.drawRight(c, 'fmodeEn:' + fm.a, mx + dxO, my + MODE_TAG.enDy, body * fm.enOut);
+          if (fm.zhIn > 0.0005) INFO.sprites.drawRight(c, 'fmodeZh:' + fm.b, mx + dxN, my, body * fm.zhIn);
+          if (fm.enIn > 0.0005 && enTopOk('fmodeEn:' + fm.b, mx + dxN, my + MODE_TAG.enDy)) INFO.sprites.drawRight(c, 'fmodeEn:' + fm.b, mx + dxN, my + MODE_TAG.enDy, body * fm.enIn);
+          const spEn = INFO.sprites.get('fmodeEn:' + fm.b);
+          const enCx = mx - (spEn ? spEn.visW / 2 : 0);
+          const pipCx = Math.min(MODE_TAG.seamX - 35, enCx);
+          drawFilmPips(c, pipCx, my - 33, fm, body);
         }
         if (miK > 0.0005) {
           if (fm.sw) {
-            if (fm.miOut > 0.0005) INFO.sprites.draw(c, 'fmodeMicro:' + fm.a, mx, my, miK * fm.miOut);
-            if (fm.miIn > 0.0005) INFO.sprites.draw(c, 'fmodeMicro:' + fm.b, mx, my, miK * fm.miIn);
-          } else INFO.sprites.draw(c, 'fmodeMicro:' + fm.b, mx, my, miK);
+            if (fm.miOut > 0.0005) INFO.sprites.drawRight(c, 'fmodeMicro:' + fm.a, mx, my, miK * fm.miOut);
+            if (fm.miIn > 0.0005) INFO.sprites.drawRight(c, 'fmodeMicro:' + fm.b, mx, my, miK * fm.miIn);
+          } else INFO.sprites.drawRight(c, 'fmodeMicro:' + fm.b, mx, my, miK);
         }
       } else {
-        /* 预览模式标：按 frame.data.mode 选文案/色值（环心仍恒 RING_CX，模式标宽度不参与环位） */
+        /* 预览模式标：按 frame.data.mode 选文案/色值（接缝右对齐 x=1042；环心仍恒 RING_CX，模式标不参与环位） */
         const zk = modeKey('modeZh', frame), ek = modeKey('modeEn', frame), mk = modeKey('modeMicro', frame);
         if (mix < 0.999) {
           /* 大标→微标混合期间：大标上缘不得越过内容带上边界 y=48（抗锯齿 +2px 安全边） */
           const bz = INFO.sprites.inkBox(zk, 0, 0), be = INFO.sprites.inkBox(ek, 0, 0);
           const offZ = bz ? -bz[1] : 36, offE = be ? -be[1] : 12;
-          const minBigY = Math.max(48 + offZ, 48 - 32 + offE) + 2;
+          const minBigY = Math.max(48 + offZ, 48 - MODE_TAG.enDy + offE) + 2;
           const myBig = Math.max(my, minBigY);
-          INFO.sprites.draw(c, zk, mx, myBig, modeA * (1 - mix));
-          INFO.sprites.draw(c, ek, mx, myBig + 32, modeA * (1 - mix));
+          INFO.sprites.drawRight(c, zk, mx, myBig, modeA * (1 - mix));
+          INFO.sprites.drawRight(c, ek, mx, myBig + MODE_TAG.enDy, modeA * (1 - mix));
         }
         if (mix > 0.001) {
-          INFO.sprites.draw(c, mk, mx, my, modeA * mix);
+          INFO.sprites.drawRight(c, mk, mx, my, modeA * mix);
         }
       }
     }
@@ -1872,6 +1884,7 @@
   INFO.navCompactMix = navCompactMix;
   INFO.layoutFor = layoutFor;
   INFO.modeAnchor = modeAnchor;
+  INFO.modeGlyphMix = modeGlyphMix;
   INFO.signalFor = signalFor;
   INFO.baseSignal = baseSignal;
   INFO.LANES5 = LANES5;
