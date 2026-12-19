@@ -179,10 +179,9 @@
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     const b = Math.max(0, Math.min(1, boost || 0));
-    if (b > 0.002 && alpha < 0.999) {
+    if (b > 0.002) {
       /* 路口/转向值变化按需提亮 + 淡变：先在离屏把底字形与 add 光叠好，再整体乘 alpha。
-       * 避免「先分别乘 alpha 再 lighter」在满 α 处顶到 1 造成淡变曲线前平后陡（单帧 Δα 超 0.12）；
-       * 满 α 静止帧仍走原路径，画面与改前逐像素一致。 */
+       * 避免「先分别乘 alpha 再 lighter」在满 α 处顶到 1 造成淡变曲线前平后陡（单帧 Δα 超 0.12）。 */
       const bc = arrowBoostCanvas();
       const bx = bc.getContext('2d');
       bx.setTransform(1, 0, 0, 1, 0, 0);
@@ -200,11 +199,6 @@
     } else {
       ctx.globalAlpha = Math.min(1, alpha);
       ctx.drawImage(cv, x0 + (nudge || 0), y0, w, h);
-      if (b > 0.002) {
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = Math.min(1, alpha * 0.144 * b);
-        ctx.drawImage(cv, x0 + (nudge || 0), y0, w, h);
-      }
     }
     ctx.restore();
   }
