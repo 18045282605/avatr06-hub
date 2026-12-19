@@ -117,7 +117,7 @@ function collectGitCommitTimes() {
   try {
     out = execFileSync(
       "git",
-      ["log", "--format=@@%cI", "--name-only", "--relative", "--", "content/files"],
+      ["-c", "core.quotePath=false", "log", "--format=@@%cI", "--name-only", "--relative", "--", "content/files"],
       { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 }
     );
   } catch {
@@ -185,7 +185,8 @@ async function collectFiles() {
     });
   }
 
-  items.sort((a, b) => a.id.localeCompare(b.id));
+  // 固定按 en 排序，避免 LANG 不同导致中文附件顺序漂移
+  items.sort((a, b) => a.id.localeCompare(b.id, "en"));
   return { items, totalBytes };
 }
 
@@ -232,7 +233,7 @@ function collectEntries() {
 
   items.sort((a, b) => {
     const modDiff = (MODULE_ORDER.get(a.module) ?? 99) - (MODULE_ORDER.get(b.module) ?? 99);
-    return modDiff !== 0 ? modDiff : a.id.localeCompare(b.id);
+    return modDiff !== 0 ? modDiff : a.id.localeCompare(b.id, "en");
   });
   return items;
 }

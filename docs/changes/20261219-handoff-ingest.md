@@ -17,6 +17,7 @@
 | `content/entries/hmi/hmi-handoff-20261219.md` | 新增 entry（`type: reference`，`ready`） | 137 行 / 13,970 B / sha256 `4a88c965…a3b2b`（纯 Markdown，≤200 行） |
 | `content/entries/hmi/hmi-render-philosophy-20261219.md` | 新增 entry（`type: reference`，`ready`） | 120 行 / 15,248 B / sha256 `56f7c143…190f`（纯 Markdown，≤200 行） |
 | `docs/changes/20261219-handoff-ingest.md` | 新增文档 | 本批次单 |
+| `scripts/build.mjs` | 最小修复（2 处） | `git log` 加 `-c core.quotePath=false`，`localeCompare` 固定 `"en"`：让中文原文件名能命中提交时间且跨 LANG 排序一致（详见 §5） |
 | `data/{entries.json,entries.jsonl,files.json,index.json,manifest.json}`、`llms.txt` | 重建生成物 | 仅由 `node scripts/build.mjs` 生成；80 条 / 94 附件 / 285 标签 |
 
 未修改任何既有 entries；未改 `content/files/hmi/20261213/**`；未改 scripts、冻结值与 surge。
@@ -109,7 +110,11 @@
 - `data/files.json`：新增两条 20261219 附件记录，`size_bytes` / `sha256` 与源文件一致，`referenced_by` 分别为 `hmi-handoff-20261219`、`hmi-render-philosophy-20261219`；url 保留原文件名。
 - 条目约束：两篇分别 137 / 120 行（≤200），正文纯 Markdown（无 HTML 标签），frontmatter 字段完整，`id` 唯一，标签均在现有词表。
 - `node scripts/check-redlines.mjs`（在 build 完成后单独运行）：**11 PASS / 0 FAIL**。
-- CI 生成物一致性模拟：提交后以 `SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)` 重建，`git diff -I'"generated_at"' -I'生成时间' --exit-code -- . ':(exclude)data/manifest.json'` 退出码 0（仅 `generated_at` 时间戳变化）。
+- **首次 CI 失败与修复（run 50508927235）**：本 PR 首次推送后 `build & verify artifacts are committed` 失败，差异仅在 `data/files.json` 的两条中文附件：
+  1. `git log --name-only` 默认把中文路径引号化（`"content/files/.../\351\230..."`），`collectGitCommitTimes` 查不到 → `modified` 退化成文件 mtime（本地 16:03:57 vs CI 检出 16:07:16）；
+  2. `localeCompare` 随 `LANG` 变化（zh_CN 拼音把「车机」排前，CI en-US 把「渲染层」排前）。
+  修复：`scripts/build.mjs` 的 git 调用加 `-c core.quotePath=false`，排序固定 `localeCompare(..., "en")`（已核对与基线 92 个 ASCII 附件排序完全一致）；重建后两条中文附件 `modified` 均为提交时间 `2026-12-19T16:06:31.000Z`，`LC_ALL=C` 与 `zh_CN.UTF-8` 两次构建的 `data/*.json` + `llms.txt` 哈希完全一致。
+- CI 生成物一致性模拟：以 `SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)` 重建，`git diff -I'"generated_at"' -I'生成时间' --exit-code -- . ':(exclude)data/manifest.json'` 退出码 0（仅 `generated_at` 时间戳变化）。
 - 冻结值与隔离：未改 4032×284 / 60fps / SURGE / NOCTURNE / 让位窗；未改既有 entries；未碰 surge 与 PR #26 分支。
 
 ## 6. 未验项
