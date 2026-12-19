@@ -1,7 +1,7 @@
 {
   "schema": "avatr06.index/2",
-  "generated_at": "2026-12-19T09:34:46.205Z",
-  "count": 78,
+  "generated_at": "2026-12-19T16:06:51.000Z",
+  "count": 80,
   "modules": [
     {
       "token": "remote-screen",
@@ -11,7 +11,7 @@
     {
       "token": "hmi",
       "label": "HMI 车机软件",
-      "entry_count": 23
+      "entry_count": 25
     },
     {
       "token": "music",
@@ -177,6 +177,7 @@
     "展示台",
     "巡航",
     "工作流",
+    "工程通则",
     "已判死",
     "布局",
     "带外分层",
@@ -245,6 +246,7 @@
     "深紫",
     "清单",
     "清算",
+    "渲染",
     "渲染器",
     "湿地面",
     "灯环",
@@ -297,6 +299,7 @@
     "设计知识库",
     "设计系统",
     "设计规范",
+    "设计铁律",
     "评估",
     "调试",
     "调试通道",
@@ -308,6 +311,7 @@
     "超时",
     "超时降级",
     "车控",
+    "车机事实",
     "车窗",
     "车速关联",
     "车道",
@@ -1263,6 +1267,29 @@
       "url": "/content/entries/hmi/hmi-handoff-20261213.md"
     },
     {
+      "id": "hmi-handoff-20261219",
+      "title": "阿维塔06 车机 HMI 交接文档 2026-12-19：上下文、设计铁律、工程通则与版本线",
+      "module": "hmi",
+      "module_label": "HMI 车机软件",
+      "type": "reference",
+      "type_label": "参考",
+      "tags": [
+        "HMI",
+        "交接包",
+        "设计铁律",
+        "工程通则",
+        "版本",
+        "车机事实"
+      ],
+      "summary": "2026-12-19 交接一本通提炼：车机事实（2474×1184 画布 / 321dp 安全区 / 3D 区 1420–2540）、三态与成果盘点、设计五条总纲与十二条铁律、P1–P12 工程通则、禁令与待取证、vc361→vc367 版本线；原文 389 行随附件落地，冲突只列待裁。",
+      "source": "2026-12-19 交接文档《阿维塔06车机HMI_交接文档_20261219.md》",
+      "status": "ready",
+      "updated": "2026-12-19",
+      "chars": 7622,
+      "path": "content/entries/hmi/hmi-handoff-20261219.md",
+      "url": "/content/entries/hmi/hmi-handoff-20261219.md"
+    },
+    {
       "id": "hmi-interaction-checklist",
       "title": "行车场景交互走查清单",
       "module": "hmi",
@@ -1420,6 +1447,29 @@
       "chars": 356,
       "path": "content/entries/hmi/hmi-performance.md",
       "url": "/content/entries/hmi/hmi-performance.md"
+    },
+    {
+      "id": "hmi-render-philosophy-20261219",
+      "title": "阿维塔06 渲染层设计理念与总结 2026-12-19：五灯暗棚、车漆、天地同源与性能退路",
+      "module": "hmi",
+      "module_label": "HMI 车机软件",
+      "type": "reference",
+      "type_label": "参考",
+      "tags": [
+        "HMI",
+        "3D资产",
+        "渲染",
+        "材质",
+        "光影",
+        "性能"
+      ],
+      "summary": "2026-12-19 渲染层文档提炼：车媒暗棚官图目标、五盏方向光与 3.4:1 光比、studioEnv 渐变球幕 PMREM σ0.02、六色车漆、预烘软阴影、bgSky 天地同源、2048×1152 平面反射、DPR 2.15→1.85 与四件降级开关；含 12-17 真源 405,882 B 与五灯/单灯冲突待裁。",
+      "source": "2026-12-19 渲染文档《阿维塔06渲染层_设计理念与总结.md》（依据 car_full.html 405,882 B）",
+      "status": "ready",
+      "updated": "2026-12-19",
+      "chars": 9055,
+      "path": "content/entries/hmi/hmi-render-philosophy-20261219.md",
+      "url": "/content/entries/hmi/hmi-render-philosophy-20261219.md"
     },
     {
       "id": "hmi-sr-handoff",
