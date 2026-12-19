@@ -1,0 +1,2309 @@
+{
+ "meta": {
+  "title": "avatr06-hub 远端屏全形态终版样张 QA",
+  "date": "2026-12-19",
+  "repo": "https://github.com/18045282605/avatr06-hub",
+  "refs": {
+   "main": "82b90fd94945e02d4a6869d3f8307be35ae9ffe1",
+   "next": "82f97cac848958808644ed6917586dd4c551c2a1",
+   "worktree_head": "82b90fd94945e02d4a6869d3f8307be35ae9ffe1",
+   "worktree_branch": "release-main-20261219"
+  },
+  "frozen": {
+   "canvas": [
+    4032,
+    284
+   ],
+   "fps": 60,
+   "SURGE": {
+    "dur": 34.2,
+    "frames": 2052
+   },
+   "NOCTURNE": {
+    "dur": 14.0,
+    "frames": 840
+   },
+   "yield_window": {
+    "x_max": 300,
+    "y0": 60,
+    "y1": 200
+   },
+   "band": {
+    "y0": 48,
+    "y1": 236
+   },
+   "ring": {
+    "cx": 781,
+    "cy": 72,
+    "r": 20,
+    "right_ink": 802,
+    "sr_visible_right": 803
+   },
+   "mode_tag": {
+    "seam_x": 1042,
+    "y_big": 172,
+    "y_micro": 71
+   },
+   "safe": {
+    "text_r": 3944,
+    "gfx_r": 4008
+   }
+  },
+  "render": {
+   "preview": "render/surge-info.html?form=<FORM>&skin=night|day&t=13（默认模式=舒适）",
+   "rgy": "render/surge-info.html?demo=light-rgy&form=T1-nav&skin=night|day&t=0.400|1.450|2.450（另测 3.550 绿回归）",
+   "film": "render/surge-film.html?skin=night|day&t=12.0|13.0|17.0"
+  },
+  "method": {
+   "preview_bbox": "同帧『有信息层』与『无信息层底板』逐像素 RGB 最大通道差 > 2（另给 >10 供参考）；nav 距离用 >8",
+   "ring_center_fit": "环区墨点（距初值 781,72 17.5–23px）最小二乘圆拟合",
+   "contrast": "D-14 WCAG CR=(lin(p99)+0.05)/(lin(p10)+0.05)，luma=0.2126R+0.7152G+0.0722B；night 静置 ≥2.5:1；singer 触发窗口 film t=12.0 ≥10:1",
+   "day_contrast_note": "日间为正极性（亮底深墨），D-14 p99/p10 公式假设亮墨占 ≥1% 且暗底占 ≥10%，直接套用会落到底色；故 day 另给 p99(底)/p01(深墨) 参考 CR，并保留 p99/p10 原值供核对（门禁只跑 night 默认皮）",
+   "rgy_number": "环内数字盒 x773–789 / y63–82 与无信息层差集 >2 的像素数；0 = 无数字（D-21 黄灯不出数字）",
+   "rgy_ring_hue": "环区饱和像素 HSV S>0.25 & V>0.2 中位色相；day 排除暗轨 #5B6F85 色相带 185–235°",
+   "film_bbox": "影片 tx 透明信息层 alpha>4；nav 距离区 y≥105 避让 label；label 由跳过 navLabel 绘制差分隔离"
+  }
+ },
+ "anchors": {
+  "ring_cx": 781,
+  "ring_cy": 72,
+  "ring_r": 20,
+  "ring_right_anchor": 802,
+  "sr_visible_right": 803,
+  "mode_seam_x": 1042,
+  "mode_big_base_y": 172,
+  "mode_micro_base_y": 71,
+  "expected": {
+   "ring_night_bbox": [
+    759,
+    50,
+    802,
+    117
+   ],
+   "ring_day_bbox": [
+    756,
+    49,
+    802,
+    121
+   ],
+   "mode_big_night_bbox": [
+    914,
+    142,
+    1043,
+    203
+   ],
+   "mode_big_day_bbox": [
+    914,
+    142,
+    1041,
+    203
+   ],
+   "mode_micro_night_bbox": [
+    1002,
+    54,
+    1041,
+    73
+   ],
+   "mode_micro_day_bbox": [
+    1002,
+    54,
+    1040,
+    72
+   ],
+   "micro_nav_distance_night_bbox": [
+    846,
+    111,
+    1017,
+    152
+   ],
+   "micro_nav_distance_day_bbox": [
+    846,
+    111,
+    1016,
+    152
+   ]
+  }
+ },
+ "preview": {
+  "forms": {
+   "T0": {
+    "night": {
+     "frame_form": "T0",
+     "mode": "舒适",
+     "nav_distance_m": null,
+     "ring_expected": false,
+     "ring_bbox_diff2": null,
+     "ring_bbox_diff10": null,
+     "ring_right_edge": null,
+     "ring_right_le_803": null,
+     "ring_center_fit": null,
+     "mode_kind": "big y=172",
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1043,
+      203
+     ],
+     "mode_bbox_diff10": [
+      914,
+      143,
+      1041,
+      203
+     ],
+     "mode_right_edge": 1043,
+     "nav_distance_bbox_diff8": null,
+     "ring_mode_gap_x_px": null,
+     "ring_mode_overlap_px": 0,
+     "mode_nav_gap_y_px": null,
+     "mode_nav_overlap_px": 0,
+     "ring_nav_overlap_px": 0,
+     "info_ink_bbox_diff2": [
+      404,
+      61,
+      3870,
+      224
+     ],
+     "info_ink_px_diff2": 55021,
+     "outside_band_px": 0,
+     "right_text_violation_px": 0,
+     "right_gfx_violation_px": 0,
+     "left_safe_violation_px": 0,
+     "canvas_edge_ink_px": 0,
+     "self_test_failed": []
+    },
+    "day": {
+     "frame_form": "T0",
+     "mode": "舒适",
+     "nav_distance_m": null,
+     "ring_expected": false,
+     "ring_bbox_diff2": null,
+     "ring_bbox_diff10": null,
+     "ring_right_edge": null,
+     "ring_right_le_803": null,
+     "ring_center_fit": null,
+     "mode_kind": "big y=172",
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1041,
+      203
+     ],
+     "mode_bbox_diff10": [
+      914,
+      142,
+      1041,
+      203
+     ],
+     "mode_right_edge": 1041,
+     "nav_distance_bbox_diff8": null,
+     "ring_mode_gap_x_px": null,
+     "ring_mode_overlap_px": 0,
+     "mode_nav_gap_y_px": null,
+     "mode_nav_overlap_px": 0,
+     "ring_nav_overlap_px": 0,
+     "info_ink_bbox_diff2": [
+      404,
+      61,
+      3867,
+      223
+     ],
+     "info_ink_px_diff2": 19430,
+     "outside_band_px": 0,
+     "right_text_violation_px": 0,
+     "right_gfx_violation_px": 0,
+     "left_safe_violation_px": 0,
+     "canvas_edge_ink_px": 0,
+     "self_test_failed": []
+    }
+   },
+   "T1-nav": {
+    "night": {
+     "frame_form": "T1-nav",
+     "mode": "舒适",
+     "nav_distance_m": 266,
+     "ring_expected": true,
+     "ring_bbox_diff2": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "ring_bbox_diff10": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "ring_right_edge": 802,
+     "ring_right_le_803": true,
+     "ring_center_fit": {
+      "cx": 780.58,
+      "cy": 71.58,
+      "r": 20.18,
+      "fit_px": 482
+     },
+     "mode_kind": "big y=172",
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1043,
+      203
+     ],
+     "mode_bbox_diff10": [
+      914,
+      143,
+      1041,
+      203
+     ],
+     "mode_right_edge": 1043,
+     "nav_distance_bbox_diff8": [
+      2138,
+      111,
+      2309,
+      152
+     ],
+     "ring_mode_gap_x_px": 112,
+     "ring_mode_overlap_px": 0,
+     "mode_nav_gap_y_px": null,
+     "mode_nav_overlap_px": 0,
+     "ring_nav_overlap_px": 0,
+     "info_ink_bbox_diff2": [
+      759,
+      50,
+      3870,
+      208
+     ],
+     "info_ink_px_diff2": 69242,
+     "outside_band_px": 0,
+     "right_text_violation_px": 0,
+     "right_gfx_violation_px": 0,
+     "left_safe_violation_px": 0,
+     "canvas_edge_ink_px": 0,
+     "self_test_failed": []
+    },
+    "day": {
+     "frame_form": "T1-nav",
+     "mode": "舒适",
+     "nav_distance_m": 266,
+     "ring_expected": true,
+     "ring_bbox_diff2": [
+      756,
+      49,
+      802,
+      121
+     ],
+     "ring_bbox_diff10": [
+      757,
+      50,
+      802,
+      117
+     ],
+     "ring_right_edge": 802,
+     "ring_right_le_803": true,
+     "ring_center_fit": {
+      "cx": 780.9,
+      "cy": 72.02,
+      "r": 20.39,
+      "fit_px": 651
+     },
+     "mode_kind": "big y=172",
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1041,
+      203
+     ],
+     "mode_bbox_diff10": [
+      914,
+      142,
+      1041,
+      203
+     ],
+     "mode_right_edge": 1041,
+     "nav_distance_bbox_diff8": [
+      2138,
+      111,
+      2308,
+      152
+     ],
+     "ring_mode_gap_x_px": 112,
+     "ring_mode_overlap_px": 0,
+     "mode_nav_gap_y_px": null,
+     "mode_nav_overlap_px": 0,
+     "ring_nav_overlap_px": 0,
+     "info_ink_bbox_diff2": [
+      756,
+      49,
+      3867,
+      208
+     ],
+     "info_ink_px_diff2": 24322,
+     "outside_band_px": 0,
+     "right_text_violation_px": 0,
+     "right_gfx_violation_px": 0,
+     "left_safe_violation_px": 0,
+     "canvas_edge_ink_px": 0,
+     "self_test_failed": []
+    }
+   },
+   "T1-cruise": {
+    "night": {
+     "frame_form": "T1-cruise",
+     "mode": "舒适",
+     "nav_distance_m": 266,
+     "ring_expected": true,
+     "ring_bbox_diff2": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "ring_bbox_diff10": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "ring_right_edge": 802,
+     "ring_right_le_803": true,
+     "ring_center_fit": {
+      "cx": 780.58,
+      "cy": 71.58,
+      "r": 20.18,
+      "fit_px": 482
+     },
+     "mode_kind": "big y=172",
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1043,
+      203
+     ],
+     "mode_bbox_diff10": [
+      914,
+      143,
+      1041,
+      203
+     ],
+     "mode_right_edge": 1043,
+     "nav_distance_bbox_diff8": null,
+     "ring_mode_gap_x_px": 112,
+     "ring_mode_overlap_px": 0,
+     "mode_nav_gap_y_px": null,
+     "mode_nav_overlap_px": 0,
+     "ring_nav_overlap_px": 0,
+     "info_ink_bbox_diff2": [
+      759,
+      50,
+      3870,
+      207
+     ],
+     "info_ink_px_diff2": 12230,
+     "outside_band_px": 0,
+     "right_text_violation_px": 0,
+     "right_gfx_violation_px": 0,
+     "left_safe_violation_px": 0,
+     "canvas_edge_ink_px": 0,
+     "self_test_failed": []
+    },
+    "day": {
+     "frame_form": "T1-cruise",
+     "mode": "舒适",
+     "nav_distance_m": 266,
+     "ring_expected": true,
+     "ring_bbox_diff2": [
+      756,
+      49,
+      802,
+      121
+     ],
+     "ring_bbox_diff10": [
+      757,
+      50,
+      802,
+      117
+     ],
+     "ring_right_edge": 802,
+     "ring_right_le_803": true,
+     "ring_center_fit": {
+      "cx": 780.9,
+      "cy": 72.02,
+      "r": 20.39,
+      "fit_px": 651
+     },
+     "mode_kind": "big y=172",
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1041,
+      203
+     ],
+     "mode_bbox_diff10": [
+      914,
+      142,
+      1041,
+      203
+     ],
+     "mode_right_edge": 1041,
+     "nav_distance_bbox_diff8": null,
+     "ring_mode_gap_x_px": 112,
+     "ring_mode_overlap_px": 0,
+     "mode_nav_gap_y_px": null,
+     "mode_nav_overlap_px": 0,
+     "ring_nav_overlap_px": 0,
+     "info_ink_bbox_diff2": [
+      756,
+      49,
+      3867,
+      207
+     ],
+     "info_ink_px_diff2": 10595,
+     "outside_band_px": 0,
+     "right_text_violation_px": 0,
+     "right_gfx_violation_px": 0,
+     "left_safe_violation_px": 0,
+     "canvas_edge_ink_px": 0,
+     "self_test_failed": []
+    }
+   },
+   "T2": {
+    "night": {
+     "frame_form": "T2",
+     "mode": "舒适",
+     "nav_distance_m": 266,
+     "ring_expected": true,
+     "ring_bbox_diff2": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "ring_bbox_diff10": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "ring_right_edge": 802,
+     "ring_right_le_803": true,
+     "ring_center_fit": {
+      "cx": 780.58,
+      "cy": 71.58,
+      "r": 20.18,
+      "fit_px": 482
+     },
+     "mode_kind": "micro y=71",
+     "mode_bbox_diff2": [
+      1002,
+      54,
+      1041,
+      73
+     ],
+     "mode_bbox_diff10": [
+      1002,
+      54,
+      1041,
+      73
+     ],
+     "mode_right_edge": 1041,
+     "nav_distance_bbox_diff8": [
+      846,
+      111,
+      1017,
+      152
+     ],
+     "ring_mode_gap_x_px": 200,
+     "ring_mode_overlap_px": 0,
+     "mode_nav_gap_y_px": 37,
+     "mode_nav_overlap_px": 0,
+     "ring_nav_overlap_px": 0,
+     "info_ink_bbox_diff2": [
+      545,
+      50,
+      3679,
+      224
+     ],
+     "info_ink_px_diff2": 86013,
+     "outside_band_px": 0,
+     "right_text_violation_px": 0,
+     "right_gfx_violation_px": 0,
+     "left_safe_violation_px": 0,
+     "canvas_edge_ink_px": 0,
+     "self_test_failed": []
+    },
+    "day": {
+     "frame_form": "T2",
+     "mode": "舒适",
+     "nav_distance_m": 266,
+     "ring_expected": true,
+     "ring_bbox_diff2": [
+      756,
+      49,
+      802,
+      121
+     ],
+     "ring_bbox_diff10": [
+      757,
+      50,
+      802,
+      117
+     ],
+     "ring_right_edge": 802,
+     "ring_right_le_803": true,
+     "ring_center_fit": {
+      "cx": 780.9,
+      "cy": 72.02,
+      "r": 20.39,
+      "fit_px": 651
+     },
+     "mode_kind": "micro y=71",
+     "mode_bbox_diff2": [
+      1002,
+      54,
+      1040,
+      72
+     ],
+     "mode_bbox_diff10": [
+      1002,
+      54,
+      1040,
+      72
+     ],
+     "mode_right_edge": 1040,
+     "nav_distance_bbox_diff8": [
+      846,
+      111,
+      1016,
+      152
+     ],
+     "ring_mode_gap_x_px": 200,
+     "ring_mode_overlap_px": 0,
+     "mode_nav_gap_y_px": 38,
+     "mode_nav_overlap_px": 0,
+     "ring_nav_overlap_px": 0,
+     "info_ink_bbox_diff2": [
+      544,
+      49,
+      3679,
+      223
+     ],
+     "info_ink_px_diff2": 32571,
+     "outside_band_px": 0,
+     "right_text_violation_px": 0,
+     "right_gfx_violation_px": 0,
+     "left_safe_violation_px": 0,
+     "canvas_edge_ink_px": 0,
+     "self_test_failed": []
+    }
+   },
+   "T3": {
+    "night": {
+     "frame_form": "T3",
+     "mode": "舒适",
+     "nav_distance_m": 266,
+     "ring_expected": true,
+     "ring_bbox_diff2": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "ring_bbox_diff10": [
+      759,
+      51,
+      802,
+      117
+     ],
+     "ring_right_edge": 802,
+     "ring_right_le_803": true,
+     "ring_center_fit": {
+      "cx": 780.56,
+      "cy": 71.59,
+      "r": 20.18,
+      "fit_px": 473
+     },
+     "mode_kind": "micro y=71",
+     "mode_bbox_diff2": [
+      1003,
+      54,
+      1041,
+      73
+     ],
+     "mode_bbox_diff10": [
+      1003,
+      54,
+      1040,
+      73
+     ],
+     "mode_right_edge": 1041,
+     "nav_distance_bbox_diff8": [
+      846,
+      111,
+      1017,
+      152
+     ],
+     "ring_mode_gap_x_px": 201,
+     "ring_mode_overlap_px": 0,
+     "mode_nav_gap_y_px": 37,
+     "mode_nav_overlap_px": 0,
+     "ring_nav_overlap_px": 0,
+     "info_ink_bbox_diff2": [
+      545,
+      50,
+      3679,
+      224
+     ],
+     "info_ink_px_diff2": 85768,
+     "outside_band_px": 0,
+     "right_text_violation_px": 0,
+     "right_gfx_violation_px": 0,
+     "left_safe_violation_px": 0,
+     "canvas_edge_ink_px": 0,
+     "self_test_failed": []
+    },
+    "day": {
+     "frame_form": "T3",
+     "mode": "舒适",
+     "nav_distance_m": 266,
+     "ring_expected": true,
+     "ring_bbox_diff2": [
+      757,
+      50,
+      802,
+      118
+     ],
+     "ring_bbox_diff10": [
+      759,
+      50,
+      802,
+      116
+     ],
+     "ring_right_edge": 802,
+     "ring_right_le_803": true,
+     "ring_center_fit": {
+      "cx": 780.9,
+      "cy": 72.05,
+      "r": 20.38,
+      "fit_px": 627
+     },
+     "mode_kind": "micro y=71",
+     "mode_bbox_diff2": [
+      1002,
+      54,
+      1040,
+      72
+     ],
+     "mode_bbox_diff10": [
+      1003,
+      54,
+      1040,
+      72
+     ],
+     "mode_right_edge": 1040,
+     "nav_distance_bbox_diff8": [
+      846,
+      111,
+      1016,
+      152
+     ],
+     "ring_mode_gap_x_px": 200,
+     "ring_mode_overlap_px": 0,
+     "mode_nav_gap_y_px": 38,
+     "mode_nav_overlap_px": 0,
+     "ring_nav_overlap_px": 0,
+     "info_ink_bbox_diff2": [
+      545,
+      50,
+      3679,
+      223
+     ],
+     "info_ink_px_diff2": 31914,
+     "outside_band_px": 0,
+     "right_text_violation_px": 0,
+     "right_gfx_violation_px": 0,
+     "left_safe_violation_px": 0,
+     "canvas_edge_ink_px": 0,
+     "self_test_failed": []
+    }
+   },
+   "R": {
+    "night": {
+     "frame_form": "R",
+     "mode": "舒适",
+     "nav_distance_m": 266,
+     "ring_expected": true,
+     "ring_bbox_diff2": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "ring_bbox_diff10": [
+      759,
+      51,
+      802,
+      117
+     ],
+     "ring_right_edge": 802,
+     "ring_right_le_803": true,
+     "ring_center_fit": {
+      "cx": 780.56,
+      "cy": 71.59,
+      "r": 20.18,
+      "fit_px": 473
+     },
+     "mode_kind": "micro y=71",
+     "mode_bbox_diff2": [
+      1003,
+      54,
+      1041,
+      73
+     ],
+     "mode_bbox_diff10": [
+      1003,
+      54,
+      1040,
+      73
+     ],
+     "mode_right_edge": 1041,
+     "nav_distance_bbox_diff8": [
+      846,
+      111,
+      1017,
+      152
+     ],
+     "ring_mode_gap_x_px": 201,
+     "ring_mode_overlap_px": 0,
+     "mode_nav_gap_y_px": 37,
+     "mode_nav_overlap_px": 0,
+     "ring_nav_overlap_px": 0,
+     "info_ink_bbox_diff2": [
+      545,
+      50,
+      3679,
+      212
+     ],
+     "info_ink_px_diff2": 22339,
+     "outside_band_px": 0,
+     "right_text_violation_px": 0,
+     "right_gfx_violation_px": 0,
+     "left_safe_violation_px": 0,
+     "canvas_edge_ink_px": 0,
+     "self_test_failed": []
+    },
+    "day": {
+     "frame_form": "R",
+     "mode": "舒适",
+     "nav_distance_m": 266,
+     "ring_expected": true,
+     "ring_bbox_diff2": [
+      757,
+      50,
+      802,
+      118
+     ],
+     "ring_bbox_diff10": [
+      759,
+      50,
+      802,
+      116
+     ],
+     "ring_right_edge": 802,
+     "ring_right_le_803": true,
+     "ring_center_fit": {
+      "cx": 780.9,
+      "cy": 72.05,
+      "r": 20.38,
+      "fit_px": 627
+     },
+     "mode_kind": "micro y=71",
+     "mode_bbox_diff2": [
+      1002,
+      54,
+      1040,
+      72
+     ],
+     "mode_bbox_diff10": [
+      1003,
+      54,
+      1040,
+      72
+     ],
+     "mode_right_edge": 1040,
+     "nav_distance_bbox_diff8": [
+      846,
+      111,
+      1016,
+      152
+     ],
+     "ring_mode_gap_x_px": 200,
+     "ring_mode_overlap_px": 0,
+     "mode_nav_gap_y_px": 38,
+     "mode_nav_overlap_px": 0,
+     "ring_nav_overlap_px": 0,
+     "info_ink_bbox_diff2": [
+      545,
+      50,
+      3679,
+      211
+     ],
+     "info_ink_px_diff2": 12672,
+     "outside_band_px": 0,
+     "right_text_violation_px": 0,
+     "right_gfx_violation_px": 0,
+     "left_safe_violation_px": 0,
+     "canvas_edge_ink_px": 0,
+     "self_test_failed": []
+    }
+   },
+   "CHG": {
+    "night": {
+     "frame_form": "CHG",
+     "mode": "舒适",
+     "nav_distance_m": 266,
+     "ring_expected": false,
+     "ring_bbox_diff2": null,
+     "ring_bbox_diff10": null,
+     "ring_right_edge": null,
+     "ring_right_le_803": null,
+     "ring_center_fit": null,
+     "mode_kind": "none",
+     "mode_bbox_diff2": null,
+     "mode_bbox_diff10": null,
+     "mode_right_edge": null,
+     "nav_distance_bbox_diff8": null,
+     "ring_mode_gap_x_px": null,
+     "ring_mode_overlap_px": 0,
+     "mode_nav_gap_y_px": null,
+     "mode_nav_overlap_px": 0,
+     "ring_nav_overlap_px": 0,
+     "info_ink_bbox_diff2": null,
+     "info_ink_px_diff2": 0,
+     "outside_band_px": 0,
+     "right_text_violation_px": 0,
+     "right_gfx_violation_px": 0,
+     "left_safe_violation_px": 0,
+     "canvas_edge_ink_px": 0,
+     "self_test_failed": []
+    },
+    "day": {
+     "frame_form": "CHG",
+     "mode": "舒适",
+     "nav_distance_m": 266,
+     "ring_expected": false,
+     "ring_bbox_diff2": null,
+     "ring_bbox_diff10": null,
+     "ring_right_edge": null,
+     "ring_right_le_803": null,
+     "ring_center_fit": null,
+     "mode_kind": "none",
+     "mode_bbox_diff2": null,
+     "mode_bbox_diff10": null,
+     "mode_right_edge": null,
+     "nav_distance_bbox_diff8": null,
+     "ring_mode_gap_x_px": null,
+     "ring_mode_overlap_px": 0,
+     "mode_nav_gap_y_px": null,
+     "mode_nav_overlap_px": 0,
+     "ring_nav_overlap_px": 0,
+     "info_ink_bbox_diff2": null,
+     "info_ink_px_diff2": 0,
+     "outside_band_px": 0,
+     "right_text_violation_px": 0,
+     "right_gfx_violation_px": 0,
+     "left_safe_violation_px": 0,
+     "canvas_edge_ink_px": 0,
+     "self_test_failed": []
+    }
+   },
+   "voice": {
+    "night": {
+     "frame_form": "T0",
+     "mode": "舒适",
+     "nav_distance_m": null,
+     "ring_expected": false,
+     "ring_bbox_diff2": null,
+     "ring_bbox_diff10": null,
+     "ring_right_edge": null,
+     "ring_right_le_803": null,
+     "ring_center_fit": null,
+     "mode_kind": "big y=172",
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1043,
+      203
+     ],
+     "mode_bbox_diff10": [
+      914,
+      143,
+      1041,
+      203
+     ],
+     "mode_right_edge": 1043,
+     "nav_distance_bbox_diff8": null,
+     "ring_mode_gap_x_px": null,
+     "ring_mode_overlap_px": 0,
+     "mode_nav_gap_y_px": null,
+     "mode_nav_overlap_px": 0,
+     "ring_nav_overlap_px": 0,
+     "info_ink_bbox_diff2": [
+      404,
+      53,
+      3870,
+      224
+     ],
+     "info_ink_px_diff2": 56604,
+     "outside_band_px": 0,
+     "right_text_violation_px": 0,
+     "right_gfx_violation_px": 0,
+     "left_safe_violation_px": 0,
+     "canvas_edge_ink_px": 0,
+     "self_test_failed": []
+    },
+    "day": {
+     "frame_form": "T0",
+     "mode": "舒适",
+     "nav_distance_m": null,
+     "ring_expected": false,
+     "ring_bbox_diff2": null,
+     "ring_bbox_diff10": null,
+     "ring_right_edge": null,
+     "ring_right_le_803": null,
+     "ring_center_fit": null,
+     "mode_kind": "big y=172",
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1041,
+      203
+     ],
+     "mode_bbox_diff10": [
+      914,
+      142,
+      1041,
+      203
+     ],
+     "mode_right_edge": 1041,
+     "nav_distance_bbox_diff8": null,
+     "ring_mode_gap_x_px": null,
+     "ring_mode_overlap_px": 0,
+     "mode_nav_gap_y_px": null,
+     "mode_nav_overlap_px": 0,
+     "ring_nav_overlap_px": 0,
+     "info_ink_bbox_diff2": [
+      404,
+      53,
+      3867,
+      223
+     ],
+     "info_ink_px_diff2": 19952,
+     "outside_band_px": 0,
+     "right_text_violation_px": 0,
+     "right_gfx_violation_px": 0,
+     "left_safe_violation_px": 0,
+     "canvas_edge_ink_px": 0,
+     "self_test_failed": []
+    }
+   },
+   "IMM": {
+    "night": {
+     "frame_form": "IMM",
+     "mode": "舒适",
+     "nav_distance_m": 266,
+     "ring_expected": false,
+     "ring_bbox_diff2": null,
+     "ring_bbox_diff10": null,
+     "ring_right_edge": null,
+     "ring_right_le_803": null,
+     "ring_center_fit": null,
+     "mode_kind": "none",
+     "mode_bbox_diff2": null,
+     "mode_bbox_diff10": null,
+     "mode_right_edge": null,
+     "nav_distance_bbox_diff8": null,
+     "ring_mode_gap_x_px": null,
+     "ring_mode_overlap_px": 0,
+     "mode_nav_gap_y_px": null,
+     "mode_nav_overlap_px": 0,
+     "ring_nav_overlap_px": 0,
+     "info_ink_bbox_diff2": [
+      1249,
+      75,
+      2736,
+      230
+     ],
+     "info_ink_px_diff2": 123596,
+     "outside_band_px": 0,
+     "right_text_violation_px": 0,
+     "right_gfx_violation_px": 0,
+     "left_safe_violation_px": 0,
+     "canvas_edge_ink_px": 0,
+     "self_test_failed": []
+    },
+    "day": {
+     "frame_form": "IMM",
+     "mode": "舒适",
+     "nav_distance_m": 266,
+     "ring_expected": false,
+     "ring_bbox_diff2": null,
+     "ring_bbox_diff10": null,
+     "ring_right_edge": null,
+     "ring_right_le_803": null,
+     "ring_center_fit": null,
+     "mode_kind": "none",
+     "mode_bbox_diff2": null,
+     "mode_bbox_diff10": null,
+     "mode_right_edge": null,
+     "nav_distance_bbox_diff8": null,
+     "ring_mode_gap_x_px": null,
+     "ring_mode_overlap_px": 0,
+     "mode_nav_gap_y_px": null,
+     "mode_nav_overlap_px": 0,
+     "ring_nav_overlap_px": 0,
+     "info_ink_bbox_diff2": [
+      1262,
+      75,
+      2733,
+      221
+     ],
+     "info_ink_px_diff2": 82922,
+     "outside_band_px": 0,
+     "right_text_violation_px": 0,
+     "right_gfx_violation_px": 0,
+     "left_safe_violation_px": 0,
+     "canvas_edge_ink_px": 0,
+     "self_test_failed": []
+    }
+   }
+  }
+ },
+ "contrast": {
+  "static_preview_t13": [
+   {
+    "form": "T1-nav",
+    "name": "绿灯（A++ v3 可见 SR 右上角）",
+    "bbox": [
+     759,
+     95,
+     803,
+     121
+    ],
+    "night": {
+     "p99": 180.18,
+     "p10": 6.73,
+     "cr": 9.75,
+     "threshold": 2.5,
+     "pass": true
+    },
+    "day_reference": {
+     "p99_bg": 234.72,
+     "p01_ink": 53.53,
+     "cr_p99_p01": 10.18,
+     "p99_p10_same_formula": 6.98,
+     "note": "正极性参考；p99/p10 公式不适用于日间亮底深墨"
+    }
+   },
+   {
+    "form": "T1-nav",
+    "name": "前方·右转",
+    "bbox": [
+     1836,
+     80,
+     2130,
+     104
+    ],
+    "night": {
+     "p99": 188.07,
+     "p10": 29.15,
+     "cr": 8.87,
+     "threshold": 2.5,
+     "pass": true
+    },
+    "day_reference": {
+     "p99_bg": 232.65,
+     "p01_ink": 41.21,
+     "cr_p99_p01": 11.91,
+     "p99_p10_same_formula": 1.11,
+     "note": "正极性参考；p99/p10 公式不适用于日间亮底深墨"
+    }
+   },
+   {
+    "form": "T2",
+    "name": "歌手",
+    "bbox": [
+     3110,
+     126,
+     3420,
+     152
+    ],
+    "night": {
+     "p99": 152.86,
+     "p10": 9.87,
+     "cr": 6.94,
+     "threshold": 2.5,
+     "pass": true
+    },
+    "day_reference": {
+     "p99_bg": 236.07,
+     "p01_ink": 47.06,
+     "cr_p99_p01": 11.33,
+     "p99_p10_same_formula": 1.05,
+     "note": "正极性参考；p99/p10 公式不适用于日间亮底深墨"
+    }
+   },
+   {
+    "form": "T2",
+    "name": "时间码",
+    "bbox": [
+     3110,
+     188,
+     3460,
+     214
+    ],
+    "night": {
+     "p99": 179.93,
+     "p10": 7.8,
+     "cr": 9.66,
+     "threshold": 2.5,
+     "pass": true
+    },
+    "day_reference": {
+     "p99_bg": 233.0,
+     "p01_ink": 28.14,
+     "cr_p99_p01": 14.02,
+     "p99_p10_same_formula": 1.16,
+     "note": "正极性参考；p99/p10 公式不适用于日间亮底深墨"
+    }
+   },
+   {
+    "form": "T2",
+    "name": "下一句",
+    "bbox": [
+     1616,
+     186,
+     2416,
+     224
+    ],
+    "night": {
+     "p99": 207.15,
+     "p10": 24.37,
+     "cr": 11.37,
+     "threshold": 2.5,
+     "pass": true
+    },
+    "day_reference": {
+     "p99_bg": 233.0,
+     "p01_ink": 28.14,
+     "cr_p99_p01": 14.02,
+     "p99_p10_same_formula": 1.37,
+     "note": "正极性参考；p99/p10 公式不适用于日间亮底深墨"
+    }
+   },
+   {
+    "form": "T0",
+    "name": "问候",
+    "bbox": [
+     1216,
+     194,
+     2816,
+     224
+    ],
+    "night": {
+     "p99": 214.0,
+     "p10": 14.51,
+     "cr": 13.23,
+     "threshold": 2.5,
+     "pass": true
+    },
+    "day_reference": {
+     "p99_bg": 230.86,
+     "p01_ink": 28.14,
+     "cr_p99_p01": 13.74,
+     "p99_p10_same_formula": 1.26,
+     "note": "正极性参考；p99/p10 公式不适用于日间亮底深墨"
+    }
+   },
+   {
+    "form": "T0",
+    "name": "天气副行",
+    "bbox": [
+     3110,
+     130,
+     3690,
+     156
+    ],
+    "night": {
+     "p99": 175.79,
+     "p10": 9.87,
+     "cr": 9.11,
+     "threshold": 2.5,
+     "pass": true
+    },
+    "day_reference": {
+     "p99_bg": 236.0,
+     "p01_ink": 28.14,
+     "cr_p99_p01": 14.4,
+     "p99_p10_same_formula": 1.21,
+     "note": "正极性参考；p99/p10 公式不适用于日间亮底深墨"
+    }
+   }
+  ],
+  "singer_trigger_film_t12": {
+   "night": {
+    "p99": 188.0,
+    "p10": 9.79,
+    "cr": 10.44,
+    "threshold": 10.0,
+    "pass_gate_10": true,
+    "note": "night = D-14 触发窗口门禁；day = 影片日间提亮皮参考，非门禁"
+   },
+   "day": {
+    "p99": 195.8,
+    "p10": 36.6,
+    "cr": 8.81,
+    "threshold": null,
+    "pass_gate_10": null,
+    "note": "night = D-14 触发窗口门禁；day = 影片日间提亮皮参考，非门禁"
+   }
+  }
+ },
+ "rgy": {
+  "states": {
+   "night": {
+    "green": {
+     "timecode_sec": 0.4,
+     "frame": 24,
+     "label": "绿灯",
+     "layers": [
+      {
+       "key": "green",
+       "alpha": 1,
+       "showNumber": true
+      }
+     ],
+     "ring_bbox_diff2": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "ring_right_edge": 802,
+     "ring_center_fit": {
+      "cx": 780.6,
+      "cy": 71.55,
+      "r": 20.16,
+      "fit_px": 472
+     },
+     "ring_hue_deg": 163.7,
+     "ring_mean_rgb": [
+      90,
+      210,
+      177
+     ],
+     "label_hue_deg": 166.8,
+     "label_mean_rgb": [
+      51,
+      122,
+      107
+     ],
+     "label_ink_px": 429,
+     "label_cr_p99_p10": 9.1,
+     "number_ink_px": 132,
+     "number_present": true,
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1043,
+      203
+     ],
+     "mode_right_edge": 1043,
+     "ring_mode_overlap_px": 0,
+     "outside_band_px": 0,
+     "right_gfx_violation_px": 0
+    },
+    "amber": {
+     "timecode_sec": 1.45,
+     "frame": 87,
+     "label": "黄灯",
+     "layers": [
+      {
+       "key": "amber",
+       "alpha": 1,
+       "showNumber": false
+      }
+     ],
+     "ring_bbox_diff2": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "ring_right_edge": 802,
+     "ring_center_fit": {
+      "cx": 780.6,
+      "cy": 71.55,
+      "r": 20.16,
+      "fit_px": 472
+     },
+     "ring_hue_deg": 37.9,
+     "ring_mean_rgb": [
+      222,
+      172,
+      87
+     ],
+     "label_hue_deg": 37.7,
+     "label_mean_rgb": [
+      130,
+      102,
+      56
+     ],
+     "label_ink_px": 418,
+     "label_cr_p99_p10": 8.52,
+     "number_ink_px": 0,
+     "number_present": false,
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1043,
+      203
+     ],
+     "mode_right_edge": 1043,
+     "ring_mode_overlap_px": 0,
+     "outside_band_px": 0,
+     "right_gfx_violation_px": 0
+    },
+    "red": {
+     "timecode_sec": 2.45,
+     "frame": 147,
+     "label": "红灯",
+     "layers": [
+      {
+       "key": "red",
+       "alpha": 1,
+       "showNumber": true
+      }
+     ],
+     "ring_bbox_diff2": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "ring_right_edge": 802,
+     "ring_center_fit": {
+      "cx": 780.61,
+      "cy": 71.54,
+      "r": 20.16,
+      "fit_px": 473
+     },
+     "ring_hue_deg": 5.5,
+     "ring_mean_rgb": [
+      218,
+      103,
+      92
+     ],
+     "label_hue_deg": 4.5,
+     "label_mean_rgb": [
+      130,
+      64,
+      60
+     ],
+     "label_ink_px": 368,
+     "label_cr_p99_p10": 4.59,
+     "number_ink_px": 131,
+     "number_present": true,
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1043,
+      203
+     ],
+     "mode_right_edge": 1043,
+     "ring_mode_overlap_px": 0,
+     "outside_band_px": 0,
+     "right_gfx_violation_px": 0
+    },
+    "green_return": {
+     "timecode_sec": 3.55,
+     "frame": 213,
+     "label": "绿灯",
+     "layers": [
+      {
+       "key": "green",
+       "alpha": 1,
+       "showNumber": true
+      }
+     ],
+     "ring_bbox_diff2": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "ring_right_edge": 802,
+     "ring_center_fit": {
+      "cx": 780.61,
+      "cy": 71.54,
+      "r": 20.16,
+      "fit_px": 473
+     },
+     "ring_hue_deg": 163.4,
+     "ring_mean_rgb": [
+      93,
+      218,
+      183
+     ],
+     "label_hue_deg": 167.0,
+     "label_mean_rgb": [
+      53,
+      126,
+      110
+     ],
+     "label_ink_px": 427,
+     "label_cr_p99_p10": 9.75,
+     "number_ink_px": 132,
+     "number_present": true,
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1043,
+      203
+     ],
+     "mode_right_edge": 1043,
+     "ring_mode_overlap_px": 0,
+     "outside_band_px": 0,
+     "right_gfx_violation_px": 0
+    }
+   },
+   "day": {
+    "green": {
+     "timecode_sec": 0.4,
+     "frame": 24,
+     "label": "绿灯",
+     "layers": [
+      {
+       "key": "green",
+       "alpha": 1,
+       "showNumber": true
+      }
+     ],
+     "ring_bbox_diff2": [
+      756,
+      49,
+      802,
+      120
+     ],
+     "ring_right_edge": 802,
+     "ring_center_fit": {
+      "cx": 780.9,
+      "cy": 72.02,
+      "r": 20.4,
+      "fit_px": 645
+     },
+     "ring_hue_deg": 169.0,
+     "ring_mean_rgb": [
+      19,
+      115,
+      97
+     ],
+     "label_hue_deg": 169.4,
+     "label_mean_rgb": [
+      33,
+      89,
+      79
+     ],
+     "label_ink_px": 984,
+     "label_cr_p99_p10": 6.45,
+     "number_ink_px": 132,
+     "number_present": true,
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1041,
+      203
+     ],
+     "mode_right_edge": 1041,
+     "ring_mode_overlap_px": 0,
+     "outside_band_px": 0,
+     "right_gfx_violation_px": 0
+    },
+    "amber": {
+     "timecode_sec": 1.45,
+     "frame": 87,
+     "label": "黄灯",
+     "layers": [
+      {
+       "key": "amber",
+       "alpha": 1,
+       "showNumber": false
+      }
+     ],
+     "ring_bbox_diff2": [
+      756,
+      49,
+      802,
+      121
+     ],
+     "ring_right_edge": 802,
+     "ring_center_fit": {
+      "cx": 780.9,
+      "cy": 72.02,
+      "r": 20.4,
+      "fit_px": 645
+     },
+     "ring_hue_deg": 39.3,
+     "ring_mean_rgb": [
+      139,
+      94,
+      7
+     ],
+     "label_hue_deg": 39.3,
+     "label_mean_rgb": [
+      151,
+      112,
+      38
+     ],
+     "label_ink_px": 989,
+     "label_cr_p99_p10": 5.14,
+     "number_ink_px": 0,
+     "number_present": false,
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1041,
+      203
+     ],
+     "mode_right_edge": 1041,
+     "ring_mode_overlap_px": 0,
+     "outside_band_px": 0,
+     "right_gfx_violation_px": 0
+    },
+    "red": {
+     "timecode_sec": 2.45,
+     "frame": 147,
+     "label": "红灯",
+     "layers": [
+      {
+       "key": "red",
+       "alpha": 1,
+       "showNumber": true
+      }
+     ],
+     "ring_bbox_diff2": [
+      756,
+      49,
+      802,
+      121
+     ],
+     "ring_right_edge": 802,
+     "ring_center_fit": {
+      "cx": 780.9,
+      "cy": 72.02,
+      "r": 20.39,
+      "fit_px": 651
+     },
+     "ring_hue_deg": 0.0,
+     "ring_mean_rgb": [
+      163,
+      41,
+      41
+     ],
+     "label_hue_deg": 0.0,
+     "label_mean_rgb": [
+      175,
+      78,
+      78
+     ],
+     "label_ink_px": 996,
+     "label_cr_p99_p10": 5.25,
+     "number_ink_px": 132,
+     "number_present": true,
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1041,
+      203
+     ],
+     "mode_right_edge": 1041,
+     "ring_mode_overlap_px": 0,
+     "outside_band_px": 0,
+     "right_gfx_violation_px": 0
+    },
+    "green_return": {
+     "timecode_sec": 3.55,
+     "frame": 213,
+     "label": "绿灯",
+     "layers": [
+      {
+       "key": "green",
+       "alpha": 1,
+       "showNumber": true
+      }
+     ],
+     "ring_bbox_diff2": [
+      756,
+      49,
+      802,
+      121
+     ],
+     "ring_right_edge": 802,
+     "ring_center_fit": {
+      "cx": 780.9,
+      "cy": 72.02,
+      "r": 20.39,
+      "fit_px": 651
+     },
+     "ring_hue_deg": 168.7,
+     "ring_mean_rgb": [
+      13,
+      112,
+      93
+     ],
+     "label_hue_deg": 168.8,
+     "label_mean_rgb": [
+      29,
+      86,
+      75
+     ],
+     "label_ink_px": 1005,
+     "label_cr_p99_p10": 6.98,
+     "number_ink_px": 132,
+     "number_present": true,
+     "mode_bbox_diff2": [
+      914,
+      142,
+      1041,
+      203
+     ],
+     "mode_right_edge": 1041,
+     "ring_mode_overlap_px": 0,
+     "outside_band_px": 0,
+     "right_gfx_violation_px": 0
+    }
+   }
+  },
+  "self_test": {
+   "night": {
+    "durationSec": 4,
+    "fps": 60,
+    "frames": 240,
+    "crossfadeMs": 300,
+    "crossfadeFrames": 18,
+    "maxDeltaAlpha": 0.055556,
+    "maxDeltaAlphaPercent": 5.556,
+    "maxDeltaAlpha255": 14.17,
+    "deltaAlphaUnder40": true,
+    "amberSample": {
+     "t": 1.45,
+     "key": "amber",
+     "remainSec": 4,
+     "showNumber": false,
+     "alpha": {
+      "green": 0,
+      "amber": 1,
+      "red": 0
+     }
+    },
+    "steps": [
+     {
+      "key": "green",
+      "t": 0.4,
+      "frame": 24
+     },
+     {
+      "key": "amber",
+      "t": 1.45,
+      "frame": 87
+     },
+     {
+      "key": "red",
+      "t": 2.45,
+      "frame": 147
+     },
+     {
+      "key": "green",
+      "t": 3.55,
+      "frame": 213
+     }
+    ]
+   },
+   "day": {
+    "durationSec": 4,
+    "fps": 60,
+    "frames": 240,
+    "crossfadeMs": 300,
+    "crossfadeFrames": 18,
+    "maxDeltaAlpha": 0.055556,
+    "maxDeltaAlphaPercent": 5.556,
+    "maxDeltaAlpha255": 14.17,
+    "deltaAlphaUnder40": true,
+    "amberSample": {
+     "t": 1.45,
+     "key": "amber",
+     "remainSec": 4,
+     "showNumber": false,
+     "alpha": {
+      "green": 0,
+      "amber": 1,
+      "red": 0
+     }
+    },
+    "steps": [
+     {
+      "key": "green",
+      "t": 0.4,
+      "frame": 24
+     },
+     {
+      "key": "amber",
+      "t": 1.45,
+      "frame": 87
+     },
+     {
+      "key": "red",
+      "t": 2.45,
+      "frame": 147
+     },
+     {
+      "key": "green",
+      "t": 3.55,
+      "frame": 213
+     }
+    ]
+   }
+  }
+ },
+ "film": {
+  "frames": {
+   "night_t12.0": {
+    "skin": "night",
+    "t": 12.0,
+    "target_form": "T2",
+    "micro_mode": true,
+    "pos": {
+     "cardX": 404,
+     "laneX": 1190,
+     "mapX": 1190,
+     "ringCx": 781,
+     "modeX": 1042,
+     "modeY": 71,
+     "modeMix": 1,
+     "arrowX": 594
+    },
+    "ring_bbox_tx_alpha4": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "ring_right_edge": 802,
+    "mode_bbox_tx_alpha4": [
+     1002,
+     54,
+     1041,
+     73
+    ],
+    "mode_right_edge": 1041,
+    "nav_distance_bbox_tx_alpha4": [
+     846,
+     111,
+     1017,
+     152
+    ],
+    "mode_nav_gap_y_px": 37,
+    "mode_nav_overlap_px": 0,
+    "nav_label_bbox": null,
+    "ring_nav_label_overlap_px": null,
+    "ring_nav_label_overlap_bbox": null,
+    "outside_band_px": 0,
+    "right_gfx_violation_px": 0,
+    "tx_alpha_equals_night": null
+   },
+   "night_t13.0": {
+    "skin": "night",
+    "t": 13.0,
+    "target_form": "T2",
+    "micro_mode": true,
+    "pos": {
+     "cardX": 404,
+     "laneX": 1190,
+     "mapX": 1190,
+     "ringCx": 781,
+     "modeX": 1042,
+     "modeY": 71,
+     "modeMix": 1,
+     "arrowX": 594
+    },
+    "ring_bbox_tx_alpha4": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "ring_right_edge": 802,
+    "mode_bbox_tx_alpha4": [
+     1002,
+     54,
+     1041,
+     73
+    ],
+    "mode_right_edge": 1041,
+    "nav_distance_bbox_tx_alpha4": [
+     846,
+     111,
+     1017,
+     152
+    ],
+    "mode_nav_gap_y_px": 37,
+    "mode_nav_overlap_px": 0,
+    "nav_label_bbox": [
+     545,
+     83,
+     666,
+     102
+    ],
+    "ring_nav_label_overlap_px": 0,
+    "ring_nav_label_overlap_bbox": null,
+    "outside_band_px": 0,
+    "right_gfx_violation_px": 0,
+    "tx_alpha_equals_night": null
+   },
+   "night_t17.0": {
+    "skin": "night",
+    "t": 17.0,
+    "target_form": "T1-nav",
+    "micro_mode": true,
+    "pos": {
+     "cardX": 404,
+     "laneX": 1190,
+     "mapX": 1190,
+     "ringCx": 781,
+     "modeX": 1042,
+     "modeY": 71,
+     "modeMix": 1,
+     "arrowX": 594
+    },
+    "ring_bbox_tx_alpha4": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "ring_right_edge": 802,
+    "mode_bbox_tx_alpha4": [
+     1002,
+     54,
+     1041,
+     73
+    ],
+    "mode_right_edge": 1041,
+    "nav_distance_bbox_tx_alpha4": [
+     846,
+     111,
+     1017,
+     152
+    ],
+    "mode_nav_gap_y_px": 37,
+    "mode_nav_overlap_px": 0,
+    "nav_label_bbox": [
+     703,
+     83,
+     824,
+     102
+    ],
+    "ring_nav_label_overlap_px": 26,
+    "ring_nav_label_overlap_bbox": [
+     784,
+     87,
+     796,
+     102
+    ],
+    "outside_band_px": 0,
+    "right_gfx_violation_px": 0,
+    "tx_alpha_equals_night": null
+   },
+   "day_t12.0": {
+    "skin": "day",
+    "t": 12.0,
+    "target_form": "T2",
+    "micro_mode": true,
+    "pos": {
+     "cardX": 404,
+     "laneX": 1190,
+     "mapX": 1190,
+     "ringCx": 781,
+     "modeX": 1042,
+     "modeY": 71,
+     "modeMix": 1,
+     "arrowX": 594
+    },
+    "ring_bbox_tx_alpha4": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "ring_right_edge": 802,
+    "mode_bbox_tx_alpha4": [
+     1002,
+     54,
+     1041,
+     73
+    ],
+    "mode_right_edge": 1041,
+    "nav_distance_bbox_tx_alpha4": [
+     846,
+     111,
+     1017,
+     152
+    ],
+    "mode_nav_gap_y_px": 37,
+    "mode_nav_overlap_px": 0,
+    "nav_label_bbox": null,
+    "ring_nav_label_overlap_px": null,
+    "ring_nav_label_overlap_bbox": null,
+    "outside_band_px": 0,
+    "right_gfx_violation_px": 0,
+    "tx_alpha_equals_night": true
+   },
+   "day_t13.0": {
+    "skin": "day",
+    "t": 13.0,
+    "target_form": "T2",
+    "micro_mode": true,
+    "pos": {
+     "cardX": 404,
+     "laneX": 1190,
+     "mapX": 1190,
+     "ringCx": 781,
+     "modeX": 1042,
+     "modeY": 71,
+     "modeMix": 1,
+     "arrowX": 594
+    },
+    "ring_bbox_tx_alpha4": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "ring_right_edge": 802,
+    "mode_bbox_tx_alpha4": [
+     1002,
+     54,
+     1041,
+     73
+    ],
+    "mode_right_edge": 1041,
+    "nav_distance_bbox_tx_alpha4": [
+     846,
+     111,
+     1017,
+     152
+    ],
+    "mode_nav_gap_y_px": 37,
+    "mode_nav_overlap_px": 0,
+    "nav_label_bbox": [
+     545,
+     83,
+     666,
+     102
+    ],
+    "ring_nav_label_overlap_px": 0,
+    "ring_nav_label_overlap_bbox": null,
+    "outside_band_px": 0,
+    "right_gfx_violation_px": 0,
+    "tx_alpha_equals_night": true
+   },
+   "day_t17.0": {
+    "skin": "day",
+    "t": 17.0,
+    "target_form": "T1-nav",
+    "micro_mode": true,
+    "pos": {
+     "cardX": 404,
+     "laneX": 1190,
+     "mapX": 1190,
+     "ringCx": 781,
+     "modeX": 1042,
+     "modeY": 71,
+     "modeMix": 1,
+     "arrowX": 594
+    },
+    "ring_bbox_tx_alpha4": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "ring_right_edge": 802,
+    "mode_bbox_tx_alpha4": [
+     1002,
+     54,
+     1041,
+     73
+    ],
+    "mode_right_edge": 1041,
+    "nav_distance_bbox_tx_alpha4": [
+     846,
+     111,
+     1017,
+     152
+    ],
+    "mode_nav_gap_y_px": 37,
+    "mode_nav_overlap_px": 0,
+    "nav_label_bbox": [
+     703,
+     83,
+     824,
+     102
+    ],
+    "ring_nav_label_overlap_px": 26,
+    "ring_nav_label_overlap_bbox": [
+     784,
+     87,
+     796,
+     102
+    ],
+    "outside_band_px": 0,
+    "right_gfx_violation_px": 0,
+    "tx_alpha_equals_night": true
+   }
+  },
+  "label_overlap": {
+   "t13.0": {
+    "t": 13,
+    "label": {
+     "bbox": [
+      545,
+      83,
+      666,
+      102
+     ],
+     "n": 800
+    },
+    "ring": {
+     "bbox": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "n": 1127
+    },
+    "overlap": null
+   },
+   "t17.0": {
+    "t": 17,
+    "label": {
+     "bbox": [
+      703,
+      83,
+      824,
+      102
+     ],
+     "n": 764
+    },
+    "ring": {
+     "bbox": [
+      759,
+      50,
+      802,
+      117
+     ],
+     "n": 1135
+    },
+    "overlap": {
+     "bbox": [
+      784,
+      87,
+      796,
+      102
+     ],
+     "n": 26
+    }
+   }
+  }
+ },
+ "checks_summary": {
+  "total": 18,
+  "pass": 17,
+  "fail": 1,
+  "checks": [
+   {
+    "group": "ring",
+    "name": "环右缘 ≤802 且 ≤803（可见 SR 右缘）",
+    "ok": true,
+    "detail": "T1-nav/T1-cruise/T2/T3/R × night/day 全部 x_max=802"
+   },
+   {
+    "group": "ring",
+    "name": "环心拟合 781,72（±0.5px）",
+    "ok": true,
+    "detail": "拟合 cx≈780.6–780.9 / cy≈71.6–72.1，圆半径≈20.2–20.4；锚点 781,72"
+   },
+   {
+    "group": "ring",
+    "name": "环存在形态正确（T0/CHG/voice/IMM 无环）",
+    "ok": true,
+    "detail": "T1-nav/T1-cruise/T2/T3/R 有环；T0/CHG/voice/IMM 无环（按规格）"
+   },
+   {
+    "group": "mode",
+    "name": "模式标接缝右对齐 1042（夜右缘 1043 为 1px 抗锯齿，日 1040/1041）",
+    "ok": true,
+    "detail": "T0/T1-nav/T1-cruise/voice 大标 [914,142,1043,203] 夜 / [914,142,1041,203] 日；T2/T3/R 微标 [1002/1003,54,1040/1041,72/73]"
+   },
+   {
+    "group": "mode",
+    "name": "T0/T1-nav/T1-cruise/voice 大标 y=172；T2/T3/R 微标 y=71",
+    "ok": true,
+    "detail": "大标 bbox y142–203；微标 bbox y54–73"
+   },
+   {
+    "group": "overlap",
+    "name": "预览 9 形态×夜/日：环-模式标/微标-导航距离像素重叠 0",
+    "ok": true,
+    "detail": "总重叠像素 0；ring-mode 最小水平边距 112px（914−802）"
+   },
+   {
+    "group": "overlap",
+    "name": "预览 T2/T3/R 微标避让导航距离（竖向 gap ≥37px）",
+    "ok": true,
+    "detail": "夜 gap=37px（111-73-1）；日 gap=38px（111-72-1）；水平有交集但 y 不叠"
+   },
+   {
+    "group": "clip",
+    "name": "预览 9 形态×夜/日：内容带 y48–236 无越界 / 安全区无越界 / 画布边无触边",
+    "ok": true,
+    "detail": "outside_band=0、x≥3944=0、x≥4008=0、x<404=0、触画布边=0"
+   },
+   {
+    "group": "contrast",
+    "name": "D-14 静置 7 区（night，t=13）CR ≥2.5:1",
+    "ok": true,
+    "detail": "min CR=6.94（T2 歌手）；其余 8.87–13.23"
+   },
+   {
+    "group": "contrast",
+    "name": "D-14 歌手触发窗口（film t=12.0 night）CR ≥10:1",
+    "ok": true,
+    "detail": "CR=10.44"
+   },
+   {
+    "group": "rgy",
+    "name": "RGY 三态×夜/日：环右缘 802 / 拟合环心 781,72 / 模式标接缝 1042 / 无重叠 / 带外 0",
+    "ok": true,
+    "detail": "三态环 bbox 夜 [759,50,802,117]；日 [756,49,802,120/121]；模式标夜 [914,142,1043,203] / 日 [914,142,1041,203]"
+   },
+   {
+    "group": "rgy",
+    "name": "RGY 黄灯无数字 D-21（绿/红有数字）",
+    "ok": true,
+    "detail": "数字盒墨像素：night 绿132/黄0/红131；day 绿132/黄0/红132；黄灯 remainSec=4 但 showNumber=false"
+   },
+   {
+    "group": "rgy",
+    "name": "RGY 三态标签均可见（绿灯/黄灯/红灯）且色相正确",
+    "ok": true,
+    "detail": "night label hue 166.8/37.7/4.5；day 169.4/39.3/0.0；ring hue night 163.7/37.9/5.5；day 169.0/39.3/0.0"
+   },
+   {
+    "group": "rgy",
+    "name": "RGY 时间轴自检：300ms 交叉淡变，逐帧 Δα≤40/255，黄灯 showNumber=false",
+    "ok": true,
+    "detail": "maxDeltaAlpha=0.055556（14.17/255），crossfade 18 帧"
+   },
+   {
+    "group": "film",
+    "name": "影片 T2/T1-nav 微标 [1002,54,1041,73] y=71 右对齐 1042，避让导航距离 [846,111,1017,152]（y gap 37px，重叠 0）",
+    "ok": true,
+    "detail": "t=13.0 T2 / t=17.0 T1-nav × night/day；tx alpha>4"
+   },
+   {
+    "group": "film",
+    "name": "影片环位 781/802（T2/T1-nav × night/day）",
+    "ok": true,
+    "detail": "环-only bbox [759,50,802,117]；右缘 802≤803；环心 781,72"
+   },
+   {
+    "group": "film",
+    "name": "影片 navLabel 与环不重叠",
+    "ok": false,
+    "detail": "FAIL：t=17.0 T1-nav label [703,83,824,102] 与环 [759,50,802,117] 重叠 26px（bbox [784,87,796,102]）；t=13.0 T2 label [545,83,666,102] 与环 gap 92px 无重叠"
+   },
+   {
+    "group": "film",
+    "name": "影片信息层带外 y<48/y≥236 无墨 / 安全区无越界",
+    "ok": true,
+    "detail": "tx alpha>4 全帧 outside_band=0、x≥4008=0"
+   }
+  ]
+ },
+ "anomalies": [
+  {
+   "id": "A-01",
+   "severity": "高",
+   "scope": "render/surge-film.html（影片路径）T1-nav 稳态 t≈15.84–19.60s（实测 t=17.00s）",
+   "title": "影片 T1-nav 导航微标签「前方 · 右转」与红绿灯环 /「绿灯」标签重叠",
+   "evidence": {
+    "nav_label_bbox_tx": [
+     703,
+     83,
+     824,
+     102
+    ],
+    "ring_bbox": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "overlap_px": 26,
+    "overlap_bbox": [
+     784,
+     87,
+     796,
+     102
+    ],
+    "note": "nav label 右缘 824 已越过环右缘 802 21px，直接压在环下半弧与「绿灯」标签上；视觉上「右转」二字被环/绿灯字样切穿（见 anomaly-film-t1nav-overlap.png）。T2 t=13.0 label [545,83,666,102] 与环 gap 92px，无重叠，说明是 T1-nav 锚点右移（newLabelX=702）后进入环区。"
+   },
+   "why_missed_by_gates": "check-visual-gates 只检查影片 navLabel 与转向箭头重叠、以及环位/模式标，没有检查 navLabel 与环/绿灯标签的重叠；预览页 T1-nav 卡片在 1696 所以不复现，只在影片左簇（cardX=404）复现。",
+   "suggestion": "不改冻结值（环 781/802 不动）。建议在影片 T1-nav 保持 evac 布局时，把转向箭头与 navLabel 左移回卡片左部：arrowX 594→428（cardX+24，与预览 T1-nav 同相对位）、label 锚点 702→544（右缘 665 < 环左缘 759，gap 94px；与 T2 的 label 位置一致）；同时需同步更新 15.70/19.60 边界门禁里的 544/702 锚点断言并复跑位移≤40px/帧、Δα≤0.12、标签/箭头重叠 0。若不改锚点，则需在影片 T1-nav 使用更窄的标签或其它避让方案，同样须复跑 15.70/19.60 边界。",
+   "verified": "实测 t=17.00s night/day 信息层 tx 几何一致（day 皮只改影片底，tx 与 night 逐像素相同），重叠在两皮均存在。"
+  }
+ ],
+ "observations": [
+  {
+   "id": "O-01",
+   "item": "CHG 形态为净屏（预期行为）",
+   "detail": "CHG 帧 z0 底板 ×0.35 + 发丝线，信息层 α 全 0；同帧有/无信息层差集为 0（无环/模式标/卡片/右翼）。符合 fs-info-layer §3：CHG 是退场形态、信息层全收，不计异常。"
+  },
+  {
+   "id": "O-02",
+   "item": "voice 形态帧归一化为 T0 + 语音条",
+   "detail": "signalFor('voice') 给 guideState=idle + voice=listening，normalize 后 frame.form=T0（visibility 含 modeTag/greeting/cabinWing/voice）。实测中心 band：voice y53–75、时间 y85–152、问候 y190–223（日间分离清晰），无重叠；与规格『语音为 L2 全态通用叠加』一致，不记异常。"
+  },
+  {
+   "id": "O-03",
+   "item": "night 大标模式标右缘 1043（1px 抗锯齿）",
+   "detail": "模式标锚点 1042；night 大标 bbox 右缘 1043 仅 1 个抗锯齿像素（x≥1042 共 3px），日间 1041；连续 7 形态一致，属于字形抗锯齿边缘，不是锚点漂移。"
+  },
+  {
+   "id": "O-04",
+   "item": "日间 day 皮 p99/p10 对比度公式不适用；参考 p99/p01 均 ≥4.85:1",
+   "detail": "日间为正极性（亮底深墨），D-14 p99/p10 公式的暗底假设失效；按 p99(底)/p01(深墨) 参考 CR：绿灯 10.18、前方·右转 11.91、歌手 11.33、时间码 14.02、下一句 14.02、问候 13.74、天气副行 14.40。门禁仅测 night 默认皮（7 区全 PASS）。"
+  },
+  {
+   "id": "O-05",
+   "item": "影片日间提亮皮 singer 触发窗口 CR 参考 8.81（非门禁）",
+   "detail": "film?skin=day t=12.0 歌手区 p99/p10 CR=8.81，低于 night 10 阈值；D-14 门禁只跑 night，且影片 day 为提亮皮不是信息层日间正极性皮，仅记录供参考，未计入异常。"
+  },
+  {
+   "id": "O-06",
+   "item": "预览 T1-nav 大标模式标与居中导航卡无冲突",
+   "detail": "预览 T1-nav 模式标大标 [914,142,1043,203]，导航距离 [2138,111,2309,152]，水平 gap 1094px；导航标签 [1836..2130] 与距离间距 7px（既有设计），均无重叠。"
+  }
+ ]
+}

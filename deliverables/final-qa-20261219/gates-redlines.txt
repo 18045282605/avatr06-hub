@@ -1,0 +1,155 @@
+红线门禁检查
+============================================================
+[PASS] 1. 冻结值一致性
+  位置: 见下方通过项
+  实际值: 4032×284 / 60fps / 34.20s·2052 帧 / NOCTURNE 14.00s·840 帧 / 发丝线 y=172 / 主角位 x=2016 / BAR 40–404 × y≥218
+  期望值: 与冻结基线逐项一致
+  · content/entries/remote-screen/fs-surge-film.md:164 画幅 = 画幅 | 4032×284
+  · content/entries/remote-screen/fs-surge-film.md:165 帧率/时长/帧数 = 60fps / 34.20s / 2052 帧
+  · content/entries/remote-screen/fs-surge-film.md:145 冻结字号 100 = 主角数字（时间） | Saira Variable wdth 125，100 / 500
+  · content/entries/remote-screen/fs-surge-film.md:146 冻结字号 56 = READY | Saira wdth 125，56 / 500
+  · content/entries/remote-screen/fs-surge-film.md:147 冻结字号 60 = 挂档 D | Saira wdth 125，60 / 500
+  · content/entries/remote-screen/fs-surge-film.md:156 地平线与主角位 = 地平线 y=172：上方 124px 是天空，下方 64px 是湿地面。主角坑位固定在 x=2016
+  · content/entries/remote-screen/fs-nocturne-film.md:59 画幅 = 画幅 | 4032×284
+  · content/entries/remote-screen/fs-nocturne-film.md:60 帧率/时长/帧数 = 60fps / 14.00s / 840 帧
+  · content/entries/remote-screen/fs-info-layer.md:1560 冻结值总表与基线一致
+  · render/surge/core.js SDUR = 34.2
+  · render/surge/core.js SHZ = 172
+  · render/surge/core.js BAR = 40–404 × y≥218
+  · render/surge-film.html canvas = 4032×284
+  · render/nocturne/core.js = 4032×284 / 14s / 60fps（840 帧）
+  · render/nocturne-film.html canvas = 4032×284
+
+[PASS] 2. 迁移峰值 ≤40px/帧
+  位置: 见下方通过项
+  实际值: 所有位移行峰值均 ≤ 40 px/帧
+  期望值: 每行 位移 ÷ 时长 × 16.667 × 2.7346 ≤ 40 px/帧
+  · content/entries/remote-screen/fs-info-layer.md:1187（T0 → T1 · 导航卡框（nav 分支））：28.79 px/帧（位移 240 px / 380 ms）
+  · content/entries/remote-screen/fs-info-layer.md:1188（T0 → T1 · 车道示意（cruise 分支））：28.79 px/帧（位移 240 px / 380 ms）
+  · content/entries/remote-screen/fs-info-layer.md:1189（T0 → T1 · 灯环 + 两枚标签）：28.79 px/帧（位移 240 px / 380 ms）
+  · content/entries/remote-screen/fs-info-layer.md:1198（T1 → T2 · 导航卡框）：39.26 px/帧（位移 1292 px / 1500 ms）
+  · content/entries/remote-screen/fs-info-layer.md:1205（T1 → T2 · 歌词主句）：1.01 px/帧（位移 8 px / 360 ms）
+  · content/entries/remote-screen/fs-info-layer.md:1208（T1 → T2 · 曲名 + 歌手）：2.14 px/帧（位移 16 px / 340 ms）
+  · content/entries/remote-screen/fs-info-layer.md:1240（T2 → T1 · 导航卡框（仅 T1-nav））：39.26 px/帧（位移 1292 px / 1500 ms）
+  · content/entries/remote-screen/fs-info-layer.md:1254（T1 → T0 · 导航组）：36.46 px/帧（位移 240 px / 300 ms）
+  · content/entries/remote-screen/fs-info-layer.md:1281（T2 → T0 · 导航组）：39.07 px/帧（位移 240 px / 280 ms）
+  · content/entries/remote-screen/fs-info-layer.md:1297（T0 → T2 直达 · 导航组（直接落驾驶位））：28.79 px/帧（位移 240 px / 380 ms）
+
+[PASS] 3. 字号白名单
+  位置: 见下方通过项
+  实际值: 白名单 16 / 20 / 25 / 28 / 30 / 34 / 36 / 42 / 60 / 66 / 88 / 96 / 100（R 档位字 60 例外）
+  期望值: 规格表格中的字号只出现白名单档位
+  · content/entries/remote-screen/fs-info-layer.md:1477 字号白名单 = 16 / 20 / 25 / 28 / 30 / 34 / 36 / 42 / 60 / 66 / 88 / 96 / 100
+  · content/entries/remote-screen/fs-info-layer.md §4 各「字号 / 字重」表格均落在白名单（含 R 档位字 60 例外）
+
+[PASS] 4. 生成物纪律
+  位置: 见下方通过项
+  实际值: 生成物齐全、已提交、统计与内容源一致，未混入手写文件
+  期望值: data/ 与 llms.txt 均由 scripts/build.mjs 生成并保持同步
+  · generated_at 一致：2026-12-19T07:03:39.947Z
+  · llms.txt 生成时间与 manifest 一致
+  · 条目 78 / 附件 92（160806662 字节）/ 标签 281；data/*.json、data/entries.jsonl、llms.txt 与内容目录一致且已跟踪
+
+[PASS] 5. 左右禁区条款存在性
+  位置: 见下方通过项
+  实际值: 左侧 BAR + 车速覆盖区、右侧 3944/4008 与分区禁驾驶类条款均在
+  期望值: 左右禁区条款与验收判据完整存在
+  · content/entries/remote-screen/fs-info-layer.md:124 左侧 BAR 让位窗条款
+  · content/entries/remote-screen/fs-info-layer.md:125 左侧车速覆盖区禁区条款
+  · content/entries/remote-screen/fs-info-layer.md:1474 左侧让位验收判据
+  · content/entries/remote-screen/fs-info-layer.md:188 左侧 BAR 渲染常量
+  · content/entries/remote-screen/fs-info-layer.md:186 车速覆盖区渲染常量
+  · render/surge/core.js BAR 与左侧禁区条款一致
+  · content/entries/remote-screen/fs-info-layer.md:116 右侧文字安全边条款
+  · content/entries/remote-screen/fs-info-layer.md:117 右侧图形安全边条款
+  · content/entries/remote-screen/fs-info-layer.md:1475 右侧边缘验收判据
+  · content/entries/remote-screen/fs-info-layer.md:119 右侧分区禁区条款
+  · content/entries/remote-screen/fs-info-layer.md:183 右侧文字安全边常量
+  · content/entries/remote-screen/fs-info-layer.md:184 右侧图形安全边常量
+
+[PASS] 6. 带外分层判定（D-26：背景/地图层豁免，信息层 0 硬拦）
+  位置: 见下方通过项
+  实际值: 规格条款存在；9 张样张信息层带外墨均为 0 px（硬拦 PASS），背景/地图层带外覆盖按豁免记录（on 态 40,721–58,382 px，off 0 px）
+  期望值: 只有背景/地图层可落 y<48 与 y≥236；信息层（文字、图标、车道、灯环、模式标等）带外必须 0 px
+  · content/entries/remote-screen/fs-info-layer.md:7 带外例外：只有背景/地图层可落 y<48 与 y≥236
+  · content/entries/remote-screen/fs-info-layer.md:38 信息层在带外仍必须为 0（硬拦）
+  · 426 居中 on 直路（on-straight-426x284-recommended-4032x284.png）：信息层带外墨 = 0 px（硬拦 PASS）；背景/地图层带外覆盖 = 40721 px（豁免允许；名义槽位带外上限 40896 px）
+  · 505 居中 on 直路（on-straight-505x284-alt-4032x284.png）：信息层带外墨 = 0 px（硬拦 PASS）；背景/地图层带外覆盖 = 48307 px（豁免允许；名义槽位带外上限 48480 px）
+  · 610 居中 on 直路（on-straight-610x284-alt-4032x284.png）：信息层带外墨 = 0 px（硬拦 PASS）；背景/地图层带外覆盖 = 58382 px（豁免允许；名义槽位带外上限 58560 px）
+  · 426 居中 on 弯道（on-curve-426x284-recommended-4032x284.png）：信息层带外墨 = 0 px（硬拦 PASS）；背景/地图层带外覆盖 = 40704 px（豁免允许；名义槽位带外上限 40896 px）
+  · off 对照（off-4032x284.png）：信息层带外墨 = 0 px（硬拦 PASS）；背景/地图层带外覆盖 = 0 px（豁免允许；名义槽位带外上限 0 px）
+  · 切换中帧（transition-mid-426x284-4032x284.png）：信息层带外墨 = 0 px（硬拦 PASS）；背景/地图层带外覆盖 = 40721 px（豁免允许；名义槽位带外上限 40896 px）
+  · 左贴边 426 on 直路（left426-on-straight-4032x284.png）：信息层带外墨 = 0 px（硬拦 PASS）；背景/地图层带外覆盖 = 40808 px（豁免允许；名义槽位带外上限 40896 px）
+  · 左贴边 426 on 弯道（left426-on-curve-4032x284.png）：信息层带外墨 = 0 px（硬拦 PASS）；背景/地图层带外覆盖 = 40800 px（豁免允许；名义槽位带外上限 40896 px）
+  · 左贴边 426 off（left426-off-4032x284.png）：信息层带外墨 = 0 px（硬拦 PASS）；背景/地图层带外覆盖 = 0 px（豁免允许；名义槽位带外上限 0 px）
+
+[PASS] 7. v16 发丝线（y=172 / luma≤60 / 扣背景局部线宽≤1px）
+  位置: 见下方通过项
+  实际值: 9 帧指定帧：8 帧峰值行 y=172 硬项成立且 luma≤60、扣背景局部线宽≤1px；t=21 爆表帧按 y=172 局部剖面判线墨通过
+  期望值: 指定 9 帧逐帧：峰值行 y==172（硬项，t=21 爆表帧按局部剖面：y=172 行均≤60 且高于 y=171/173）；行均 luma≤60；扣背景局部线宽（基线=(L171+L173)/2）≤1px
+  · surge-film.html t=2.00s: 最亮行 y=172（硬项），行均 luma=58.77，扣背景局部线宽=1px
+  · surge-film.html t=3.60s: 最亮行 y=172（硬项），行均 luma=57.36，扣背景局部线宽=1px
+  · surge-film.html t=5.00s: 最亮行 y=172（硬项），行均 luma=57.39，扣背景局部线宽=1px
+  · surge-film.html t=9.00s: 最亮行 y=172（硬项），行均 luma=58.70，扣背景局部线宽=1px
+  · surge-film.html t=13.00s: 最亮行 y=172（硬项），行均 luma=57.35，扣背景局部线宽=1px
+  · surge-film.html t=17.00s: 最亮行 y=172（硬项），行均 luma=57.27，扣背景局部线宽=1px
+  · surge-film.html t=21.00s（爆表帧·局部剖面）: y=172 局部剖面行均 luma=57.61（y171=35.16 / y173=34.70）；扣背景局部线宽=1px；全局最亮行 y=170（背景更亮，已知例外）
+  · surge-film.html t=30.50s: 最亮行 y=172（硬项），行均 luma=57.95，扣背景局部线宽=1px
+  · surge-film.html t=33.00s: 最亮行 y=172（硬项），行均 luma=57.38，扣背景局部线宽=1px
+
+[PASS] 8. v16 绿像素占比（内容带 ≤5%）
+  位置: 见下方通过项
+  实际值: 9 帧绿像素占比均 ≤5%
+  期望值: 内容带内饱和绿像素 ÷ 内容带像素 ≤5%
+  · surge-film.html t=2.00s: 绿像素占比=0.00%
+  · surge-film.html t=3.60s: 绿像素占比=0.00%
+  · surge-film.html t=5.00s: 绿像素占比=0.00%
+  · surge-film.html t=9.00s: 绿像素占比=0.10%
+  · surge-film.html t=13.00s: 绿像素占比=0.10%
+  · surge-film.html t=17.00s: 绿像素占比=0.12%
+  · surge-film.html t=21.00s: 绿像素占比=0.00%
+  · surge-film.html t=30.50s: 绿像素占比=0.21%
+  · surge-film.html t=33.00s: 绿像素占比=0.00%
+
+[PASS] 9. v16 y≥210 无正文镜像（因果：开/关倒影差值）
+  位置: 见下方通过项
+  实际值: 9 帧 y≥210：开/关倒影差值强度与翻转核心墨相关均 <0.25 或掩膜内强差值像素 <200，未检出正文镜像
+  期望值: 指定 9 帧逐帧：同帧开/关倒影两版，y≥210 差值强度 |Δluma|（非直接墨）与上方 tx 核心墨翻转掩膜的相关 <0.25 或掩膜内强差值像素（|Δluma|>1）<200px
+  · surge-film.html t=2.00s: 未检出镜像（开/关倒影差值强度与翻转核心墨相关=0.043，掩膜内强差值像素（|Δluma|>1）=53（掩膜 2918 / 差值集 10645，最佳压缩比 s=1））
+  · surge-film.html t=3.60s: 未检出镜像（开/关倒影差值强度与翻转核心墨相关=0.056，掩膜内强差值像素（|Δluma|>1）=42（掩膜 418 / 差值集 14155，最佳压缩比 s=1.45））
+  · surge-film.html t=5.00s: 未检出镜像（开/关倒影差值强度与翻转核心墨相关=0.019，掩膜内强差值像素（|Δluma|>1）=2（掩膜 316 / 差值集 11936，最佳压缩比 s=1））
+  · surge-film.html t=9.00s: 未检出镜像（开/关倒影差值强度与翻转核心墨相关=0.028，掩膜内强差值像素（|Δluma|>1）=80（掩膜 1736 / 差值集 16913，最佳压缩比 s=1.3））
+  · surge-film.html t=13.00s: 未检出镜像（开/关倒影差值强度与翻转核心墨相关=0.071，掩膜内强差值像素（|Δluma|>1）=137（掩膜 8772 / 差值集 10939，最佳压缩比 s=1））
+  · surge-film.html t=17.00s: 未检出镜像（开/关倒影差值强度与翻转核心墨相关=0.062，掩膜内强差值像素（|Δluma|>1）=30（掩膜 3404 / 差值集 10706，最佳压缩比 s=1））
+  · surge-film.html t=21.00s: 未检出镜像（开/关倒影差值强度与翻转核心墨相关=0.028，掩膜内强差值像素（|Δluma|>1）=228（掩膜 268 / 差值集 31309，最佳压缩比 s=1.6））
+  · surge-film.html t=30.50s: 未检出镜像（开/关倒影差值强度与翻转核心墨相关=0.000，掩膜内强差值像素（|Δluma|>1）=0（掩膜 0 / 差值集 9742，最佳压缩比 s=0））
+  · surge-film.html t=33.00s: 未检出镜像（开/关倒影差值强度与翻转核心墨相关=0.041，掩膜内强差值像素（|Δluma|>1）=5（掩膜 2084 / 差值集 11024，最佳压缩比 s=1.45））
+
+[PASS] 10. v16 次级对比度逐区（D-14：静置≥2.5:1 / 歌手触发窗口≥10:1）
+  位置: 见下方通过项
+  实际值: 7 个次级区静置 CR 均 ≥2.5:1；歌手切歌触发窗口（t=12.00s，0–800ms 内）CR ≥10:1；影片 T1-nav / T2 导航标签与转向箭头重叠 0px；15.70s/19.60s 边界逐帧位移≤40px、单层Δα≤0.12、重叠0
+  期望值: 7 区静置：WCAG CR=(lin(p99)+0.05)/(lin(p10)+0.05) ≥2.5；歌手触发窗口（t0=11.30s，采样 t=12.00s ∈ 0–800ms）CR ≥10（不再按静态 10:1 判）；新增影片导航标签墨与转向箭头墨重叠 0px（T1-nav t=17.00s 含箭头 / T2 t=13.00s 无箭头）；新增 15.70s/19.60s 边界逐帧：位移≤40px/帧、单层Δα≤0.12/帧、重叠0（仅加检查）
+  · surge-info.html T0 t=13.00s · 问候（x1216–2816, y194–224）（静置）: p99=214.00 / p10=14.51 → CR=13.23:1 ≥2.5:1
+  · surge-info.html T0 t=13.00s · 天气副行（x3110–3690, y130–156）（静置）: p99=175.79 / p10=9.87 → CR=9.11:1 ≥2.5:1
+  · surge-info.html T1-nav t=13.00s · 绿灯（A++ v3 可见 SR 右上角）（x759–803, y95–121）（静置）: p99=180.18 / p10=6.73 → CR=9.75:1 ≥2.5:1
+  · surge-info.html T1-nav t=13.00s · 前方·右转（x1836–2130, y80–104）（静置）: p99=188.07 / p10=29.15 → CR=8.87:1 ≥2.5:1
+  · surge-info.html T2 t=13.00s · 歌手（x3110–3420, y126–152）（静置）: p99=152.86 / p10=9.87 → CR=6.94:1 ≥2.5:1
+  · surge-info.html T2 t=13.00s · 时间码（x3110–3460, y188–214）（静置）: p99=179.93 / p10=7.80 → CR=9.66:1 ≥2.5:1
+  · surge-info.html T2 t=13.00s · 下一句（x1616–2416, y186–224）（静置）: p99=207.15 / p10=24.37 → CR=11.37:1 ≥2.5:1
+  · surge-film.html t=12.00s · 歌手（切歌触发窗口 0–800ms，t0=11.30s +0.70s；x3110–3420, y126–152）（触发窗口）: p99=188.00 / p10=9.79 → CR=10.44:1 ≥10:1
+  · surge-film.html T1-nav（t=17.00s）· 导航标签不压转向箭头: 标签墨 x703–824 × y83–102；箭头墨 x610–675 × y85–159；重叠=0px
+  · surge-film.html T2（t=13.00s）· 导航标签不压转向箭头: 标签墨 x545–666 × y83–102；箭头墨 无转向箭头（showTurn=false）；重叠=0px
+  · surge-film.html T2→T1-nav（15.70s 边界逐帧）· 标签/箭头位移·Δα·重叠: 20 帧：最大位移=0.0px/帧；最大 Δα 标签=0.1190、箭头=0.1190；可见重叠=0px；关键帧 15.683s[544, α=1.000;arrow=0.000] → 15.700s[544, α=1.000;arrow=0.000] → 15.750s[544, α=0.643;arrow=0.000] → 15.850s[702, α=0.071;arrow=0.071] → 15.900s[702, α=0.429;arrow=0.429] → 15.983s[702, α=1.000;arrow=1.000]
+  · surge-film.html T1-nav→T1-cruise（19.60s 边界逐帧）· 标签/箭头位移·Δα·重叠: 13 帧：最大位移=0.0px/帧；最大 Δα 标签=0.1190、箭头=0.1190；可见重叠=0px；关键帧 19.583s[702, α=1.000;arrow=1.000] → 19.600s[702, α=1.000;arrow=1.000] → 19.633s[702, α=0.762;arrow=0.762] → 19.667s[702, α=0.524;arrow=0.524] → 19.700s[702, α=0.286;arrow=0.286] → 19.750s[无;arrow=0.000]
+
+[PASS] 11. v16 D-13 / D-16 模式色常驻（B5：背景 / 模式标固定色相 / 其余 UI 分项）
+  位置: 见下方通过项
+  实际值: 四模式常驻：背景 S≤30%/|R−B|≤20（节能 G−max(R,B)≤7）；模式标按 D-16 目标色相 ±6° 且 S≥15%；其余 UI ΔH≤3°；绿≤5%
+  期望值: 四模式各一帧（舒适 10.0 / 运动 20.5 / 节能 30.5 / 智能 31.85s）：背景 S≤30%/|R−B|≤20（节能另加 G−max(R,B)≤7）；模式标按 D-16 色相 188/22.5/84/217.5° ±6° 且 S≥15%；其余 UI ΔH≤3°；绿≤5%；缺模式 unresolved 计 FAIL
+  · surge-film.html 舒适（t=10.00s）: 背景 S=11.35%、R−B=-3.36；模式标 S=27.83%、H=187.67°、ΔH目标=0.33°；其余 UI 文字/舞台:ΔH=0.00° / 右翼:ΔH=0.00°；绿=0.10%
+  · surge-film.html 运动（t=20.50s）: 背景 S=4.40%、R−B=1.78；模式标 S=31.90%、H=23.39°、ΔH目标=0.89°；其余 UI 文字/舞台:ΔH=2.01° / 右翼:ΔH=1.19°；绿=0.10%
+  · surge-film.html 节能（t=30.50s）: 背景 S=8.34%、R−B=-0.75、G−max(R,B)=1.89；模式标 S=27.49%、H=83.87°、ΔH目标=0.13°；其余 UI 文字/舞台:ΔH=0.37° / 右翼:ΔH=0.01°；绿=0.21%
+  · surge-film.html 智能（t=31.85s）: 背景 S=10.84%、R−B=-3.42；模式标 S=30.31%、H=218.47°、ΔH目标=0.97°；其余 UI 文字/舞台:ΔH=1.11° / 右翼:ΔH=0.87°；绿=0.10%
+
+============================================================
+结果: 11 PASS / 0 FAIL
