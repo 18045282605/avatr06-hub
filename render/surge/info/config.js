@@ -24,7 +24,7 @@
     MAP: { x: 1249, y: 74, w: 406, h: 135, dx: -447 },
     LANE: { x: 1250, y: 96, w: 404, h: 100, unit: 52, gap: 12, step: 64, arrow: 34, ay: 108, ah: 64 },
     LANE_T2: { x: 1190, y: 96, w: 404, h: 100 },
-    RING: { r: 36, gap: 24, cy: 172, cxT1: 1153, cxT2: 1104 },
+    RING: { r: 36, gap: 24, cy: 172, cxT1: 1000, cxT2: 1104 },
     BADGE: { x: 404, w: 200, cx: 504 },
     MUSIC: { l: 3120, r: 3868, y0: 56, y1: 232, cover: 148, rows: { a: 116, b: 148, track: 182, c: 210 } },
     ZONE: { drive: [404, 1654], stage: [1616, 2416], play: [3120, 3868] },

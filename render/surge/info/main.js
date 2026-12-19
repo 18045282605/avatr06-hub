@@ -453,33 +453,34 @@
   function layoutFor(pair, ms, form) {
     let cardX = (form === 'T2' || form === 'IMM' || form === 'T3' || form === 'R') ? 404 : 1696;
     let laneX = (form === 'T2' || form === 'IMM' || form === 'T3' || form === 'R') ? 1190 : 1250;
-    let ringCx = (form === 'T2' || form === 'IMM' || form === 'T3' || form === 'R') ? 1104 : 1153;
+    /* T1 灯环进 SR 槽：环心 x=1000 / y=172，环体 bbox 964–1036，完整落 x≤1042 且在 SR 内容右缘 803 之外 */
+    let ringCx = (form === 'T2' || form === 'IMM' || form === 'T3' || form === 'R') ? 1104 : 1000;
     const E = bezierEase;
     if (pair === 'T0>T1') {
       cardX = lerp(1936, 1696, E((ms - 120) / 380));
       laneX = lerp(1490, 1250, E((ms - 160) / 380));
-      ringCx = lerp(1393, 1153, E((ms - 200) / 380));
+      ringCx = lerp(1393, 1000, E((ms - 200) / 380));
     } else if (pair === 'T1>T0') {
       cardX = lerp(1696, 1936, E(ms / 300));
       laneX = lerp(1250, 1490, E(ms / 300));
       /* 规格表：导航组含灯环 240px / 300ms，峰值 36.46px/帧（原 260ms 实测 41.42 超线） */
-      ringCx = lerp(1153, 1393, E(ms / 300));
+      ringCx = lerp(1000, 1393, E(ms / 300));
     } else if (pair === 'T0>T2') {
       cardX = lerp(644, 404, E((ms - 280) / 380));
       laneX = lerp(1250, 1190, E((ms - 280) / 380));
-      ringCx = lerp(1153, 1104, E((ms - 280) / 380));
+      ringCx = lerp(1000, 1104, E((ms - 280) / 380));
     } else if (pair === 'T2>T0') {
       cardX = lerp(404, 644, E((ms - 80) / 280));
       laneX = lerp(1190, 1250, E((ms - 80) / 280));
-      ringCx = lerp(1104, 1153, E((ms - 80) / 280));
+      ringCx = lerp(1104, 1000, E((ms - 80) / 280));
     } else if (pair === 'T1>T2') {
       cardX = lerp(1696, 404, E(ms / 1500));
       laneX = lerp(1250, 1190, E(ms / 380));
-      ringCx = lerp(1153, 1104, E(ms / 380));
+      ringCx = lerp(1000, 1104, E(ms / 380));
     } else if (pair === 'T2>T1') {
       cardX = lerp(404, 1696, E(ms / 1500));
       laneX = lerp(1190, 1250, E(ms / 380));
-      ringCx = lerp(1104, 1153, E(ms / 380));
+      ringCx = lerp(1104, 1000, E(ms / 380));
     } else if (pair === 'R>T0') {
       /* R 出到 T0：导航组 0.28→0 退场，待在 R 原位不瞬移（目标 T0 无导航组，不可见） */
       cardX = 404; laneX = 1190; ringCx = 1104;
@@ -1331,7 +1332,7 @@
     out.lane['T1-nav'] = { inkPx: 0, sumAlpha: 0, bbox: null };
     out.laneGlowTest = laneGlowTest();
     /* 灯环 */
-    out.ring.T1 = ringMetrics(1153, 172, 36, 6, 9);
+    out.ring.T1 = ringMetrics(1000, 172, 36, 6, 9);
     out.ring.T2 = ringMetrics(1104, 172, 36, 6, 9);
     out.ring.R = ringMetrics(1104, 172, 36, 6, 9);
     /* 箭头 / 时间 */
