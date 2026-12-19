@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""v0.4.0 总览三条反馈的最小修图脚本（同帧改前 -> 改后）。
+"""v0.4.0 总览反馈的最小修图脚本（同帧改前 -> 改后）。
 
-1) 语音波形条放大并严格垂直居中于发丝/车速条 y=172.5，水平中心 x=2493 不变；
+1) 语音波形条：已回退到改前（不放大、不对齐，保留旧尺寸/坐标；PR #17 复核决定）；
 2) 日间皮叠加低饱和天光/地平暖带/地面冷层/斜向薄雾/侧缘压暗，使层次可见；
 3) 日间红绿灯环改用夜间 ring 像素同源形状，只换日皮色值/亮度（环宽/描边/数字/标签不变）。
 
@@ -9,7 +9,7 @@
 输出：deliverables/day-skin-close/v040/after/*.png + geometry.json
 
 注意：该脚本只做 v0.4.0 交付图层的售前修订，不改 render/ 生产渲染代码；生产代码同口径修复见
-deliverables/d32-v16-ab/render-v3.html（drawDayLayers / drawDayRing / drawVoiceWave）。
+deliverables/d32-v16-ab/render-v3.html（drawDayLayers / drawDayRing）。
 """
 import json
 import os
@@ -42,7 +42,7 @@ def luma(a):
     return 0.2126 * a[..., 0] + 0.7152 * a[..., 1] + 0.0722 * a[..., 2]
 
 
-# ---------------- 1) 语音波形条 ----------------
+# ---------------- 1) 语音波形条（已回退：仅量测改前几何，不改尺寸/位置） ----------------
 
 def extract_voice(voice, tex):
     """从 语音-质感 差异中取旧波形 alpha 与主色。"""
@@ -60,45 +60,13 @@ def extract_voice(voice, tex):
     return alpha, color, bbox
 
 
-def enlarge_voice(alpha, bbox, scale_x=1.5, scale_y=2.0):
-    """以 (2493,172.5) 为中心等比放大波形 alpha。"""
+def voice_geo(voice, tex):
+    """回退口径：after 与 before 同尺寸、同位置。"""
+    _, color, bbox = extract_voice(voice, tex)
     x0, y0, x1, y1 = bbox
-    crop = alpha[y0:y1 + 1, x0:x1 + 1]
-    nw = max(2, int(round(crop.shape[1] * scale_x)))
-    nh = max(2, int(round(crop.shape[0] * scale_y)))
-    if nw % 2 == 0:
-        nw += 1  # 奇数宽 -> 像素包围盒中心为整数 x=2493
-    if nh % 2 == 1:
-        nh += 1  # 偶数高 -> 像素包围盒中心为半像素 y=172.5
-    im = Image.fromarray(np.clip(crop * 255, 0, 255).astype(np.uint8))
-    im2 = im.resize((nw, nh), Image.BILINEAR)
-    a2 = np.asarray(im2).astype(np.float32) / 255.0
-    out = np.zeros_like(alpha)
-    nx0 = int(round(VCX - (nw - 1) / 2.0))
-    ny0 = int(round(HY - (nh - 1) / 2.0))
-    out[ny0:ny0 + nh, nx0:nx0 + nw] = a2
-    new_bbox = [nx0, ny0, nx0 + nw - 1, ny0 + nh - 1]
-    return out, new_bbox
-
-
-def apply_voice(img, tex, is_day, scale_y):
-    alpha, color, bbox = extract_voice(img, tex)
-    x0, y0, x1, y1 = bbox
-    # 用 质感 底图擦掉旧波形（同肤/同底，差异只在波形区）
-    pad = 4
-    img[y0 - pad:y1 + pad + 1, x0 - pad:x1 + pad + 1] = tex[y0 - pad:y1 + pad + 1, x0 - pad:x1 + pad + 1]
-    a2, new_bbox = enlarge_voice(alpha, bbox, 1.5, scale_y)
-    img = img * (1 - a2[..., None]) + color[None, None, :] * a2[..., None]
-    geo = {
-        "before": {"bbox": bbox, "width": x1 - x0 + 1, "height": y1 - y0 + 1,
-                   "center": [round((x0 + x1) / 2.0, 1), round((y0 + y1) / 2.0, 1)]},
-        "after": {"bbox": new_bbox, "width": new_bbox[2] - new_bbox[0] + 1,
-                  "height": new_bbox[3] - new_bbox[1] + 1,
-                  "center": [round((new_bbox[0] + new_bbox[2]) / 2.0, 1), round((new_bbox[1] + new_bbox[3]) / 2.0, 1)],
-                  "scale_x": 1.5, "scale_y": scale_y, "align_y": HY, "align_x": VCX},
-        "color_rgb": [int(round(v)) for v in color],
-    }
-    return img, geo
+    g = {"bbox": bbox, "width": x1 - x0 + 1, "height": y1 - y0 + 1,
+         "center": [round((x0 + x1) / 2.0, 1), round((y0 + y1) / 2.0, 1)]}
+    return g, color
 
 
 # ---------------- 2) 日间皮层次 ----------------
@@ -205,19 +173,24 @@ def main():
     save(day_fixed2, "day_fixed.png")
     geom["ring"] = ring_geo
 
-    # 语音聆听/播报：遵 质感 底图擦旧波形 -> 放大波形 -> 日间层次/环
-    for state, sy in [("listen", 2.0), ("speak", 1.8)]:
+    # 语音聆听/播报：已回退改前（不放大/不对齐）；夜帧原样，日帧仅保留日间层次/日环修复
+    for state in ["listen", "speak"]:
         day_tex = load("day_tex.png", BASE)
         night_tex = load("night_tex.png", BASE)
         day_v = load(f"day_voice_{state}.png")
         night_v = load(f"night_voice_{state}.png")
-        day_v2, g_day = apply_voice(day_v, day_tex, True, sy)
-        night_v2, g_night = apply_voice(night_v, night_tex, False, sy)
-        day_v2 = apply_day_layers(day_v2)
+        g_day, col_day = voice_geo(day_v, day_tex)
+        g_night, col_night = voice_geo(night_v, night_tex)
+        night_v2 = night_v.copy()
+        day_v2 = apply_day_layers(day_v)
         day_v2, _ = apply_day_ring(day_v2, night_fixed)
         save(night_v2, f"night_voice_{state}.png")
         save(day_v2, f"day_voice_{state}.png")
-        geom[f"voice_{state}"] = {"day": g_day, "night": g_night}
+        geom[f"voice_{state}"] = {
+            "reverted": True,
+            "day": {"before": g_day, "after": g_day, "color_rgb": [int(round(v)) for v in col_day]},
+            "night": {"before": g_night, "after": g_night, "color_rgb": [int(round(v)) for v in col_night]},
+        }
 
     with open(os.path.join(V040, "geometry.json"), "w", encoding="utf-8") as f:
         json.dump(geom, f, ensure_ascii=False, indent=2)

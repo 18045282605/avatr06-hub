@@ -226,7 +226,7 @@ def measure_3_226(base_path):
     solid_mask = np.all(sub == ink.astype(np.uint8), axis=2)
     ys, xs = np.where(solid_mask)
     return {
-        "element": "导航微标（前方 · 右转）",
+        "element": "导航微标（静态占位 · MAP）",
         "object_bbox": [1758, 86, 1877, 101],
         "metric": "WCAG relative-luminance contrast ratio（不是字号、不是位置）",
         "source_image": "deliverables/day-skin-close/evidence/day-open-4032x284.png",
@@ -291,7 +291,7 @@ def main():
         })
     manifest["changed_frames"] = [f["name"] for f in manifest["frames"] if not f["pixel_identical"]]
     manifest["identical_frames"] = [f["name"] for f in manifest["frames"] if f["pixel_identical"]]
-    manifest["note"] = "信息层 9 形态因新增日间皮层（drawDayAtmosphere + drawDayRing 外）而改前改后不同；影片 6 帧未改，逐字节一致。"
+    manifest["note"] = "PR #17 复核后：drawDayAtmosphere 已撤除；信息层仅 T1-cruise/T2/T3/R 因旧车道元素从生产移除而改前改后不同，其余 5 形态与改前逐字节一致；影片 6 帧未改，逐字节一致。"
 
     info = {}
     for form in INFO_FORMS:
@@ -315,7 +315,7 @@ def main():
         "sample": "surge-info.html?skin=day&form=T1-cruise&t=13",
         "before": box_metrics(info["T1-cruise"]["before"]),
         "after": box_metrics(info["T1-cruise"]["after"]),
-        "verdict": "PASS（改前改后均达标；next 上 D-22 钉住的是 A 版大气弥散，未重复改底图；本轮仅新增日间皮层层次，主/次/发丝/带外仍全部 ≥ 门槛）",
+        "verdict": "PASS（改前改后均达标；next 上 D-22 钉住的是 A 版大气弥散，未重复改底图；drawDayAtmosphere 已按复核撤除，改后=改前，主/次/发丝/带外全部 ≥ 门槛）",
     }
     day_b["after_pass"] = (
         day_b["after"]["main_text_CR"] >= thresholds["main_text_CR"]

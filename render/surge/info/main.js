@@ -122,40 +122,10 @@
     });
   }
 
-  /* 日间皮层：天光/地平暖带/地面冷层/斜向薄雾/侧缘压暗；不改 A 版底板，不改文字墨色与门禁判据 */
-  function drawDayAtmosphere(c) {
-    c.save();
-    /* 低饱和层（自身 S≤12%）：天光冷灰 / 地平暖灰 / 地面冷层 / 斜向薄雾 / 侧缘压暗 */
-    let lg = c.createLinearGradient(0, 48, 0, 236);
-    lg.addColorStop(0, 'rgba(166,172,181,0.16)');
-    lg.addColorStop(0.36, 'rgba(240,239,236,0.16)');
-    lg.addColorStop(0.56, 'rgba(238,237,234,0.14)');
-    lg.addColorStop(0.72, 'rgba(196,197,200,0.10)');
-    lg.addColorStop(1, 'rgba(128,134,143,0.22)');
-    c.fillStyle = lg; c.fillRect(0, 48, W, 188);
-    lg = c.createLinearGradient(900, 0, 1120, 0);
-    lg.addColorStop(0, 'rgba(140,146,155,0.18)'); lg.addColorStop(1, 'rgba(140,146,155,0)');
-    c.fillStyle = lg; c.fillRect(900, 48, 220, 188);
-    lg = c.createLinearGradient(W, 0, W - 260, 0);
-    lg.addColorStop(0, 'rgba(140,146,155,0.20)'); lg.addColorStop(1, 'rgba(140,146,155,0)');
-    c.fillStyle = lg; c.fillRect(W - 260, 48, 260, 188);
-    for (const [x0, x1, a] of [[1080, 1380, 0.08], [2500, 2820, 0.07], [3300, 3600, 0.06]]) {
-      const sg = c.createLinearGradient(x0, 48, x1, 236);
-      sg.addColorStop(0, 'rgba(255,255,255,0)');
-      sg.addColorStop(0.5, `rgba(255,255,255,${a})`);
-      sg.addColorStop(1, 'rgba(255,255,255,0)');
-      c.fillStyle = sg; c.beginPath();
-      c.moveTo(x0, 48); c.lineTo(x1, 48); c.lineTo(x1 + 160, 236); c.lineTo(x0 + 160, 236);
-      c.closePath(); c.fill();
-    }
-    c.restore();
-  }
-
   /* ---------- 底板（轻量光场替身；只为信息层提供压暗参照） ---------- */
   function drawBackdrop(c, t, skin) {
     if (skin === 'day' && dayPlateImg) {
       c.drawImage(dayPlateImg, 0, 0, W, H);
-      drawDayAtmosphere(c);
       return;
     }
     const day = skin === 'day';
@@ -736,7 +706,8 @@
   /* ---------- 信息层主体绘制（预览与影片共用同一套 INFO 绘制路径） ---------- */
   function drawInfoContent(c, o) {
     const frame = o.frame, pos = o.pos, A = o.A, targetForm = o.targetForm, microMode = o.microMode, t = o.t, opts = o.opts || {};
-    const laneA = A('lane'), mapA = A('map'), ringA = A('ring'), modeA = A('modeTag');
+    /* 信息层验收图不再出旧车道示意（opts.hideLane）；影片 surge-film.html 未传该开关，保持既有画面与 B5 门禁 */
+    const laneA = opts.hideLane ? 0 : A('lane'), mapA = A('map'), ringA = A('ring'), modeA = A('modeTag');
     const HL = opts.highlights || {};
     /* 三处错峰呼吸：歌词 / 灯环 / 时间各自 ±3%，相位分别错开 0 / 1.7 / 3.3s（周期 5s），其余元素静止 */
     const brLyric = 1 + 0.03 * Math.sin(2 * Math.PI * t / 5.0);
@@ -913,7 +884,7 @@
   function renderInfoFrame(c, ops) {
     const s = evalInfoFrame(ops);
     if (s.frame.form === 'CHG') return s;
-    drawInfoContent(c, { frame: s.frame, pos: s.pos, A: s.A, targetForm: s.targetForm, microMode: s.microMode, pair: s.pair, ms: s.ms, t: ops.t || 0, opts: ops });
+    drawInfoContent(c, { frame: s.frame, pos: s.pos, A: s.A, targetForm: s.targetForm, microMode: s.microMode, pair: s.pair, ms: s.ms, t: ops.t || 0, opts: Object.assign({}, ops, { hideLane: true }) });
     return s;
   }
 
@@ -995,7 +966,8 @@
       /* CHG 稳态净屏：z0 0.35 + 发丝线，z1–z6 ink 0 */
       return frame;
     }
-    const boxes = occlusionBoxes(pos, A, microMode, drawForm, drawFrame, drawPair, drawMs);
+    const infoA = (name) => (name === 'lane' ? 0 : A(name));
+    const boxes = occlusionBoxes(pos, infoA, microMode, drawForm, drawFrame, drawPair, drawMs);
     if (state.skin !== 'day') drawOcclusion(ctx, boxes);
 
     /* v15 沉浸式氛围层：z1 内子层，底板之后、96 号歌词之前；仅 immersive=on 且未被 R/CHG/L3 顶掉时存在。
@@ -1015,8 +987,8 @@
       });
     }
 
-    const dOpts = opts.lyricProgress != null || state.lyricProgress == null ? opts : Object.assign({}, opts, { lyricProgress: state.lyricProgress });
-    drawInfoContent(ctx, { frame: drawFrame, pos, A, targetForm: drawForm, microMode, pair: drawPair, ms: drawMs, t, opts: dOpts });
+    const dOpts = Object.assign({}, opts.lyricProgress != null || state.lyricProgress == null ? opts : Object.assign({}, opts, { lyricProgress: state.lyricProgress }), { hideLane: true });
+    drawInfoContent(ctx, { frame: drawFrame, pos, A: infoA, targetForm: drawForm, microMode, pair: drawPair, ms: drawMs, t, opts: dOpts });
     return frame;
   }
 

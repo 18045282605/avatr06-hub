@@ -2,6 +2,7 @@
   "source": "v0.4.0 总览图（附件原图）before -> 本分支算法修订 after",
   "voice_geometry": {
     "voice_listen": {
+      "reverted": true,
       "day": {
         "before": {
           "bbox": [
@@ -19,21 +20,17 @@
         },
         "after": {
           "bbox": [
-            2326,
-            170,
-            2660,
-            175
+            2382,
+            171,
+            2604,
+            173
           ],
-          "width": 335,
-          "height": 6,
+          "width": 223,
+          "height": 3,
           "center": [
             2493.0,
-            172.5
-          ],
-          "scale_x": 1.5,
-          "scale_y": 2.0,
-          "align_y": 172.5,
-          "align_x": 2493.0
+            172.0
+          ]
         },
         "color_rgb": [
           135,
@@ -58,21 +55,17 @@
         },
         "after": {
           "bbox": [
-            2324,
-            166,
-            2662,
-            179
+            2381,
+            169,
+            2605,
+            175
           ],
-          "width": 339,
-          "height": 14,
+          "width": 225,
+          "height": 7,
           "center": [
             2493.0,
-            172.5
-          ],
-          "scale_x": 1.5,
-          "scale_y": 2.0,
-          "align_y": 172.5,
-          "align_x": 2493.0
+            172.0
+          ]
         },
         "color_rgb": [
           159,
@@ -82,6 +75,7 @@
       }
     },
     "voice_speak": {
+      "reverted": true,
       "day": {
         "before": {
           "bbox": [
@@ -99,21 +93,17 @@
         },
         "after": {
           "bbox": [
-            2326,
-            164,
-            2660,
-            181
+            2382,
+            168,
+            2604,
+            177
           ],
-          "width": 335,
-          "height": 18,
+          "width": 223,
+          "height": 10,
           "center": [
             2493.0,
             172.5
-          ],
-          "scale_x": 1.5,
-          "scale_y": 1.8,
-          "align_y": 172.5,
-          "align_x": 2493.0
+          ]
         },
         "color_rgb": [
           24,
@@ -138,21 +128,17 @@
         },
         "after": {
           "bbox": [
-            2326,
-            158,
-            2660,
-            187
+            2382,
+            167,
+            2604,
+            182
           ],
-          "width": 335,
-          "height": 30,
+          "width": 223,
+          "height": 16,
           "center": [
             2493.0,
-            172.5
-          ],
-          "scale_x": 1.5,
-          "scale_y": 1.8,
-          "align_y": 172.5,
-          "align_x": 2493.0
+            174.5
+          ]
         },
         "color_rgb": [
           168,
@@ -533,12 +519,12 @@
       },
       "after": {
         "luma_median": 235.0,
-        "luma_std": 9.26,
+        "luma_std": 8.95,
         "luma_p05": 221.65,
         "luma_p95": 244.07,
         "luma_range_p95_p05": 22.42
       },
-      "changed_pixels": 538863,
+      "changed_pixels": 538528,
       "contrast_before": {
         "primary": {
           "time": {
@@ -873,12 +859,12 @@
       },
       "after": {
         "luma_median": 235.0,
-        "luma_std": 9.23,
+        "luma_std": 9.01,
         "luma_p05": 221.65,
         "luma_p95": 244.07,
         "luma_range_p95_p05": 22.42
       },
-      "changed_pixels": 538861,
+      "changed_pixels": 537895,
       "contrast_before": {
         "primary": {
           "time": {
@@ -1229,13 +1215,13 @@
         "luma_range_p95_p05": 99.01
       },
       "after": {
-        "luma_median": 235.79,
-        "luma_std": 33.54,
-        "luma_p05": 157.65,
+        "luma_median": 236.07,
+        "luma_std": 33.8,
+        "luma_p05": 155.99,
         "luma_p95": 255.0,
-        "luma_range_p95_p05": 97.35
+        "luma_range_p95_p05": 99.01
       },
-      "changed_pixels": 4464
+      "changed_pixels": 0
     },
     "night_voice_speak": {
       "before": {
@@ -1247,18 +1233,18 @@
       },
       "after": {
         "luma_median": 235.07,
-        "luma_std": 33.65,
-        "luma_p05": 157.0,
+        "luma_std": 33.54,
+        "luma_p05": 156.87,
         "luma_p95": 255.0,
-        "luma_range_p95_p05": 98.0
+        "luma_range_p95_p05": 98.13
       },
-      "changed_pixels": 7862
+      "changed_pixels": 0
     }
   },
   "notes": {
-    "voice": "放大后中心线严格 y=172.5（=发丝/车速条中心），水平中心 x=2493 不变；聆听 223x3 -> 335x6，播报日 223x10 -> 335x18、夜 16 -> 30（含辉光）。",
+    "voice": "PR #17 复核后回退：撤掉放大/对齐，恢复旧尺寸与位置（after = before，未改波形）。",
     "layers": "日帧背景（x>1042 亮底）p95-p05 与 std 增大，层次可见；低饱和层自身 S 低，文字墨迹未改。",
     "ring": "日环改用夜环像素同源形状，仅换日皮色 #0A6F5C / 暗轨 #5B6F85；无日间辉光；环框与夜环同为 [759,51,802,117]。",
-    "contrast": "v0.4.0 原始底按回执口径为 主≥7.0 / 次≥4.5；本轮改后主/次实测均不回归。hub 日间 B 门槛 主12.99 / 次8.90 由 hub 信息层样本另验（见 metrics.json day_b_check，改后 13.92 / 11.68 / 204.53 / 0 全过）。"
+    "contrast": "v0.4.0 原始底按回执口径为 主≥7.0 / 次≥4.5；本轮改后主/次实测均不回归。hub 日间 B 门槛 主12.99 / 次8.90 由 hub 信息层样本另验（见 metrics.json day_b_check，drawDayAtmosphere 撤除后改后=改前 13.69 / 12.36 / 207.55 / 0 全过）。"
   }
 }

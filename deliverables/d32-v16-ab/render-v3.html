@@ -76,7 +76,6 @@ const CFG = {
 };
 const C = CFG[MODE] || CFG.night;
 const RING_X = 781, RING_BOX = [984, 42, 56, 82], SEAM0 = 900, SEAM1 = 940;
-const VOICE_STATE = params.get('voice') || '';
 
 function loadImage(src) {
   return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('load ' + src)); im.src = src; });
@@ -797,37 +796,6 @@ function drawDayLayers(c) {
   c.fillStyle = lg; c.fillRect(W - 260, 0, 260, H);
 }
 
-/* ---------- 语音波形条（放大版；中心线严格贴合发丝/车速条 y=172.5，中心 x=2493） ---------- */
-const VOICE_GEO = { cx: 2493, coreW: 300, fadeW: 29, yc: 172.5 };
-function drawVoiceWave(c, state, isDay) {
-  if (!state) return;
-  const { cx, coreW, fadeW, yc } = VOICE_GEO;
-  const hw = coreW / 2, x0 = cx - hw - fadeW, x1 = cx + hw + fadeW;
-  const col = isDay ? '#0A6F5C' : '#7ED7FF';
-  const peakCol = isDay ? '#0E8A73' : '#B0EAFF';
-  const failCol = isDay ? '#536274' : 'rgb(190,190,190)';
-  c.save();
-  for (let x = Math.ceil(x0); x <= Math.floor(x1); x++) {
-    const a = x < cx - hw ? (x - x0) / fadeW : x > cx + hw ? (x1 - x) / fadeW : 1;
-    if (a <= 0.002) continue;
-    let th, off;
-    if (state === 'listen') { th = 4; off = 0; }
-    else if (state === 'think') { th = 6; off = 2.5 * Math.sin((x - cx) / 18); }
-    else if (state === 'speak') { const ph = (x - cx) / 22; th = 10 + 2 * Math.sin(ph * 1.7); off = 3 * Math.sin(ph); }
-    else { th = 10; off = 0; }
-    c.globalAlpha = Math.min(1, a);
-    c.fillStyle = state === 'fail' ? failCol : col;
-    c.shadowColor = isDay ? 'transparent' : (state === 'fail' ? 'rgba(190,190,190,.45)' : 'rgba(126,215,255,.55)');
-    c.shadowBlur = isDay ? 0 : 6;
-    c.fillRect(x, yc + off - th / 2, 1.2, th);
-    if (state === 'speak' && off > 0.5) {
-      c.fillStyle = peakCol; c.globalAlpha = Math.min(1, a * 0.55);
-      c.fillRect(x, yc + off - th / 2, 1.2, 2);
-    }
-  }
-  c.restore();
-}
-
 /* ---------- 夜组装 ---------- */
 function drawNightUI(images, L, inkBase, scrimInfo) {
   const { lay, ringSnap, ringBox } = buildNightLayered(inkBase);
@@ -901,7 +869,6 @@ function buildFrame(images) {
       const inkBase = buildNightInk(images.d32);
       drawNightUI(images, L, inkBase, scrimInfo);
     }
-    if (VOICE_STATE) drawVoiceWave(ctx, VOICE_STATE, C.kind === 'day');
   }
   ctx = saved;
   frameNavX = Math.round(L.nav);

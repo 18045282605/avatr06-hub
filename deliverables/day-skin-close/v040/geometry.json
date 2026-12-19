@@ -20,6 +20,7 @@
     "glow": "none (day)"
   },
   "voice_listen": {
+    "reverted": true,
     "day": {
       "before": {
         "bbox": [
@@ -37,21 +38,17 @@
       },
       "after": {
         "bbox": [
-          2326,
-          170,
-          2660,
-          175
+          2382,
+          171,
+          2604,
+          173
         ],
-        "width": 335,
-        "height": 6,
+        "width": 223,
+        "height": 3,
         "center": [
           2493.0,
-          172.5
-        ],
-        "scale_x": 1.5,
-        "scale_y": 2.0,
-        "align_y": 172.5,
-        "align_x": 2493.0
+          172.0
+        ]
       },
       "color_rgb": [
         135,
@@ -76,21 +73,17 @@
       },
       "after": {
         "bbox": [
-          2324,
-          166,
-          2662,
-          179
+          2381,
+          169,
+          2605,
+          175
         ],
-        "width": 339,
-        "height": 14,
+        "width": 225,
+        "height": 7,
         "center": [
           2493.0,
-          172.5
-        ],
-        "scale_x": 1.5,
-        "scale_y": 2.0,
-        "align_y": 172.5,
-        "align_x": 2493.0
+          172.0
+        ]
       },
       "color_rgb": [
         159,
@@ -100,6 +93,7 @@
     }
   },
   "voice_speak": {
+    "reverted": true,
     "day": {
       "before": {
         "bbox": [
@@ -117,21 +111,17 @@
       },
       "after": {
         "bbox": [
-          2326,
-          164,
-          2660,
-          181
+          2382,
+          168,
+          2604,
+          177
         ],
-        "width": 335,
-        "height": 18,
+        "width": 223,
+        "height": 10,
         "center": [
           2493.0,
           172.5
-        ],
-        "scale_x": 1.5,
-        "scale_y": 1.8,
-        "align_y": 172.5,
-        "align_x": 2493.0
+        ]
       },
       "color_rgb": [
         24,
@@ -156,21 +146,17 @@
       },
       "after": {
         "bbox": [
-          2326,
-          158,
-          2660,
-          187
+          2382,
+          167,
+          2604,
+          182
         ],
-        "width": 335,
-        "height": 30,
+        "width": 223,
+        "height": 16,
         "center": [
           2493.0,
-          172.5
-        ],
-        "scale_x": 1.5,
-        "scale_y": 1.8,
-        "align_y": 172.5,
-        "align_x": 2493.0
+          174.5
+        ]
       },
       "color_rgb": [
         168,
