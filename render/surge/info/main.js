@@ -12,7 +12,7 @@
   const lerp = (a, b, t) => a + (b - a) * t;
 
   const state = {
-    form: 'T0', caseName: 'default', skin: 'night',
+    form: 'T0', caseName: 'default', skin: 'night', mode: T.modeZh || '舒适',
     transition: null, t: 0, ready: false, lastFrame: null, logs: [], ambient: 'on',
     demo: null, demoRaf: 0,
     hostMode: 'off', overlayMode: 'full'
@@ -27,6 +27,13 @@
   let cv = null, ctx = null, coverCv = null;
   let dayPlateImg = null;
   const D = C.DAY || {};
+  /* 可见 SR 右上角红绿灯环心唯一来源：CFG.RING.cxT1（781）；不随模式标宽度/模式/页面变化 */
+  const RING_CX = (C.RING && C.RING.cxT1 != null) ? C.RING.cxT1 : 781;
+  const MODE_NAMES = ['舒适', '运动', '节能', '智能'];
+  function modeKey(prefix, frame) {
+    const m = frame && frame.data && frame.data.mode;
+    return MODE_NAMES.indexOf(m) >= 0 ? prefix + ':' + m : prefix;
+  }
 
   /* ---------- 演示信号（接口接管前的真值） ---------- */
   const LANES5 = [
@@ -53,7 +60,7 @@
       light: { color: 'green', remainSec: 6, totalSec: 9 },
       clock: { text: '21:47', valid: true },
       switches: Object.assign({}, SWITCHES),
-      mode: T.modeZh,
+      mode: state.mode || T.modeZh,
       music: { playing: false },
       cabin: Object.assign({}, CABIN),
       gear: 'D',
@@ -524,7 +531,7 @@
     let cardX = (form === 'T2' || form === 'IMM' || form === 'T3' || form === 'R') ? 404 : 1696;
     let laneX = (form === 'T2' || form === 'IMM' || form === 'T3' || form === 'R') ? 1190 : 1250;
     /* A++ v3 定稿：T1/T2/R（含 IMM/T3）红绿灯统一在「可见 SR 右上角」环心 (781,72)、r20；切换位移 0 */
-    let ringCx = 781;
+    let ringCx = RING_CX;
     const E = bezierEase;
     if (pair === 'T0>T1') {
       cardX = lerp(1936, 1696, E((ms - 120) / 380));
@@ -546,10 +553,10 @@
       laneX = lerp(1190, 1250, E(ms / 380));
     } else if (pair === 'R>T0') {
       /* R 出到 T0：导航组 0.28→0 退场，待在 R 原位不瞬移（目标 T0 无导航组，不可见） */
-      cardX = 404; laneX = 1190; ringCx = 781;
+      cardX = 404; laneX = 1190; ringCx = RING_CX;
     } else if (pair === 'T2>IMM' || pair === 'IMM>T2') {
       /* 沉浸式与 T2 同槽位：只切显示内容/氛围层，左簇与卡框零位移 */
-      cardX = 404; laneX = 1190; ringCx = 781;
+      cardX = 404; laneX = 1190; ringCx = RING_CX;
     }
     /* 模式标锚点：骑线 (504,172) ⇄ 微标签 (404+visW/2,71)，按 180ms 线性位移，源/目标 seam 与静态帧一致 */
     const srcForm = pair ? pair.split('>')[0] : form;
@@ -596,8 +603,9 @@
     if (A('avatr') > 0.01) txt('avatr', 404 + cxOf('avatr'), 74);
     if (A('greeting') > 0.01) txt('greeting', 2016, 220);
     if (A('modeTag') > 0.01) {
-      if (microMode) txt('modeMicro', 404 + cxOf('modeMicro'), 71);
-      else { txt('modeZh', 504, 172); txt('modeEn', 504, 204); }
+      const mk = modeKey('modeMicro', frame), zk = modeKey('modeZh', frame), ek = modeKey('modeEn', frame);
+      if (microMode) txt(mk, 404 + cxOf(mk), 71);
+      else { txt(zk, 504, 172); txt(ek, 504, 204); }
     }
     if (A('navCard') > 0.01) {
       /* 卡内字段按实测墨迹收框；巡航无转弯箭头，箭头框也不参与物后轻压 */
@@ -941,18 +949,19 @@
           } else INFO.sprites.draw(c, 'fmodeMicro:' + fm.b, mx, my, miK);
         }
       } else {
-        /* 预览页保持既有静态模式标路径（signal.js 的 mode 读取不改） */
+        /* 预览模式标：按 frame.data.mode 选文案/色值（环心仍恒 RING_CX，模式标宽度不参与环位） */
+        const zk = modeKey('modeZh', frame), ek = modeKey('modeEn', frame), mk = modeKey('modeMicro', frame);
         if (mix < 0.999) {
           /* 大标→微标混合期间：大标上缘不得越过内容带上边界 y=48（抗锯齿 +2px 安全边） */
-          const bz = INFO.sprites.inkBox('modeZh', 0, 0), be = INFO.sprites.inkBox('modeEn', 0, 0);
+          const bz = INFO.sprites.inkBox(zk, 0, 0), be = INFO.sprites.inkBox(ek, 0, 0);
           const offZ = bz ? -bz[1] : 36, offE = be ? -be[1] : 12;
           const minBigY = Math.max(48 + offZ, 48 - 32 + offE) + 2;
           const myBig = Math.max(my, minBigY);
-          INFO.sprites.draw(c, 'modeZh', mx, myBig, modeA * (1 - mix));
-          INFO.sprites.draw(c, 'modeEn', mx, myBig + 32, modeA * (1 - mix));
+          INFO.sprites.draw(c, zk, mx, myBig, modeA * (1 - mix));
+          INFO.sprites.draw(c, ek, mx, myBig + 32, modeA * (1 - mix));
         }
         if (mix > 0.001) {
-          INFO.sprites.draw(c, 'modeMicro', mx, my, modeA * mix);
+          INFO.sprites.draw(c, mk, mx, my, modeA * mix);
         }
       }
     }
@@ -1462,9 +1471,9 @@
     out.lane['T1-nav'] = { inkPx: 0, sumAlpha: 0, bbox: null };
     out.laneGlowTest = laneGlowTest();
     /* 灯环 */
-    out.ring.T1 = ringMetrics(781, 72, 20, 6, 9);
-    out.ring.T2 = ringMetrics(781, 72, 20, 6, 9);
-    out.ring.R = ringMetrics(781, 72, 20, 6, 9);
+    out.ring.T1 = ringMetrics(RING_CX, 72, 20, 6, 9);
+    out.ring.T2 = ringMetrics(RING_CX, 72, 20, 6, 9);
+    out.ring.R = ringMetrics(RING_CX, 72, 20, 6, 9);
     /* 箭头 / 时间 */
     out.arrow = arrowMetrics();
     out.time = timeMetrics();
@@ -1713,6 +1722,8 @@
     state.lyricProgress = q.get('lp') != null && q.get('lp') !== '' ? parseFloat(q.get('lp')) : null;
     state.form = q.get('form') || 'T1-nav';
     state.caseName = q.get('case') || 'default';
+    const modeQ = q.get('mode');
+    state.mode = MODE_NAMES.indexOf(modeQ) >= 0 ? modeQ : (T.modeZh || '舒适');
     if (q.get('from') && q.get('to')) state.transition = { from: q.get('from'), to: q.get('to'), ms: parseFloat(q.get('ms') || '0') };
     state.t = parseFloat(q.get('t') || '0');
     const test = selfTest();

@@ -7,6 +7,8 @@ const m = cv.getContext('2d');
 const bg = document.createElement('canvas');
 bg.width = W; bg.height = H;
 const g = bg.getContext('2d');
+/* 可见 SR 右上角红绿灯环心唯一来源：INFO.CFG.RING.cxT1（781；T1/T2/R 全路径统一，不随模式/页面变化） */
+const RING_CX = (INFO.CFG && INFO.CFG.RING && INFO.CFG.RING.cxT1 != null) ? INFO.CFG.RING.cxT1 : 781;
 const tx = document.createElement('canvas');
 tx.width = W; tx.height = H;
 const x = tx.getContext('2d');
@@ -136,11 +138,11 @@ function filmInfoState(t, S) {
       /* 歌词逐字扫光进度：按该句在影片时间轴内的起止线性推进，与 __frame(t) 同源，不改句子起止 */
       lyricProgress: info => clamp((info.t - ST.musicIn) / (ST.musicOut - ST.musicIn))
     }, extra || {});
-    /* 左簇三坑位恒定（卡框 404 / 灯环 1104 / 车道·微地图 1190），切形态只换内容不挪位；
+    /* 左簇坑位（卡框 404 / 车道·微地图 1190）恒定；灯环固定在可见 SR 右上角 RING_CX=781，切形态/模式不挪位；
      * 模式标恢复 36/16 大形态 + 四档三角 + D-13 色晕，锚点固定 (504,172)（压掉各分支旧迁移 pos）；
      * 卡框内箭头右移 190px 给模式标让位，避免 36/16 墨迹与箭头重叠 */
     o.microMode = false;
-    o.pos = { cardX: 404, laneX: 1190, mapX: 1190, ringCx: 1104, modeX: 504, modeY: 172, modeMix: 0, arrowX: 594 };
+    o.pos = { cardX: 404, laneX: 1190, mapX: 1190, ringCx: RING_CX, modeX: 504, modeY: 172, modeMix: 0, arrowX: 594 };
     return o;
   };
   let o;
@@ -210,7 +212,7 @@ function filmInfoState(t, S) {
     const m0 = INFO.modeAnchor('T1-cruise'), m1 = INFO.modeAnchor('T3');
     /* 模式标字形交叉淡变放在后半段（140–280ms）：前半段 modeTag α 从 1→0.28 已占 Δα 0.0857/帧，
      * 后半段 α 稳定在 0.28 再换字形，单层 Δα ≤0.034/帧，位置沿用 280ms 线性迁移 ≤6px/帧 */
-    const pos = { cardX: lerp(1696, 404, p), laneX: lerp(1250, 1190, p), ringCx: lerp(1153, 1104, p), modeX: lerp(m0.x, m1.x, p), modeY: lerp(m0.y, m1.y, p), modeMix: clamp((ms - 140) / 140) };
+    const pos = { cardX: lerp(1696, 404, p), laneX: lerp(1250, 1190, p), ringCx: RING_CX, modeX: lerp(m0.x, m1.x, p), modeY: lerp(m0.y, m1.y, p), modeMix: clamp((ms - 140) / 140) };
     o = ops('T3', { alpha, pos, gate: fadeK, microMode: true });
   } else if (t < ST.burstOver) {
     o = ops('T3', { gate: fadeK, microMode: true });
@@ -225,7 +227,7 @@ function filmInfoState(t, S) {
     };
     const m0 = INFO.modeAnchor('T3'), m1 = INFO.modeAnchor('T1-cruise');
     /* 模式标字形在 360ms 内 micro→non-micro 交叉淡变（1→0），与位置迁移同窗 */
-    const pos = { cardX: lerp(404, 1696, p), laneX: lerp(1190, 1250, p), ringCx: lerp(1104, 1153, p), modeX: lerp(m0.x, m1.x, p), modeY: lerp(m0.y, m1.y, p), modeMix: 1 - clamp(ms / 360) };
+    const pos = { cardX: lerp(404, 1696, p), laneX: lerp(1190, 1250, p), ringCx: RING_CX, modeX: lerp(m0.x, m1.x, p), modeY: lerp(m0.y, m1.y, p), modeMix: 1 - clamp(ms / 360) };
     o = ops('T1-cruise', { from: 'T3', to: 'T1-cruise', ms, alpha, pos, gate: fadeK });
   } else {
     /* 驻车：巡航层与 park 主角同窗镜像交叉（32.20–32.90s），任一帧 max(信息, filmParkTime) ≥0.5，
@@ -402,7 +404,7 @@ function renderFrame(t, overlay, infoOn = true) {
   const S = surgeState(t), hy = SHZ;   // 地平线/发丝线锁死 y=172（不再随车身俯仰上下漂移）
   const info = infoOn ? filmInfoState(t, S) : null;
   const A = info ? info.A : (() => 0);
-  const pos = info ? info.pos : { cardX: 1696, laneX: 1250, ringCx: 1153 };
+  const pos = info ? info.pos : { cardX: 1696, laneX: 1250, ringCx: RING_CX };
   const microMode = info ? info.microMode : false;
   const ienv = info ? makeInfoEnv(A, pos, microMode) : (() => 1);
   const env = ienv;
