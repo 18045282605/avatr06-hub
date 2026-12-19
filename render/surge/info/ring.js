@@ -1,8 +1,8 @@
 /* 信息层 · 红绿灯灯环（3× 离屏超采样）
- * D-32 §4.10（T1/T2/R 统一）：环心 (1012,72)、r=20、亮弧 4.0px、暗轨 3.6px、24° 固定缺口、336° 弧域、lineCap=butt；
+ * A++ v3 定稿（T1/T2/R 统一）：环心 (781,72)、r=20、亮弧 4.0px、暗轨 3.6px、24° 固定缺口、336° 弧域、lineCap=butt；
  *   数字 25/500 语义色（基线 cy+9），标签 20/400（绿灯夜 GO α0.92 / 日 #044438，基线 116 位于环下）。
- *   夜墨实测 [990,50,1033,117]（无宽柔光外溢）；日墨 [987,49,1036,121]（轻投影 blur 5 / dy 1）。
- * 旧 r=36 / cy=172 全宽布局由 D-32 取代；未传 profile='d32' 时保留旧几何给兼容自测。
+ *   夜墨实测 [759,50,802,117]（无宽柔光外溢）；日墨 [756,49,802,121]（含轻投影 blur 4.5 / dy 1，右缘裁至 802≤803）。
+ * 旧 r=36 / cy=172 全宽布局由 A++ v3 紧凑环取代；未传 profile='d32' 时保留旧几何给兼容自测。
  * D-21：黄灯不出数字、不占位；灯色有效但 remainSec=null 时只出暗轨 + 灯色标签。 */
 (function (root) {
   const INFO = (root.INFO = root.INFO || {});
@@ -54,7 +54,7 @@
     c.lineWidth = trackW;
     c.strokeStyle = day ? (o.trackColor || D.ringTrack || '#5B6F85') : (o.trackColor || `rgba(255,255,255,${o.trackAlpha != null ? o.trackAlpha : RG.trackAlpha})`);
     if (compact && day) {
-      /* D-32 日间：整环（轨 + 弧）轻投影 feDropShadow #0B1220 α.22 → 日墨 [987,49,1036,121] */
+      /* A++ v3 日间：整环（轨 + 弧）轻投影 feDropShadow #0B1220 α.22 → 日墨 [756,49,802,121] */
       c.shadowColor = 'rgba(11,18,32,0.22)'; c.shadowBlur = 4.5 * SS; c.shadowOffsetY = 1 * SS;
     }
     c.stroke();
@@ -71,12 +71,12 @@
         c.arc(0, 0, r, a0, a0 + sweep * frac);
         c.lineWidth = arcW;
         c.strokeStyle = color;
-        /* D-32 紧凑环：夜间不加宽柔光（实测夜墨 [990,50,1033,117] 仅 1px 抗锯齿边）；
-         * 日间加轻投影（#0B1220 α.22 / final blur 5 / dy 1 → 实测日墨 [987,49,1036,121]）。
+        /* A++ v3 紧凑环：夜间不加宽柔光（实测夜墨 [759,50,802,117] 仅 1px 抗锯齿边）；
+         * 日间加轻投影（#0B1220 α.22 / blur 4.5 / dy 1 → 实测日墨 [756,49,802,121]）。
          * 旧 r36 路径：语义元素发光配额（SS=3 离屏写 42=14×SS），day 关闭。 */
         const glowCss = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(color);
         if (compact) {
-          /* D-32 日间投影只由暗轨（整 336° 环）投一次，亮弧不重复投影，避免右侧阴影叠深/外扩 1px */
+          /* A++ v3 日间投影只由暗轨（整 336° 环）投一次，亮弧不重复投影，避免右侧阴影叠深/外扩 1px */
           c.shadowColor = 'transparent';
           c.shadowBlur = 0;
           c.shadowOffsetY = 0;

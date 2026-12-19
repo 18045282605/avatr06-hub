@@ -31,7 +31,7 @@
   };
   function dayColor(key) {
     if (Object.prototype.hasOwnProperty.call(DAY_COLORS, key)) return DAY_COLORS[key];
-    /* D-32 §4.10 紧凑环（r20 / 数字 25 / 标签 20）：日间数字=灯环色、绿灯标签专用深绿 #044438 */
+    /* A++ v3 紧凑环（r20 / 数字 25 / 标签 20）：日间数字=灯环色、绿灯标签专用深绿 #044438 */
     if (typeof key === 'string' && key.startsWith('lightD32:')) {
       const c = key.split(':')[1];
       return c === 'red' ? (D.red || '#A32626') : c === 'amber' ? (D.amber || '#8A5A00') : (D.go || '#0A6F5C');
@@ -90,7 +90,7 @@
     mk('goLabel:green', T.goLabel, { size: 36, wght: 400, cjkWght: 400, track: 0.20, color: GO + '1)' });
     mk('goLabel:red', '红灯', { size: 36, wght: 400, cjkWght: 400, track: 0.20, color: 'rgb(224,106,94)' });
     mk('goLabel:amber', '黄灯', { size: 36, wght: 400, cjkWght: 400, track: 0.20, color: 'rgb(232,180,90)' });
-    /* D-32 SR 右上角紧凑环：标签 20/400（夜 GO α0.92，日 #044438）、数字 25/500 语义色 */
+    /* A++ v3 可见 SR 右上角紧凑环：标签 20/400（夜 GO α0.92，日 #044438）、数字 25/500 语义色 */
     mk('goLabelD32:green', T.goLabel || '绿灯', { size: 20, wght: 400, cjkWght: 400, track: 0.20, color: 'rgba(96,226,190,0.92)' });
     mk('goLabelD32:red', '红灯', { size: 20, wght: 400, cjkWght: 400, track: 0.20, color: 'rgba(224,106,94,0.92)' });
     mk('goLabelD32:amber', '黄灯', { size: 20, wght: 400, cjkWght: 400, track: 0.20, color: 'rgba(232,180,90,0.92)' });
@@ -197,7 +197,7 @@
     if (age < rise + hold + fall) return 1 - (age - rise - hold) / fall;   // 200ms 线性落
     return 0;
   }
-  /* 原色原透明度绘制（不乘夜间 INK_ALPHA）：D-32 红绿灯数字/标签按实测色值直出 */
+  /* 原色原透明度绘制（不乘夜间 INK_ALPHA）：A++ v3 红绿灯数字/标签按实测色值直出 */
   function drawExact(ctx, key, cx, baseY, alpha) {
     const sp = get(key);
     if (!sp) return;

@@ -453,8 +453,8 @@
   function layoutFor(pair, ms, form) {
     let cardX = (form === 'T2' || form === 'IMM' || form === 'T3' || form === 'R') ? 404 : 1696;
     let laneX = (form === 'T2' || form === 'IMM' || form === 'T3' || form === 'R') ? 1190 : 1250;
-    /* D-32 §4.10：T1/T2/R（含 IMM/T3）红绿灯统一在 SR 右上角环心 (1012,72)、r20；切换位移 0 */
-    let ringCx = 1012;
+    /* A++ v3 定稿：T1/T2/R（含 IMM/T3）红绿灯统一在「可见 SR 右上角」环心 (781,72)、r20；切换位移 0 */
+    let ringCx = 781;
     const E = bezierEase;
     if (pair === 'T0>T1') {
       cardX = lerp(1936, 1696, E((ms - 120) / 380));
@@ -477,10 +477,10 @@
       laneX = lerp(1190, 1250, E(ms / 380));
     } else if (pair === 'R>T0') {
       /* R 出到 T0：导航组 0.28→0 退场，待在 R 原位不瞬移（目标 T0 无导航组，不可见） */
-      cardX = 404; laneX = 1190; ringCx = 1012;
+      cardX = 404; laneX = 1190; ringCx = 781;
     } else if (pair === 'T2>IMM' || pair === 'IMM>T2') {
       /* 沉浸式与 T2 同槽位：只切显示内容/氛围层，左簇与卡框零位移 */
-      cardX = 404; laneX = 1190; ringCx = 1012;
+      cardX = 404; laneX = 1190; ringCx = 781;
     }
     /* 模式标锚点：骑线 (504,172) ⇄ 微标签 (404+visW/2,71)，按 180ms 线性位移，源/目标 seam 与静态帧一致 */
     const srcForm = pair ? pair.split('>')[0] : form;
@@ -799,6 +799,9 @@
             showNumber: true,
             alpha: 1
           }];
+      /* A++ v3：可见 SR 内容右缘 x=803；整组（含日间轻投影）裁到 x≤803 → 墨层右缘不越 802 */
+      c.save();
+      c.beginPath(); c.rect(0, 0, 803, H); c.clip();
       for (const ly of ringLayers) {
         if (!(ly.alpha > 0.003)) continue;
         INFO.ring.draw(c, {
@@ -810,6 +813,7 @@
           boostNum: HL.light || 0, boostLabel: HL.light || 0
         }, ringA * brRing * ly.alpha);
       }
+      c.restore();
     }
     if (modeA > 0.004) {
       const micro = microMode != null ? microMode : (targetForm === 'T2' || targetForm === 'IMM' || targetForm === 'T3' || targetForm === 'R');
@@ -1326,9 +1330,9 @@
     out.lane['T1-nav'] = { inkPx: 0, sumAlpha: 0, bbox: null };
     out.laneGlowTest = laneGlowTest();
     /* 灯环 */
-    out.ring.T1 = ringMetrics(1012, 72, 20, 6, 9);
-    out.ring.T2 = ringMetrics(1012, 72, 20, 6, 9);
-    out.ring.R = ringMetrics(1012, 72, 20, 6, 9);
+    out.ring.T1 = ringMetrics(781, 72, 20, 6, 9);
+    out.ring.T2 = ringMetrics(781, 72, 20, 6, 9);
+    out.ring.R = ringMetrics(781, 72, 20, 6, 9);
     /* 箭头 / 时间 */
     out.arrow = arrowMetrics();
     out.time = timeMetrics();
@@ -1408,7 +1412,7 @@
       laneNavHidden: frameLane('T1-nav') === 0,
       ringGap24: Math.abs(out.ring.T1.gapDeg - 24) <= 3,
       ringWidth: out.ring.T1.fwhm >= 4 && out.ring.T1.fwhm <= 5,
-      /* D-32 紧凑环：夜间无宽柔光外溢（夜墨 [990,50,1033,117]），仅 1px 抗锯齿边 */
+      /* A++ v3 紧凑环：夜间无宽柔光外溢（夜墨 [759,50,802,117]），仅 1px 抗锯齿边 */
       ringD32NoGlow: out.ring.T1.rNear < 0.02 && out.ring.T1.rMid < 0.02 && out.ring.T1.rFar < 0.02,
       arrowNoOverlap: out.arrow.overlapY170_173 === 0,
       occlusion090: Object.values(out.occlusion).every(o => Math.abs(o.kMed - 0.90) <= 0.03 && o.p10 >= 0.82 && o.p90 <= 0.98),

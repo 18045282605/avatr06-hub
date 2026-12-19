@@ -1,6 +1,6 @@
 {
  "source": "render/surge-info.html?demo=light-rgy&form=T1-nav&skin=night",
- "note": "演示序列（非实车数据）；实车红绿灯信号未接。D-32 §4.10 紧凑环（环心 1012,72 / r=20 / 轨3.6px / 弧4.0px / 24°缺口 / 336° / 数字25 / 标签20 基线115）；夜墨 [990,50,1033,117] / 日墨 [987,49,1036,121]；黄灯 remainSec=4 非空但 D-21 不出数字。",
+ "note": "演示序列（非实车数据）；实车红绿灯信号未接。A++ v3 定稿紧凑环（环心 781,72 / r=20 / 轨3.6px / 弧4.0px / 24°缺口 / 336° / 数字25 / 标签20 基线115；可见 SR 右缘 803）；夜墨 [759,50,802,117] / 日墨 [756,49,802,121]；黄灯 remainSec=4 非空但 D-21 不出数字。",
  "sequence": {
   "duration_sec": 4.0,
   "fps": 60,
@@ -112,9 +112,9 @@
   "hard_cut_frames": []
  },
  "pixel_smoothness": {
-  "max_frame_mean_abs_diff_ring_region": 0.419,
+  "max_frame_mean_abs_diff_ring_region": 0.421,
   "at_frame": 49,
-  "note": "240 帧逐帧环区(942..1082 × 40..130)平均绝对 RGB 变化；无单帧硬切。"
+  "note": "240 帧逐帧环区(711..851 × 40..130)平均绝对 RGB 变化；无单帧硬切。"
  },
  "states": [
   {
@@ -133,12 +133,12 @@
     ]
    },
    "label": {
-    "colored_px": 241,
-    "median_hue_deg": 166.5,
+    "colored_px": 240,
+    "median_hue_deg": 166.3,
     "mean_rgb": [
-     60,
-     143,
-     124
+     59,
+     142,
+     123
     ]
    },
    "number_box": {
@@ -156,26 +156,26 @@
    "timecode_sec": 1.45,
    "timecode_str": "1.450s",
    "ring": {
-    "colored_px": 212,
+    "colored_px": 213,
     "median_hue_deg": 37.9,
     "mean_rgb": [
-     225,
+     224,
      174,
      87
     ]
    },
    "label": {
-    "colored_px": 267,
-    "median_hue_deg": 37.9,
+    "colored_px": 265,
+    "median_hue_deg": 37.8,
     "mean_rgb": [
      145,
-     115,
+     114,
      61
     ]
    },
    "number_box": {
     "bright_px_luma_gt100": 0,
-    "max_luma": 8.7
+    "max_luma": 6.9
    },
    "number_present": false,
    "target_hue_deg": 38.0,
@@ -197,11 +197,11 @@
     ]
    },
    "label": {
-    "colored_px": 200,
+    "colored_px": 199,
     "median_hue_deg": 3.9,
     "mean_rgb": [
-     152,
-     74,
+     151,
+     73,
      68
     ]
    },
@@ -229,12 +229,12 @@
     ]
    },
    "label": {
-    "colored_px": 246,
-    "median_hue_deg": 166.4,
+    "colored_px": 245,
+    "median_hue_deg": 166.2,
     "mean_rgb": [
-     62,
+     61,
      146,
-     127
+     126
     ]
    },
    "number_box": {
@@ -279,11 +279,11 @@
      "weight": 0.2222,
      "ring": {
       "colored_px": 213,
-      "median_hue_deg": 143.8,
+      "median_hue_deg": 142.9,
       "mean_rgb": [
        104,
-       171,
-       131
+       170,
+       130
       ]
      }
     },
@@ -294,11 +294,11 @@
      "weight": 0.5,
      "ring": {
       "colored_px": 211,
-      "median_hue_deg": 69.4,
+      "median_hue_deg": 69.2,
       "mean_rgb": [
        135,
        143,
-       93
+       92
       ]
      }
     },
@@ -309,11 +309,11 @@
      "weight": 0.7222,
      "ring": {
       "colored_px": 211,
-      "median_hue_deg": 42.9,
+      "median_hue_deg": 43.0,
       "mean_rgb": [
        169,
        144,
-       80
+       79
       ]
      }
     },
@@ -323,7 +323,7 @@
      "timecode_sec": 1.1,
      "weight": 1.0,
      "ring": {
-      "colored_px": 212,
+      "colored_px": 213,
       "median_hue_deg": 38.0,
       "mean_rgb": [
        222,
@@ -366,11 +366,11 @@
      "weight": 0.2222,
      "ring": {
       "colored_px": 211,
-      "median_hue_deg": 30.0,
+      "median_hue_deg": 30.3,
       "mean_rgb": [
        188,
        132,
-       76
+       75
       ]
      }
     },
@@ -381,7 +381,7 @@
      "weight": 0.5,
      "ring": {
       "colored_px": 211,
-      "median_hue_deg": 16.4,
+      "median_hue_deg": 16.8,
       "mean_rgb": [
        169,
        98,
@@ -399,7 +399,7 @@
       "median_hue_deg": 8.7,
       "mean_rgb": [
        178,
-       91,
+       90,
        76
       ]
      }
@@ -455,7 +455,7 @@
       "colored_px": 211,
       "median_hue_deg": 6.1,
       "mean_rgb": [
-       181,
+       180,
        94,
        84
       ]
@@ -467,12 +467,12 @@
      "timecode_sec": 2.95,
      "weight": 0.5,
      "ring": {
-      "colored_px": 200,
+      "colored_px": 199,
       "median_hue_deg": 20.5,
       "mean_rgb": [
        138,
-       112,
-       98
+       111,
+       97
       ]
      }
     },
@@ -482,8 +482,8 @@
      "timecode_sec": 3.017,
      "weight": 0.7222,
      "ring": {
-      "colored_px": 16,
-      "median_hue_deg": 153.3,
+      "colored_px": 17,
+      "median_hue_deg": 150.9,
       "mean_rgb": [
        85,
        120,

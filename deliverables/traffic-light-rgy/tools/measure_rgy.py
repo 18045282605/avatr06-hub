@@ -14,7 +14,7 @@ OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file_
 FPS = 60
 DUR = 4.0
 NFR = 240
-CX, CY = 1012, 72  # D-32 §4.10：SR 右上角紧凑环（r20；夜墨 [990,50,1033,117] / 日墨 [987,49,1036,121]）
+CX, CY = 781, 72  # A++ v3 定稿：可见 SR 右上角紧凑环（r20；夜墨 [759,50,802,117] / 日墨 [756,49,802,121]，右缘≤803）
 PHASES = [
     (0.0, 0.8, "steady", "green"),
     (0.8, 1.1, "mix", "green", "amber"),
@@ -152,7 +152,7 @@ max_pix_f = pix_diffs.index(max_pix) + 1
 
 metrics = {
     "source": "render/surge-info.html?demo=light-rgy&form=T1-nav&skin=night",
-    "note": "演示序列（非实车数据）；实车红绿灯信号未接。D-32 §4.10 紧凑环（环心 1012,72 / r=20 / 轨3.6px / 弧4.0px / 24°缺口 / 336° / 数字25 / 标签20 基线115）；夜墨 [990,50,1033,117] / 日墨 [987,49,1036,121]；黄灯 remainSec=4 非空但 D-21 不出数字。",
+    "note": "演示序列（非实车数据）；实车红绿灯信号未接。A++ v3 定稿紧凑环（环心 781,72 / r=20 / 轨3.6px / 弧4.0px / 24°缺口 / 336° / 数字25 / 标签20 基线115；可见 SR 右缘 803）；夜墨 [759,50,802,117] / 日墨 [756,49,802,121]；黄灯 remainSec=4 非空但 D-21 不出数字。",
     "sequence": {
         "duration_sec": DUR, "fps": FPS, "frames": NFR,
         "crossfade_ms": 300, "crossfade_frames": 18,
