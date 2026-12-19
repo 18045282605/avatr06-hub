@@ -25,7 +25,7 @@
     ]
   };
 
-  let mapCv = null, arrowCv = null;
+  let mapCv = null, arrowCv = null, arrowBoostCv = null;
 
   function mapCanvas() {
     if (!mapCv) { mapCv = document.createElement('canvas'); mapCv.width = MAP.w * SS; mapCv.height = MAP.h * SS; }
@@ -34,6 +34,10 @@
   function arrowCanvas() {
     if (!arrowCv) { arrowCv = document.createElement('canvas'); arrowCv.width = AR.w * (AR.ss || 3); arrowCv.height = AR.h * (AR.ss || 3); }
     return arrowCv;
+  }
+  function arrowBoostCanvas() {
+    if (!arrowBoostCv) { arrowBoostCv = document.createElement('canvas'); arrowBoostCv.width = AR.w * (AR.ss || 3); arrowBoostCv.height = AR.h * (AR.ss || 3); }
+    return arrowBoostCv;
   }
 
   function drawNetwork(c) {
@@ -172,15 +176,35 @@
     c.stroke();
     c.shadowBlur = 0;
     ctx.save();
-    ctx.globalAlpha = Math.min(1, alpha);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(cv, x0 + (nudge || 0), y0, w, h);
-    if (boost > 0.002) {
-      /* 路口/转向值变化按需提亮：同矢量的 add 光叠加（α 增量 0.144×boost） */
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = Math.min(1, alpha * 0.144 * Math.max(0, Math.min(1, boost)));
+    const b = Math.max(0, Math.min(1, boost || 0));
+    if (b > 0.002 && alpha < 0.999) {
+      /* 路口/转向值变化按需提亮 + 淡变：先在离屏把底字形与 add 光叠好，再整体乘 alpha。
+       * 避免「先分别乘 alpha 再 lighter」在满 α 处顶到 1 造成淡变曲线前平后陡（单帧 Δα 超 0.12）；
+       * 满 α 静止帧仍走原路径，画面与改前逐像素一致。 */
+      const bc = arrowBoostCanvas();
+      const bx = bc.getContext('2d');
+      bx.setTransform(1, 0, 0, 1, 0, 0);
+      bx.globalCompositeOperation = 'source-over';
+      bx.globalAlpha = 1;
+      bx.clearRect(0, 0, bc.width, bc.height);
+      bx.drawImage(cv, 0, 0);
+      bx.globalCompositeOperation = 'lighter';
+      bx.globalAlpha = 0.144 * b;
+      bx.drawImage(cv, 0, 0);
+      bx.globalCompositeOperation = 'source-over';
+      bx.globalAlpha = 1;
+      ctx.globalAlpha = Math.min(1, alpha);
+      ctx.drawImage(bc, x0 + (nudge || 0), y0, w, h);
+    } else {
+      ctx.globalAlpha = Math.min(1, alpha);
       ctx.drawImage(cv, x0 + (nudge || 0), y0, w, h);
+      if (b > 0.002) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = Math.min(1, alpha * 0.144 * b);
+        ctx.drawImage(cv, x0 + (nudge || 0), y0, w, h);
+      }
     }
     ctx.restore();
   }
@@ -198,8 +222,13 @@
     const distRight = cardX + 616;
     const showTurn = g.showTurn !== false;
     const ax = g.arrowX != null ? g.arrowX : cardX + 24;
-    /* 有转向箭头时标签让开箭头墨框（+20px），避免影片左簇/紧凑卡文字压箭头；无箭头（巡航）保持原位 */
-    const labelX = showTurn ? Math.max(cardX + 140, ax + AR.w + 20) : cardX + 140;
+    const oldLabelX = cardX + 140;
+    const newLabelX = Math.max(oldLabelX, ax + AR.w + 20);
+    /* 有转向箭头时标签让开箭头墨框（+20px）；无箭头（巡航）保持原位。
+     * 影片边界交接可用 g.navFx 指定旧/新标签与箭头的分相淡变（不改变静态锚点） */
+    const fx = g.navFx || null;
+    const useNewAnchor = fx ? (fx.newAnchor === true || showTurn) : showTurn;
+    const labelX = useNewAnchor ? newLabelX : oldLabelX;
     const d = g.data || {};
     const dist = Math.max(0, Math.round(Number(d.distanceM || 0)));
     const hlD = g.hlDist || 0;
@@ -214,11 +243,16 @@
     drawScale('dist:' + dist, 'unit', 1 - mix);
     drawScale('distT2:' + dist, 'unitT2', mix);
     /* 巡航没有转向指令：showTurn=false 时不画转弯箭头；若距离也缺则上层 navCard α=0 整卡不出 */
-    if (showTurn) {
-      drawTurnArrow(ctx, { x: ax, y: AR.yT1, w: AR.w, h: AR.h }, a, 0, g.hlTurn || 0);
+    const arrowK = fx && fx.arrow != null ? Math.max(0, Math.min(1, fx.arrow)) : (showTurn ? 1 : 0);
+    if (arrowK > 0.0005) {
+      drawTurnArrow(ctx, { x: ax, y: AR.yT1, w: AR.w, h: AR.h }, a * arrowK, 0, g.hlTurn || 0);
     }
     const nl = INFO.sprites.get('navLabel');
-    if (nl) INFO.sprites.draw(ctx, 'navLabel', labelX + nl.visW / 2, 100, 0.93 * a);
+    if (nl) {
+      const labelK = fx && fx.label != null ? Math.max(0, Math.min(1, fx.label)) : 1;
+      if (labelK > 0.0005) INFO.sprites.draw(ctx, 'navLabel', labelX + nl.visW / 2, 100, 0.93 * a * labelK);
+      if (fx && fx.oldLabel > 0.0005) INFO.sprites.draw(ctx, 'navLabel', oldLabelX + nl.visW / 2, 100, 0.93 * a * Math.min(1, fx.oldLabel));
+    }
   }
 
   INFO.nav = { drawMiniMap, drawTurnArrow, drawNavCard, ROADS, SS };
