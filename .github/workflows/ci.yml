@@ -61,8 +61,26 @@ jobs:
             exit 1
           fi
 
+      - name: Render env diagnostics
+        run: |
+          node scripts/render-env-probe.mjs ci-render-env
+          (google-chrome --version || chromium --version || true) | tee ci-render-env/browser-cli.txt
+          fc-list > ci-render-env/fc-list.txt || true
+          {
+            echo "fc-match sans-serif: $(fc-match -f '%{file} | %{family} | %{style}' sans-serif)"
+            echo "fc-match Noto Sans SC: $(fc-match -f '%{file} | %{family} | %{style}' 'Noto Sans SC')"
+            echo "zh fonts: $(fc-list :lang=zh | wc -l)"
+          } | tee ci-render-env/fc-match.txt
+
       - name: Check project redlines
         run: node scripts/check-redlines.mjs
+
+      - name: Upload render env diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-env
+          path: ci-render-env/
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
