@@ -1,0 +1,182 @@
+{
+  "ring": {
+    "ring_bbox_before_day": [
+      759,
+      51,
+      802,
+      118
+    ],
+    "ring_bbox_night": [
+      759,
+      51,
+      802,
+      117
+    ],
+    "ring_center": [
+      780.5,
+      72.5
+    ],
+    "source": "night ring pixels (same shape/stroke/ring width), recolored #0A6F5C / track #5B6F85",
+    "glow": "none (day)"
+  },
+  "voice_listen": {
+    "day": {
+      "before": {
+        "bbox": [
+          2382,
+          171,
+          2604,
+          173
+        ],
+        "width": 223,
+        "height": 3,
+        "center": [
+          2493.0,
+          172.0
+        ]
+      },
+      "after": {
+        "bbox": [
+          2326,
+          170,
+          2660,
+          175
+        ],
+        "width": 335,
+        "height": 6,
+        "center": [
+          2493.0,
+          172.5
+        ],
+        "scale_x": 1.5,
+        "scale_y": 2.0,
+        "align_y": 172.5,
+        "align_x": 2493.0
+      },
+      "color_rgb": [
+        135,
+        180,
+        174
+      ]
+    },
+    "night": {
+      "before": {
+        "bbox": [
+          2381,
+          169,
+          2605,
+          175
+        ],
+        "width": 225,
+        "height": 7,
+        "center": [
+          2493.0,
+          172.0
+        ]
+      },
+      "after": {
+        "bbox": [
+          2324,
+          166,
+          2662,
+          179
+        ],
+        "width": 339,
+        "height": 14,
+        "center": [
+          2493.0,
+          172.5
+        ],
+        "scale_x": 1.5,
+        "scale_y": 2.0,
+        "align_y": 172.5,
+        "align_x": 2493.0
+      },
+      "color_rgb": [
+        159,
+        225,
+        255
+      ]
+    }
+  },
+  "voice_speak": {
+    "day": {
+      "before": {
+        "bbox": [
+          2382,
+          168,
+          2604,
+          177
+        ],
+        "width": 223,
+        "height": 10,
+        "center": [
+          2493.0,
+          172.5
+        ]
+      },
+      "after": {
+        "bbox": [
+          2326,
+          164,
+          2660,
+          181
+        ],
+        "width": 335,
+        "height": 18,
+        "center": [
+          2493.0,
+          172.5
+        ],
+        "scale_x": 1.5,
+        "scale_y": 1.8,
+        "align_y": 172.5,
+        "align_x": 2493.0
+      },
+      "color_rgb": [
+        24,
+        119,
+        101
+      ]
+    },
+    "night": {
+      "before": {
+        "bbox": [
+          2382,
+          167,
+          2604,
+          182
+        ],
+        "width": 223,
+        "height": 16,
+        "center": [
+          2493.0,
+          174.5
+        ]
+      },
+      "after": {
+        "bbox": [
+          2326,
+          158,
+          2660,
+          187
+        ],
+        "width": 335,
+        "height": 30,
+        "center": [
+          2493.0,
+          172.5
+        ],
+        "scale_x": 1.5,
+        "scale_y": 1.8,
+        "align_y": 172.5,
+        "align_x": 2493.0
+      },
+      "color_rgb": [
+        168,
+        223,
+        244
+      ]
+    }
+  }
+}

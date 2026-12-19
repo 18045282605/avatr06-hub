@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the day-skin closeout samples and the 3.226 legacy item.
+"""Measure the day-skin closeout samples (info 9 forms + film 6 frames), before/after, and 3.226.
 
 Usage: python3 deliverables/day-skin-close/tools/measure_day_skin.py
 Writes: deliverables/day-skin-close/metrics.json
@@ -118,9 +118,6 @@ def common_metrics(final):
     probe = final[60:150, 620:1000]
     prL = luma_img(probe)
     prS = hsl_s(probe)
-    # Hairline: same clean segments as docs/qa/day-bg-v2 (content between
-    # mode tag / lane / etc.), clipped to info-layer span x336..3944.  Keep
-    # clean-line columns only (foreground glyph/label must not touch y171/y173).
     segs = [(336, 404), (604, 1113), (1193, 1250), (1654, 3944)]
     diff_parts, line_parts = [], []
     for a, b in segs:
@@ -132,7 +129,10 @@ def common_metrics(final):
         line_parts.append(line[clean])
     diff = np.concatenate(diff_parts)
     line = np.concatenate(line_parts)
-    # CHG intentionally dims the frame; keep None when no bright background exists.
+    band = L[TOP:BOT]
+    bg_mask = band > 150
+    bg_mask[np.abs(np.arange(TOP, BOT) - HY) <= 1] = False
+    vals = band[bg_mask]
     return {
         "out_of_band": {
             "pixels_total": int(out.sum()),
@@ -155,6 +155,12 @@ def common_metrics(final):
             "diff_median": round(float(np.median(diff)), 2) if len(diff) else None,
             "diff_max": round(float(diff.max()), 2) if len(diff) else None,
             "line_luma_median": round(float(np.median(line)), 2) if len(diff) else None,
+        },
+        "background_stats": {
+            "luma_median": round(float(np.median(vals)), 2) if len(vals) else None,
+            "luma_std": round(float(vals.std()), 2) if len(vals) else None,
+            "luma_p05": round(float(np.percentile(vals, 5)), 2) if len(vals) else None,
+            "luma_p95": round(float(np.percentile(vals, 95)), 2) if len(vals) else None,
         },
         "frame_contrast": frame_contrast(final),
     }
@@ -215,8 +221,6 @@ def measure_film(path, t):
 def measure_3_226(base_path):
     a = load(base_path)
     sub = a[86:102, 1758:1878]
-    # Solid core point recorded by the v0.4.0 receipt: ink rgb(120,131,145) vs
-    # background rgb(233,235,239) at (1836,99).
     ink = np.array([120, 131, 145], dtype=np.float64)
     bg = a[99, 1836].astype(np.float64)
     solid_mask = np.all(sub == ink.astype(np.uint8), axis=2)
@@ -243,9 +247,9 @@ def measure_3_226(base_path):
         },
         "status": "accepted 存量 · 未修",
         "evidence": [
-            "docs/handoff/20261218-v040-acceptance.md §3：日间存量缺陷（登记，不计本轮 FAIL），实心对比度 CR 3.226，底图同点同为 3.226，降幅 0；最小改法墨色 (90,102,117)→4.9；仅登记",
-            "deliverables/day-skin-close/evidence/day-open-4032x284.png（v0.4.0 B 放开日底，sha256 aec8094b…）",
-            "回执 v0.4.0 §6.2 附表/§6.4：B 底既有不足，实心点最低 3.23 < 4.5；本轮降幅 0.000，不计 FAIL",
+            "回执 v0.4.0 §6.2 附表 / §6.4：日 次-导航微标 实心点最低 3.23 < 4.5，按 B 底既有不足申报、不计 FAIL，本轮降幅 0.000",
+            "docs/handoff/20261218-v040-acceptance.md §3（在 docs/handoff-reconcile-20261218 分支）：日间存量缺陷（登记，不计本轮 FAIL）：对象 [1758,86,1877,101]，实心 CR 3.226，底图同点 3.226，降幅 0；最小改法墨色 (90,102,117)→4.9；处理：仅登记",
+            "团队知识库已定：日间存量缺陷（导航微标 3.226）",
         ],
         "minimal_fix_not_applied": {
             "ink_rgb": [90, 102, 117],
@@ -255,55 +259,71 @@ def measure_3_226(base_path):
     }
 
 
+def box_metrics(final):
+    """T1-cruise 四项日间 B 门槛口径（主/次/发丝/带外）。"""
+    c = final
+    return {
+        "main_text_CR": c["elements"]["mode_zh"]["CR_median"],
+        "secondary_text_CR_median": c["elements"]["mode_en"]["CR_median"],
+        "secondary_text_CR_core30": c["elements"]["mode_en"]["CR_core30"],
+        "hairline_diff_p05": c["hairline_clean"]["diff_p05"],
+        "hairline_diff_median": c["hairline_clean"]["diff_median"],
+        "hairline_diff_max": c["hairline_clean"]["diff_max"],
+        "out_of_band_pixels_luma_gt10": c["out_of_band"]["pixels_luma_gt10"],
+        "out_of_band_max_rgb": c["out_of_band"]["max_rgb"],
+    }
+
+
 def main():
     before_dir = os.path.join(ROOT, "before")
     after_dir = os.path.join(ROOT, "after")
     files = sorted(os.listdir(before_dir))
     manifest = {"before_dir": "deliverables/day-skin-close/before", "after_dir": "deliverables/day-skin-close/after", "frames": []}
-    identical = True
     for name in files:
         b = os.path.join(before_dir, name)
         a = os.path.join(after_dir, name)
         bh, ah = sha256(b), sha256(a)
-        same = bh == ah
-        identical = identical and same
         manifest["frames"].append({
             "name": name,
             "before": {"path": f"deliverables/day-skin-close/before/{name}", "bytes": os.path.getsize(b), "sha256": bh},
             "after": {"path": f"deliverables/day-skin-close/after/{name}", "bytes": os.path.getsize(a), "sha256": ah},
-            "pixel_identical": same,
+            "pixel_identical": bh == ah,
         })
-    manifest["all_identical"] = identical
-    manifest["note"] = "本轮未改 render/ 代码；改前(next@62afddb)与改后(feat/day-skin-close)采样同代码，逐字节一致。"
+    manifest["changed_frames"] = [f["name"] for f in manifest["frames"] if not f["pixel_identical"]]
+    manifest["identical_frames"] = [f["name"] for f in manifest["frames"] if f["pixel_identical"]]
+    manifest["note"] = "信息层 9 形态因新增日间皮层（drawDayAtmosphere + drawDayRing 外）而改前改后不同；影片 6 帧未改，逐字节一致。"
 
     info = {}
     for form in INFO_FORMS:
-        info[form] = measure_info(os.path.join(before_dir, f"info_{form}.png"), form)
+        b = measure_info(os.path.join(before_dir, f"info_{form}.png"), form)
+        a = measure_info(os.path.join(after_dir, f"info_{form}.png"), form)
+        info[form] = {"before": b, "after": a}
     film = {}
     for t in FILM_TIMES:
-        film[t] = measure_film(os.path.join(before_dir, f"film_{t}.png"), t)
+        b = measure_film(os.path.join(before_dir, f"film_{t}.png"), t)
+        a = measure_film(os.path.join(after_dir, f"film_{t}.png"), t)
+        film[t] = {"before": b, "after": a}
 
-    c = info["T1-cruise"]
-    day_b = {
-        "claim_thresholds": {
-            "main_text_CR": 12.99,
-            "secondary_text_CR": 8.9,
-            "hairline_darkness_diff": 202.3,
-            "out_of_band": 0,
-        },
-        "sample": "surge-info.html?skin=day&form=T1-cruise&t=13 → before/info_T1-cruise.png",
-        "measured": {
-            "main_text_CR": c["elements"]["mode_zh"]["CR_median"],
-            "secondary_text_CR_median": c["elements"]["mode_en"]["CR_median"],
-            "secondary_text_CR_core30": c["elements"]["mode_en"]["CR_core30"],
-            "hairline_diff_p05": c["hairline_clean"]["diff_p05"],
-            "hairline_diff_median": c["hairline_clean"]["diff_median"],
-            "hairline_diff_max": c["hairline_clean"]["diff_max"],
-            "out_of_band_pixels_luma_gt10": c["out_of_band"]["pixels_luma_gt10"],
-            "out_of_band_max_rgb": c["out_of_band"]["max_rgb"],
-        },
-        "verdict": "PASS（均达标；next 上 D-22 钉住的是 A 版大气弥散，未发现需改的 B 版实现，故本轮不改渲染代码）",
+    thresholds = {
+        "main_text_CR": 12.99,
+        "secondary_text_CR": 8.9,
+        "hairline_darkness_diff": 202.3,
+        "out_of_band": 0,
     }
+    day_b = {
+        "claim_thresholds": thresholds,
+        "sample": "surge-info.html?skin=day&form=T1-cruise&t=13",
+        "before": box_metrics(info["T1-cruise"]["before"]),
+        "after": box_metrics(info["T1-cruise"]["after"]),
+        "verdict": "PASS（改前改后均达标；next 上 D-22 钉住的是 A 版大气弥散，未重复改底图；本轮仅新增日间皮层层次，主/次/发丝/带外仍全部 ≥ 门槛）",
+    }
+    day_b["after_pass"] = (
+        day_b["after"]["main_text_CR"] >= thresholds["main_text_CR"]
+        and day_b["after"]["secondary_text_CR_median"] >= thresholds["secondary_text_CR"]
+        and day_b["after"]["hairline_diff_p05"] >= thresholds["hairline_darkness_diff"]
+        and day_b["after"]["out_of_band_pixels_luma_gt10"] == thresholds["out_of_band"]
+    )
+
     result = {
         "spec_commit": "62afddb6fc3947867bd14888e8d0ce90c76f994b",
         "branch": "feat/day-skin-close",
@@ -317,7 +337,13 @@ def main():
     with open(out, "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=2)
         f.write("\n")
-    print(json.dumps({"written": out, "all_identical": identical, "frames": len(manifest["frames"])}, ensure_ascii=False))
+    print(json.dumps({
+        "written": out,
+        "changed_frames": len(manifest["changed_frames"]),
+        "identical_frames": len(manifest["identical_frames"]),
+        "day_b_after_pass": day_b["after_pass"],
+        "day_b_after": day_b["after"],
+    }, ensure_ascii=False, indent=1))
 
 
 if __name__ == "__main__":

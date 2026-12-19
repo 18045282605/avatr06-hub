@@ -1,0 +1,79 @@
+{
+  "day": {
+    "before": {
+      "bg_only": {
+        "mean": 227.42,
+        "std": 33.17,
+        "p05": 233.9,
+        "p95": 233.9
+      },
+      "contrast": {
+        "mode": 13.33,
+        "time": 15.68,
+        "nav": 15.68,
+        "weather": 11.23,
+        "climate": 15.68,
+        "date": 11.23
+      }
+    },
+    "after": {
+      "bg_only": {
+        "mean": 226.91,
+        "std": 33.24,
+        "p05": 218.3,
+        "p95": 236.7
+      },
+      "contrast": {
+        "mode": 13.33,
+        "time": 15.68,
+        "nav": 16.26,
+        "weather": 11.23,
+        "climate": 15.39,
+        "date": 11.23
+      }
+    }
+  },
+  "night": {
+    "before": {
+      "contrast": {
+        "time": 17.78,
+        "nav": 19.07
+      }
+    },
+    "after": {
+      "contrast": {
+        "time": 17.78,
+        "nav": 19.07
+      }
+    }
+  },
+  "ring_shape": {
+    "night_before": {
+      "bbox": [
+        759,
+        51,
+        802,
+        117
+      ],
+      "ink_px": 767
+    },
+    "day_before": {
+      "bbox": [
+        759,
+        51,
+        802,
+        118
+      ],
+      "ink_px": 1086
+    },
+    "day_after": {
+      "bbox": [
+        759,
+        51,
+        802,
+        117
+      ],
+      "ink_px": 713
+    }
+  }
+}

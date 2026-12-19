@@ -75,7 +75,8 @@ const CFG = {
   baseday:    { kind: 'day',   layout: 'nav',  baseOnly: true },
 };
 const C = CFG[MODE] || CFG.night;
-const RING_X = 781, SEAM0 = 900, SEAM1 = 940;
+const RING_X = 781, RING_BOX = [984, 42, 56, 82], SEAM0 = 900, SEAM1 = 940;
+const VOICE_STATE = params.get('voice') || '';
 
 function loadImage(src) {
   return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('load ' + src)); im.src = src; });
@@ -157,7 +158,7 @@ function scaleAlpha(canvas, [sx, sy, sw, sh], k) {
 }
 
 function buildNightLayered(inkBase) {
-  const ringBox = [984, 42, 56, 82];
+  const ringBox = RING_BOX;
   const ringSnap = snapshot(inkBase, ringBox);
   const lay = document.createElement('canvas'); lay.width = W; lay.height = H;
   const lc = lay.getContext('2d'); lc.drawImage(inkBase, 0, 0);
@@ -687,20 +688,25 @@ function drawNightRing(ringSnap, ringBox, ringX) {
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 804, H); ctx.clip();
   ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(ringSnap, dstX, by); ctx.restore();
 }
-function drawDayRing(cx, cy) {
-  ctx.save();
-  const r = 20, start = -78 * Math.PI / 180, sweep = 336 * Math.PI / 180;
-  ctx.strokeStyle = 'rgba(91,111,133,.80)'; ctx.lineWidth = 3.6; ctx.lineCap = 'butt';
-  ctx.beginPath(); ctx.arc(cx, cy, r, start, start + sweep); ctx.stroke();
-  ctx.beginPath(); ctx.rect(0, 0, 804, H); ctx.clip();
-  ctx.strokeStyle = '#0A6F5C'; ctx.lineWidth = 4.0;
-  ctx.shadowColor = 'rgba(10,111,92,.42)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1;
-  ctx.beginPath(); ctx.arc(cx, cy, r, start, start + sweep); ctx.stroke();
-  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-  ctx.fillStyle = '#0A6F5C'; font(500, 36, SAIRA); ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.fillText('9', cx, cy + 1);
-  ctx.fillStyle = '#044438'; font(400, 22, SANS); ctx.textBaseline='alphabetic';
-  ctx.fillText('绿灯', cx, 116);
+/* 日环沿用夜环 ringSnap 的像素形状（环宽/描边/数字/标签完全同源），只按日皮换色与亮度 */
+function drawDayRing(ringSnap, ringBox, ringX) {
+  const [bx, by, bw, bh] = ringBox, dx = ringX - 1012, dstX = bx + dx;
+  const tmp = document.createElement('canvas'); tmp.width = bw; tmp.height = bh;
+  const tc = tmp.getContext('2d'); tc.drawImage(ringSnap, 0, 0);
+  const im = tc.getImageData(0, 0, bw, bh), d = im.data;
+  let maxTrack = 1;
+  for (let i = 3; i < d.length; i += 4) if (d[i] > 0 && d[i] < 130 && d[i] > maxTrack) maxTrack = d[i];
+  const trackScale = 204 / maxTrack; // 日皮暗轨亮度约 0.80，几何/环宽不变
+  for (let i = 0; i < d.length; i += 4) {
+    const a = d[i + 3];
+    if (!a) continue;
+    if (a < 130) { d[i] = 91; d[i + 1] = 111; d[i + 2] = 133; d[i + 3] = Math.min(255, Math.round(a * trackScale)); }
+    else { d[i] = 10; d[i + 1] = 111; d[i + 2] = 92; }
+  }
+  tc.putImageData(im, 0, 0);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 804, H); ctx.clip();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(tmp, dstX, by);
   ctx.restore();
 }
 
@@ -736,7 +742,7 @@ function buildBackgroundCanvas(images, L) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, W, H);
   if (C.kind === 'day') {
-    ctx.fillStyle = '#E8EAEE'; ctx.fillRect(0, 0, W, H);
+    drawDayLayers(ctx);
     drawMaskedSR(images.srDay, SEAM0, SEAM1, 1042); // 实拍日 D SR 帧 1042×284 1:1
   } else {
     // 底板亮带对齐：导航对齐时间中心；共存对齐歌词中心
@@ -748,6 +754,78 @@ function buildBackgroundCanvas(images, L) {
   if (STRESS === 'band') drawStressBand(L, C.kind === 'day');
   ctx = saved;
   return bg;
+}
+
+/* ---------- 日间皮层次（A++ 日底）：天光/地平暖带/地面冷层/斜向薄雾/侧缘暗角 ---------- */
+function drawDayLayers(c) {
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, 'rgb(210,222,238)');
+  g.addColorStop(0.34, 'rgb(229,232,237)');
+  g.addColorStop(0.62, 'rgb(226,229,235)');
+  g.addColorStop(1, 'rgb(204,214,228)');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  let rg = c.createRadialGradient(2016, -120, 0, 2016, -120, 2200);
+  rg.addColorStop(0, 'rgba(248,251,255,0.40)');
+  rg.addColorStop(0.5, 'rgba(242,247,254,0.14)');
+  rg.addColorStop(1, 'rgba(245,249,255,0)');
+  c.fillStyle = rg; c.fillRect(0, 0, W, H);
+  let lg = c.createLinearGradient(0, 108, 0, 208);
+  lg.addColorStop(0, 'rgba(255,247,233,0)');
+  lg.addColorStop(0.5, 'rgba(255,247,233,0.16)');
+  lg.addColorStop(1, 'rgba(255,247,233,0)');
+  c.fillStyle = lg; c.fillRect(0, 0, W, H);
+  lg = c.createLinearGradient(0, 196, 0, H);
+  lg.addColorStop(0, 'rgba(128,148,176,0)');
+  lg.addColorStop(1, 'rgba(128,148,176,0.30)');
+  c.fillStyle = lg; c.fillRect(0, 0, W, H);
+  c.save();
+  for (const [x0, x1, a] of [[300, 760, 0.10], [1500, 1980, 0.08], [2700, 3180, 0.07]]) {
+    const sg = c.createLinearGradient(x0, 0, x1, H);
+    sg.addColorStop(0, 'rgba(255,255,255,0)');
+    sg.addColorStop(0.48, `rgba(255,255,255,${a})`);
+    sg.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = sg; c.beginPath();
+    c.moveTo(x0, 48); c.lineTo(x1, 48); c.lineTo(x1 + 380, 236); c.lineTo(x0 + 380, 236);
+    c.closePath(); c.fill();
+  }
+  c.restore();
+  lg = c.createLinearGradient(0, 0, 240, 0);
+  lg.addColorStop(0, 'rgba(120,140,170,0.16)'); lg.addColorStop(1, 'rgba(120,140,170,0)');
+  c.fillStyle = lg; c.fillRect(900, 0, 240, H);
+  lg = c.createLinearGradient(W, 0, W - 260, 0);
+  lg.addColorStop(0, 'rgba(120,140,170,0.16)'); lg.addColorStop(1, 'rgba(120,140,170,0)');
+  c.fillStyle = lg; c.fillRect(W - 260, 0, 260, H);
+}
+
+/* ---------- 语音波形条（放大版；中心线严格贴合发丝/车速条 y=172.5，中心 x=2493） ---------- */
+const VOICE_GEO = { cx: 2493, coreW: 300, fadeW: 29, yc: 172.5 };
+function drawVoiceWave(c, state, isDay) {
+  if (!state) return;
+  const { cx, coreW, fadeW, yc } = VOICE_GEO;
+  const hw = coreW / 2, x0 = cx - hw - fadeW, x1 = cx + hw + fadeW;
+  const col = isDay ? '#0A6F5C' : '#7ED7FF';
+  const peakCol = isDay ? '#0E8A73' : '#B0EAFF';
+  const failCol = isDay ? '#536274' : 'rgb(190,190,190)';
+  c.save();
+  for (let x = Math.ceil(x0); x <= Math.floor(x1); x++) {
+    const a = x < cx - hw ? (x - x0) / fadeW : x > cx + hw ? (x1 - x) / fadeW : 1;
+    if (a <= 0.002) continue;
+    let th, off;
+    if (state === 'listen') { th = 4; off = 0; }
+    else if (state === 'think') { th = 6; off = 2.5 * Math.sin((x - cx) / 18); }
+    else if (state === 'speak') { const ph = (x - cx) / 22; th = 10 + 2 * Math.sin(ph * 1.7); off = 3 * Math.sin(ph); }
+    else { th = 10; off = 0; }
+    c.globalAlpha = Math.min(1, a);
+    c.fillStyle = state === 'fail' ? failCol : col;
+    c.shadowColor = isDay ? 'transparent' : (state === 'fail' ? 'rgba(190,190,190,.45)' : 'rgba(126,215,255,.55)');
+    c.shadowBlur = isDay ? 0 : 6;
+    c.fillRect(x, yc + off - th / 2, 1.2, th);
+    if (state === 'speak' && off > 0.5) {
+      c.fillStyle = peakCol; c.globalAlpha = Math.min(1, a * 0.55);
+      c.fillRect(x, yc + off - th / 2, 1.2, 2);
+    }
+  }
+  c.restore();
 }
 
 /* ---------- 夜组装 ---------- */
@@ -775,7 +853,7 @@ function drawNightUI(images, L, inkBase, scrimInfo) {
 }
 
 /* ---------- 日组装（nav 布局） ---------- */
-function drawDayUI(images, L) {
+function drawDayUI(images, L, ringSnap) {
   const day = images.dayRef;
   const patches = [
     [2320, 0, 745, 284, Math.round(L.time - 2353)],     // 时间
@@ -799,7 +877,7 @@ function drawDayUI(images, L) {
   drawEnergyModule(Math.round(L.energy), true);
   drawNavBlockStatic(navX, 80, true);
   drawCabinCluster(Math.round(L.cluster), true, true);
-  if (!C.baseOnly) drawDayRing(RING_X, 72);
+  if (!C.baseOnly) drawDayRing(ringSnap, RING_BOX, RING_X);
 }
 
 function buildFrame(images) {
@@ -816,11 +894,14 @@ function buildFrame(images) {
   ctx.drawImage(bgCv, 0, 0);
   frameNoUi = NO_UI;
   if (!NO_UI) {
-    if (C.kind === 'day') drawDayUI(images, L);
-    else {
+    if (C.kind === 'day') {
+      const ringSnap = snapshot(buildNightInk(images.d32), RING_BOX);
+      drawDayUI(images, L, ringSnap);
+    } else {
       const inkBase = buildNightInk(images.d32);
       drawNightUI(images, L, inkBase, scrimInfo);
     }
+    if (VOICE_STATE) drawVoiceWave(ctx, VOICE_STATE, C.kind === 'day');
   }
   ctx = saved;
   frameNavX = Math.round(L.nav);

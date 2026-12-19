@@ -122,10 +122,40 @@
     });
   }
 
+  /* 日间皮层：天光/地平暖带/地面冷层/斜向薄雾/侧缘压暗；不改 A 版底板，不改文字墨色与门禁判据 */
+  function drawDayAtmosphere(c) {
+    c.save();
+    /* 低饱和层（自身 S≤12%）：天光冷灰 / 地平暖灰 / 地面冷层 / 斜向薄雾 / 侧缘压暗 */
+    let lg = c.createLinearGradient(0, 48, 0, 236);
+    lg.addColorStop(0, 'rgba(166,172,181,0.16)');
+    lg.addColorStop(0.36, 'rgba(240,239,236,0.16)');
+    lg.addColorStop(0.56, 'rgba(238,237,234,0.14)');
+    lg.addColorStop(0.72, 'rgba(196,197,200,0.10)');
+    lg.addColorStop(1, 'rgba(128,134,143,0.22)');
+    c.fillStyle = lg; c.fillRect(0, 48, W, 188);
+    lg = c.createLinearGradient(900, 0, 1120, 0);
+    lg.addColorStop(0, 'rgba(140,146,155,0.18)'); lg.addColorStop(1, 'rgba(140,146,155,0)');
+    c.fillStyle = lg; c.fillRect(900, 48, 220, 188);
+    lg = c.createLinearGradient(W, 0, W - 260, 0);
+    lg.addColorStop(0, 'rgba(140,146,155,0.20)'); lg.addColorStop(1, 'rgba(140,146,155,0)');
+    c.fillStyle = lg; c.fillRect(W - 260, 48, 260, 188);
+    for (const [x0, x1, a] of [[1080, 1380, 0.08], [2500, 2820, 0.07], [3300, 3600, 0.06]]) {
+      const sg = c.createLinearGradient(x0, 48, x1, 236);
+      sg.addColorStop(0, 'rgba(255,255,255,0)');
+      sg.addColorStop(0.5, `rgba(255,255,255,${a})`);
+      sg.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = sg; c.beginPath();
+      c.moveTo(x0, 48); c.lineTo(x1, 48); c.lineTo(x1 + 160, 236); c.lineTo(x0 + 160, 236);
+      c.closePath(); c.fill();
+    }
+    c.restore();
+  }
+
   /* ---------- 底板（轻量光场替身；只为信息层提供压暗参照） ---------- */
   function drawBackdrop(c, t, skin) {
     if (skin === 'day' && dayPlateImg) {
       c.drawImage(dayPlateImg, 0, 0, W, H);
+      drawDayAtmosphere(c);
       return;
     }
     const day = skin === 'day';
