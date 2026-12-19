@@ -62,7 +62,8 @@
         c.strokeStyle = color;
         /* 语义元素发光配额：灯环亮弧 4.5px + GO 柔光；SS=3 离屏上下文写 42（=14×SS，v16 §2.6② 原值）
          * 日间皮 D-22 / §11.1：day 关闭 shadowBlur */
-        c.shadowColor = day ? 'transparent' : (o.glowColor || RG.glow.color);
+        const glowCss = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(color);
+        c.shadowColor = day ? 'transparent' : (o.glowColor || (glowCss ? `rgba(${glowCss[1]},${glowCss[2]},${glowCss[3]},0.80)` : RG.glow.color));
         c.shadowBlur = day ? 0 : (RG.glow.blur || 42) * (o.glowMul != null ? o.glowMul : 1);
         c.stroke();
         c.restore();
@@ -75,8 +76,9 @@
     ctx.drawImage(cv, cx - half, cy - half, dst, dst);
     ctx.restore();
 
-    /* 数字：Saira 42 / 500，墨框几何居中（基线由墨框反算，画在 cy+14） */
-    if (remain != null && o.showNumber !== false) {
+    /* 数字：Saira 42 / 500，墨框几何居中（基线由墨框反算，画在 cy+14）
+     * D-21：三色中仅黄灯不出数字（无论 remainSec 是否有值都不绘制、不占位） */
+    if (remain != null && cycle !== 'amber' && o.showNumber !== false) {
       const n = Math.max(1, Math.min(9, Math.ceil(remain)));
       INFO.sprites.drawHL(ctx, 'light:' + n, cx, cy + 14, alpha, o.boostNum || 0);
     }
