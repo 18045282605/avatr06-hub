@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A++ v3 · 均匀平铺 / 合并导航块 / 歌词共存降级 / 日间</title>
+<style>
+  @font-face { font-family:'SairaLocal'; src:url('assets/saira-latin-standard-normal.woff2') format('woff2'); font-weight:100 900; font-display:swap; }
+  :root{--bg:#080b10;--panel:#0e131b;--panel2:#111823;--line:#1d2836;--line2:#263445;--text:#e8eef6;--muted:#8d9aab;--dim:#5d6b7c;--green:#7ee7b0;--amber:#ffc75a;--red:#ff6b6b;--cyan:#7fd7ff;--grey:#9aa4b2;--blue:#8db9ff;}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.65 "Noto Sans CJK SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;}
+  a{color:var(--cyan);text-decoration:none} a:hover{text-decoration:underline}
+  .wrap{max-width:1560px;margin:0 auto;padding:28px 28px 80px}
+  header{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:24px}
+  .kicker{font:600 12px/1.4 "SairaLocal",sans-serif;letter-spacing:.18em;color:var(--cyan);text-transform:uppercase;margin-bottom:10px}
+  h1{font-size:25px;line-height:1.38;margin:0 0 10px}
+  .sub{color:var(--muted);max-width:1200px}.sub b{color:#dbe6f3}
+  .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .tag{border:1px solid var(--line2);background:var(--panel);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--muted)}
+  .tag.ok{color:var(--green);border-color:rgba(126,231,176,.35)}
+  .tag.warn{color:var(--amber);border-color:rgba(255,199,90,.35)}
+  .tag.red{color:var(--red);border-color:rgba(255,107,107,.4)}
+  h2{font-size:18px;margin:34px 0 12px;padding-left:10px;border-left:3px solid var(--cyan);letter-spacing:.02em}
+  h3{font-size:14px;margin:18px 0 8px;color:var(--blue)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .lead{background:linear-gradient(135deg,rgba(126,231,176,.07),rgba(127,215,255,.05));border:1px solid rgba(126,231,176,.25);border-radius:10px;padding:15px 18px;margin-bottom:20px}
+  .lead b{color:#fff}.lead .em{color:var(--green)}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:1200px){.grid3{grid-template-columns:1fr}}
+  .shot{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .shot .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:13px}
+  .shot .hd b{font-size:13.5px}
+  .shot .thumb{background:#000;padding:6px 0}
+  .shot .thumb img{display:block;width:100%;height:auto}
+  .shot .cap{padding:8px 12px;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}
+  .crops{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:12px}
+  .crop{background:#000;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .crop img{display:block;width:100%;height:auto}
+  .crop .c{font-size:12px;color:var(--muted);padding:7px 10px;border-top:1px solid var(--line);background:var(--panel)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}
+  th{background:var(--panel2);color:#cdd8e6;font-weight:600}
+  tr.grp td{background:#0b1118;color:var(--blue);font-weight:600}
+  td.c{white-space:nowrap;text-align:center}
+  td.num{font-family:"SairaLocal",ui-monospace,monospace;white-space:nowrap}
+  .badge{display:inline-block;border-radius:4px;padding:2px 7px;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid}
+  .b-ok{color:var(--green);border-color:rgba(126,231,176,.4);background:rgba(126,231,176,.07)}
+  .b-move{color:var(--amber);border-color:rgba(255,199,90,.4);background:rgba(255,199,90,.07)}
+  .b-del{color:var(--red);border-color:rgba(255,107,107,.4);background:rgba(255,107,107,.07)}
+  .b-keep{color:var(--grey);border-color:rgba(154,164,178,.35);background:rgba(154,164,178,.06)}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px} @media(max-width:1000px){.two-col{grid-template-columns:1fr}}
+  .small{font-size:12px;color:var(--muted)}
+  code{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#0a0f16;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:#cfe0f5}
+  ul{margin:8px 0 0;padding-left:20px} li{margin:4px 0}
+  .metric{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .metric .m{background:#0b1017;border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:170px}
+  .metric .m .v{font:600 17px/1.3 "SairaLocal",sans-serif;color:#fff}
+  .metric .m .k{font-size:11px;color:var(--muted)}
+  .notice{border-left:3px solid var(--amber);background:rgba(255,199,90,.06);padding:10px 14px;border-radius:0 8px 8px 0;color:#e9d9b6;font-size:13px;margin:12px 0}
+  .warn-red{border-left:3px solid var(--red);background:rgba(255,107,107,.06);padding:10px 14px;border-radius:0 8px 8px 0;color:#f2c7c7;font-size:13px;margin:12px 0}
+  .flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted);margin-top:8px}
+  .flow span{background:#0b1017;border:1px solid var(--line);border-radius:5px;padding:3px 8px}
+  .flow span.hl{color:var(--green);border-color:rgba(126,231,176,.35)}
+  .flow span.am{color:var(--amber);border-color:rgba(255,199,90,.35)}
+  .flow span.rd{color:var(--red);border-color:rgba(255,107,107,.35)}
+  .flow i{color:var(--dim);font-style:normal}
+  footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);color:var(--dim);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">avatr06 · remote screen · D-32 A++ v3</div>
+  <h1>A++ v3 定稿：均匀平铺 · 空调收窄 + 丝线下 air 行 · 导航合并一块 · 歌词共存固定降级 · 日间同口径</h1>
+  <div class="sub">本轮定稿：① 整条内容带 <b>920–3943 均匀平铺</b>，右端留白 <b>89–92px</b>（墨/盒，与常规边距对等）；② 指令槽（箭头 + 266m + 单位；<b>无道路名</b>）与微地图合并为<b>单一导航块 500×114</b>（墨框 487×101），字号重排后融入微地图，较原两块（721–746px）缩小约 <b>32–35%</b>；③ 香氛/净化/AQI 从空调块拆出，改为<b>发丝线下方一行</b>（图标骑 y=172、文字基线 210、三点在 360px 内均分）；空调块保留<b>设定 21° + 风量 3 + 5 根风量小柱</b>（v16 样式并排，前 3 亮后 2 暗），块宽定为 <b>170px</b>；省出宽度按已认可的均匀平铺规则还给间距；④ 歌词最坏情况按固定顺序降级，<b>Step 1 = 收起丝线下 air 排</b>（右端簇 360→170，腾 190px）。</div>
+  <div class="tags">
+    <span class="tag warn">供圈选 · 非验收</span>
+    <span class="tag">2026-12-18</span>
+    <span class="tag ok">夜/日均匀档 225.2px（墨测 225–241）</span>
+    <span class="tag ok">右端留白 89–92px</span>
+    <span class="tag ok">导航块 500×114（−32–35%）</span>
+    <span class="tag ok">空调 170px（含 5 风量柱）+ 丝线下 air 行 360px</span><span class="tag red">最坏共存 Step1：收起 air 排，腾 190px</span>
+    <span class="tag">仓库只读 · 未 push</span>
+  </div>
+</header>
+
+<div class="lead">
+  <b>结论：</b>夜/日导航主行 6 块（模式 115 / 能耗 261 / 合并导航 500 / 时间 368 / 天气 293 / 右端簇 360）在 920–3943 间按<b>同一均匀间隙 225.2px</b> 铺满（墨框实测 225–241），右端留白 <b>92px（布局盒 89px）</b>；右端簇 360 = 空调块 170（设定 21° + 风量 3 + 5 根风量小柱，v16 样式并排）+ 发丝线下 air 行 360（香氛/净化/AQI 均分）。歌词最坏（12 字，墨宽 1353）+ 导航共存时执行 <b>Step 1：收起丝线下 air 排</b>（右端簇 360→170，<b>腾 190px</b>），保留天气 + 空调块，6 块按<b>均匀间隙 66.2px</b> 铺满（墨测 62–86），右端留白 90px。日间同布局、v7 色值。<span class="small">（空调块由 120 放宽到 170 以容纳 5 柱；导航/日间簇仍 360，均匀档 225.2 不变；共存档按同一规则重算为 66.2。）</span>
+</div>
+
+<h2>1 · 实拍 SR 帧 1:1 叠加合成（纯合成 / 标注版）</h2>
+<p class="small" style="margin:0 0 10px 0">把实拍 SR 帧按 <b>1:1 贴回 [0,0,1042,284]</b> 作底，上面叠当前 A++ v3 叠层：x&lt;900 全透（SR 1:1 可见）→ 900–940 渐隐 → 940–1042 由底板覆盖旧暗边。纯合成图无任何标注；标注版在顶部画标尺（x=803 / 900 / 940 / 1042），用细框圈出灯环墨框 [759,50,802,117] 与模式标墨框（左缘 920），并注明各自压了多少 SR 像素。</p>
+<div class="grid3">
+  <div class="shot">
+    <div class="hd"><b>夜 · 导航 + 实拍 SR（纯合成）</b><span><a href="composite-night-nav-pure-4032x284.png">原图</a> · <a href="composite-night-nav-annotated-4032x284.png">标注版</a></span></div>
+    <div class="thumb"><a href="composite-night-nav-pure-4032x284.png"><img src="composite-night-nav-pure-4032x284.png" alt="夜导航实拍合成纯图"></a></div>
+    <div class="cap">SR 帧：夜 D 实拍 1042×284；右端留白 92（盒 89）；均匀档 225.2。</div>
+  </div>
+  <div class="shot">
+    <div class="hd"><b>夜 · 歌词共存 + 实拍 SR（纯合成）</b><span><a href="composite-night-coex-pure-4032x284.png">原图</a> · <a href="composite-night-coex-annotated-4032x284.png">标注版</a></span></div>
+    <div class="thumb"><a href="composite-night-coex-pure-4032x284.png"><img src="composite-night-coex-pure-4032x284.png" alt="夜共存实拍合成纯图"></a></div>
+    <div class="cap">同夜 D SR 帧；最坏 12 字歌词；Step 1 收起丝线下 air 排（腾 190px）。</div>
+  </div>
+  <div class="shot">
+    <div class="hd"><b>日 · 导航 + 实拍 SR（纯合成）</b><span><a href="composite-day-nav-pure-4032x284.png">原图</a> · <a href="composite-day-nav-annotated-4032x284.png">标注版</a></span></div>
+    <div class="thumb"><a href="composite-day-nav-pure-4032x284.png"><img src="composite-day-nav-pure-4032x284.png" alt="日导航实拍合成纯图"></a></div>
+    <div class="cap">SR 帧：日 D baseline 原图左槽 1042×284；1:1 无缩放。</div>
+  </div>
+</div>
+<h3>标注版（标尺 + 墨框 + 压叠 SR 像素数）</h3>
+<div style="overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#000"><a href="composite-night-nav-annotated-4032x284.png"><img src="composite-night-nav-annotated-4032x284.png" alt="夜导航合成标注版" style="display:block;width:100%;height:auto"></a></div>
+<div style="overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#000;margin-top:12px"><a href="composite-night-coex-annotated-4032x284.png"><img src="composite-night-coex-annotated-4032x284.png" alt="夜共存合成标注版" style="display:block;width:100%;height:auto"></a></div>
+<div style="overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#000;margin-top:12px"><a href="composite-day-nav-annotated-4032x284.png"><img src="composite-day-nav-annotated-4032x284.png" alt="日导航合成标注版" style="display:block;width:100%;height:auto"></a></div>
+
+<table style="margin-top:14px">
+  <thead><tr><th style="width:110px">项</th><th>夜 D 实拍帧</th><th>日 D 实拍帧</th></tr></thead>
+  <tbody>
+    <tr><td><b>使用帧</b></td><td><code>sr-overlay-v5-review/samples/night-A-triple-v5-nav-4032x284.png</code> 的 [0,0,1042,284] 左槽（源图 4032×284，未缩放）。说明：共享盘<b>没有纯原厂夜 D 单帧</b>；该帧为实车 SR 画面 + 旧 D-32 导引/红绿灯叠层，旧红灯 1012 已被 940–1042 底板覆盖，原导引 313–812 仍在 SR 可见区。</td><td><code>sr-day-baseline/day-D-baseline-d1.png</code> 的 [0,0,1042,284] 左槽（原图 4032×284，未缩放）；纯原厂日 D baseline，无旧叠层。</td></tr>
+    <tr><td><b>分辨率 / 缩放</b></td><td>裁剪后 <b>1042×284</b>；<code>drawImage(img,0,0,1042,284)</code> 贴在 (0,0)，<b>1:1 无缩放、无重采样</b>；画布 4032×284。</td><td>裁剪后 <b>1042×284</b>；同样 1:1 贴 (0,0)，<b>无缩放</b>；画布 4032×284。</td></tr>
+    <tr><td><b>可见性</b></td><td>x&lt;900 全透显示 SR；900–940 线性渐隐（40px）；940–1042 由底板覆盖旧暗边。</td><td>同左；日 D 的 x900–1041 在原帧里已是近底色区，覆盖后无内容损失。</td></tr>
+    <tr><td><b>灯环墨框</b></td><td>[759,50,802,117]（[759..802] 全在 x≤803）；<b>压 SR 1,114 px</b>（核心墨层，100% 直接叠在 SR 车景上；透明环，框内未覆盖像素仍透出）。</td><td>[759,50,802,117] 细框（日间矢量实际墨 758–803×50–118）；<b>压 SR 1,460 px</b>（核心墨层；透明环）。</td></tr>
+    <tr><td><b>模式标墨框</b></td><td>[920,140,1035,203]（左缘 920 入 900–940 接缝带）；墨层约 <b>1,439 px</b>：x920–939 在接缝带 <b>71 px</b>（叠 SR），x940–1034 在已铺底板 <b>1,368 px</b>（底板覆盖 SR）。</td><td>[920,140,1035,203]；墨层约 <b>1,501 px</b>：x920–939 接缝带 <b>88 px</b>（叠 SR），x940–1035 在已铺底板 <b>1,413 px</b>。</td></tr>
+    <tr><td><b>环对底对比</b><br><span class="small">按实拍 SR 底重算</span></td><td>#60E2BE vs 环下夜 D SR 底（均值 RGB≈19.8,22.7,25.8；luma P10/中位/P90=12.7/19.0/41.3）：<b>中位 11.64:1 / P10 9.13:1 / min 5.72:1</b>。</td><td>#0A6F5C vs 环下日 D SR 底（≈RGB 199,205,215；luma 中位 206）：<b>中位 3.82:1 / P10 3.45 / min 3.35</b>（图形 ≥3 通过）。</td></tr>
+  </tbody>
+</table>
+
+<h2>2 · 三张样张（4032×284，点击看原图）</h2>
+<div class="grid3">
+  <div class="shot">
+    <div class="hd"><b>夜导航 A++ v3</b><span><a href="night-nav-Aplusplus-4032x284.png">原图</a></span></div>
+    <div class="thumb"><a href="night-nav-Aplusplus-4032x284.png"><img src="night-nav-Aplusplus-4032x284.png" alt="夜导航 v3"></a></div>
+    <div class="cap">均匀档 225.2；右留白 92（盒 89）；导航合并块 1746–2246；空调 170（含 5 柱）+ air 行 360；灯 781 / 模式 920 / 接缝 900–940。</div>
+  </div>
+  <div class="shot">
+    <div class="hd"><b>夜 · 歌词+导航共存（最坏 12 字）</b><span><a href="night-nav-coex-worst-4032x284.png">原图</a> · <a href="night-nav-coex-worst-marked-4032x396.png">标记版</a></span></div>
+    <div class="thumb"><a href="night-nav-coex-worst-4032x284.png"><img src="night-nav-coex-worst-4032x284.png" alt="歌词+导航共存最坏"></a></div>
+    <div class="cap">降级 Step 1：收起丝线下 air 排（腾 190px）；保留天气/空调（170 含 5 柱）；名义间隙 66.2（墨测 62–86）；右留白 90。</div>
+  </div>
+  <div class="shot">
+    <div class="hd"><b>日间 A++ v3 · v7 色值</b><span><a href="day-nav-Aplusplus-4032x284.png">原图</a></span></div>
+    <div class="thumb"><a href="day-nav-Aplusplus-4032x284.png"><img src="day-nav-Aplusplus-4032x284.png" alt="日间 v3"></a></div>
+    <div class="cap">同布局/同间隙/同接缝；<code>#E8EAEE</code> 亮底，环 <code>#0A6F5C</code> 对实拍日 D SR 底 3.82:1；右留白 92。</div>
+  </div>
+</div>
+
+<div class="crops">
+  <div class="crop"><img src="assets/v3-crop-night-nav.png" alt="合并导航块夜"><div class="c">合并导航块 500×114：箭头 56 + 266m 64/26 + 单位 m + 微地图 3×SS 路线/斑马线/终点，全部融成一块（无道路名）</div></div>
+  <div class="crop"><img src="assets/v3-crop-day-nav.png" alt="合并导航块日"><div class="c">日间合并导航块：v7 深墨线 + #0A111E / #232F40（无道路名）</div></div>
+  <div class="crop"><img src="assets/v3-crop-coex-left.png" alt="共存左段"><div class="c">共存左段：模式 920 / 能耗 / 合并导航块，均匀名义间隙 66.2px</div></div>
+  <div class="crop"><img src="assets/v3-crop-coex-right.png" alt="共存右段"><div class="c">共存右段：12 字歌词（墨宽 1353）+ 天气 + 空调块（air 排已按 Step 1 收起）</div></div>
+  <div class="crop"><img src="assets/v3-crop-cluster.png" alt="右端簇"><div class="c">右端簇：空调块 170（设定 21° + 风量 3 + 5 根风量小柱，前 3 亮后 2 暗，柱高 12/19/26/33/40px）+ 丝线下 air 行 360（香氛/净化/AQI 图标骑 y=172，文字基线 210 均分）</div></div>
+  <div class="crop"><img src="assets/v3-crop-night-ring-mode.png" alt="灯环与模式接缝"><div class="c">灯环 (781,72) 墨右缘 802≤803；模式墨左缘 920 作接缝</div></div>
+</div>
+
+<h3>最坏情况标记版</h3>
+<div style="overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#000"><a href="night-nav-coex-worst-marked-4032x396.png"><img src="night-nav-coex-worst-marked-4032x396.png" alt="共存最坏标记版" style="display:block;width:100%;height:auto"></a></div>
+
+<div class="flow">
+  <span>SR 内容 0–803</span><i>→</i><span class="hl">灯环 781（墨 759–802）</span><i>→</i><span class="am">接缝 900–940 + 模式墨 920</span>
+</div>
+
+<h2>3 · 导航合并块 / 右端簇 + 均匀平铺间距实测表</h2>
+<div class="two-col">
+  <div class="panel">
+    <h3 style="margin-top:0">导航块：从两块并列 → 单一导航块</h3>
+    <table style="font-size:12.5px">
+      <thead><tr><th>项</th><th>合并前（v2）</th><th>合并后（v3 定稿）</th></tr></thead>
+      <tbody>
+        <tr><td>形态</td><td>指令槽 317 + 间距 26–48 + 微地图 404 并列</td><td><b>单块 500×114</b>（墨框 487×101；高度由 150 收紧 −36）</td></tr>
+        <tr><td>宽度</td><td class="num">721 墨宽 / 746 跨栏间距 span</td><td class="num"><b>500 块宽 / 487 墨宽</b>（−32%～−35%）</td></tr>
+        <tr><td>266m</td><td>Saira 88 / 500，单位 m 20</td><td>Saira <b>64</b> / 500，单位 m <b>26</b>（夜蓝柔光 14px）</td></tr>
+        <tr><td>转向箭头</td><td>88×88（线宽 2）</td><td><b>56×56</b>（同比例缩放，线宽 2，3×SS）</td></tr>
+        <tr><td>道路名</td><td>早前已定删除</td><td><b>不出</b>；只留箭头 + 266m + 单位；腾出的高度/宽度还给块内间距：箭头→266 12→28px、文字簇→路线区约 +16px</td></tr>
+        <tr><td>微地图</td><td>406×135 占位在右</td><td><b>500×114</b> 3×SS 路网/路线/斑马线/终点；文字与路线同处一块</td></tr>
+        <tr><td><b>右端簇</b></td><td>气候 202（设定/风量+5柱）与空气 222（香氛/净化/AQI）并列两块</td><td><b>空调块 170</b>（设定 21° + 风量 3 + 5 根风量小柱并排，前 3 亮后 2 暗，柱高 12/19/26/33/40px，柱宽 11 / 间距 6，v16 样式）+ <b>丝线下 air 行 360</b>（香氛/净化/AQI 图标骑 y=172、文字基线 210，三点在簇内均分）；不再独立成块</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="panel">
+    <h3 style="margin-top:0">均匀平铺规则与四档归类说明</h3>
+    <ul>
+      <li>内容带 <b>920–3943</b>（左起模式墨左缘 920；右起簇右缘 3943）；右端留白 <b>92px（墨）/ 89px（盒）</b>（≈常规 88，≤安全边 3944）。</li>
+      <li>夜/日导航主行 6 块：模式 115 / 能耗 261 / 导航 500 / 时间 368 / 天气 293 / 右端簇 360；<b>同一均匀间隙 225.2px</b>（墨框实测 225–241，差值为字形/图元侧边距）。</li>
+      <li>共存最坏 6 块（Step 1 后）：模式 115 / 能耗 261 / 导航 500 / 歌词 1353 / 天气 293 / 空调 170；<b>同一均匀间隙 66.2px</b>（墨框实测 62–86）。</li>
+      <li><b>四档归类</b>：24/32 仍只用于模块内贴附与同栏行距；跨模块均匀值 225.2px（夜/日）与 66.2px（共存最坏）均<b>超过 64 档上限，归 64+ 均匀拉伸档</b>（均 ≥48 下限）。177 已获认可，但因拆出 air 行 + 空调收窄，省出宽度按同一均匀规则回填，均匀档自动重算。</li>
+      <li>air 行图标骑在发丝线 y=172 上、文字基线 210（y&gt;172），与天气下排同法；空调块在发丝线上方 170px 宽（5 柱不缩小，保留 v16 柱高/档位）。夜/日簇仍为 360px（air 行定宽），故主行均匀档 225.2px 不变。</li>
+    </ul>
+  </div>
+</div>
+
+<h3>均匀平铺间距实测表（元素墨框，±2px 侧边距；含右端留白）</h3>
+<table>
+  <thead><tr><th>样张</th><th style="width:170px">相邻模块</th><th style="width:105px">实测墨边</th><th style="width:90px">名义/盒</th><th style="width:150px">四档归类</th><th>位置（x 范围）</th></tr></thead>
+  <tbody>
+    <tr class="grp"><td colspan="6">夜导航 v3 定稿（无歌词）· 最小间隙 225 / 最大 241 / 右端留白 92（墨）· 89（盒）</td></tr>
+    <tr><td>夜导航</td><td>模式 → 能耗</td><td class="num">225</td><td class="num">225.2</td><td><span class="badge b-move">64+ 均匀 225</span></td><td class="num">920–1035 → 1260–1521</td></tr>
+    <tr><td>夜导航</td><td>能耗 → 合并导航块</td><td class="num">231</td><td class="num">225.2</td><td><span class="badge b-move">64+ 均匀 225</span></td><td class="num">1260–1521 → 块 1746–2246（墨 1752–2239）</td></tr>
+    <tr><td>夜导航</td><td>合并导航块 → 时间</td><td class="num">233</td><td class="num">225.2</td><td><span class="badge b-move">64+ 均匀 225</span></td><td class="num">块 1746–2246 → 2472–2840</td></tr>
+    <tr><td>夜导航</td><td>时间 → 天气</td><td class="num">225</td><td class="num">225.2</td><td><span class="badge b-move">64+ 均匀 225</span></td><td class="num">2472–2840 → 3065–3358</td></tr>
+    <tr><td>夜导航</td><td>天气 → 右端簇（air 行/空调）</td><td class="num">241</td><td class="num">225.2</td><td><span class="badge b-move">64+ 均匀 225</span></td><td class="num">3065–3358 → 簇 3583–3943（墨 3599–3940）</td></tr>
+    <tr><td>夜导航</td><td><b>右端留白</b>（簇右缘→屏右 4032）</td><td class="num"><b>92</b></td><td class="num">盒 89</td><td><span class="badge b-keep">≈常规 88</span></td><td class="num">墨 3940 / 盒 3943 → 4032（≤安全边 3944）</td></tr>
+
+    <tr class="grp"><td colspan="6">夜 · 歌词+导航共存最坏（12 全角字，墨宽 1353；Step 1 收起 air 排，空调 170 含 5 柱）· 最小间隙 62 / 最大 86 / 右端留白 90</td></tr>
+    <tr><td>共存最坏</td><td>模式 → 能耗</td><td class="num">62</td><td class="num">66.2</td><td><span class="badge b-ok">64+（≈66）</span></td><td class="num">920–1035 → 1097–1358</td></tr>
+    <tr><td>共存最坏</td><td>能耗 → 合并导航块</td><td class="num">68</td><td class="num">66.2</td><td><span class="badge b-ok">64+（≈66）</span></td><td class="num">1097–1358 → 块 1428–1928（墨 1426–1913）</td></tr>
+    <tr><td>共存最坏</td><td>合并导航块 → 歌词</td><td class="num">74</td><td class="num">66.2</td><td><span class="badge b-ok">64+（≈66）</span></td><td class="num">块 1428–1928 → 歌词 1987–3340（等宽 1353）</td></tr>
+    <tr><td>共存最坏</td><td>歌词 → 天气</td><td class="num">78</td><td class="num">66.2</td><td><span class="badge b-ok">64+（≈66）</span></td><td class="num">歌词 → 天气 3418–3711</td></tr>
+    <tr><td>共存最坏</td><td>天气 → 空调块（含 5 柱，右对齐）</td><td class="num">86</td><td class="num">66.2</td><td><span class="badge b-ok">64+（≈66）</span></td><td class="num">3418–3711 → 空调 3797–3942（块 3773–3943）</td></tr>
+    <tr><td>共存最坏</td><td><b>右端留白</b>（空调右缘→屏右）</td><td class="num"><b>90</b></td><td class="num">盒 89</td><td><span class="badge b-keep">≈常规 88</span></td><td class="num">3942 → 4032</td></tr>
+    <tr><td>共存最坏</td><td colspan="5">名义均匀 66.2px（墨测 62–86，均 ≥48 规范下限）；air 排已按 Step 1 收起（右端簇 360→空调 170，腾 190px；空调块 170 含设定 21°/风量 3/5 柱）。</td></tr>
+
+    <tr class="grp"><td colspan="6">日间 v3 定稿（无歌词）· 最小间隙 225 / 最大 241 / 右端留白 92</td></tr>
+    <tr><td>日间</td><td>模式→能耗 / 能耗→导航 / 导航→时间 / 时间→天气 / 天气→右端簇</td><td class="num">226 / 231 / 233 / 225 / 241</td><td class="num">225.2</td><td><span class="badge b-move">64+ 均匀 225</span></td><td class="num">同夜导航坐标（模式 920…簇 3943）</td></tr>
+    <tr><td>日间</td><td><b>右端留白</b></td><td class="num"><b>92</b></td><td class="num">盒 89</td><td><span class="badge b-keep">≈常规 88</span></td><td class="num">墨 3940 / 盒 3943 → 4032</td></tr>
+  </tbody>
+</table>
+
+<div class="notice"><b>关于“落在 24/32/48/64 哪一档”的如实回答：</b>均匀平铺后跨模块间隙为单一均匀值：夜/日导航 <b>225.2px</b>、共存最坏 <b>66.2px</b>，两者都<b>超过 64 档上限，统一归 64+ 均匀拉伸档</b>（墨测 225–241 / 62–86，全部 ≥48 下限）。24/32 仍只用于模块内贴附与同栏行距。空调块由 120 放宽到 170 以恢复 5 柱；导航/日间簇仍 360、均匀档保持 225.2，共存档按同一均匀规则重算为 66.2。</div>
+
+<h2>4 · 歌词最长 + 导航共存：固定降级顺序（从最右往左，已更新 Step 1）</h2>
+<div class="two-col">
+  <div class="panel">
+    <h3 style="margin-top:0">固定降级顺序表（按信息优先级）</h3>
+    <table style="font-size:12.5px">
+      <thead><tr><th style="width:52px">步骤</th><th>收什么（从最右往左）</th><th style="width:100px">释放宽度</th><th style="width:95px">累计块宽</th><th>触发 / 优先级理由</th></tr></thead>
+      <tbody>
+        <tr><td class="c"><b>0</b></td><td>不减：右端簇 360（空调 170 + air 行 360）+ 天气保留</td><td class="num">0</td><td class="num">0</td><td>歌词 ≤11 全角字（≤~1237）：均匀间隙 ≥48px，不触发；12 字（1353）时仅 28px &lt;48 → Step 1</td></tr>
+        <tr style="background:rgba(255,107,107,.05)"><td class="c"><b>1</b></td><td><b>收起发丝线下面 air 排</b>：香氛 未接 / 净化 未接 / AQI 42·优（3 项整排收掉；不再独立成块）</td><td class="num"><b>190 px</b><br><span class="small">簇 360→空调 170</span></td><td class="num"><b>190</b></td><td><b>本档已执行</b>（12 字压测）：最右、最低优先级的丝线下排；收后保留天气 + 空调块，均匀间隙 66.2（墨测 62–86）</td></tr>
+        <tr><td class="c"><b>2</b></td><td><b>收空调块</b>：设定 21° / 风量 3 / 5 柱（整块 170px）</td><td class="num">170 px</td><td class="num">360</td><td>次右；设定/风量可在中控调，驾驶必需性低于天气；约 ≥14 全角字触发</td></tr>
+        <tr><td class="c"><b>3</b></td><td><b>收天气 W2 整组</b>：小雨 / 18°C / 最低最高 + 图标（293px）</td><td class="num">293 px</td><td class="num">653</td><td>右组最后让位；天况/外温与驾驶情境相关最高</td></tr>
+        <tr><td class="c"><b>4</b></td><td>歌词自身：104 → 96 → 88 → 单行省略</td><td class="num">—</td><td class="num">—</td><td>右组已空仍放不下时的兜底；固定左块（模式/能耗/导航）永不让位</td></tr>
+      </tbody>
+    </table>
+    <div class="small" style="margin-top:8px">减法按表顺序“整排/整块”从最右往左触发，不临场挑单个元素。air 排收掉后不再独立成块，其余顺序（空调 → 天气 → 歌词兜底）不变。</div>
+  </div>
+  <div class="panel" style="border-color:rgba(255,107,107,.3)">
+    <h3 style="margin-top:0;color:var(--red)">最坏情况样张（已执行 Step 1）</h3>
+    <ul>
+      <li><b>压测字符串</b>：<code>我把夜色折成一条星河慢走</code>（12 个全角字；104px Noto 300 +.10em；墨宽 <b>1353px</b>，较 8 字样张 899px 加长 50%）。</li>
+      <li><b>本档收起</b>：发丝线下面 air 排（香氛 未接 / 净化 未接 / AQI 42·优），右端簇 360→空调 170 → <b>腾出 190px</b>。</li>
+      <li><b>保留</b>：模式标 / 能耗 / 合并导航块 / 歌词（主句 + 下一句） / 天气 W2 / 空调块（设定 21° + 风量 3 + 5 风量柱）；歌名纯文字在天气上方 74 轨。</li>
+      <li><b>结果</b>：6 块均匀平铺 920–3943，名义间隙 <b>66.2px</b>（墨测 62–86，≥48 下限）；右端留白 <b>90px（墨）/ 89px（盒）</b>。</li>
+      <li><b>对比导航态</b>：歌词不出现时右端簇完整（空调 170 + air 行 360、三点均分）；歌词出现且超阈值时先收 air 排，按固定表继续。</li>
+    </ul>
+    <div class="small">标记版见上方“最坏情况标记版”图（已标：收起 air 排、腾出 190px、保留项与均匀档）。</div>
+  </div>
+</div>
+
+<h2>5 · 承接口径（不变项）与证据边界</h2>
+<div class="two-col">
+  <div class="panel" style="border-color:rgba(126,231,176,.3)">
+    <h3 style="margin-top:0;color:var(--green)">承接上一轮收口口径（未变）</h3>
+    <ul>
+      <li><b>红绿灯</b>：环心 (781,72)，墨层 [759,50,802,117]，右缘 802 ≤ 803；透明环保留 SR 底图；克制 GO 柔光（夜 6px α0.36 + 14px α0.08，裁 x≤803；日 #0A6F5C 对实拍日 D SR 底 3.82:1）。</li>
+      <li><b>接缝 = 模式</b>：模式墨层左缘 920 压在 900–940 接缝带；背景渐隐 900→940 跟随；洞 mask 900 + 40px 羽化。</li>
+      <li><b>动态回退规则</b>：900–940 进墨 → 940→980；940–1040 进墨 → 退回 A 1042；夜 P/R 待实车补验。</li>
+      <li><b>微地图暗衬 0.58</b> 保留、无可见卡片边；<b>体感/湿度/风力不加</b>（只要基础温度）。</li>
+      <li><b>底板亮带</b> 随新时间锚 2511（夜导航）对齐：右移 496；共存无时间、亮带对齐歌词中心≈2644：右移 629（见渲染源）。</li>
+    </ul>
+  </div>
+  <div class="panel">
+    <h3 style="margin-top:0">证据边界 / 备注</h3>
+    <ul>
+      <li>夜 D 安全线依据来自 r4 baseline + 共享盘 A‴ v4/v5 同 SR 基帧；日 D/P baseline 已核 x900–1041 无内容；<b>夜 P/R 独立帧缺失</b>，待实车补验。</li>
+      <li>道路名按早前删除清单<b>保持删除</b>，不在合并导航块内；只留箭头 + 266m + 单位。块外框占位保持 500×114（若宽度再收紧会改变均匀间隙或右端留白，故本轮只收紧高度与块内间距）。</li>
+      <li>微地图 / 能耗曲线为显式占位数据；样张供圈选、非验收；未改业务源码、未 push。</li>
+      <li>合并块与原两块宽度：原指令槽 ink 317 + 微地图 404（跨栏 span 746）；现合并块 500×114（墨框 487×101），无道路名。右端簇：空调 170（设定/风量/5 柱，恢复 v16 柱高与档位）+ 丝线下 air 行 360（三点均分），空调块由 202 收到 170。</li>
+    </ul>
+  </div>
+</div>
+
+
+<h2>6 · 缺失清单（定稿 A++ vs v16 完全自绘）与本地模型交接包</h2>
+<p class="small" style="margin:0 0 10px 0">对比口径：本次定稿夜/日 A++（静态底板占位 + 代码层矢量/墨层合成）逐层对 v16 完全自绘版本。归属只分两类：<b>背景渲染</b>（交本地模型）与<b>代码层</b>（渲染/叠层实现）；优先级 P0 = 定稿最影响氛围质感、先补，P1 = 值得补但可控，P2 = 锦上添花/可不动。样张为静态 2D，不含动态成本。</p>
+
+<h3>6.1 背景氛围层（按层）</h3>
+<table>
+  <thead><tr><th style="width:56px">优先级</th><th style="width:150px">层</th><th style="width:150px">现状</th><th>缺什么</th><th style="width:170px">值不值得补</th><th style="width:100px">归属</th></tr></thead>
+  <tbody>
+    <tr><td><span class="badge b-red">P0</span></td><td><b>背景远景</b></td><td>部分：静态旧底板占位，仅模糊夜景/暗块</td><td>清晰远景光源、天际/城市地平线、大气透视、景深梯度；v16 的远处发光体与体积雾几乎没有</td><td>值得，优先补（决定氛围第一眼）</td><td><b>背景渲染</b></td></tr>
+    <tr><td><span class="badge b-red">P0</span></td><td><b>背景中景</b></td><td>部分：底板有模糊车/建筑轮廓与暗带</td><td>中景层次分离、明暗节奏、老人认可的「星河/夜景」纵深；当前亮带仅作时间锚（中心 2511）且偏平</td><td>值得，优先补</td><td><b>背景渲染</b></td></tr>
+    <tr><td><span class="badge b-move">P1</span></td><td><b>背景近景</b></td><td>无（洞外无近景；SR 洞内由原车 SR 车景承担）</td><td>洞外近景路沿/车漆/地面反光/微前景遮挡；注意 x&lt;900 为 SR 原画，不可覆盖</td><td>可补但仅限 x≥900 背景层，别怼到 UI 墨框</td><td>背景渲染</td></tr>
+    <tr><td><span class="badge b-red">P0</span></td><td><b>光晕 / 内发光</b></td><td>部分：模式双柔光、266 蓝柔光、灯环 GO 柔光、歌词暖光、旧图零星光点</td><td>背景舞台光/体积 bloom 场、时间/天气/能耗内发光、空调/air 微光、全局光滚降；当前光只贴在字上、不进入环境</td><td>值得，优先补背景 bloom，元素内发光按需</td><td>背景渲染 + 代码层</td></tr>
+    <tr><td><span class="badge b-move">P1</span></td><td><b>材质（玻璃/磨砂/金属/路面反光）</b></td><td>无：底色纯黑/纯灰，元素无玻璃磨砂底托、金属高光、路面反光；微地图只有暗衬</td><td>玻璃/磨砂透光底、金属拉丝高光、路面湿反光；注：卡片底属代码层，路面/金属/环境反光属背景渲染</td><td>值得补，但不要加可见卡片边（既有口径）</td><td>背景渲染 + 代码层</td></tr>
+    <tr><td><span class="badge b-move">P1</span></td><td><b>投影与接触阴影</b></td><td>无：文字/图标直接浮在背景上，无落地/接触暗</td><td>文字微投影（夜）、元素与背景接触阴影、底板上的柔和落影</td><td>值得，轻量补；重影会糊字</td><td>代码层（字）+ 背景渲染（环境）</td></tr>
+    <tr><td><span class="badge b-move">P1</span></td><td><b>颗粒 / 噪点</b></td><td>无控制：矢量+合成过干净，旧底板仅有不可控噪声</td><td>统一细颗粒（film grain 约 2–4%）、暗部防 banding 抖动</td><td>值得，成本低、提质感明显</td><td>背景渲染 / 统一后处理</td></tr>
+    <tr><td><span class="badge b-red">P0</span></td><td><b>色彩分级</b></td><td>部分：夜冷蓝黑 + 青绿灯环；日 v7 浅灰蓝；缺统一 LUT</td><td>统一冷暖对比、高光滚降、暗部青蓝倾向、日间空气感；v16 的整幅色彩气质目前只靠零散色值</td><td>值得，优先补统一 LUT</td><td>背景渲染 / 后处理</td></tr>
+    <tr><td><span class="badge b-move">P1</span></td><td><b>边缘光（rim light）</b></td><td>无：元素无内亮边/轮廓光；灯环/箭头只有柔光</td><td>元素/环境轮廓光、车模/建筑边光、发丝线微辉光</td><td>适度补；别改元素墨框/颜色对比</td><td>背景渲染 + 代码层</td></tr>
+    <tr><td><span class="badge b-keep">P2</span></td><td><b>粒子 / 流光</b></td><td>无：动态粒子、流光、星点轨迹全无</td><td>体积粒子/星屑、路线流光、雨滴/雾气流光（静态可轻量）</td><td>锦上添花；动效成本高，静态样张可轻粒子，勿压字</td><td>背景渲染</td></tr>
+  </tbody>
+</table>
+
+<h3>6.2 逐元素：各自丢了什么</h3>
+<table>
+  <thead><tr><th style="width:88px">元素</th><th style="width:190px">现状（定稿已有）</th><th>丢了什么</th><th style="width:160px">值不值得补</th><th style="width:100px">归属</th><th style="width:56px">优先级</th></tr></thead>
+  <tbody>
+    <tr><td><b>模式标</b></td><td>「舒适」48px + COMFORT 13px + 双层柔光（#8EE9BF 系），墨框 920–1035</td><td>玻璃/磨砂底托、接触阴影、边缘光、微纹理；v16 的发光底座感</td><td>小补；主墨与柔光已够，别破坏 920 接缝锚</td><td>代码层</td><td><span class="badge b-keep">P2</span></td></tr>
+    <tr><td><b>能耗</b></td><td>14.2 / 能耗 / kWh/100km + 底部占位曲线；x1260–1521</td><td>真实能耗曲线（现显式占位、信号未接）、曲线渐变描边/内发光、曲线下暗衬</td><td>数据接入值得；纯视觉微光可缓</td><td>代码层</td><td><span class="badge b-move">P1</span></td></tr>
+    <tr><td><b>合并导航块</b></td><td>500×114 单块：箭头 56×56 + 266 64px + m 26px + 3×SS 微地图 + 夜蓝柔光 + 暗衬 0.58；无道路名</td><td>玻璃/磨砂底托、路线流光/渐变、箭头内发光、边缘光、真实路网纹理、玻璃高光；缺可见卡片边（按口径不做）</td><td>路线渐变/流光与箭头微光值得补；磨砂底需与背景联动，不做可见边</td><td>代码层（微地图/箭头）+ 背景渲染（环境反光）</td><td><span class="badge b-move">P1</span></td></tr>
+    <tr><td><b>时间</b></td><td>21:47 + 日期/到站预告（2 行），x2472–2840</td><td>数字内发光/高光滚降、冒号呼吸/细节、日期分隔微纹理</td><td>轻补即可，现状已清晰</td><td>代码层</td><td><span class="badge b-keep">P2</span></td></tr>
+    <tr><td><b>歌词</b></td><td>主句 104px 暖光（blur 24）+ 下一句 34px + 歌名 20px；12 字墨宽 1353</td><td>逐字高亮/流光、局部暗衬或渐变蒙版（长句压亮带时）、字面微高光；无底托</td><td>局部暗衬/逐字渐变值得补（最坏共存压亮带时可读性）</td><td>代码层</td><td><span class="badge b-move">P1</span></td></tr>
+    <tr><td><b>天气</b></td><td>18°C / 小雨 / 最低最高 / 雨雾图标 / 夜间·雾屿，x3065–3358</td><td>图标微光、雨滴粒子/雾气流光、温度高光、图标磨砂/玻璃感；v16 天气区的空气感</td><td>雨雾氛围值得（背景渲染），图标微光可选</td><td>背景渲染 + 代码层</td><td><span class="badge b-move">P1</span></td></tr>
+    <tr><td><b>空调</b></td><td>170px：设定 20 + 21° 34px + 风量 3 + 5 柱（12/19/26/33/40，前 3 亮）</td><td>风柱渐变高光/内发光、温度数字微光、柱体玻璃底托、接触阴影</td><td>轻补风柱高光可选；参数已冻结不乱缩</td><td>代码层</td><td><span class="badge b-keep">P2</span></td></tr>
+    <tr><td><b>air 行</b></td><td>360px 丝线下三图标（骑 y=172）+ 标签基线 210 均分</td><td>图标微发光、未接态语义化弱化（斜线/虚线）、AQI 语义色、与丝线的微接触影</td><td>AQI 语义色/未接弱化可选；勿改 360 均分与 y</td><td>代码层</td><td><span class="badge b-keep">P2</span></td></tr>
+    <tr><td><b>红绿灯</b></td><td>环心 (781,72)，透明环 #60E2BE 夜 / #0A6F5C 日 + 克制 GO 柔光；9/绿灯</td><td>立体玻璃环质感、外圈 bloom 呼吸、环内高光细节；当前是 v16 墨层着色+克制柔光，非立体灯</td><td>轻 bloom 可选；透明环/压 SR 1,114 像素/环色冻结</td><td>代码层</td><td><span class="badge b-move">P1</span></td></tr>
+    <tr><td><b>发丝线</b></td><td>y=172.5 1px：夜白 .12 / 日深 .52，穿过右端簇</td><td>沿线微辉光/渐变、刻度/节点质感、与 air 图标接触处的微光</td><td>微辉光可交背景层轻补；位置/粗细/颜色冻结</td><td>代码层 + 背景渲染</td><td><span class="badge b-keep">P2</span></td></tr>
+  </tbody>
+</table>
+
+<div class="notice"><b>结论要点：</b>缺得最多、最影响「氛围感」的是<b>背景渲染层</b>——远景/中景纵深、统一 bloom/光场、玻璃金属路面材质、统一色彩分级（P0）；元素层多数是「已可读、缺立体微光与底托」（P1/P2）。优先把背景层交本地模型自由发挥；代码层先补<b>歌词局部暗衬、导航路线渐变/流光、能耗真数据</b>三项即可。</div>
+
+<h3>6.3 本地模型交接包（zip 已放工作区）</h3>
+<div class="panel">
+  <p style="margin:0 0 8px 0"><b>zip 绝对路径：</b><code>/workspace/avatr06-hub-7bqy4iuh/deliverables/d32-v16-ab/v16-aplusplus-handoff.zip</code>（1,558,793 字节，含 A-plusplus-final.json）</p>
+  <ul>
+    <li><a href="handoff/定稿参数表.md">定稿参数表.md</a>（全部坐标/字号/颜色/间距/降级顺序/洞 mask 900+40px/接缝 900–940，标冻结项）</li>
+    <li><a href="handoff/底图_夜_4032x284.png">底图_夜_4032x284.png</a> · <a href="handoff/底图_日_4032x284.png">底图_日_4032x284.png</a></li>
+    <li><a href="handoff/参考_夜_定稿合成_4032x284.png">参考_夜_定稿合成_4032x284.png</a> · <a href="handoff/参考_日_定稿合成_4032x284.png">参考_日_定稿合成_4032x284.png</a></li>
+    <li><a href="handoff/提示词.md">提示词.md</a>（权限已放开：默认 A 守定稿 + B 放开两组，技术底线不变） · <a href="handoff/回执模板.md">回执模板.md</a> · <a href="handoff/A-plusplus-final.json">A-plusplus-final.json</a>（定稿参数结构化，供代码直接读）</li>
+  </ul>
+  <p class="small" style="margin:8px 0 0 0">已同步拷贝到共享盘 <code>/trae/shared/agv2_ac275a347a2bef9bdf3a0106dbf936d2821755f1/aplus-handoff/</code>（8 个包内文件 + 新 zip，字节数与 sha256 已核对一致；提示词已更新为 A 守定稿 / B 放开双组）。提示词硬约束：4032×284、sRGB、内容带 y∈[48,236)、发丝线 y=172.5、SR 洞区 x&lt;900 透明或可被覆盖、不得移动元素位置、不得改字号与冻结值。底图已含当前占位背景与 SR 1:1；参考合成图含实拍 SR 帧。</p>
+</div>
+
+<h3>6.4 代码层三项已补（2026-12-18 · 本地分支 <code>feat/aplus-code-layer</code>，未 push）</h3>
+<div class="panel">
+  <p style="margin:0 0 8px 0">在 <code>render-v3.html</code> 上补三项代码层，排列/坐标/字号/间距/四态与冻结值（4032×284、60fps、发丝线 y=172.5、SR 洞 900+40px 羽化）未动。改前样张 = 原渲染源输出，与既有定稿样张逐像素一致。</p>
+  <table>
+    <thead><tr><th style="width:130px">项</th><th>实现与实测</th><th style="width:250px">样张（改前 / 改后）</th></tr></thead>
+    <tbody>
+      <tr><td><b>① 歌词局部暗衬</b></td><td>WCAG 2.1 门控：字形行框外扩 10px 邻域最小对比 &lt;4.5:1 才启用；横向 40px / 纵向 15–24px 软羽化蒙版，无卡片边；发丝线 y∈[171,174) 排除（不量不压）。<b>12 字最坏共存</b>：正文 8.08→14.51:1、邻域 1.21→4.80:1；<b>亮带压字压测</b>：正文 1.15→4.80:1、邻域 1.15→4.80:1（均 ≥4.5:1）。深色背景单测：门控不启用。</td><td><a href="code-layer/crop-night-coex-lyric-before-after.png">共存歌词 改前/改后</a><br><a href="code-layer/crop-stressband-lyric-before-after.png">亮带压字 改前/改后</a><br><a href="code-layer/after-night-coex-worst-4032x284.png">after 全幅 4032×284</a></td></tr>
+      <tr><td><b>② 导航路线渐变 + 流光</b></td><td>500×114 合并块内路线单路径渐变描边（夜：暖奶油→白→强调青 #7ED7FF；日：深墨 0.58→0.96），叠 6s 周期慢流光（64px 拖尾，单路径 + 沿线渐变，无分段接缝）。连续性实测：头步进 1.01px/帧（期望 1.01）、加速度 0、周期端点可见 α=0、拐点连续性误差 0.1px。性能：同步 240 帧平均 0.015ms/帧；headless rAF 60fps（p50 16.7ms / p95 16.8ms），逐帧绘制均值 0.079ms。箭头夜内发光 rgba(190,216,255,.30)/blur 4 裁在 56×56 盒内，日间无柔光。</td><td><a href="code-layer/crop-night-nav-before-after.png">夜导航块 改前/改后</a><br><a href="code-layer/crop-day-nav-before-after.png">日导航块 改前/改后</a><br><a href="code-layer/after-night-nav-4032x284.png">after 夜全幅</a> · <a href="code-layer/after-day-nav-4032x284.png">after 日全幅</a></td></tr>
+      <tr><td><b>③ 能耗真数据</b></td><td>核查现有信号清单（<code>avatr06-surge/assets/seed.txt</code> 124 项 + SignalEngine 的 VEHICLE_SIGNAL / VSS / 驾驶模式通道 + 卡片墙接口规格）：<b>无 kWh/100km、瞬时/累计电耗通道</b>（仅有电池容量/充放电电流电压/续航）。落 <code>window.INFO_DATA.energy</code>（<code>EnergySignalV1</code>）+ <code>window.setInfoData()</code> 接口；默认渲染「能耗 / 未接 / kWh/100km + 中性虚线基线 + 能耗曲线 · 未接」，<b>不再显示 14.2 或假曲线</b>；schema/status/非有限/越界/类型错全部回退未接。</td><td><a href="code-layer/crop-night-energy-before-after.png">夜能耗 改前/改后</a><br><a href="code-layer/crop-day-energy-before-after.png">日能耗 改前/改后</a></td></tr>
+    </tbody>
+  </table>
+  <p class="small" style="margin:10px 0 0 0">冻结校验：改前/改后 diff 仅落在能耗区、导航块、歌词暗衬区；<code>x&lt;1042</code>（SR 洞）0 diff、带外 y&lt;48 / y≥236 0 diff、发丝线 y=172 行除 nav 块路线外 0 diff（歌词区 rows 171–173 0 diff）。完整数据与未验项见 <a href="../../docs/changes/20261218-info-layer.md">docs/changes/20261218-info-layer.md</a> 与 <a href="code-layer/metrics.json">code-layer/metrics.json</a>。复现参数：<code>render-v3.html?mode=coex&amp;stress=band</code>（亮带压字）、<code>?lyric=none</code>（仅背景+蒙版量测）、<code>?scrim=off</code>（关暗衬）、<code>?anim=1</code>（流光 rAF）。</p>
+</div>
+
+<footer>
+  文件：<a href="night-nav-Aplusplus-4032x284.png">夜导航 v3 4032×284</a> · <a href="night-nav-coex-worst-4032x284.png">夜歌词+导航共存（最坏 12 字）</a> · <a href="night-nav-coex-worst-marked-4032x396.png">共存最坏标记版</a> · <a href="day-nav-Aplusplus-4032x284.png">日间 v3 4032×284</a> · 渲染源 <a href="render-v3.html">render-v3.html</a><br>
+  基准：v16 规格 @ <code>spec/info-layer-v16</code> / <code>11e6a4d</code>；D-32 规格 §4.10 / §11.7 + v5/v6/v7 样张；背景：<code>sr-old-bg/source.md</code> 指向纯底板 t=13.000s；r4 baseline：内容 bbox≈803，934–1041 恒 RGB(8,10,10)。<br>
+  旧 A / 旧 A+（x1042 压暗）已作废；A++ v3 排布已定稿（「暂时就这样排布」）；缺失清单与交接包见 §6。
+</footer>
+
+</div>
+</body>
+</html>

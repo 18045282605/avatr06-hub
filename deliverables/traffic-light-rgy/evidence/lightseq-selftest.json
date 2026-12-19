@@ -1,0 +1,44 @@
+{
+ "durationSec": 4,
+ "fps": 60,
+ "frames": 240,
+ "crossfadeMs": 300,
+ "crossfadeFrames": 18,
+ "maxDeltaAlpha": 0.055556,
+ "maxDeltaAlphaPercent": 5.556,
+ "maxDeltaAlpha255": 14.17,
+ "deltaAlphaUnder40": true,
+ "amberSample": {
+  "t": 1.45,
+  "key": "amber",
+  "remainSec": 4,
+  "showNumber": false,
+  "alpha": {
+   "green": 0,
+   "amber": 1,
+   "red": 0
+  }
+ },
+ "steps": [
+  {
+   "key": "green",
+   "t": 0.4,
+   "frame": 24
+  },
+  {
+   "key": "amber",
+   "t": 1.45,
+   "frame": 87
+  },
+  {
+   "key": "red",
+   "t": 2.45,
+   "frame": 147
+  },
+  {
+   "key": "green",
+   "t": 3.55,
+   "frame": 213
+  }
+ ]
+}

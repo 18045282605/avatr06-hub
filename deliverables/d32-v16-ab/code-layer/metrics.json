@@ -1,0 +1,259 @@
+{
+  "generated": "2026-12-18",
+  "render": "deliverables/d32-v16-ab/render-v3.html",
+  "canvas": [
+    4032,
+    284
+  ],
+  "baseline": {
+    "note": "改前样张 = 原 render-v3.html 输出，与仓库既有 night-nav-Aplusplus / day-nav-Aplusplus / night-nav-coex-worst 逐像素一致（0 diff）",
+    "beforeMatchesCommittedReferences": true
+  },
+  "diffBeforeAfter": {
+    "nightNav": {
+      "diffPx": 9822,
+      "bbox": [
+        1260,
+        87,
+        2216,
+        234
+      ],
+      "topBandLt48Diff": 0,
+      "bottomBandGe236Diff": 0,
+      "srHoleXlt1042Diff": 0,
+      "hairlineRow172DiffPx": 4,
+      "hairlineRow172OutsideNavBlockDiffPx": 0,
+      "hairlineLyricRegionRows171_173DiffPx": null,
+      "maxChannelDelta": 252
+    },
+    "dayNav": {
+      "diffPx": 9351,
+      "bbox": [
+        1260,
+        87,
+        2214,
+        234
+      ],
+      "topBandLt48Diff": 0,
+      "bottomBandGe236Diff": 0,
+      "srHoleXlt1042Diff": 0,
+      "hairlineRow172DiffPx": 4,
+      "hairlineRow172OutsideNavBlockDiffPx": 0,
+      "hairlineLyricRegionRows171_173DiffPx": null,
+      "maxChannelDelta": 222
+    },
+    "nightCoexWorst": {
+      "diffPx": 222079,
+      "bbox": [
+        1097,
+        48,
+        3406,
+        235
+      ],
+      "topBandLt48Diff": 0,
+      "bottomBandGe236Diff": 0,
+      "srHoleXlt1042Diff": 0,
+      "hairlineRow172DiffPx": 4,
+      "hairlineRow172OutsideNavBlockDiffPx": 0,
+      "hairlineLyricRegionRows171_173DiffPx": 0,
+      "maxChannelDelta": 252
+    },
+    "stressBandScrimIsolation": {
+      "diffPx": 229012,
+      "bbox": [
+        1931,
+        48,
+        3406,
+        235
+      ],
+      "topBandLt48Diff": 0,
+      "bottomBandGe236Diff": 0,
+      "srHoleXlt1042Diff": 0,
+      "hairlineRow172DiffPx": 0,
+      "hairlineRow172OutsideNavBlockDiffPx": 0,
+      "hairlineLyricRegionRows171_173DiffPx": 0,
+      "maxChannelDelta": 129
+    }
+  },
+  "scrim": {
+    "rule": "WCAG 2.1 relative luminance; body AA >= 4.5:1; halo = glyph line box + 10px; hairline y in [171,174) excluded from gate & mask",
+    "coexWorst": {
+      "needed": true,
+      "alpha": 0.523,
+      "haloPx": 10,
+      "hairlineExcludedY": [
+        171,
+        174
+      ],
+      "bodyBefore": 8.08,
+      "bodyAfter": 14.51,
+      "haloBefore": 1.21,
+      "haloAfter": 4.8,
+      "worst": {
+        "x": 2929,
+        "y": 170,
+        "rgb": [
+          237,
+          232,
+          230
+        ],
+        "contrast": 1.21
+      },
+      "textLum": 1,
+      "rule": "halo<4.5 → 启用软渐变暗衬；正文≥4.5",
+      "applied": true,
+      "disabled": false
+    },
+    "stressBand": {
+      "needed": true,
+      "alpha": 0.535,
+      "haloPx": 10,
+      "hairlineExcludedY": [
+        171,
+        174
+      ],
+      "bodyBefore": 1.15,
+      "bodyAfter": 4.8,
+      "haloBefore": 1.15,
+      "haloAfter": 4.8,
+      "worst": {
+        "x": 3149,
+        "y": 152,
+        "rgb": [
+          246,
+          238,
+          224
+        ],
+        "contrast": 1.15
+      },
+      "textLum": 1,
+      "rule": "halo<4.5 → 启用软渐变暗衬；正文≥4.5",
+      "applied": true,
+      "disabled": false
+    },
+    "dayPolaritySyntheticUnit": "needed=true alpha=0.47 bodyBefore=1.2 bodyAfter=4.8 haloBefore=1.2 haloAfter=4.8 (light scrim, dark band under lyrics)",
+    "independentPngCheck": {
+      "coex_main_body_raw_maxL": 0.0799,
+      "coex_main_body_raw_minCR": 8.08,
+      "coex_main_body_scrim_minCR": 14.6,
+      "coex_halo_raw_minCR": 1.21,
+      "coex_halo_scrim_minCR": 4.85,
+      "stress_main_body_raw_minCR": 1.15,
+      "stress_main_body_scrim_minCR": 4.85,
+      "stress_halo_raw_minCR": 1.15,
+      "stress_halo_scrim_minCR": 4.85
+    },
+    "softness": {
+      "featherXpx": 40,
+      "featherYTopPx": 15,
+      "featherYBotPx": 24,
+      "visibleCardEdge": false,
+      "hairlineProtectedRows": [
+        171,
+        172,
+        173
+      ]
+    }
+  },
+  "flow": {
+    "route": "M286,100 L286,54 arcTo(286,44,296,44,r=10) L470,44 (within 500x114 block)",
+    "routeLengthPx": 235.708,
+    "periodS": 6.0,
+    "tailPx": 64,
+    "gradientNight": "rgba(255,236,210,.72) -> rgba(255,246,230,.96) -> rgba(170,224,255,.98) -> #7ED7FF",
+    "gradientDay": "rgba(10,17,30,.58) -> rgba(10,17,30,.86) -> rgba(10,17,30,.96)",
+    "arrowInnerGlow": "night only: shadowColor rgba(190,216,255,.30), shadowBlur 4, clipped 56x56; day none",
+    "debug": {
+      "period": 6,
+      "samples": 361,
+      "maxHeadStepPxPerFrame": 1.01,
+      "expectedStepPxPerFrame": 1.01,
+      "maxAccelPxPerFrame2": 0,
+      "wrapVisibleAlpha": 0,
+      "segContinuityMaxPx": 0.1
+    },
+    "benchSynchronous240Frames": {
+      "frames": 240,
+      "totalMs": 3.7,
+      "avgDrawMs": 0.015,
+      "p50DrawMs": 0,
+      "p95DrawMs": 0.1,
+      "maxDrawMs": 0.5,
+      "headroomAt60fpsMs": 16.65
+    },
+    "rafAnim60fps": {
+      "frames": 420,
+      "elapsedMs": 6969,
+      "avgDrawMs": 0.079,
+      "p95DrawMs": 0.2,
+      "maxDrawMs": 4.8,
+      "rafP50Ms": 16.7,
+      "rafP95Ms": 16.8,
+      "rafMaxMs": 16.8,
+      "rafFps": 60
+    },
+    "maxRgbDeltaFlowVsNoFlow": 72
+  },
+  "energy": {
+    "signalAudit": {
+      "sources": [
+        "avatr06-surge/assets/seed.txt (124 keys, VEHICLE_SIGNAL/VS/VSS snapshot)",
+        "avatr06-surge/src/com/avatar06/cardwall/SignalEngine.java (VEHICLE_SIGNAL / VSS / Tuanjie drive-mode)",
+        "avatr06-surge/_cardwall/数据接口规格_v1.0_页面与卡片定义.md"
+      ],
+      "found": "无 kWh/100km、瞬时电耗、累计电耗或能耗曲线通道；仅有电池容量 41.6kWh、充放电电流/电压/状态、总续航/油续航等，不能直接作为百公里能耗真值",
+      "conclusion": "未接真实能耗通道 → 落 EnergySignalV1 接口，默认渲染「未接」占位，不编造数值"
+    },
+    "interface": "window.INFO_DATA.energy = { schema:\"EnergySignalV1\", status:\"connected\", value:<finite number 0..100>, unit:\"kWh/100km\", curve?:[finite numbers] }; window.setInfoData({energy})",
+    "defaultRender": {
+      "connected": false
+    },
+    "validationTests": {
+      "bad-schema": {
+        "connected": false
+      },
+      "bad-status": {
+        "connected": false
+      },
+      "nan": {
+        "connected": false
+      },
+      "negative": {
+        "connected": false
+      },
+      "string-number": {
+        "connected": false
+      },
+      "null": {
+        "connected": false
+      },
+      "valid": {
+        "connected": true,
+        "value": 12.8,
+        "curve": [
+          12.1,
+          12.4,
+          12.9,
+          12.6,
+          12.2
+        ],
+        "unit": "kWh/100km",
+        "updatedAt": null
+      }
+    },
+    "noFabricatedValues": true,
+    "placeholder": "能耗 / 未接 / kWh/100km + neutral dashed baseline (not data) + 能耗曲线 · 未接"
+  },
+  "frozenChecks": {
+    "canvas4032x284": true,
+    "layoutUnchanged": true,
+    "srHoleMask900_940FeatherUntouched": true,
+    "contentBandY48_236Untouched": true,
+    "hairlineY172PositionWidthUntouched": true,
+    "hairlineNote": "歌词区 y∈[171,174) 蒙版/门控强制清零，逐像素未变；能耗模块区发丝线行按旧贴片同 dx/同像素贴回，row172 逐像素未变；仅导航块内路线像素（y=172 行 4px）随渐变/流光变化，nav 段本身不走发丝线",
+    "fourStatesLayoutsUntouched": true,
+    "handoffJsonUntouched": true,
+    "dataAndLlmsUntouched": true,
+    "redlineCheck": "node scripts/check-redlines.mjs → 5 PASS / 0 FAIL"
+  }
+}

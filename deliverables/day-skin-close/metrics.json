@@ -1,0 +1,2324 @@
+{
+  "spec_commit": "62afddb6fc3947867bd14888e8d0ce90c76f994b",
+  "branch": "feat/day-skin-close",
+  "day_b_check": {
+    "claim_thresholds": {
+      "main_text_CR": 12.99,
+      "secondary_text_CR": 8.9,
+      "hairline_darkness_diff": 202.3,
+      "out_of_band": 0
+    },
+    "sample": "surge-info.html?skin=day&form=T1-cruise&t=13",
+    "before": {
+      "main_text_CR": 13.69,
+      "secondary_text_CR_median": 12.36,
+      "secondary_text_CR_core30": 12.36,
+      "hairline_diff_p05": 207.55,
+      "hairline_diff_median": 221.09,
+      "hairline_diff_max": 223.62,
+      "out_of_band_pixels_luma_gt10": 0,
+      "out_of_band_max_rgb": 0
+    },
+    "after": {
+      "main_text_CR": 13.69,
+      "secondary_text_CR_median": 12.36,
+      "secondary_text_CR_core30": 12.36,
+      "hairline_diff_p05": 207.55,
+      "hairline_diff_median": 221.09,
+      "hairline_diff_max": 223.62,
+      "out_of_band_pixels_luma_gt10": 0,
+      "out_of_band_max_rgb": 0
+    },
+    "verdict": "PASS（改前改后均达标；next 上 D-22 钉住的是 A 版大气弥散，未重复改底图；drawDayAtmosphere 已按复核撤除，改后=改前，主/次/发丝/带外全部 ≥ 门槛）",
+    "after_pass": true
+  },
+  "info_forms": {
+    "T0": {
+      "before": {
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "pure_bg_probe": {
+          "region": [
+            620,
+            60,
+            1000,
+            150
+          ],
+          "luma_median": 229.0,
+          "luma_min": 206.51,
+          "luma_max": 236.72,
+          "max_channel": 239,
+          "S_pct_max": 11.63
+        },
+        "hairline_clean": {
+          "segments": [
+            [
+              336,
+              404
+            ],
+            [
+              604,
+              1113
+            ],
+            [
+              1193,
+              1250
+            ],
+            [
+              1654,
+              3944
+            ]
+          ],
+          "clean_columns": 2924,
+          "diff_min": 121.06,
+          "diff_p05": 207.55,
+          "diff_median": 221.09,
+          "diff_max": 223.62,
+          "line_luma_median": 11.51
+        },
+        "background_stats": {
+          "luma_median": 221.06,
+          "luma_std": 10.94,
+          "luma_p05": 202.79,
+          "luma_p95": 235.0
+        },
+        "frame_contrast": {
+          "ink_px": 12341,
+          "ink_median_rgb": [
+            24,
+            28,
+            34
+          ],
+          "bg_median_rgb": [
+            221,
+            221,
+            223
+          ],
+          "CR_median": 12.61,
+          "CR_core30": 13.58
+        },
+        "elements": {
+          "greeting": {
+            "box": [
+              1216,
+              194,
+              2816,
+              224
+            ],
+            "ink_px": 3104,
+            "ink_median_rgb": [
+              30,
+              28,
+              24
+            ],
+            "ink_core30_median_rgb": [
+              30,
+              28,
+              24
+            ],
+            "bg_median_rgb": [
+              218,
+              219,
+              218
+            ],
+            "CR_median": 12.25,
+            "CR_core30": 12.25
+          },
+          "weather_sub": {
+            "box": [
+              3110,
+              130,
+              3690,
+              156
+            ],
+            "ink_px": 560,
+            "ink_median_rgb": [
+              36,
+              34,
+              30
+            ],
+            "ink_core30_median_rgb": [
+              30,
+              28,
+              24
+            ],
+            "bg_median_rgb": [
+              233,
+              233,
+              231
+            ],
+            "CR_median": 13.0,
+            "CR_core30": 13.99
+          }
+        }
+      },
+      "after": {
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "pure_bg_probe": {
+          "region": [
+            620,
+            60,
+            1000,
+            150
+          ],
+          "luma_median": 229.0,
+          "luma_min": 206.51,
+          "luma_max": 236.72,
+          "max_channel": 239,
+          "S_pct_max": 11.63
+        },
+        "hairline_clean": {
+          "segments": [
+            [
+              336,
+              404
+            ],
+            [
+              604,
+              1113
+            ],
+            [
+              1193,
+              1250
+            ],
+            [
+              1654,
+              3944
+            ]
+          ],
+          "clean_columns": 2924,
+          "diff_min": 121.06,
+          "diff_p05": 207.55,
+          "diff_median": 221.09,
+          "diff_max": 223.62,
+          "line_luma_median": 11.51
+        },
+        "background_stats": {
+          "luma_median": 221.06,
+          "luma_std": 10.94,
+          "luma_p05": 202.79,
+          "luma_p95": 235.0
+        },
+        "frame_contrast": {
+          "ink_px": 12341,
+          "ink_median_rgb": [
+            24,
+            28,
+            34
+          ],
+          "bg_median_rgb": [
+            221,
+            221,
+            223
+          ],
+          "CR_median": 12.61,
+          "CR_core30": 13.58
+        },
+        "elements": {
+          "greeting": {
+            "box": [
+              1216,
+              194,
+              2816,
+              224
+            ],
+            "ink_px": 3104,
+            "ink_median_rgb": [
+              30,
+              28,
+              24
+            ],
+            "ink_core30_median_rgb": [
+              30,
+              28,
+              24
+            ],
+            "bg_median_rgb": [
+              218,
+              219,
+              218
+            ],
+            "CR_median": 12.25,
+            "CR_core30": 12.25
+          },
+          "weather_sub": {
+            "box": [
+              3110,
+              130,
+              3690,
+              156
+            ],
+            "ink_px": 560,
+            "ink_median_rgb": [
+              36,
+              34,
+              30
+            ],
+            "ink_core30_median_rgb": [
+              30,
+              28,
+              24
+            ],
+            "bg_median_rgb": [
+              233,
+              233,
+              231
+            ],
+            "CR_median": 13.0,
+            "CR_core30": 13.99
+          }
+        }
+      }
+    },
+    "T1-nav": {
+      "before": {
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "pure_bg_probe": {
+          "region": [
+            620,
+            60,
+            1000,
+            150
+          ],
+          "luma_median": 229.0,
+          "luma_min": 206.51,
+          "luma_max": 236.72,
+          "max_channel": 239,
+          "S_pct_max": 11.63
+        },
+        "hairline_clean": {
+          "segments": [
+            [
+              336,
+              404
+            ],
+            [
+              604,
+              1113
+            ],
+            [
+              1193,
+              1250
+            ],
+            [
+              1654,
+              3944
+            ]
+          ],
+          "clean_columns": 2924,
+          "diff_min": 121.06,
+          "diff_p05": 207.55,
+          "diff_median": 221.09,
+          "diff_max": 223.62,
+          "line_luma_median": 11.51
+        },
+        "background_stats": {
+          "luma_median": 220.65,
+          "luma_std": 11.08,
+          "luma_p05": 202.72,
+          "luma_p95": 235.0
+        },
+        "frame_contrast": {
+          "ink_px": 8608,
+          "ink_median_rgb": [
+            30,
+            41,
+            42
+          ],
+          "bg_median_rgb": [
+            220,
+            221,
+            222
+          ],
+          "CR_median": 10.99,
+          "CR_core30": 13.77
+        },
+        "elements": {
+          "nav_label": {
+            "box": [
+              1836,
+              80,
+              2130,
+              104
+            ],
+            "ink_px": 284,
+            "ink_median_rgb": [
+              43,
+              42,
+              38
+            ],
+            "ink_core30_median_rgb": [
+              43,
+              41,
+              38
+            ],
+            "bg_median_rgb": [
+              226,
+              228,
+              231
+            ],
+            "CR_median": 11.28,
+            "CR_core30": 11.39
+          },
+          "nav_road": {
+            "box": [
+              1070,
+              202,
+              1235,
+              234
+            ],
+            "ink_px": 176,
+            "ink_median_rgb": [
+              10,
+              111,
+              92
+            ],
+            "ink_core30_median_rgb": [
+              10,
+              111,
+              92
+            ],
+            "bg_median_rgb": [
+              212,
+              214,
+              216
+            ],
+            "CR_median": 4.19,
+            "CR_core30": 4.19
+          }
+        }
+      },
+      "after": {
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "pure_bg_probe": {
+          "region": [
+            620,
+            60,
+            1000,
+            150
+          ],
+          "luma_median": 229.0,
+          "luma_min": 206.51,
+          "luma_max": 236.72,
+          "max_channel": 239,
+          "S_pct_max": 11.63
+        },
+        "hairline_clean": {
+          "segments": [
+            [
+              336,
+              404
+            ],
+            [
+              604,
+              1113
+            ],
+            [
+              1193,
+              1250
+            ],
+            [
+              1654,
+              3944
+            ]
+          ],
+          "clean_columns": 2924,
+          "diff_min": 121.06,
+          "diff_p05": 207.55,
+          "diff_median": 221.09,
+          "diff_max": 223.62,
+          "line_luma_median": 11.51
+        },
+        "background_stats": {
+          "luma_median": 220.65,
+          "luma_std": 11.08,
+          "luma_p05": 202.72,
+          "luma_p95": 235.0
+        },
+        "frame_contrast": {
+          "ink_px": 8608,
+          "ink_median_rgb": [
+            30,
+            41,
+            42
+          ],
+          "bg_median_rgb": [
+            220,
+            221,
+            222
+          ],
+          "CR_median": 10.99,
+          "CR_core30": 13.77
+        },
+        "elements": {
+          "nav_label": {
+            "box": [
+              1836,
+              80,
+              2130,
+              104
+            ],
+            "ink_px": 284,
+            "ink_median_rgb": [
+              43,
+              42,
+              38
+            ],
+            "ink_core30_median_rgb": [
+              43,
+              41,
+              38
+            ],
+            "bg_median_rgb": [
+              226,
+              228,
+              231
+            ],
+            "CR_median": 11.28,
+            "CR_core30": 11.39
+          },
+          "nav_road": {
+            "box": [
+              1070,
+              202,
+              1235,
+              234
+            ],
+            "ink_px": 176,
+            "ink_median_rgb": [
+              10,
+              111,
+              92
+            ],
+            "ink_core30_median_rgb": [
+              10,
+              111,
+              92
+            ],
+            "bg_median_rgb": [
+              212,
+              214,
+              216
+            ],
+            "CR_median": 4.19,
+            "CR_core30": 4.19
+          }
+        }
+      }
+    },
+    "T1-cruise": {
+      "before": {
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "pure_bg_probe": {
+          "region": [
+            620,
+            60,
+            1000,
+            150
+          ],
+          "luma_median": 229.0,
+          "luma_min": 206.51,
+          "luma_max": 236.72,
+          "max_channel": 239,
+          "S_pct_max": 11.63
+        },
+        "hairline_clean": {
+          "segments": [
+            [
+              336,
+              404
+            ],
+            [
+              604,
+              1113
+            ],
+            [
+              1193,
+              1250
+            ],
+            [
+              1654,
+              3944
+            ]
+          ],
+          "clean_columns": 2924,
+          "diff_min": 121.06,
+          "diff_p05": 207.55,
+          "diff_median": 221.09,
+          "diff_max": 223.62,
+          "line_luma_median": 11.51
+        },
+        "background_stats": {
+          "luma_median": 221.0,
+          "luma_std": 10.86,
+          "luma_p05": 202.79,
+          "luma_p95": 235.0
+        },
+        "frame_contrast": {
+          "ink_px": 5304,
+          "ink_median_rgb": [
+            30,
+            50,
+            51
+          ],
+          "bg_median_rgb": [
+            221,
+            221,
+            223
+          ],
+          "CR_median": 9.93,
+          "CR_core30": 13.8
+        },
+        "elements": {
+          "mode_zh": {
+            "box": [
+              404,
+              130,
+              604,
+              171
+            ],
+            "ink_px": 538,
+            "ink_median_rgb": [
+              24,
+              22,
+              19
+            ],
+            "ink_core30_median_rgb": [
+              24,
+              22,
+              19
+            ],
+            "bg_median_rgb": [
+              225,
+              224,
+              222
+            ],
+            "CR_median": 13.69,
+            "CR_core30": 13.69
+          },
+          "mode_en": {
+            "box": [
+              404,
+              186,
+              604,
+              212
+            ],
+            "ink_px": 270,
+            "ink_median_rgb": [
+              30,
+              28,
+              24
+            ],
+            "ink_core30_median_rgb": [
+              30,
+              28,
+              24
+            ],
+            "bg_median_rgb": [
+              217,
+              220,
+              223
+            ],
+            "CR_median": 12.36,
+            "CR_core30": 12.36
+          },
+          "ring_digit": {
+            "box": [
+              1135,
+              155,
+              1171,
+              190
+            ],
+            "ink_px": 295,
+            "ink_median_rgb": [
+              11,
+              18,
+              32
+            ],
+            "ink_core30_median_rgb": [
+              11,
+              18,
+              32
+            ],
+            "bg_median_rgb": [
+              235,
+              234,
+              231
+            ],
+            "CR_median": 15.56,
+            "CR_core30": 15.56
+          },
+          "light_label": {
+            "box": [
+              1080,
+              200,
+              1226,
+              236
+            ],
+            "ink_px": 204,
+            "ink_median_rgb": [
+              10,
+              111,
+              92
+            ],
+            "ink_core30_median_rgb": [
+              10,
+              111,
+              92
+            ],
+            "bg_median_rgb": [
+              212,
+              214,
+              216
+            ],
+            "CR_median": 4.19,
+            "CR_core30": 4.19
+          }
+        }
+      },
+      "after": {
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "pure_bg_probe": {
+          "region": [
+            620,
+            60,
+            1000,
+            150
+          ],
+          "luma_median": 229.0,
+          "luma_min": 206.51,
+          "luma_max": 236.72,
+          "max_channel": 239,
+          "S_pct_max": 11.63
+        },
+        "hairline_clean": {
+          "segments": [
+            [
+              336,
+              404
+            ],
+            [
+              604,
+              1113
+            ],
+            [
+              1193,
+              1250
+            ],
+            [
+              1654,
+              3944
+            ]
+          ],
+          "clean_columns": 2924,
+          "diff_min": 121.06,
+          "diff_p05": 207.55,
+          "diff_median": 221.09,
+          "diff_max": 223.62,
+          "line_luma_median": 11.51
+        },
+        "background_stats": {
+          "luma_median": 221.35,
+          "luma_std": 10.82,
+          "luma_p05": 202.93,
+          "luma_p95": 235.0
+        },
+        "frame_contrast": {
+          "ink_px": 4760,
+          "ink_median_rgb": [
+            24,
+            42,
+            41
+          ],
+          "bg_median_rgb": [
+            221,
+            221,
+            223
+          ],
+          "CR_median": 11.04,
+          "CR_core30": 13.8
+        },
+        "elements": {
+          "mode_zh": {
+            "box": [
+              404,
+              130,
+              604,
+              171
+            ],
+            "ink_px": 538,
+            "ink_median_rgb": [
+              24,
+              22,
+              19
+            ],
+            "ink_core30_median_rgb": [
+              24,
+              22,
+              19
+            ],
+            "bg_median_rgb": [
+              225,
+              224,
+              222
+            ],
+            "CR_median": 13.69,
+            "CR_core30": 13.69
+          },
+          "mode_en": {
+            "box": [
+              404,
+              186,
+              604,
+              212
+            ],
+            "ink_px": 270,
+            "ink_median_rgb": [
+              30,
+              28,
+              24
+            ],
+            "ink_core30_median_rgb": [
+              30,
+              28,
+              24
+            ],
+            "bg_median_rgb": [
+              217,
+              220,
+              223
+            ],
+            "CR_median": 12.36,
+            "CR_core30": 12.36
+          },
+          "ring_digit": {
+            "box": [
+              1135,
+              155,
+              1171,
+              190
+            ],
+            "ink_px": 295,
+            "ink_median_rgb": [
+              11,
+              18,
+              32
+            ],
+            "ink_core30_median_rgb": [
+              11,
+              18,
+              32
+            ],
+            "bg_median_rgb": [
+              235,
+              234,
+              231
+            ],
+            "CR_median": 15.56,
+            "CR_core30": 15.56
+          },
+          "light_label": {
+            "box": [
+              1080,
+              200,
+              1226,
+              236
+            ],
+            "ink_px": 204,
+            "ink_median_rgb": [
+              10,
+              111,
+              92
+            ],
+            "ink_core30_median_rgb": [
+              10,
+              111,
+              92
+            ],
+            "bg_median_rgb": [
+              212,
+              214,
+              216
+            ],
+            "CR_median": 4.19,
+            "CR_core30": 4.19
+          }
+        }
+      }
+    },
+    "T2": {
+      "before": {
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "pure_bg_probe": {
+          "region": [
+            620,
+            60,
+            1000,
+            150
+          ],
+          "luma_median": 227.07,
+          "luma_min": 17.52,
+          "luma_max": 236.72,
+          "max_channel": 239,
+          "S_pct_max": 11.63
+        },
+        "hairline_clean": {
+          "segments": [
+            [
+              336,
+              404
+            ],
+            [
+              604,
+              1113
+            ],
+            [
+              1193,
+              1250
+            ],
+            [
+              1654,
+              3944
+            ]
+          ],
+          "clean_columns": 2900,
+          "diff_min": 207.55,
+          "diff_p05": 207.55,
+          "diff_median": 221.09,
+          "diff_max": 223.62,
+          "line_luma_median": 11.51
+        },
+        "background_stats": {
+          "luma_median": 220.58,
+          "luma_std": 10.88,
+          "luma_p05": 202.72,
+          "luma_p95": 235.0
+        },
+        "frame_contrast": {
+          "ink_px": 24868,
+          "ink_median_rgb": [
+            14,
+            21,
+            35
+          ],
+          "bg_median_rgb": [
+            220,
+            221,
+            222
+          ],
+          "CR_median": 13.42,
+          "CR_core30": 13.42
+        },
+        "elements": {
+          "singer": {
+            "box": [
+              3110,
+              126,
+              3420,
+              152
+            ],
+            "ink_px": 160,
+            "ink_median_rgb": [
+              49,
+              47,
+              42
+            ],
+            "ink_core30_median_rgb": [
+              30,
+              28,
+              24
+            ],
+            "bg_median_rgb": [
+              235,
+              235,
+              232
+            ],
+            "CR_median": 11.19,
+            "CR_core30": 14.24
+          },
+          "timecode": {
+            "box": [
+              3110,
+              188,
+              3460,
+              214
+            ],
+            "ink_px": 278,
+            "ink_median_rgb": [
+              44,
+              42,
+              39
+            ],
+            "ink_core30_median_rgb": [
+              30,
+              28,
+              24
+            ],
+            "bg_median_rgb": [
+              226,
+              226,
+              225
+            ],
+            "CR_median": 11.04,
+            "CR_core30": 13.12
+          },
+          "next_lyric": {
+            "box": [
+              1616,
+              186,
+              2416,
+              224
+            ],
+            "ink_px": 2135,
+            "ink_median_rgb": [
+              30,
+              28,
+              24
+            ],
+            "ink_core30_median_rgb": [
+              30,
+              28,
+              24
+            ],
+            "bg_median_rgb": [
+              221,
+              220,
+              219
+            ],
+            "CR_median": 12.42,
+            "CR_core30": 12.42
+          }
+        }
+      },
+      "after": {
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "pure_bg_probe": {
+          "region": [
+            620,
+            60,
+            1000,
+            150
+          ],
+          "luma_median": 227.07,
+          "luma_min": 17.52,
+          "luma_max": 236.72,
+          "max_channel": 239,
+          "S_pct_max": 11.63
+        },
+        "hairline_clean": {
+          "segments": [
+            [
+              336,
+              404
+            ],
+            [
+              604,
+              1113
+            ],
+            [
+              1193,
+              1250
+            ],
+            [
+              1654,
+              3944
+            ]
+          ],
+          "clean_columns": 2900,
+          "diff_min": 207.55,
+          "diff_p05": 207.55,
+          "diff_median": 221.09,
+          "diff_max": 223.62,
+          "line_luma_median": 11.51
+        },
+        "background_stats": {
+          "luma_median": 220.58,
+          "luma_std": 10.84,
+          "luma_p05": 202.79,
+          "luma_p95": 235.0
+        },
+        "frame_contrast": {
+          "ink_px": 24324,
+          "ink_median_rgb": [
+            14,
+            21,
+            35
+          ],
+          "bg_median_rgb": [
+            220,
+            221,
+            222
+          ],
+          "CR_median": 13.42,
+          "CR_core30": 13.42
+        },
+        "elements": {
+          "singer": {
+            "box": [
+              3110,
+              126,
+              3420,
+              152
+            ],
+            "ink_px": 160,
+            "ink_median_rgb": [
+              49,
+              47,
+              42
+            ],
+            "ink_core30_median_rgb": [
+              30,
+              28,
+              24
+            ],
+            "bg_median_rgb": [
+              235,
+              235,
+              232
+            ],
+            "CR_median": 11.19,
+            "CR_core30": 14.24
+          },
+          "timecode": {
+            "box": [
+              3110,
+              188,
+              3460,
+              214
+            ],
+            "ink_px": 278,
+            "ink_median_rgb": [
+              44,
+              42,
+              39
+            ],
+            "ink_core30_median_rgb": [
+              30,
+              28,
+              24
+            ],
+            "bg_median_rgb": [
+              226,
+              226,
+              225
+            ],
+            "CR_median": 11.04,
+            "CR_core30": 13.12
+          },
+          "next_lyric": {
+            "box": [
+              1616,
+              186,
+              2416,
+              224
+            ],
+            "ink_px": 2135,
+            "ink_median_rgb": [
+              30,
+              28,
+              24
+            ],
+            "ink_core30_median_rgb": [
+              30,
+              28,
+              24
+            ],
+            "bg_median_rgb": [
+              221,
+              220,
+              219
+            ],
+            "CR_median": 12.42,
+            "CR_core30": 12.42
+          }
+        }
+      }
+    },
+    "T3": {
+      "before": {
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "pure_bg_probe": {
+          "region": [
+            620,
+            60,
+            1000,
+            150
+          ],
+          "luma_median": 227.51,
+          "luma_min": 170.8,
+          "luma_max": 236.72,
+          "max_channel": 239,
+          "S_pct_max": 11.63
+        },
+        "hairline_clean": {
+          "segments": [
+            [
+              336,
+              404
+            ],
+            [
+              604,
+              1113
+            ],
+            [
+              1193,
+              1250
+            ],
+            [
+              1654,
+              3944
+            ]
+          ],
+          "clean_columns": 2912,
+          "diff_min": 157.92,
+          "diff_p05": 207.55,
+          "diff_median": 221.05,
+          "diff_max": 223.62,
+          "line_luma_median": 11.51
+        },
+        "background_stats": {
+          "luma_median": 219.58,
+          "luma_std": 13.38,
+          "luma_p05": 200.58,
+          "luma_p95": 235.0
+        },
+        "frame_contrast": {
+          "ink_px": 253,
+          "ink_median_rgb": [
+            30,
+            28,
+            24
+          ],
+          "bg_median_rgb": [
+            219,
+            220,
+            222
+          ],
+          "CR_median": 12.4,
+          "CR_core30": 12.4
+        }
+      },
+      "after": {
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "pure_bg_probe": {
+          "region": [
+            620,
+            60,
+            1000,
+            150
+          ],
+          "luma_median": 227.51,
+          "luma_min": 170.8,
+          "luma_max": 236.72,
+          "max_channel": 239,
+          "S_pct_max": 11.63
+        },
+        "hairline_clean": {
+          "segments": [
+            [
+              336,
+              404
+            ],
+            [
+              604,
+              1113
+            ],
+            [
+              1193,
+              1250
+            ],
+            [
+              1654,
+              3944
+            ]
+          ],
+          "clean_columns": 2912,
+          "diff_min": 157.92,
+          "diff_p05": 207.55,
+          "diff_median": 221.05,
+          "diff_max": 223.62,
+          "line_luma_median": 11.51
+        },
+        "background_stats": {
+          "luma_median": 219.65,
+          "luma_std": 13.36,
+          "luma_p05": 200.58,
+          "luma_p95": 235.0
+        },
+        "frame_contrast": {
+          "ink_px": 253,
+          "ink_median_rgb": [
+            30,
+            28,
+            24
+          ],
+          "bg_median_rgb": [
+            219,
+            220,
+            222
+          ],
+          "CR_median": 12.4,
+          "CR_core30": 12.4
+        }
+      }
+    },
+    "R": {
+      "before": {
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "pure_bg_probe": {
+          "region": [
+            620,
+            60,
+            1000,
+            150
+          ],
+          "luma_median": 227.51,
+          "luma_min": 170.8,
+          "luma_max": 236.72,
+          "max_channel": 239,
+          "S_pct_max": 11.63
+        },
+        "hairline_clean": {
+          "segments": [
+            [
+              336,
+              404
+            ],
+            [
+              604,
+              1113
+            ],
+            [
+              1193,
+              1250
+            ],
+            [
+              1654,
+              3944
+            ]
+          ],
+          "clean_columns": 2924,
+          "diff_min": 157.92,
+          "diff_p05": 207.55,
+          "diff_median": 221.05,
+          "diff_max": 223.62,
+          "line_luma_median": 11.51
+        },
+        "background_stats": {
+          "luma_median": 220.65,
+          "luma_std": 11.21,
+          "luma_p05": 202.65,
+          "luma_p95": 235.0
+        },
+        "frame_contrast": {
+          "ink_px": 2566,
+          "ink_median_rgb": [
+            30,
+            28,
+            24
+          ],
+          "bg_median_rgb": [
+            220,
+            221,
+            222
+          ],
+          "CR_median": 12.51,
+          "CR_core30": 13.77
+        }
+      },
+      "after": {
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "pure_bg_probe": {
+          "region": [
+            620,
+            60,
+            1000,
+            150
+          ],
+          "luma_median": 227.51,
+          "luma_min": 170.8,
+          "luma_max": 236.72,
+          "max_channel": 239,
+          "S_pct_max": 11.63
+        },
+        "hairline_clean": {
+          "segments": [
+            [
+              336,
+              404
+            ],
+            [
+              604,
+              1113
+            ],
+            [
+              1193,
+              1250
+            ],
+            [
+              1654,
+              3944
+            ]
+          ],
+          "clean_columns": 2924,
+          "diff_min": 157.92,
+          "diff_p05": 207.55,
+          "diff_median": 221.05,
+          "diff_max": 223.62,
+          "line_luma_median": 11.51
+        },
+        "background_stats": {
+          "luma_median": 220.78,
+          "luma_std": 11.17,
+          "luma_p05": 202.72,
+          "luma_p95": 235.0
+        },
+        "frame_contrast": {
+          "ink_px": 2566,
+          "ink_median_rgb": [
+            30,
+            28,
+            24
+          ],
+          "bg_median_rgb": [
+            220,
+            221,
+            222
+          ],
+          "CR_median": 12.51,
+          "CR_core30": 13.77
+        }
+      }
+    },
+    "CHG": {
+      "before": {
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "pure_bg_probe": {
+          "region": [
+            620,
+            60,
+            1000,
+            150
+          ],
+          "luma_median": 79.93,
+          "luma_min": 71.93,
+          "luma_max": 82.86,
+          "max_channel": 84,
+          "S_pct_max": 0.85
+        },
+        "hairline_clean": {
+          "segments": [
+            [
+              336,
+              404
+            ],
+            [
+              604,
+              1113
+            ],
+            [
+              1193,
+              1250
+            ],
+            [
+              1654,
+              3944
+            ]
+          ],
+          "clean_columns": 0,
+          "diff_min": null,
+          "diff_p05": null,
+          "diff_median": null,
+          "diff_max": null,
+          "line_luma_median": null
+        },
+        "background_stats": {
+          "luma_median": null,
+          "luma_std": null,
+          "luma_p05": null,
+          "luma_p95": null
+        },
+        "frame_contrast": null
+      },
+      "after": {
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "pure_bg_probe": {
+          "region": [
+            620,
+            60,
+            1000,
+            150
+          ],
+          "luma_median": 79.93,
+          "luma_min": 71.93,
+          "luma_max": 82.86,
+          "max_channel": 84,
+          "S_pct_max": 0.85
+        },
+        "hairline_clean": {
+          "segments": [
+            [
+              336,
+              404
+            ],
+            [
+              604,
+              1113
+            ],
+            [
+              1193,
+              1250
+            ],
+            [
+              1654,
+              3944
+            ]
+          ],
+          "clean_columns": 0,
+          "diff_min": null,
+          "diff_p05": null,
+          "diff_median": null,
+          "diff_max": null,
+          "line_luma_median": null
+        },
+        "background_stats": {
+          "luma_median": null,
+          "luma_std": null,
+          "luma_p05": null,
+          "luma_p95": null
+        },
+        "frame_contrast": null
+      }
+    },
+    "voice": {
+      "before": {
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "pure_bg_probe": {
+          "region": [
+            620,
+            60,
+            1000,
+            150
+          ],
+          "luma_median": 229.0,
+          "luma_min": 206.51,
+          "luma_max": 236.72,
+          "max_channel": 239,
+          "S_pct_max": 11.63
+        },
+        "hairline_clean": {
+          "segments": [
+            [
+              336,
+              404
+            ],
+            [
+              604,
+              1113
+            ],
+            [
+              1193,
+              1250
+            ],
+            [
+              1654,
+              3944
+            ]
+          ],
+          "clean_columns": 2924,
+          "diff_min": 121.06,
+          "diff_p05": 207.55,
+          "diff_median": 221.09,
+          "diff_max": 223.62,
+          "line_luma_median": 11.51
+        },
+        "background_stats": {
+          "luma_median": 221.06,
+          "luma_std": 10.96,
+          "luma_p05": 202.79,
+          "luma_p95": 235.0
+        },
+        "frame_contrast": {
+          "ink_px": 12588,
+          "ink_median_rgb": [
+            30,
+            28,
+            34
+          ],
+          "bg_median_rgb": [
+            221,
+            221,
+            223
+          ],
+          "CR_median": 12.44,
+          "CR_core30": 13.58
+        }
+      },
+      "after": {
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "pure_bg_probe": {
+          "region": [
+            620,
+            60,
+            1000,
+            150
+          ],
+          "luma_median": 229.0,
+          "luma_min": 206.51,
+          "luma_max": 236.72,
+          "max_channel": 239,
+          "S_pct_max": 11.63
+        },
+        "hairline_clean": {
+          "segments": [
+            [
+              336,
+              404
+            ],
+            [
+              604,
+              1113
+            ],
+            [
+              1193,
+              1250
+            ],
+            [
+              1654,
+              3944
+            ]
+          ],
+          "clean_columns": 2924,
+          "diff_min": 121.06,
+          "diff_p05": 207.55,
+          "diff_median": 221.09,
+          "diff_max": 223.62,
+          "line_luma_median": 11.51
+        },
+        "background_stats": {
+          "luma_median": 221.06,
+          "luma_std": 10.96,
+          "luma_p05": 202.79,
+          "luma_p95": 235.0
+        },
+        "frame_contrast": {
+          "ink_px": 12588,
+          "ink_median_rgb": [
+            30,
+            28,
+            34
+          ],
+          "bg_median_rgb": [
+            221,
+            221,
+            223
+          ],
+          "CR_median": 12.44,
+          "CR_core30": 13.58
+        }
+      }
+    },
+    "IMM": {
+      "before": {
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "pure_bg_probe": {
+          "region": [
+            620,
+            60,
+            1000,
+            150
+          ],
+          "luma_median": 229.0,
+          "luma_min": 206.51,
+          "luma_max": 236.72,
+          "max_channel": 239,
+          "S_pct_max": 11.63
+        },
+        "hairline_clean": {
+          "segments": [
+            [
+              336,
+              404
+            ],
+            [
+              604,
+              1113
+            ],
+            [
+              1193,
+              1250
+            ],
+            [
+              1654,
+              3944
+            ]
+          ],
+          "clean_columns": 2924,
+          "diff_min": 195.91,
+          "diff_p05": 207.55,
+          "diff_median": 220.59,
+          "diff_max": 223.62,
+          "line_luma_median": 11.51
+        },
+        "background_stats": {
+          "luma_median": 219.65,
+          "luma_std": 10.06,
+          "luma_p05": 203.44,
+          "luma_p95": 234.28
+        },
+        "frame_contrast": {
+          "ink_px": 16485,
+          "ink_median_rgb": [
+            14,
+            21,
+            34
+          ],
+          "bg_median_rgb": [
+            219,
+            220,
+            222
+          ],
+          "CR_median": 13.32,
+          "CR_core30": 13.32
+        }
+      },
+      "after": {
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "pure_bg_probe": {
+          "region": [
+            620,
+            60,
+            1000,
+            150
+          ],
+          "luma_median": 229.0,
+          "luma_min": 206.51,
+          "luma_max": 236.72,
+          "max_channel": 239,
+          "S_pct_max": 11.63
+        },
+        "hairline_clean": {
+          "segments": [
+            [
+              336,
+              404
+            ],
+            [
+              604,
+              1113
+            ],
+            [
+              1193,
+              1250
+            ],
+            [
+              1654,
+              3944
+            ]
+          ],
+          "clean_columns": 2924,
+          "diff_min": 195.91,
+          "diff_p05": 207.55,
+          "diff_median": 220.59,
+          "diff_max": 223.62,
+          "line_luma_median": 11.51
+        },
+        "background_stats": {
+          "luma_median": 219.65,
+          "luma_std": 10.06,
+          "luma_p05": 203.44,
+          "luma_p95": 234.28
+        },
+        "frame_contrast": {
+          "ink_px": 16485,
+          "ink_median_rgb": [
+            14,
+            21,
+            34
+          ],
+          "bg_median_rgb": [
+            219,
+            220,
+            222
+          ],
+          "CR_median": 13.32,
+          "CR_core30": 13.32
+        }
+      }
+    }
+  },
+  "film_frames": {
+    "8": {
+      "before": {
+        "t": 8.0,
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "luma": {
+          "mean": 43.13,
+          "median": 39.31,
+          "p05": 19.74,
+          "p95": 76.98
+        },
+        "note": "surge-film.html?skin=day 是既有「日间提亮皮」（负极性），与信息层正极性 A 版不是同一张皮；本轮未改。"
+      },
+      "after": {
+        "t": 8.0,
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "luma": {
+          "mean": 43.13,
+          "median": 39.31,
+          "p05": 19.74,
+          "p95": 76.98
+        },
+        "note": "surge-film.html?skin=day 是既有「日间提亮皮」（负极性），与信息层正极性 A 版不是同一张皮；本轮未改。"
+      }
+    },
+    "13": {
+      "before": {
+        "t": 13.0,
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "luma": {
+          "mean": 42.91,
+          "median": 36.6,
+          "p05": 19.74,
+          "p95": 77.62
+        },
+        "note": "surge-film.html?skin=day 是既有「日间提亮皮」（负极性），与信息层正极性 A 版不是同一张皮；本轮未改。"
+      },
+      "after": {
+        "t": 13.0,
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "luma": {
+          "mean": 42.91,
+          "median": 36.6,
+          "p05": 19.74,
+          "p95": 77.62
+        },
+        "note": "surge-film.html?skin=day 是既有「日间提亮皮」（负极性），与信息层正极性 A 版不是同一张皮；本轮未改。"
+      }
+    },
+    "17": {
+      "before": {
+        "t": 17.0,
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "luma": {
+          "mean": 40.16,
+          "median": 37.24,
+          "p05": 19.74,
+          "p95": 65.82
+        },
+        "note": "surge-film.html?skin=day 是既有「日间提亮皮」（负极性），与信息层正极性 A 版不是同一张皮；本轮未改。"
+      },
+      "after": {
+        "t": 17.0,
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "luma": {
+          "mean": 40.16,
+          "median": 37.24,
+          "p05": 19.74,
+          "p95": 65.82
+        },
+        "note": "surge-film.html?skin=day 是既有「日间提亮皮」（负极性），与信息层正极性 A 版不是同一张皮；本轮未改。"
+      }
+    },
+    "27.5": {
+      "before": {
+        "t": 27.5,
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "luma": {
+          "mean": 41.03,
+          "median": 37.67,
+          "p05": 19.74,
+          "p95": 70.95
+        },
+        "note": "surge-film.html?skin=day 是既有「日间提亮皮」（负极性），与信息层正极性 A 版不是同一张皮；本轮未改。"
+      },
+      "after": {
+        "t": 27.5,
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "luma": {
+          "mean": 41.03,
+          "median": 37.67,
+          "p05": 19.74,
+          "p95": 70.95
+        },
+        "note": "surge-film.html?skin=day 是既有「日间提亮皮」（负极性），与信息层正极性 A 版不是同一张皮；本轮未改。"
+      }
+    },
+    "30.3": {
+      "before": {
+        "t": 30.3,
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "luma": {
+          "mean": 37.7,
+          "median": 35.52,
+          "p05": 19.66,
+          "p95": 59.11
+        },
+        "note": "surge-film.html?skin=day 是既有「日间提亮皮」（负极性），与信息层正极性 A 版不是同一张皮；本轮未改。"
+      },
+      "after": {
+        "t": 30.3,
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "luma": {
+          "mean": 37.7,
+          "median": 35.52,
+          "p05": 19.66,
+          "p95": 59.11
+        },
+        "note": "surge-film.html?skin=day 是既有「日间提亮皮」（负极性），与信息层正极性 A 版不是同一张皮；本轮未改。"
+      }
+    },
+    "31.9": {
+      "before": {
+        "t": 31.9,
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "luma": {
+          "mean": 36.67,
+          "median": 34.39,
+          "p05": 19.66,
+          "p95": 56.25
+        },
+        "note": "surge-film.html?skin=day 是既有「日间提亮皮」（负极性），与信息层正极性 A 版不是同一张皮；本轮未改。"
+      },
+      "after": {
+        "t": 31.9,
+        "out_of_band": {
+          "pixels_total": 387072,
+          "pixels_luma_gt10": 0,
+          "max_rgb": 0
+        },
+        "luma": {
+          "mean": 36.67,
+          "median": 34.39,
+          "p05": 19.66,
+          "p95": 56.25
+        },
+        "note": "surge-film.html?skin=day 是既有「日间提亮皮」（负极性），与信息层正极性 A 版不是同一张皮；本轮未改。"
+      }
+    }
+  },
+  "legacy_3_226": {
+    "element": "导航微标（静态占位 · MAP）",
+    "object_bbox": [
+      1758,
+      86,
+      1877,
+      101
+    ],
+    "metric": "WCAG relative-luminance contrast ratio（不是字号、不是位置）",
+    "source_image": "deliverables/day-skin-close/evidence/day-open-4032x284.png",
+    "source_sha256": "aec8094b66b78a3a6024bc3853278c7f399fcd9181cf2a60f11d538ec91f197a",
+    "solid_point": {
+      "receipt_point": [
+        1805,
+        93
+      ],
+      "solid_ink_rgb": [
+        120,
+        131,
+        145
+      ],
+      "solid_ink_pixels_in_bbox": 9,
+      "solid_ink_pixel_samples": [
+        [
+          1806,
+          91
+        ],
+        [
+          1806,
+          92
+        ],
+        [
+          1806,
+          93
+        ],
+        [
+          1806,
+          95
+        ],
+        [
+          1806,
+          96
+        ]
+      ],
+      "bg_rgb_at_1836_99": [
+        233,
+        235,
+        239
+      ],
+      "CR_recomputed": 3.226
+    },
+    "receipt_values": {
+      "solid_point_CR": 3.226,
+      "edge_point_CR": 2.674,
+      "second_solid_point_CR": 3.456,
+      "threshold": 4.5
+    },
+    "status": "accepted 存量 · 未修",
+    "evidence": [
+      "回执 v0.4.0 §6.2 附表 / §6.4：日 次-导航微标 实心点最低 3.23 < 4.5，按 B 底既有不足申报、不计 FAIL，本轮降幅 0.000",
+      "docs/handoff/20261218-v040-acceptance.md §3（在 docs/handoff-reconcile-20261218 分支）：日间存量缺陷（登记，不计本轮 FAIL）：对象 [1758,86,1877,101]，实心 CR 3.226，底图同点 3.226，降幅 0；最小改法墨色 (90,102,117)→4.9；处理：仅登记",
+      "团队知识库已定：日间存量缺陷（导航微标 3.226）"
+    ],
+    "minimal_fix_not_applied": {
+      "ink_rgb": [
+        90,
+        102,
+        117
+      ],
+      "CR": 4.9,
+      "reason": "已登记为 accepted 存量，按任务要求不擅自改判据/放宽阈值，也不在本轮改该底图"
+    }
+  },
+  "manifest": {
+    "before_dir": "deliverables/day-skin-close/before",
+    "after_dir": "deliverables/day-skin-close/after",
+    "frames": [
+      {
+        "name": "film_13.png",
+        "before": {
+          "path": "deliverables/day-skin-close/before/film_13.png",
+          "bytes": 1273237,
+          "sha256": "431166ade0546b61f1dab9489a0892fe04453da2dbd85cf67c4fcd6e876eff3f"
+        },
+        "after": {
+          "path": "deliverables/day-skin-close/after/film_13.png",
+          "bytes": 1273237,
+          "sha256": "431166ade0546b61f1dab9489a0892fe04453da2dbd85cf67c4fcd6e876eff3f"
+        },
+        "pixel_identical": true
+      },
+      {
+        "name": "film_17.png",
+        "before": {
+          "path": "deliverables/day-skin-close/before/film_17.png",
+          "bytes": 1254372,
+          "sha256": "ecae14b15b4db4f88ae7f4cf86152e8befa994c67da4ceed4e013d7d96007684"
+        },
+        "after": {
+          "path": "deliverables/day-skin-close/after/film_17.png",
+          "bytes": 1254372,
+          "sha256": "ecae14b15b4db4f88ae7f4cf86152e8befa994c67da4ceed4e013d7d96007684"
+        },
+        "pixel_identical": true
+      },
+      {
+        "name": "film_27.5.png",
+        "before": {
+          "path": "deliverables/day-skin-close/before/film_27.5.png",
+          "bytes": 1256639,
+          "sha256": "e6a3077956f25e0dcde0f1e17e79a54f0ce731568f5995bcc852ee79fed3213d"
+        },
+        "after": {
+          "path": "deliverables/day-skin-close/after/film_27.5.png",
+          "bytes": 1256639,
+          "sha256": "e6a3077956f25e0dcde0f1e17e79a54f0ce731568f5995bcc852ee79fed3213d"
+        },
+        "pixel_identical": true
+      },
+      {
+        "name": "film_30.3.png",
+        "before": {
+          "path": "deliverables/day-skin-close/before/film_30.3.png",
+          "bytes": 1249253,
+          "sha256": "d8a32d9889d7a1b81410e8f16992942576470b8cd89b694fd1d919f7305247a3"
+        },
+        "after": {
+          "path": "deliverables/day-skin-close/after/film_30.3.png",
+          "bytes": 1249253,
+          "sha256": "d8a32d9889d7a1b81410e8f16992942576470b8cd89b694fd1d919f7305247a3"
+        },
+        "pixel_identical": true
+      },
+      {
+        "name": "film_31.9.png",
+        "before": {
+          "path": "deliverables/day-skin-close/before/film_31.9.png",
+          "bytes": 1251926,
+          "sha256": "335adbf845551d889f0878c6b11b09486718ccab32e28308899cef045b4485ce"
+        },
+        "after": {
+          "path": "deliverables/day-skin-close/after/film_31.9.png",
+          "bytes": 1251926,
+          "sha256": "335adbf845551d889f0878c6b11b09486718ccab32e28308899cef045b4485ce"
+        },
+        "pixel_identical": true
+      },
+      {
+        "name": "film_8.png",
+        "before": {
+          "path": "deliverables/day-skin-close/before/film_8.png",
+          "bytes": 1276236,
+          "sha256": "a564d7828d9279f625382e61f04fed5bc4f6f8112a40fb4b3e25044b3e4318dc"
+        },
+        "after": {
+          "path": "deliverables/day-skin-close/after/film_8.png",
+          "bytes": 1276236,
+          "sha256": "a564d7828d9279f625382e61f04fed5bc4f6f8112a40fb4b3e25044b3e4318dc"
+        },
+        "pixel_identical": true
+      },
+      {
+        "name": "info_CHG.png",
+        "before": {
+          "path": "deliverables/day-skin-close/before/info_CHG.png",
+          "bytes": 401591,
+          "sha256": "d45cd90c22fe6f53fae90f6c9649104c2d8dfce72969a341434e0283a77fde64"
+        },
+        "after": {
+          "path": "deliverables/day-skin-close/after/info_CHG.png",
+          "bytes": 401591,
+          "sha256": "d45cd90c22fe6f53fae90f6c9649104c2d8dfce72969a341434e0283a77fde64"
+        },
+        "pixel_identical": true
+      },
+      {
+        "name": "info_IMM.png",
+        "before": {
+          "path": "deliverables/day-skin-close/before/info_IMM.png",
+          "bytes": 808058,
+          "sha256": "7ba200d2764fc0c4b40e84d7c5bd8db0c03ceb43a3cbd02c94f8e117f55fc67c"
+        },
+        "after": {
+          "path": "deliverables/day-skin-close/after/info_IMM.png",
+          "bytes": 808058,
+          "sha256": "7ba200d2764fc0c4b40e84d7c5bd8db0c03ceb43a3cbd02c94f8e117f55fc67c"
+        },
+        "pixel_identical": true
+      },
+      {
+        "name": "info_R.png",
+        "before": {
+          "path": "deliverables/day-skin-close/before/info_R.png",
+          "bytes": 798189,
+          "sha256": "9c39db5837f3b8e029c61aa0568978501e34582e460eeca82149c981452d40f5"
+        },
+        "after": {
+          "path": "deliverables/day-skin-close/after/info_R.png",
+          "bytes": 793195,
+          "sha256": "239fafada55ffd90ad0892407fd024a7dfc562fa66c2ff353607db70bbe642da"
+        },
+        "pixel_identical": false
+      },
+      {
+        "name": "info_T0.png",
+        "before": {
+          "path": "deliverables/day-skin-close/before/info_T0.png",
+          "bytes": 796189,
+          "sha256": "6956fd81f4149cff1cbb2f438cfd46e945c30a9e4620550623d5d59133203bea"
+        },
+        "after": {
+          "path": "deliverables/day-skin-close/after/info_T0.png",
+          "bytes": 796189,
+          "sha256": "6956fd81f4149cff1cbb2f438cfd46e945c30a9e4620550623d5d59133203bea"
+        },
+        "pixel_identical": true
+      },
+      {
+        "name": "info_T1-cruise.png",
+        "before": {
+          "path": "deliverables/day-skin-close/before/info_T1-cruise.png",
+          "bytes": 794861,
+          "sha256": "e565a21ec0fd65ffc0fdecca26b590e5e721cc4be250129aefd2a04fcb92ed27"
+        },
+        "after": {
+          "path": "deliverables/day-skin-close/after/info_T1-cruise.png",
+          "bytes": 788141,
+          "sha256": "8f21a87eaae58b7419285e77155bafba9f7cdc8c044658332ca04ca95cbf141c"
+        },
+        "pixel_identical": false
+      },
+      {
+        "name": "info_T1-nav.png",
+        "before": {
+          "path": "deliverables/day-skin-close/before/info_T1-nav.png",
+          "bytes": 805534,
+          "sha256": "c52223a77811565e12c4fbfaa8f54722da8d57f54e18bab4c491dc4d07547d09"
+        },
+        "after": {
+          "path": "deliverables/day-skin-close/after/info_T1-nav.png",
+          "bytes": 805534,
+          "sha256": "c52223a77811565e12c4fbfaa8f54722da8d57f54e18bab4c491dc4d07547d09"
+        },
+        "pixel_identical": true
+      },
+      {
+        "name": "info_T2.png",
+        "before": {
+          "path": "deliverables/day-skin-close/before/info_T2.png",
+          "bytes": 806971,
+          "sha256": "c779ad00bbcdc28c9daf6aff101745f69d57f97f13d4aa6b5d79dc98af2736b3"
+        },
+        "after": {
+          "path": "deliverables/day-skin-close/after/info_T2.png",
+          "bytes": 801568,
+          "sha256": "41f8df70d2ac679c9bf9f05c3963dec7154b39a5a93b1abd82d16f4943a10f98"
+        },
+        "pixel_identical": false
+      },
+      {
+        "name": "info_T3.png",
+        "before": {
+          "path": "deliverables/day-skin-close/before/info_T3.png",
+          "bytes": 810510,
+          "sha256": "34c765764965d9b5f0e5dd40661c8262186435ffcbf3dc5b83f3d8e9be7011c0"
+        },
+        "after": {
+          "path": "deliverables/day-skin-close/after/info_T3.png",
+          "bytes": 805698,
+          "sha256": "6e280f76ff62eaf93f4968dc959c2fc7e03ea1c64d9d5a24bf57be3b1675edeb"
+        },
+        "pixel_identical": false
+      },
+      {
+        "name": "info_voice.png",
+        "before": {
+          "path": "deliverables/day-skin-close/before/info_voice.png",
+          "bytes": 797437,
+          "sha256": "cfeab6231977f1bfca9e899092f3d01a1bf97d5a06fd56ccc2efc6a25c54ed9a"
+        },
+        "after": {
+          "path": "deliverables/day-skin-close/after/info_voice.png",
+          "bytes": 797437,
+          "sha256": "cfeab6231977f1bfca9e899092f3d01a1bf97d5a06fd56ccc2efc6a25c54ed9a"
+        },
+        "pixel_identical": true
+      }
+    ],
+    "changed_frames": [
+      "info_R.png",
+      "info_T1-cruise.png",
+      "info_T2.png",
+      "info_T3.png"
+    ],
+    "identical_frames": [
+      "film_13.png",
+      "film_17.png",
+      "film_27.5.png",
+      "film_30.3.png",
+      "film_31.9.png",
+      "film_8.png",
+      "info_CHG.png",
+      "info_IMM.png",
+      "info_T0.png",
+      "info_T1-nav.png",
+      "info_voice.png"
+    ],
+    "note": "PR #17 复核后：drawDayAtmosphere 已撤除；信息层仅 T1-cruise/T2/T3/R 因旧车道元素从生产移除而改前改后不同，其余 5 形态与改前逐字节一致；影片 6 帧未改，逐字节一致。"
+  }
+}

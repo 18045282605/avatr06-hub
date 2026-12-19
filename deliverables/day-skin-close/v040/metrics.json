@@ -1,0 +1,1250 @@
+{
+  "source": "v0.4.0 总览图（附件原图）before -> 本分支算法修订 after",
+  "voice_geometry": {
+    "voice_listen": {
+      "reverted": true,
+      "day": {
+        "before": {
+          "bbox": [
+            2382,
+            171,
+            2604,
+            173
+          ],
+          "width": 223,
+          "height": 3,
+          "center": [
+            2493.0,
+            172.0
+          ]
+        },
+        "after": {
+          "bbox": [
+            2382,
+            171,
+            2604,
+            173
+          ],
+          "width": 223,
+          "height": 3,
+          "center": [
+            2493.0,
+            172.0
+          ]
+        },
+        "color_rgb": [
+          135,
+          180,
+          174
+        ]
+      },
+      "night": {
+        "before": {
+          "bbox": [
+            2381,
+            169,
+            2605,
+            175
+          ],
+          "width": 225,
+          "height": 7,
+          "center": [
+            2493.0,
+            172.0
+          ]
+        },
+        "after": {
+          "bbox": [
+            2381,
+            169,
+            2605,
+            175
+          ],
+          "width": 225,
+          "height": 7,
+          "center": [
+            2493.0,
+            172.0
+          ]
+        },
+        "color_rgb": [
+          159,
+          225,
+          255
+        ]
+      }
+    },
+    "voice_speak": {
+      "reverted": true,
+      "day": {
+        "before": {
+          "bbox": [
+            2382,
+            168,
+            2604,
+            177
+          ],
+          "width": 223,
+          "height": 10,
+          "center": [
+            2493.0,
+            172.5
+          ]
+        },
+        "after": {
+          "bbox": [
+            2382,
+            168,
+            2604,
+            177
+          ],
+          "width": 223,
+          "height": 10,
+          "center": [
+            2493.0,
+            172.5
+          ]
+        },
+        "color_rgb": [
+          24,
+          119,
+          101
+        ]
+      },
+      "night": {
+        "before": {
+          "bbox": [
+            2382,
+            167,
+            2604,
+            182
+          ],
+          "width": 223,
+          "height": 16,
+          "center": [
+            2493.0,
+            174.5
+          ]
+        },
+        "after": {
+          "bbox": [
+            2382,
+            167,
+            2604,
+            182
+          ],
+          "width": 223,
+          "height": 16,
+          "center": [
+            2493.0,
+            174.5
+          ]
+        },
+        "color_rgb": [
+          168,
+          223,
+          244
+        ]
+      }
+    }
+  },
+  "ring_geometry": {
+    "ring_bbox_before_day": [
+      759,
+      51,
+      802,
+      118
+    ],
+    "ring_bbox_night": [
+      759,
+      51,
+      802,
+      117
+    ],
+    "ring_center": [
+      780.5,
+      72.5
+    ],
+    "source": "night ring pixels (same shape/stroke/ring width), recolored #0A6F5C / track #5B6F85",
+    "glow": "none (day)"
+  },
+  "frames": {
+    "day_fixed": {
+      "before": {
+        "luma_median": 233.86,
+        "luma_std": 6.74,
+        "luma_p05": 232.86,
+        "luma_p95": 235.86,
+        "luma_range_p95_p05": 3.0
+      },
+      "after": {
+        "luma_median": 234.72,
+        "luma_std": 8.88,
+        "luma_p05": 221.73,
+        "luma_p95": 244.0,
+        "luma_range_p95_p05": 22.27
+      },
+      "changed_pixels": 538532,
+      "contrast_before": {
+        "primary": {
+          "time": {
+            "point": [
+              2618,
+              103
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              233,
+              235,
+              239
+            ],
+            "CR": 15.82
+          },
+          "nav": {
+            "point": [
+              1957,
+              109
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              232,
+              234,
+              238
+            ],
+            "CR": 15.68
+          },
+          "weather": {
+            "point": [
+              3073,
+              213
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              233,
+              235,
+              239
+            ],
+            "CR": 15.82
+          },
+          "mode": {
+            "point": [
+              988,
+              156
+            ],
+            "ink_rgb": [
+              50,
+              48,
+              45
+            ],
+            "bg_rgb": [
+              232,
+              234,
+              238
+            ],
+            "CR": 10.92
+          },
+          "ac": {
+            "point": [
+              3740,
+              113
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              232,
+              234,
+              238
+            ],
+            "CR": 15.68
+          }
+        },
+        "secondary": {
+          "date": {
+            "point": [
+              2744,
+              205
+            ],
+            "ink_rgb": [
+              71,
+              81,
+              96
+            ],
+            "bg_rgb": [
+              233,
+              235,
+              239
+            ],
+            "CR": 6.73
+          },
+          "weather_sub": {
+            "point": [
+              3221,
+              206
+            ],
+            "ink_rgb": [
+              63,
+              74,
+              89
+            ],
+            "bg_rgb": [
+              232,
+              234,
+              238
+            ],
+            "CR": 7.47
+          },
+          "air_label": {
+            "point": [
+              3679,
+              208
+            ],
+            "ink_rgb": [
+              68,
+              79,
+              94
+            ],
+            "bg_rgb": [
+              232,
+              234,
+              238
+            ],
+            "CR": 6.9
+          },
+          "comfort": {
+            "point": [
+              956,
+              195
+            ],
+            "ink_rgb": [
+              51,
+              49,
+              46
+            ],
+            "bg_rgb": [
+              232,
+              234,
+              238
+            ],
+            "CR": 10.77
+          }
+        }
+      },
+      "contrast_after": {
+        "primary": {
+          "time": {
+            "point": [
+              2618,
+              103
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              233,
+              238,
+              244
+            ],
+            "CR": 16.19
+          },
+          "nav": {
+            "point": [
+              1957,
+              109
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              229,
+              234,
+              240
+            ],
+            "CR": 15.61
+          },
+          "weather": {
+            "point": [
+              3073,
+              213
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              227,
+              230,
+              235
+            ],
+            "CR": 15.1
+          },
+          "mode": {
+            "point": [
+              988,
+              156
+            ],
+            "ink_rgb": [
+              50,
+              48,
+              45
+            ],
+            "bg_rgb": [
+              232,
+              234,
+              238
+            ],
+            "CR": 10.92
+          },
+          "ac": {
+            "point": [
+              3740,
+              113
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              234,
+              237,
+              243
+            ],
+            "CR": 16.11
+          }
+        },
+        "secondary": {
+          "date": {
+            "point": [
+              2744,
+              205
+            ],
+            "ink_rgb": [
+              71,
+              81,
+              96
+            ],
+            "bg_rgb": [
+              232,
+              235,
+              239
+            ],
+            "CR": 6.72
+          },
+          "weather_sub": {
+            "point": [
+              3221,
+              206
+            ],
+            "ink_rgb": [
+              63,
+              74,
+              89
+            ],
+            "bg_rgb": [
+              228,
+              230,
+              235
+            ],
+            "CR": 7.2
+          },
+          "air_label": {
+            "point": [
+              3679,
+              208
+            ],
+            "ink_rgb": [
+              68,
+              79,
+              94
+            ],
+            "bg_rgb": [
+              231,
+              234,
+              239
+            ],
+            "CR": 6.89
+          },
+          "comfort": {
+            "point": [
+              956,
+              195
+            ],
+            "ink_rgb": [
+              51,
+              49,
+              46
+            ],
+            "bg_rgb": [
+              232,
+              234,
+              238
+            ],
+            "CR": 10.77
+          }
+        }
+      },
+      "min_primary_CR_before": 10.92,
+      "min_primary_CR_after": 10.92,
+      "min_secondary_CR_before": 6.73,
+      "min_secondary_CR_after": 6.72,
+      "no_regression": true
+    },
+    "day_voice_listen": {
+      "before": {
+        "luma_median": 233.86,
+        "luma_std": 6.83,
+        "luma_p05": 231.86,
+        "luma_p95": 235.86,
+        "luma_range_p95_p05": 4.0
+      },
+      "after": {
+        "luma_median": 235.0,
+        "luma_std": 8.95,
+        "luma_p05": 221.65,
+        "luma_p95": 244.07,
+        "luma_range_p95_p05": 22.42
+      },
+      "changed_pixels": 538528,
+      "contrast_before": {
+        "primary": {
+          "time": {
+            "point": [
+              2618,
+              103
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              234,
+              236,
+              240
+            ],
+            "CR": 15.97
+          },
+          "nav": {
+            "point": [
+              1957,
+              109
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              233,
+              235,
+              239
+            ],
+            "CR": 15.82
+          },
+          "weather": {
+            "point": [
+              3073,
+              213
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              233,
+              235,
+              239
+            ],
+            "CR": 15.82
+          },
+          "mode": {
+            "point": [
+              988,
+              156
+            ],
+            "ink_rgb": [
+              50,
+              48,
+              45
+            ],
+            "bg_rgb": [
+              232,
+              234,
+              238
+            ],
+            "CR": 10.92
+          },
+          "ac": {
+            "point": [
+              3740,
+              113
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              232,
+              234,
+              238
+            ],
+            "CR": 15.68
+          }
+        },
+        "secondary": {
+          "date": {
+            "point": [
+              2744,
+              205
+            ],
+            "ink_rgb": [
+              71,
+              81,
+              96
+            ],
+            "bg_rgb": [
+              233,
+              235,
+              239
+            ],
+            "CR": 6.73
+          },
+          "weather_sub": {
+            "point": [
+              3221,
+              206
+            ],
+            "ink_rgb": [
+              63,
+              74,
+              89
+            ],
+            "bg_rgb": [
+              232,
+              234,
+              238
+            ],
+            "CR": 7.47
+          },
+          "air_label": {
+            "point": [
+              3679,
+              208
+            ],
+            "ink_rgb": [
+              68,
+              79,
+              94
+            ],
+            "bg_rgb": [
+              232,
+              234,
+              238
+            ],
+            "CR": 6.9
+          },
+          "comfort": {
+            "point": [
+              956,
+              195
+            ],
+            "ink_rgb": [
+              51,
+              49,
+              46
+            ],
+            "bg_rgb": [
+              232,
+              234,
+              238
+            ],
+            "CR": 10.77
+          }
+        }
+      },
+      "contrast_after": {
+        "primary": {
+          "time": {
+            "point": [
+              2618,
+              103
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              234,
+              238,
+              244
+            ],
+            "CR": 16.22
+          },
+          "nav": {
+            "point": [
+              1957,
+              109
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              230,
+              235,
+              241
+            ],
+            "CR": 15.76
+          },
+          "weather": {
+            "point": [
+              3073,
+              213
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              228,
+              231,
+              235
+            ],
+            "CR": 15.23
+          },
+          "mode": {
+            "point": [
+              988,
+              156
+            ],
+            "ink_rgb": [
+              50,
+              48,
+              45
+            ],
+            "bg_rgb": [
+              232,
+              234,
+              238
+            ],
+            "CR": 10.92
+          },
+          "ac": {
+            "point": [
+              3740,
+              113
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              233,
+              236,
+              242
+            ],
+            "CR": 15.96
+          }
+        },
+        "secondary": {
+          "date": {
+            "point": [
+              2744,
+              205
+            ],
+            "ink_rgb": [
+              71,
+              81,
+              96
+            ],
+            "bg_rgb": [
+              233,
+              235,
+              240
+            ],
+            "CR": 6.74
+          },
+          "weather_sub": {
+            "point": [
+              3221,
+              206
+            ],
+            "ink_rgb": [
+              63,
+              74,
+              89
+            ],
+            "bg_rgb": [
+              229,
+              231,
+              236
+            ],
+            "CR": 7.27
+          },
+          "air_label": {
+            "point": [
+              3679,
+              208
+            ],
+            "ink_rgb": [
+              68,
+              79,
+              94
+            ],
+            "bg_rgb": [
+              231,
+              234,
+              239
+            ],
+            "CR": 6.89
+          },
+          "comfort": {
+            "point": [
+              956,
+              195
+            ],
+            "ink_rgb": [
+              51,
+              49,
+              46
+            ],
+            "bg_rgb": [
+              232,
+              234,
+              238
+            ],
+            "CR": 10.77
+          }
+        }
+      },
+      "min_primary_CR_before": 10.92,
+      "min_primary_CR_after": 10.92,
+      "min_secondary_CR_before": 6.73,
+      "min_secondary_CR_after": 6.74,
+      "no_regression": true
+    },
+    "day_voice_speak": {
+      "before": {
+        "luma_median": 233.86,
+        "luma_std": 6.92,
+        "luma_p05": 231.86,
+        "luma_p95": 235.86,
+        "luma_range_p95_p05": 4.0
+      },
+      "after": {
+        "luma_median": 235.0,
+        "luma_std": 9.01,
+        "luma_p05": 221.65,
+        "luma_p95": 244.07,
+        "luma_range_p95_p05": 22.42
+      },
+      "changed_pixels": 537895,
+      "contrast_before": {
+        "primary": {
+          "time": {
+            "point": [
+              2618,
+              103
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              234,
+              236,
+              240
+            ],
+            "CR": 15.97
+          },
+          "nav": {
+            "point": [
+              1957,
+              109
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              233,
+              235,
+              239
+            ],
+            "CR": 15.82
+          },
+          "weather": {
+            "point": [
+              3073,
+              213
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              233,
+              235,
+              239
+            ],
+            "CR": 15.82
+          },
+          "mode": {
+            "point": [
+              988,
+              156
+            ],
+            "ink_rgb": [
+              50,
+              48,
+              45
+            ],
+            "bg_rgb": [
+              232,
+              234,
+              238
+            ],
+            "CR": 10.92
+          },
+          "ac": {
+            "point": [
+              3740,
+              113
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              232,
+              234,
+              238
+            ],
+            "CR": 15.68
+          }
+        },
+        "secondary": {
+          "date": {
+            "point": [
+              2744,
+              205
+            ],
+            "ink_rgb": [
+              71,
+              81,
+              96
+            ],
+            "bg_rgb": [
+              233,
+              235,
+              239
+            ],
+            "CR": 6.73
+          },
+          "weather_sub": {
+            "point": [
+              3221,
+              206
+            ],
+            "ink_rgb": [
+              63,
+              74,
+              89
+            ],
+            "bg_rgb": [
+              232,
+              234,
+              238
+            ],
+            "CR": 7.47
+          },
+          "air_label": {
+            "point": [
+              3679,
+              208
+            ],
+            "ink_rgb": [
+              68,
+              79,
+              94
+            ],
+            "bg_rgb": [
+              232,
+              234,
+              238
+            ],
+            "CR": 6.9
+          },
+          "comfort": {
+            "point": [
+              956,
+              195
+            ],
+            "ink_rgb": [
+              51,
+              49,
+              46
+            ],
+            "bg_rgb": [
+              232,
+              234,
+              238
+            ],
+            "CR": 10.77
+          }
+        }
+      },
+      "contrast_after": {
+        "primary": {
+          "time": {
+            "point": [
+              2618,
+              103
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              234,
+              238,
+              244
+            ],
+            "CR": 16.22
+          },
+          "nav": {
+            "point": [
+              1957,
+              109
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              230,
+              235,
+              241
+            ],
+            "CR": 15.76
+          },
+          "weather": {
+            "point": [
+              3073,
+              213
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              228,
+              231,
+              235
+            ],
+            "CR": 15.23
+          },
+          "mode": {
+            "point": [
+              988,
+              156
+            ],
+            "ink_rgb": [
+              50,
+              48,
+              45
+            ],
+            "bg_rgb": [
+              232,
+              234,
+              238
+            ],
+            "CR": 10.92
+          },
+          "ac": {
+            "point": [
+              3740,
+              113
+            ],
+            "ink_rgb": [
+              10,
+              17,
+              30
+            ],
+            "bg_rgb": [
+              233,
+              236,
+              242
+            ],
+            "CR": 15.96
+          }
+        },
+        "secondary": {
+          "date": {
+            "point": [
+              2744,
+              205
+            ],
+            "ink_rgb": [
+              71,
+              81,
+              96
+            ],
+            "bg_rgb": [
+              233,
+              235,
+              240
+            ],
+            "CR": 6.74
+          },
+          "weather_sub": {
+            "point": [
+              3221,
+              206
+            ],
+            "ink_rgb": [
+              63,
+              74,
+              89
+            ],
+            "bg_rgb": [
+              229,
+              231,
+              236
+            ],
+            "CR": 7.27
+          },
+          "air_label": {
+            "point": [
+              3679,
+              208
+            ],
+            "ink_rgb": [
+              68,
+              79,
+              94
+            ],
+            "bg_rgb": [
+              231,
+              234,
+              239
+            ],
+            "CR": 6.89
+          },
+          "comfort": {
+            "point": [
+              956,
+              195
+            ],
+            "ink_rgb": [
+              51,
+              49,
+              46
+            ],
+            "bg_rgb": [
+              232,
+              234,
+              238
+            ],
+            "CR": 10.77
+          }
+        }
+      },
+      "min_primary_CR_before": 10.92,
+      "min_primary_CR_after": 10.92,
+      "min_secondary_CR_before": 6.73,
+      "min_secondary_CR_after": 6.74,
+      "no_regression": true
+    },
+    "night_fixed": {
+      "before": {
+        "luma_median": 235.79,
+        "luma_std": 33.95,
+        "luma_p05": 154.93,
+        "luma_p95": 255.0,
+        "luma_range_p95_p05": 100.07
+      },
+      "after": {
+        "luma_median": 235.79,
+        "luma_std": 33.95,
+        "luma_p05": 154.93,
+        "luma_p95": 255.0,
+        "luma_range_p95_p05": 100.07
+      },
+      "changed_pixels": 0
+    },
+    "night_voice_listen": {
+      "before": {
+        "luma_median": 236.07,
+        "luma_std": 33.8,
+        "luma_p05": 155.99,
+        "luma_p95": 255.0,
+        "luma_range_p95_p05": 99.01
+      },
+      "after": {
+        "luma_median": 236.07,
+        "luma_std": 33.8,
+        "luma_p05": 155.99,
+        "luma_p95": 255.0,
+        "luma_range_p95_p05": 99.01
+      },
+      "changed_pixels": 0
+    },
+    "night_voice_speak": {
+      "before": {
+        "luma_median": 235.07,
+        "luma_std": 33.54,
+        "luma_p05": 156.87,
+        "luma_p95": 255.0,
+        "luma_range_p95_p05": 98.13
+      },
+      "after": {
+        "luma_median": 235.07,
+        "luma_std": 33.54,
+        "luma_p05": 156.87,
+        "luma_p95": 255.0,
+        "luma_range_p95_p05": 98.13
+      },
+      "changed_pixels": 0
+    }
+  },
+  "notes": {
+    "voice": "PR #17 复核后回退：撤掉放大/对齐，恢复旧尺寸与位置（after = before，未改波形）。",
+    "layers": "日帧背景（x>1042 亮底）p95-p05 与 std 增大，层次可见；低饱和层自身 S 低，文字墨迹未改。",
+    "ring": "日环改用夜环像素同源形状，仅换日皮色 #0A6F5C / 暗轨 #5B6F85；无日间辉光；环框与夜环同为 [759,51,802,117]。",
+    "contrast": "v0.4.0 原始底按回执口径为 主≥7.0 / 次≥4.5；本轮改后主/次实测均不回归。hub 日间 B 门槛 主12.99 / 次8.90 由 hub 信息层样本另验（见 metrics.json day_b_check，drawDayAtmosphere 撤除后改后=改前 13.69 / 12.36 / 207.55 / 0 全过）。"
+  }
+}

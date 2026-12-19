@@ -1,0 +1,464 @@
+{
+ "source": "hub next@b1a934a + fix/ring-cx-781",
+ "note": "T1-cruise 四模式环心统一 781；preview=surge-info.html?form=T1-cruise&skin=night|day&mode=舒适|运动|节能|智能&t=13；film=surge-film.html?skin=night|day&t=10.0/20.5/30.5/31.85",
+ "preview": {
+  "night": {
+   "舒适": {
+    "modeEn": "COMFORT",
+    "ring_bbox_diff2": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "ring_bbox_diff10": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "ring_bbox_diff30": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "mode_tag_bbox_diff2": [
+     440,
+     142,
+     568,
+     203
+    ],
+    "mode_tag_bbox_diff10": [
+     440,
+     143,
+     567,
+     203
+    ],
+    "ring_nominal_cx": 781,
+    "mode_anchor_x": 504,
+    "displacement": 0
+   },
+   "运动": {
+    "modeEn": "SPORT",
+    "ring_bbox_diff2": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "ring_bbox_diff10": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "ring_bbox_diff30": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "mode_tag_bbox_diff2": [
+     461,
+     143,
+     547,
+     203
+    ],
+    "mode_tag_bbox_diff10": [
+     461,
+     143,
+     547,
+     203
+    ],
+    "ring_nominal_cx": 781,
+    "mode_anchor_x": 504,
+    "displacement": 0
+   },
+   "节能": {
+    "modeEn": "ECO",
+    "ring_bbox_diff2": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "ring_bbox_diff10": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "ring_bbox_diff30": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "mode_tag_bbox_diff2": [
+     464,
+     142,
+     541,
+     203
+    ],
+    "mode_tag_bbox_diff10": [
+     468,
+     142,
+     538,
+     203
+    ],
+    "ring_nominal_cx": 781,
+    "mode_anchor_x": 504,
+    "displacement": 0
+   },
+   "智能": {
+    "modeEn": "SMART",
+    "ring_bbox_diff2": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "ring_bbox_diff10": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "ring_bbox_diff30": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "mode_tag_bbox_diff2": [
+     459,
+     142,
+     549,
+     203
+    ],
+    "mode_tag_bbox_diff10": [
+     459,
+     142,
+     549,
+     203
+    ],
+    "ring_nominal_cx": 781,
+    "mode_anchor_x": 504,
+    "displacement": 0
+   }
+  },
+  "day": {
+   "舒适": {
+    "modeEn": "COMFORT",
+    "ring_bbox_diff2": [
+     756,
+     49,
+     802,
+     121
+    ],
+    "ring_bbox_diff10": [
+     757,
+     50,
+     802,
+     117
+    ],
+    "ring_bbox_diff30": [
+     759,
+     50,
+     802,
+     116
+    ],
+    "mode_tag_bbox_diff2": [
+     441,
+     142,
+     568,
+     203
+    ],
+    "mode_tag_bbox_diff10": [
+     441,
+     142,
+     568,
+     203
+    ],
+    "ring_nominal_cx": 781,
+    "mode_anchor_x": 504,
+    "displacement": 0
+   },
+   "运动": {
+    "modeEn": "SPORT",
+    "ring_bbox_diff2": [
+     756,
+     49,
+     802,
+     121
+    ],
+    "ring_bbox_diff10": [
+     757,
+     50,
+     802,
+     117
+    ],
+    "ring_bbox_diff30": [
+     759,
+     50,
+     802,
+     116
+    ],
+    "mode_tag_bbox_diff2": [
+     461,
+     143,
+     547,
+     203
+    ],
+    "mode_tag_bbox_diff10": [
+     461,
+     143,
+     547,
+     203
+    ],
+    "ring_nominal_cx": 781,
+    "mode_anchor_x": 504,
+    "displacement": 0
+   },
+   "节能": {
+    "modeEn": "ECO",
+    "ring_bbox_diff2": [
+     756,
+     49,
+     802,
+     121
+    ],
+    "ring_bbox_diff10": [
+     757,
+     50,
+     802,
+     117
+    ],
+    "ring_bbox_diff30": [
+     759,
+     50,
+     802,
+     116
+    ],
+    "mode_tag_bbox_diff2": [
+     468,
+     142,
+     538,
+     203
+    ],
+    "mode_tag_bbox_diff10": [
+     468,
+     142,
+     538,
+     203
+    ],
+    "ring_nominal_cx": 781,
+    "mode_anchor_x": 504,
+    "displacement": 0
+   },
+   "智能": {
+    "modeEn": "SMART",
+    "ring_bbox_diff2": [
+     756,
+     49,
+     802,
+     121
+    ],
+    "ring_bbox_diff10": [
+     757,
+     50,
+     802,
+     117
+    ],
+    "ring_bbox_diff30": [
+     759,
+     50,
+     802,
+     116
+    ],
+    "mode_tag_bbox_diff2": [
+     459,
+     142,
+     549,
+     203
+    ],
+    "mode_tag_bbox_diff10": [
+     459,
+     142,
+     549,
+     203
+    ],
+    "ring_nominal_cx": 781,
+    "mode_anchor_x": 504,
+    "displacement": 0
+   }
+  }
+ },
+ "film": {
+  "night": {
+   "舒适": {
+    "modeEn": "COMFORT",
+    "t": 10.0,
+    "ring_bbox_diff30": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "ring_green_px_region_700_830": 726,
+    "mode_tag_bbox_sat": [
+     441,
+     127,
+     566,
+     203
+    ],
+    "ring_nominal_cx": 781,
+    "mode_anchor_x": 504,
+    "displacement": 0
+   },
+   "运动": {
+    "modeEn": "SPORT",
+    "t": 20.5,
+    "ring_bbox_diff30": [
+     759,
+     50,
+     802,
+     139
+    ],
+    "ring_green_px_region_700_830": 773,
+    "mode_tag_bbox_sat": [
+     461,
+     127,
+     546,
+     203
+    ],
+    "ring_nominal_cx": 781,
+    "mode_anchor_x": 504,
+    "displacement": 0
+   },
+   "节能": {
+    "modeEn": "ECO",
+    "t": 30.5,
+    "ring_bbox_diff30": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "ring_green_px_region_700_830": 725,
+    "mode_tag_bbox_sat": [
+     469,
+     127,
+     538,
+     203
+    ],
+    "ring_nominal_cx": 781,
+    "mode_anchor_x": 504,
+    "displacement": 0
+   },
+   "智能": {
+    "modeEn": "SMART",
+    "t": 31.85,
+    "ring_bbox_diff30": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "ring_green_px_region_700_830": 728,
+    "mode_tag_bbox_sat": [
+     460,
+     127,
+     548,
+     203
+    ],
+    "ring_nominal_cx": 781,
+    "mode_anchor_x": 504,
+    "displacement": 0
+   }
+  },
+  "day": {
+   "舒适": {
+    "modeEn": "COMFORT",
+    "t": 10.0,
+    "ring_bbox_diff30": [
+     759,
+     50,
+     828,
+     117
+    ],
+    "ring_green_px_region_700_830": 667,
+    "mode_tag_bbox_sat": [
+     441,
+     127,
+     567,
+     203
+    ],
+    "ring_nominal_cx": 781,
+    "mode_anchor_x": 504,
+    "displacement": 0
+   },
+   "运动": {
+    "modeEn": "SPORT",
+    "t": 20.5,
+    "ring_bbox_diff30": [
+     759,
+     50,
+     802,
+     139
+    ],
+    "ring_green_px_region_700_830": 711,
+    "mode_tag_bbox_sat": [
+     461,
+     127,
+     546,
+     203
+    ],
+    "ring_nominal_cx": 781,
+    "mode_anchor_x": 504,
+    "displacement": 0
+   },
+   "节能": {
+    "modeEn": "ECO",
+    "t": 30.5,
+    "ring_bbox_diff30": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "ring_green_px_region_700_830": 675,
+    "mode_tag_bbox_sat": [
+     469,
+     128,
+     537,
+     203
+    ],
+    "ring_nominal_cx": 781,
+    "mode_anchor_x": 504,
+    "displacement": 0
+   },
+   "智能": {
+    "modeEn": "SMART",
+    "t": 31.85,
+    "ring_bbox_diff30": [
+     759,
+     50,
+     802,
+     117
+    ],
+    "ring_green_px_region_700_830": 668,
+    "mode_tag_bbox_sat": [
+     459,
+     127,
+     548,
+     203
+    ],
+    "ring_nominal_cx": 781,
+    "mode_anchor_x": 504,
+    "displacement": 0
+   }
+  }
+ }
+}

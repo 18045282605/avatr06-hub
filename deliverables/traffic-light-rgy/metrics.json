@@ -1,0 +1,520 @@
+{
+ "source": "render/surge-info.html?demo=light-rgy&form=T1-nav&skin=night",
+ "note": "演示序列（非实车数据）；实车红绿灯信号未接。A++ v3 定稿紧凑环（环心 781,72 / r=20 / 轨3.6px / 弧4.0px / 24°缺口 / 336° / 数字25 / 标签20 基线115；可见 SR 右缘 803）；夜墨 [759,50,802,117] / 日墨 [756,49,802,121]；黄灯 remainSec=4 非空但 D-21 不出数字。",
+ "sequence": {
+  "duration_sec": 4.0,
+  "fps": 60,
+  "frames": 240,
+  "crossfade_ms": 300,
+  "crossfade_frames": 18,
+  "phases": [
+   {
+    "start": 0.0,
+    "end": 0.8,
+    "type": "steady",
+    "from": "green",
+    "to": "green",
+    "start_frame": 0,
+    "end_frame": 48
+   },
+   {
+    "start": 0.8,
+    "end": 1.1,
+    "type": "mix",
+    "from": "green",
+    "to": "amber",
+    "start_frame": 48,
+    "end_frame": 66
+   },
+   {
+    "start": 1.1,
+    "end": 1.8,
+    "type": "steady",
+    "from": "amber",
+    "to": "amber",
+    "start_frame": 66,
+    "end_frame": 108
+   },
+   {
+    "start": 1.8,
+    "end": 2.1,
+    "type": "mix",
+    "from": "amber",
+    "to": "red",
+    "start_frame": 108,
+    "end_frame": 126
+   },
+   {
+    "start": 2.1,
+    "end": 2.8,
+    "type": "steady",
+    "from": "red",
+    "to": "red",
+    "start_frame": 126,
+    "end_frame": 168
+   },
+   {
+    "start": 2.8,
+    "end": 3.1,
+    "type": "mix",
+    "from": "red",
+    "to": "green",
+    "start_frame": 168,
+    "end_frame": 186
+   },
+   {
+    "start": 3.1,
+    "end": 4.0,
+    "type": "steady",
+    "from": "green",
+    "to": "green",
+    "start_frame": 186,
+    "end_frame": 240
+   }
+  ],
+  "states": [
+   {
+    "color": "green",
+    "start_sec": 0.0,
+    "end_sec": 0.8,
+    "steady_frame": 24,
+    "timecode": "0.400s"
+   },
+   {
+    "color": "amber",
+    "start_sec": 1.1,
+    "end_sec": 1.8,
+    "steady_frame": 87,
+    "timecode": "1.450s"
+   },
+   {
+    "color": "red",
+    "start_sec": 2.1,
+    "end_sec": 2.8,
+    "steady_frame": 147,
+    "timecode": "2.450s"
+   },
+   {
+    "color": "green",
+    "start_sec": 3.1,
+    "end_sec": 4.0,
+    "steady_frame": 213,
+    "timecode": "3.550s"
+   }
+  ]
+ },
+ "alpha": {
+  "max_delta_alpha_per_frame": 0.055556,
+  "max_delta_alpha_percent": 5.556,
+  "max_delta_alpha_255": 14.17,
+  "limit_40": true,
+  "pass": true,
+  "hard_cut_frames": []
+ },
+ "pixel_smoothness": {
+  "max_frame_mean_abs_diff_ring_region": 0.421,
+  "at_frame": 49,
+  "note": "240 帧逐帧环区(711..851 × 40..130)平均绝对 RGB 变化；无单帧硬切。"
+ },
+ "states": [
+  {
+   "name": "green",
+   "color": "green",
+   "frame": 24,
+   "timecode_sec": 0.4,
+   "timecode_str": "0.400s",
+   "ring": {
+    "colored_px": 214,
+    "median_hue_deg": 163.7,
+    "mean_rgb": [
+     91,
+     213,
+     180
+    ]
+   },
+   "label": {
+    "colored_px": 240,
+    "median_hue_deg": 166.3,
+    "mean_rgb": [
+     59,
+     142,
+     123
+    ]
+   },
+   "number_box": {
+    "bright_px_luma_gt100": 92,
+    "max_luma": 189.7
+   },
+   "number_present": true,
+   "target_hue_deg": 163.4,
+   "hue_error_deg": 0.3
+  },
+  {
+   "name": "amber",
+   "color": "amber",
+   "frame": 87,
+   "timecode_sec": 1.45,
+   "timecode_str": "1.450s",
+   "ring": {
+    "colored_px": 213,
+    "median_hue_deg": 37.9,
+    "mean_rgb": [
+     224,
+     174,
+     87
+    ]
+   },
+   "label": {
+    "colored_px": 265,
+    "median_hue_deg": 37.8,
+    "mean_rgb": [
+     145,
+     114,
+     61
+    ]
+   },
+   "number_box": {
+    "bright_px_luma_gt100": 0,
+    "max_luma": 6.9
+   },
+   "number_present": false,
+   "target_hue_deg": 38.0,
+   "hue_error_deg": 0.1
+  },
+  {
+   "name": "red",
+   "color": "red",
+   "frame": 147,
+   "timecode_sec": 2.45,
+   "timecode_str": "2.450s",
+   "ring": {
+    "colored_px": 211,
+    "median_hue_deg": 5.5,
+    "mean_rgb": [
+     220,
+     104,
+     92
+    ]
+   },
+   "label": {
+    "colored_px": 199,
+    "median_hue_deg": 3.9,
+    "mean_rgb": [
+     151,
+     73,
+     68
+    ]
+   },
+   "number_box": {
+    "bright_px_luma_gt100": 81,
+    "max_luma": 130.2
+   },
+   "number_present": true,
+   "target_hue_deg": 5.5,
+   "hue_error_deg": 0.0
+  },
+  {
+   "name": "green_return",
+   "color": "green",
+   "frame": 213,
+   "timecode_sec": 3.55,
+   "timecode_str": "3.550s",
+   "ring": {
+    "colored_px": 214,
+    "median_hue_deg": 163.4,
+    "mean_rgb": [
+     94,
+     220,
+     185
+    ]
+   },
+   "label": {
+    "colored_px": 245,
+    "median_hue_deg": 166.2,
+    "mean_rgb": [
+     61,
+     146,
+     126
+    ]
+   },
+   "number_box": {
+    "bright_px_luma_gt100": 93,
+    "max_luma": 195.8
+   },
+   "number_present": true,
+   "target_hue_deg": 163.4,
+   "hue_error_deg": 0.0
+  }
+ ],
+ "transitions": [
+  {
+   "name": "green-to-amber",
+   "start_frame": 48,
+   "start_timecode_sec": 0.8,
+   "end_frame": 66,
+   "end_timecode_sec": 1.1,
+   "duration_ms": 300,
+   "frames": 18,
+   "max_delta_alpha": 0.055556,
+   "samples": [
+    {
+     "k": 0,
+     "frame": 48,
+     "timecode_sec": 0.8,
+     "weight": 0.0,
+     "ring": {
+      "colored_px": 214,
+      "median_hue_deg": 163.3,
+      "mean_rgb": [
+       91,
+       214,
+       180
+      ]
+     }
+    },
+    {
+     "k": 4,
+     "frame": 52,
+     "timecode_sec": 0.867,
+     "weight": 0.2222,
+     "ring": {
+      "colored_px": 213,
+      "median_hue_deg": 142.9,
+      "mean_rgb": [
+       104,
+       170,
+       130
+      ]
+     }
+    },
+    {
+     "k": 9,
+     "frame": 57,
+     "timecode_sec": 0.95,
+     "weight": 0.5,
+     "ring": {
+      "colored_px": 211,
+      "median_hue_deg": 69.2,
+      "mean_rgb": [
+       135,
+       143,
+       92
+      ]
+     }
+    },
+    {
+     "k": 13,
+     "frame": 61,
+     "timecode_sec": 1.017,
+     "weight": 0.7222,
+     "ring": {
+      "colored_px": 211,
+      "median_hue_deg": 43.0,
+      "mean_rgb": [
+       169,
+       144,
+       79
+      ]
+     }
+    },
+    {
+     "k": 18,
+     "frame": 66,
+     "timecode_sec": 1.1,
+     "weight": 1.0,
+     "ring": {
+      "colored_px": 213,
+      "median_hue_deg": 38.0,
+      "mean_rgb": [
+       222,
+       172,
+       86
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "amber-to-red",
+   "start_frame": 108,
+   "start_timecode_sec": 1.8,
+   "end_frame": 126,
+   "end_timecode_sec": 2.1,
+   "duration_ms": 300,
+   "frames": 18,
+   "max_delta_alpha": 0.055556,
+   "samples": [
+    {
+     "k": 0,
+     "frame": 108,
+     "timecode_sec": 1.8,
+     "weight": 0.0,
+     "ring": {
+      "colored_px": 213,
+      "median_hue_deg": 38.0,
+      "mean_rgb": [
+       226,
+       176,
+       88
+      ]
+     }
+    },
+    {
+     "k": 4,
+     "frame": 112,
+     "timecode_sec": 1.867,
+     "weight": 0.2222,
+     "ring": {
+      "colored_px": 211,
+      "median_hue_deg": 30.3,
+      "mean_rgb": [
+       188,
+       132,
+       75
+      ]
+     }
+    },
+    {
+     "k": 9,
+     "frame": 117,
+     "timecode_sec": 1.95,
+     "weight": 0.5,
+     "ring": {
+      "colored_px": 211,
+      "median_hue_deg": 16.8,
+      "mean_rgb": [
+       169,
+       98,
+       71
+      ]
+     }
+    },
+    {
+     "k": 13,
+     "frame": 121,
+     "timecode_sec": 2.017,
+     "weight": 0.7222,
+     "ring": {
+      "colored_px": 211,
+      "median_hue_deg": 8.7,
+      "mean_rgb": [
+       178,
+       90,
+       76
+      ]
+     }
+    },
+    {
+     "k": 18,
+     "frame": 126,
+     "timecode_sec": 2.1,
+     "weight": 1.0,
+     "ring": {
+      "colored_px": 211,
+      "median_hue_deg": 5.5,
+      "mean_rgb": [
+       220,
+       104,
+       92
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "red-to-green",
+   "start_frame": 168,
+   "start_timecode_sec": 2.8,
+   "end_frame": 186,
+   "end_timecode_sec": 3.1,
+   "duration_ms": 300,
+   "frames": 18,
+   "max_delta_alpha": 0.055556,
+   "samples": [
+    {
+     "k": 0,
+     "frame": 168,
+     "timecode_sec": 2.8,
+     "weight": 0.0,
+     "ring": {
+      "colored_px": 211,
+      "median_hue_deg": 5.5,
+      "mean_rgb": [
+       220,
+       104,
+       92
+      ]
+     }
+    },
+    {
+     "k": 4,
+     "frame": 172,
+     "timecode_sec": 2.867,
+     "weight": 0.2222,
+     "ring": {
+      "colored_px": 211,
+      "median_hue_deg": 6.1,
+      "mean_rgb": [
+       180,
+       94,
+       84
+      ]
+     }
+    },
+    {
+     "k": 9,
+     "frame": 177,
+     "timecode_sec": 2.95,
+     "weight": 0.5,
+     "ring": {
+      "colored_px": 199,
+      "median_hue_deg": 20.5,
+      "mean_rgb": [
+       138,
+       111,
+       97
+      ]
+     }
+    },
+    {
+     "k": 13,
+     "frame": 181,
+     "timecode_sec": 3.017,
+     "weight": 0.7222,
+     "ring": {
+      "colored_px": 17,
+      "median_hue_deg": 150.9,
+      "mean_rgb": [
+       85,
+       120,
+       105
+      ]
+     }
+    },
+    {
+     "k": 18,
+     "frame": 186,
+     "timecode_sec": 3.1,
+     "weight": 1.0,
+     "ring": {
+      "colored_px": 214,
+      "median_hue_deg": 163.4,
+      "mean_rgb": [
+       94,
+       220,
+       185
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "checks": {
+  "three_colors_visible": true,
+  "amber_number_empty": true,
+  "green_red_number_present": true,
+  "crossfade_ge_140ms": true,
+  "delta_alpha_le_40": true,
+  "no_hard_cut": true
+ }
+}

@@ -1,0 +1,168 @@
+{
+  "ring": {
+    "ring_bbox_before_day": [
+      759,
+      51,
+      802,
+      118
+    ],
+    "ring_bbox_night": [
+      759,
+      51,
+      802,
+      117
+    ],
+    "ring_center": [
+      780.5,
+      72.5
+    ],
+    "source": "night ring pixels (same shape/stroke/ring width), recolored #0A6F5C / track #5B6F85",
+    "glow": "none (day)"
+  },
+  "voice_listen": {
+    "reverted": true,
+    "day": {
+      "before": {
+        "bbox": [
+          2382,
+          171,
+          2604,
+          173
+        ],
+        "width": 223,
+        "height": 3,
+        "center": [
+          2493.0,
+          172.0
+        ]
+      },
+      "after": {
+        "bbox": [
+          2382,
+          171,
+          2604,
+          173
+        ],
+        "width": 223,
+        "height": 3,
+        "center": [
+          2493.0,
+          172.0
+        ]
+      },
+      "color_rgb": [
+        135,
+        180,
+        174
+      ]
+    },
+    "night": {
+      "before": {
+        "bbox": [
+          2381,
+          169,
+          2605,
+          175
+        ],
+        "width": 225,
+        "height": 7,
+        "center": [
+          2493.0,
+          172.0
+        ]
+      },
+      "after": {
+        "bbox": [
+          2381,
+          169,
+          2605,
+          175
+        ],
+        "width": 225,
+        "height": 7,
+        "center": [
+          2493.0,
+          172.0
+        ]
+      },
+      "color_rgb": [
+        159,
+        225,
+        255
+      ]
+    }
+  },
+  "voice_speak": {
+    "reverted": true,
+    "day": {
+      "before": {
+        "bbox": [
+          2382,
+          168,
+          2604,
+          177
+        ],
+        "width": 223,
+        "height": 10,
+        "center": [
+          2493.0,
+          172.5
+        ]
+      },
+      "after": {
+        "bbox": [
+          2382,
+          168,
+          2604,
+          177
+        ],
+        "width": 223,
+        "height": 10,
+        "center": [
+          2493.0,
+          172.5
+        ]
+      },
+      "color_rgb": [
+        24,
+        119,
+        101
+      ]
+    },
+    "night": {
+      "before": {
+        "bbox": [
+          2382,
+          167,
+          2604,
+          182
+        ],
+        "width": 223,
+        "height": 16,
+        "center": [
+          2493.0,
+          174.5
+        ]
+      },
+      "after": {
+        "bbox": [
+          2382,
+          167,
+          2604,
+          182
+        ],
+        "width": 223,
+        "height": 16,
+        "center": [
+          2493.0,
+          174.5
+        ]
+      },
+      "color_rgb": [
+        168,
+        223,
+        244
+      ]
+    }
+  }
+}

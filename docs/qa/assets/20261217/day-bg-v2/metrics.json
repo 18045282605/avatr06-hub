@@ -1,0 +1,412 @@
+[
+  {
+    "variant": "A",
+    "file": "day-bg-v2-A-atmo-diffuse-4032x284.png",
+    "size": [
+      4032,
+      284
+    ],
+    "out_of_band": {
+      "pixels_total": 387072,
+      "pixels_rgb_gt0": 0,
+      "pixels_luma_gt10": 0,
+      "max_rgb": 0
+    },
+    "content_band": {
+      "luma_min_incl_ink": 11.51,
+      "luma_median": 220.93,
+      "luma_p05": 202.65,
+      "luma_p95": 235.0,
+      "luma_max": 237.78
+    },
+    "pure_bg_probe": {
+      "region": [
+        620,
+        60,
+        1000,
+        150
+      ],
+      "luma_median": 229.0,
+      "luma_min": 206.51,
+      "luma_max": 236.72,
+      "max_channel": 239,
+      "S_pct_median": 9.09,
+      "S_pct_max": 11.63,
+      "RB_maxabs": 9,
+      "green_dominant_px": 0
+    },
+    "bg_clean": {
+      "pixels": 613044,
+      "luma_min": 198.79,
+      "luma_median": 219.06,
+      "luma_max": 237.78,
+      "luma_std": 10.57,
+      "max_channel": 239,
+      "S_pct_max": 11.63,
+      "RB_maxabs": 10,
+      "green_excess_max": 0,
+      "green_dominant_px": 0
+    },
+    "contrast": {
+      "main_mode_zh": {
+        "box": [
+          404,
+          130,
+          604,
+          171
+        ],
+        "ink_px": 629,
+        "ink_median_rgb": [
+          24,
+          22,
+          19
+        ],
+        "ink_core30_median_rgb": [
+          24,
+          22,
+          19
+        ],
+        "bg_median_rgb": [
+          225,
+          224,
+          222
+        ],
+        "ink_luma_median": 22.21,
+        "bg_luma_median": 224.14,
+        "CR_median": 13.69,
+        "CR_core30": 13.69
+      },
+      "secondary_mode_en": {
+        "box": [
+          404,
+          186,
+          604,
+          212
+        ],
+        "ink_px": 244,
+        "ink_median_rgb": [
+          45,
+          44,
+          41
+        ],
+        "ink_core30_median_rgb": [
+          30,
+          28,
+          24
+        ],
+        "bg_median_rgb": [
+          217,
+          220,
+          223
+        ],
+        "ink_luma_median": 43.64,
+        "bg_luma_median": 219.65,
+        "CR_median": 10.19,
+        "CR_core30": 12.36
+      },
+      "secondary_light_label": {
+        "box": [
+          1080,
+          200,
+          1226,
+          236
+        ],
+        "ink_px": 1073,
+        "ink_median_rgb": [
+          30,
+          28,
+          24
+        ],
+        "ink_core30_median_rgb": [
+          30,
+          28,
+          24
+        ],
+        "bg_median_rgb": [
+          212,
+          214,
+          216
+        ],
+        "ink_luma_median": 28.14,
+        "bg_luma_median": 213.72,
+        "CR_median": 11.67,
+        "CR_core30": 11.67
+      },
+      "main_ring_digit": {
+        "box": [
+          1135,
+          155,
+          1171,
+          190
+        ],
+        "ink_px": 246,
+        "ink_median_rgb": [
+          11,
+          18,
+          32
+        ],
+        "ink_core30_median_rgb": [
+          11,
+          18,
+          32
+        ],
+        "bg_median_rgb": [
+          235,
+          234,
+          231
+        ],
+        "ink_luma_median": 17.52,
+        "bg_luma_median": 233.86,
+        "CR_median": 15.56,
+        "CR_core30": 15.56
+      }
+    },
+    "lane_graphic": {
+      "edge_ink_median_rgb": [
+        31,
+        51,
+        72
+      ],
+      "bg_median_rgb": [
+        235,
+        234,
+        231
+      ],
+      "CR": 10.74
+    },
+    "hairline": {
+      "y": 172,
+      "diff_min": 207.55,
+      "diff_p05": 207.55,
+      "diff_median": 220.59,
+      "diff_max": 223.62,
+      "line_luma_median": 11.51,
+      "neighbor_luma_median": 232.1,
+      "row_luma_171_172_173_at_x2200": [
+        233.9,
+        11.5,
+        233.7
+      ],
+      "rows_below_120_at_x2000_2400": 1
+    },
+    "luminance_budget": {
+      "mid_median_luma": 226.79,
+      "right_median_luma": 218.37,
+      "ratio_mid_over_right": 1.039
+    },
+    "atmosphere": {
+      "clean_luma_p05_p95_span": 31.13,
+      "clean_luma_std": 10.03,
+      "highpass_rms": 0.368,
+      "highpass_p999_abs": 1.268,
+      "highpass_max_abs": 1.917,
+      "adjacent_dx_max": 1.0,
+      "adjacent_dy_max": 2.0
+    }
+  },
+  {
+    "variant": "B",
+    "file": "day-bg-v2-B-light-dust-4032x284.png",
+    "size": [
+      4032,
+      284
+    ],
+    "out_of_band": {
+      "pixels_total": 387072,
+      "pixels_rgb_gt0": 0,
+      "pixels_luma_gt10": 0,
+      "max_rgb": 0
+    },
+    "content_band": {
+      "luma_min_incl_ink": 11.51,
+      "luma_median": 219.06,
+      "luma_p05": 203.65,
+      "luma_p95": 232.93,
+      "luma_max": 237.93
+    },
+    "pure_bg_probe": {
+      "region": [
+        620,
+        60,
+        1000,
+        150
+      ],
+      "luma_median": 225.0,
+      "luma_min": 206.65,
+      "luma_max": 237.86,
+      "max_channel": 238,
+      "S_pct_median": 6.67,
+      "S_pct_max": 11.11,
+      "RB_maxabs": 7,
+      "green_dominant_px": 0
+    },
+    "bg_clean": {
+      "pixels": 613044,
+      "luma_min": 198.65,
+      "luma_median": 217.58,
+      "luma_max": 237.86,
+      "luma_std": 9.63,
+      "max_channel": 238,
+      "S_pct_max": 11.63,
+      "RB_maxabs": 9,
+      "green_excess_max": 0,
+      "green_dominant_px": 0
+    },
+    "contrast": {
+      "main_mode_zh": {
+        "box": [
+          404,
+          130,
+          604,
+          171
+        ],
+        "ink_px": 630,
+        "ink_median_rgb": [
+          24,
+          22,
+          19
+        ],
+        "ink_core30_median_rgb": [
+          24,
+          22,
+          19
+        ],
+        "bg_median_rgb": [
+          222,
+          221,
+          219
+        ],
+        "ink_luma_median": 22.21,
+        "bg_luma_median": 221.0,
+        "CR_median": 13.3,
+        "CR_core30": 13.3
+      },
+      "secondary_mode_en": {
+        "box": [
+          404,
+          186,
+          604,
+          212
+        ],
+        "ink_px": 244,
+        "ink_median_rgb": [
+          45,
+          43,
+          40
+        ],
+        "ink_core30_median_rgb": [
+          30,
+          28,
+          24
+        ],
+        "bg_median_rgb": [
+          216,
+          218,
+          222
+        ],
+        "ink_luma_median": 43.28,
+        "bg_luma_median": 217.86,
+        "CR_median": 10.08,
+        "CR_core30": 12.15
+      },
+      "secondary_light_label": {
+        "box": [
+          1080,
+          200,
+          1226,
+          236
+        ],
+        "ink_px": 1074,
+        "ink_median_rgb": [
+          30,
+          28,
+          24
+        ],
+        "ink_core30_median_rgb": [
+          30,
+          28,
+          24
+        ],
+        "bg_median_rgb": [
+          212,
+          214,
+          218
+        ],
+        "ink_luma_median": 28.14,
+        "bg_luma_median": 213.72,
+        "CR_median": 11.68,
+        "CR_core30": 11.68
+      },
+      "main_ring_digit": {
+        "box": [
+          1135,
+          155,
+          1171,
+          190
+        ],
+        "ink_px": 247,
+        "ink_median_rgb": [
+          11,
+          18,
+          32
+        ],
+        "ink_core30_median_rgb": [
+          11,
+          18,
+          32
+        ],
+        "bg_median_rgb": [
+          231,
+          229,
+          227
+        ],
+        "ink_luma_median": 17.52,
+        "bg_luma_median": 229.21,
+        "CR_median": 14.9,
+        "CR_core30": 14.9
+      }
+    },
+    "lane_graphic": {
+      "edge_ink_median_rgb": [
+        31,
+        51,
+        72
+      ],
+      "bg_median_rgb": [
+        229,
+        229,
+        226
+      ],
+      "CR": 10.24
+    },
+    "hairline": {
+      "y": 172,
+      "diff_min": 207.55,
+      "diff_p05": 207.55,
+      "diff_median": 217.05,
+      "diff_max": 225.48,
+      "line_luma_median": 11.51,
+      "neighbor_luma_median": 228.57,
+      "row_luma_171_172_173_at_x2200": [
+        226.2,
+        11.5,
+        227.2
+      ],
+      "rows_below_120_at_x2000_2400": 1
+    },
+    "luminance_budget": {
+      "mid_median_luma": 226.79,
+      "right_median_luma": 216.58,
+      "ratio_mid_over_right": 1.047
+    },
+    "atmosphere": {
+      "clean_luma_p05_p95_span": 27.42,
+      "clean_luma_std": 9.24,
+      "highpass_rms": 0.484,
+      "highpass_p999_abs": 1.979,
+      "highpass_max_abs": 3.042,
+      "adjacent_dx_max": 1.72,
+      "adjacent_dy_max": 3.93
+    }
+  }
+]
