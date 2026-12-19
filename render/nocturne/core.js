@@ -122,6 +122,23 @@ function makeTextSprite(text, o) {
     m.letterSpacing = r.ls + 'px';
     r.w = m.measureText(r.s).width;
     r.adv = r.w - r.ls;
+    if (o.tabular) {
+      /* 等宽数字：0–9 统一按最宽数字字格居中，其余字符保持自然宽；字距与 visW 口径不变 */
+      m.letterSpacing = '0px';
+      let maxD = 0;
+      for (const d of '0123456789') maxD = Math.max(maxD, m.measureText(d).width);
+      const glyphs = [];
+      let advSum = 0;
+      for (const ch of r.s) {
+        const isD = ch >= '0' && ch <= '9';
+        const w = m.measureText(ch).width;
+        const cell = isD ? maxD : w;
+        glyphs.push({ ch, w, cell, isD });
+        advSum += cell + r.ls;
+      }
+      r.glyphs = glyphs;
+      r.adv = advSum - r.ls;
+    }
     visW += r.adv;
   }
   const pad = Math.ceil((o.glowBlur || 0) * 2.6 + 18);
@@ -129,16 +146,25 @@ function makeTextSprite(text, o) {
   cv.width = Math.ceil(visW + pad * 2);
   cv.height = Math.ceil(size * 1.5 + pad * 2);
   const x = cv.getContext('2d');
-  const baseY = pad + size * 1.08;
+  const baseY = pad + (o.integerBaseline ? Math.ceil(size * 1.08) : size * 1.08);
   const paint = () => {
     let cx = pad;
     x.textBaseline = 'alphabetic';
     x.textAlign = 'left';
     for (const r of runs) {
       x.font = r.font;
-      x.letterSpacing = r.ls + 'px';
-      x.fillText(r.s, cx, baseY);
-      cx += r.adv;
+      if (r.glyphs) {
+        x.letterSpacing = '0px';
+        for (const g of r.glyphs) {
+          x.fillText(g.ch, cx + (g.cell - g.w) / 2, baseY);
+          cx += g.cell + r.ls;
+        }
+        cx -= r.ls;
+      } else {
+        x.letterSpacing = r.ls + 'px';
+        x.fillText(r.s, cx, baseY);
+        cx += r.adv;
+      }
     }
   };
   if (o.shade) { x.shadowColor = 'rgba(0,0,0,0.72)'; x.shadowBlur = 14; x.fillStyle = 'rgba(0,0,0,0.55)'; paint(); }
@@ -147,7 +173,7 @@ function makeTextSprite(text, o) {
   x.shadowBlur = 0;
   x.fillStyle = o.color;
   paint();
-  const sp = { cv, w: cv.width, h: cv.height, baseY, visW };
+  const sp = { cv, w: cv.width, h: cv.height, baseY, visW, crisp: !!o.integerBaseline };
   spriteCache.set(key, sp);
   return sp;
 }
@@ -155,7 +181,8 @@ function makeTextSprite(text, o) {
 let blurTmp = null;
 function drawSprite(ctx, sp, cx, baseY, alpha, blur = 0, sx = 1) {
   if (alpha <= 0.004) return;
-  const dx = cx - sp.w / 2, dy = baseY - sp.baseY;
+  const dx = sp.crisp ? Math.round(cx - sp.w / 2) : cx - sp.w / 2;
+  const dy = sp.crisp ? Math.round(baseY - sp.baseY) : baseY - sp.baseY;
   ctx.save();
   ctx.globalAlpha = clamp(alpha);
   if (sx !== 1) { ctx.translate(cx, 0); ctx.scale(sx, 1); ctx.translate(-cx, 0); }

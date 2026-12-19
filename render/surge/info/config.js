@@ -18,8 +18,11 @@
 
     /* 落位框 */
     CARD: { w: 640, h: 152, y: 72, center: 1696, driver: 404 },
+    NAV_TEXT: { distT1: 60, distT2: 60, unitT1: 20, unitT2: 20 },
+    HAIRLINE: { x0: 336, x1: 3944, y: 172, lw: 1, rgba: 'rgba(255,255,255,0.12)', shadowBlur: 0 },
+    COVER: { lyricAlphaMul: 0.72 },
     MAP: { x: 1249, y: 74, w: 406, h: 135, dx: -447 },
-    LANE: { x: 1250, y: 96, w: 404, h: 100, unit: 58, gap: 14, step: 72, arrow: 38, ay: 108, ah: 64 },
+    LANE: { x: 1250, y: 96, w: 404, h: 100, unit: 52, gap: 12, step: 64, arrow: 34, ay: 108, ah: 64 },
     LANE_T2: { x: 1190, y: 96, w: 404, h: 100 },
     RING: { r: 36, gap: 24, cy: 172, cxT1: 1153, cxT2: 1104 },
     BADGE: { x: 404, w: 200, cx: 504 },
@@ -44,28 +47,62 @@
       r: 36, w: 3.6, arcW: 4.5, gapDeg: 24, startDeg: -78, sweepDeg: 336,
       trackAlpha: 0.30, arcAlpha: 1.0, cap: 'butt', ss: 3, span: 128, labelDx: -132,
       glow: { color: 'rgba(96,226,190,0.80)', blur: 42 },
-      number: { size: 42, wght: 500 }
+      number: { size: 36, wght: 500 }
     },
 
     /* 车道发光层（v6.1 恢复，404×100 @ (x0,122)）
-     * v15：分隔虚线 / 道路外缘的位置不再写死 dx，按车道集合推导（5 车道 rec=2 时仍落在 ±108 / ±168）；
+     * v16：步进 72→64（×8/9）、自车车道半宽 36→32（fill 72→64，随步进等比收窄）；
+     *      5 车道 rec=2 时分隔虚线落在 ±96、外缘实线落在 ±148（±2.5×64 道路边界内收 12）；
      *      edge.dx 是自车车道半宽（不变量，恒在 cx 两侧），outer.inset 是外缘线自道路边界的内收量 */
     LANE_GLOW: {
       w: 404, h: 100, dy: 26, gain: 1.09,
-      fill: { w: 72, stops: [[0, 0], [0.5, 0.11], [1, 0.03]], color: '255,244,226' },
-      edge: { dx: 36, lw: 2, alpha: 0.90, color: 'rgba(255,244,226,0.90)', glow: 'rgba(255,214,170,0.75)', blur: 9 },
+      fill: { w: 68, stops: [[0, 0], [0.5, 0.11], [1, 0.03]], color: '255,244,226' },
+      edge: { dx: 34, lw: 2, alpha: 1.0, color: 'rgba(255,244,226,1)', glow: 'rgba(255,214,170,0)', blur: 0 },
       dash: { lw: 1.5, alpha: 0.56, color: 'rgba(200,220,255,0.56)', pattern: [10, 10] },
       outer: { inset: 12, lw: 1.3, alpha: 0.34, color: 'rgba(200,220,255,0.34)' },
-      car: { dx: -11.5, y: 64.5, tri: [[0, -13], [9.5, 9], [0, 4], [-9.5, 9]], glow: 'rgba(255,244,226,0.90)', blur: 12 },
+      car: { dx: -11.5, y: 64.5, tri: [[0, -13], [9.5, 9], [0, 4], [-9.5, 9]], glow: 'rgba(255,244,226,0)', blur: 0 },
       fadeX: [0, 0.012, 0.988, 1], fadeY: [0, 0.14, 0.78, 0.99]
     },
 
     /* 车道基线（v13 既有：箭头 + 内部边界虚线；v15 起条数跟信号走，自车车道恒对齐 cx）
      * turn：转向箭头几何（44×64 参考单元，横向偏移按 arrowW/44 缩放；armY=折点、apex=箭头尖、wing=翼尖回退、wingDy=翼半高） */
     LANE_BASE: {
-      arrowW: 38, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1,
-      step: 72, own: 1.0, other: 0.30,
-      turn: { armY: 14, apex: 16, wing: 7, wingDy: 6 }
+      arrowW: 34, arrowH: 64, arrowY: 108, dashAlpha: 0.12, dashLw: 1,
+      step: 64, own: 1.0, other: 0.24, outerDim: 0.80,
+      turn: { armY: 14, apex: 16, wing: 7, wingDy: 6, round: 10 }
+    },
+
+    /* 自车推荐车道：实心箭头前向流动（v17 重做：形状与流动一体；仅推荐车道，其它车道静态；无发光）
+     * 一枚实心短宽箭头沿车道方向朝远处（y 减小）推进，尾端淡出、前端渐显，同形箭头连续接力。
+     * speed=48 px/s = 0.8 px/帧 @60fps（≤1 px/帧，远低于 40px 红线）；spacing=21、span=42、count=2、
+     * tip 范围 y102–144、尾底最大 y164（均在车道槽 96–196 内）。直行 / 左转 / 右转各自弯折成三种实心形状。
+     * REDUCED_MOTION 时相位冻结为 0。全部尺寸集中在本配置，可调。 */
+    LANE_FLOW: {
+      speed: 48, spacing: 21, span: 42, count: 2, bottomTip: 144,
+      straight: { w: 18, h: 20, headW: 18, headH: 9, stemW: 7, radius: 2.5 },
+      turn: { w: 24, h: 20, headW: 16, headH: 8, stemW: 6.5, bend: 4, radius: 2.5 },
+      tailAlpha: 0.18, headAlpha: 1.0, alpha: 1.0
+    },
+
+    /* v15 沉浸式氛围层（仅 immersive=on；z1 子层，不新增 z 层；候选 C 转正） */
+    IMM_ATMO: {
+      zone: [1216, 2816],
+      glow: {
+        cx: 2016, cy: 202, rx: 680, ry: 34,
+        outer: [196, 218, 255], inner: [255, 243, 228],
+        stopsOuter: [[0, 0.78], [0.42, 0.42], [0.78, 0.12], [1, 0]],
+        stopsInner: [[0, 0.66], [0.60, 0.22], [1, 0]], innerK: 0.52
+      },
+      scrim: { cx: 2016, cy: 128, rx: 580, ry: 46, maxAlpha: 0.10, k: [0.87, 0.93], stops: [[0, 1.0], [0.55, 0.58], [1, 0]] },
+      particles: {
+        n: 32, seed: 20261216, x: [1264, 2768], y: [172, 220], r: [1.5, 3.7],
+        trail: [8, 21], b: [0.66, 1.0], ax: [8, 16], tx: [26, 44], ay: 2.0, ty: [9, 16]
+      },
+      lowBandHz: [20, 120], tau: 0.30, gate: 0.05,
+      M: [0.58, 1.0], peakAlpha: 0.18, troughAlpha: 0.1044,
+      scrimMod: [0.80, 0.20],
+      fadeIn: { start: 120, dur: 360 }, fadeOut: { start: 0, dur: 240 },
+      fallbackE: 0.85, reduceMotionE: 0.85
     },
 
     /* 转向箭头（88×88 @ 1720,77；T2 428,77） */
@@ -82,7 +119,7 @@
       fan: {
         n: 5, x0: 3720, pitch: 32, w: 20, bottom: 208, h: [8, 16, 24, 32, 40], r: [4, 8, 10, 10, 10],
         gradTop: [255, 236, 210], gradBot: [255, 244, 226], gradTopA: 1.0, gradBotA: 0.68,
-        lit: 0.92, dim: 0.18, glowColor: '255,214,170', glowAlpha: 0.45, glowBlur: 4,
+        lit: 1.0, dim: 0.18, glowColor: '255,214,170', glowAlpha: 0, glowBlur: 0,
         T: { 1: 3.6, 2: 3.0, 3: 2.4, 4: 1.8, 5: 1.2 },
         Aa: { 1: 0.05, 2: 0.08, 3: 0.11, 4: 0.15, 5: 0.19 },
         As: { 1: 0.00, 2: 0.02, 3: 0.04, 4: 0.07, 5: 0.10 }, phaseStep: 0.35
@@ -93,19 +130,19 @@
     LEVEL: {
       n: 11, x0: 3497, pitch: 17.5, w: 8, bottom: 232, hMin: 8, hMax: 22, r: 4,
       period: 1.8, phaseStep: 0.56, gradTop: [255, 246, 232], gradBot: [255, 224, 190],
-      gradTopA: 0.92, gradBotA: 0.44, glowColor: '255,224,180', glowAlpha: 0.45, glowBlur: 4
+      gradTopA: 1.0, gradBotA: 0.50, glowColor: '255,224,180', glowAlpha: 0, glowBlur: 0
     },
 
     /* 可见性 / 倍率 */
     ALPHA: {
-      lane: { 'T1-cruise': 1.0, T2: 0.72, R: 0.28 },
-      card: { 'T1-nav': 1.0, 'T1-cruise': 0, T2: 0.72, R: 0.28 },
-      ring: { 'T1-nav': 1.0, 'T1-cruise': 1.0, T2: 0.72, R: 0.28 },
-      lyric: { T2: 1.0, R: 0.07, IMM: 1.0 },
-      next: { T2: 0.50, R: 0.14 },
+      lane: { 'T1-cruise': 1.0, T2: 1.0, R: 0.28 },
+      card: { 'T1-nav': 1.0, 'T1-cruise': 0, T2: 1.0, R: 0.28 },
+      ring: { 'T1-nav': 1.0, 'T1-cruise': 1.0, T2: 1.0, R: 0.28 },
+      lyric: { T2: 1.0, IMM: 1.0 },
+      next: { T2: 1.0 },
       wing: { T1: 1.0, T2: 1.0, R: 0.28, T3: 0.28 },
-      mode: { T1: 1.0, T2: 0.76, R: 0.28 },
-      time: { big: 1.0, small: 0.76 }
+      mode: { T1: 1.0, T2: 1.0, R: 0.28 },
+      time: { big: 1.0, small: 1.0 }
     },
 
     /* 时间（v14 修订：原地交叉淡变，位移 0） */
@@ -120,18 +157,16 @@
       T01: 660, T10: 660, T20: 660, T02: 660, RT0: 660, RT2: 440,
       NAV_CRUISE: 200, T12: 1500, TIMEX: 360, STALE: 1500,
       minFade: 140,
-      /* 车道集合切换（路口变了）的交叉淡化：线性、位移 0，≥minFade，单帧 Δα = 16.67/320 = 0.052 */
-      LANE_SWAP: 320
+      /* 车道集合切换（路口变了）：v17 连续几何收拢/展开（非交叉淡化）。
+       * duration=420ms，easing='sine'（0.5−0.5cos(πu)）；位移几何取 sine，透明度交叠取原始线性 progress。 */
+      LANE_SWAP: { duration: 420, easing: 'sine' }
     },
 
     /* 文案（接口接管前按规格写死的临时版式） */
     TEXT: {
       avatr: 'AVATR 06',
       greeting: '晚上好 · 雨夜 18°C · 注意湿滑',
-      navLabel: '前方 · 右转',
-      road: '星澜路',
       goLabel: '绿灯',
-      lightLabel: '前方路口',
       modeZh: '舒适', modeEn: 'COMFORT', modeMicro: '舒适',
       title: '夜航 · 雾屿', artist: '林屿', timecode: '1:42 / 3:28',
       lyric: '把夜色折成一条河', nextLyric: '你把雾留在窗上',
@@ -142,7 +177,25 @@
     },
 
     /* 字号档（§7 第 5 条白名单 + R 档位字 60 例外） */
-    FONT: { 16: 16, 20: 20, 25: 25, 28: 28, 30: 30, 34: 34, 36: 36, 42: 42, 66: 66, 88: 88, 96: 96, 100: 100, R: 60 }
+    FONT: { 16: 16, 20: 20, 25: 25, 28: 28, 30: 30, 34: 34, 36: 36, 42: 42, 66: 66, 88: 88, 96: 96, 100: 100, R: 60 },
+
+    /* 日间皮 D-22（2026-12-17 定稿）：A 版大气弥散底 + 正极性深墨调色板 */
+    DAY: {
+      bgPlate: 'surge/day-bg-A.png',
+      hair: '#070C14',
+      inkPrimary: '#0B1220',
+      inkMain: '#181613',
+      inkSecondary: '#1E1C18',
+      inkDeco: '#5B6F85',
+      laneEdge: '#1F3348',
+      laneDash: '#4A6078',
+      laneOuter: '#5B6F85',
+      laneCar: '#14202E',
+      go: '#0A6F5C',
+      amber: '#8A5A00',
+      red: '#A32626',
+      ringTrack: '#5B6F85'
+    }
   };
 
   INFO.CFG = CFG;

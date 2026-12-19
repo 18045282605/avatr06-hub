@@ -97,11 +97,14 @@
     const clock = raw.clock && typeof raw.clock === 'object' ? raw.clock : null;
     const clockText = clock && clock.valid !== false && /^\d{1,2}:\d{2}$/.test(String(clock.text || '')) ? String(clock.text) : null;
     const nav = raw.nav && typeof raw.nav === 'object' ? raw.nav : null;
-    const navFieldsReady = !!(nav && str(nav.turn) && typeof nav.distanceM === 'number' && Number.isFinite(nav.distanceM) && str(nav.road));
+    const navDistReady = !!(nav && typeof nav.distanceM === 'number' && Number.isFinite(nav.distanceM));
+    const navTurnReady = !!(nav && str(nav.turn));
+    /* 巡航没有转向指令：转弯箭头只在 navigating 出；巡航卡只要求距离，距离也缺则整卡不出（不留空框） */
+    const navFieldsReady = guide === 'cruise' ? navDistReady : (navTurnReady && navDistReady);
     const lanes = lanesOf(raw);
     const light = lightOf(raw);
     const music = raw.music && typeof raw.music === 'object' ? raw.music : null;
-    const musicPlaying = !!(music && music.playing !== false && (str(music.title) || music.cover));
+    const musicPlaying = !!(music && music.playing !== false && (str(music.title) || music.coverMode === 'image' || music.coverMode === 'abstract' || music.cover === true));
     const lyricText = music ? str(music.lyric) : str(raw.lyrics);
     const nextText = music ? str(music.nextLyric) : null;
     const hasLyrics = !!lyricText;
@@ -129,7 +132,7 @@
     frame.form = state === 'T1' ? 'T1-' + variant : (imm ? 'IMM' : state);
     frame.source = frame.source === 'guideState' && !masterVisible ? 'hidden' : frame.source;
     frame.data = {
-      clock: clockText, guideState: guide, nav, navFieldsReady, lanes, light: light.known ? light : null,
+      clock: clockText, guideState: guide, showTurn: guide === 'navigating', nav, navFieldsReady, lanes, light: light.known ? light : null,
       music: musicPlaying ? music : null, lyricText, nextText, gear, charging, event, voice, cabin, switches: sw,
       mode: str(raw.mode) || '舒适'
     };
@@ -150,8 +153,9 @@
       ((variant === 'cruise' && state !== 'T1') || (state === 'T1' && variant === 'cruise') || state === 'R' || state === 'T3');
     vis.ring = masterVisible && !!sw.nav && navAlive && light.known && state !== 'CHG' && !imm;
     vis.lightNumber = vis.ring && light.remainSec != null;
-    vis.lyrics = masterVisible && !!sw.lyrics && hasLyrics && (state === 'T2' || state === 'R' || state === 'T3' || imm);
-    vis.nextLyric = vis.lyrics && !!nextText && (state === 'T2' || state === 'R' || state === 'T3') && !imm;
+    /* R 档：歌词/下一句一律不出，R 字与提示语独占中心，杜绝幽灵叠字 */
+    vis.lyrics = masterVisible && !!sw.lyrics && hasLyrics && (state === 'T2' || state === 'T3' || imm);
+    vis.nextLyric = vis.lyrics && !!nextText && (state === 'T2' || state === 'T3') && !imm;
     vis.musicWing = masterVisible && !!sw['music-wing'] && musicPlaying && !!str(music.title) && !imm && state !== 'CHG';
     vis.cabinWing = masterVisible && !musicPlaying && cabinReady && !imm && state !== 'CHG';
     vis.voice = masterVisible && !!sw.voice && !imm && !!(voice && (voice.mode === 'listening' || voice.mode === 'reply') && (str(voice.text) || voice.mode === 'listening'));
@@ -166,15 +170,15 @@
     const cardK = state === 'R' ? A.card.R : state === 'T2' ? A.card.T2 : A.card['T1-nav'];
     const ringK = state === 'R' ? A.ring.R : state === 'T2' ? A.ring.T2 : 1.0;
     const wingK = (state === 'R' || state === 'T3') ? A.wing.R : 1.0;
-    const lyricK = state === 'R' ? A.lyric.R : 1.0;
-    const nextK = state === 'R' ? A.next.R : A.next.T2;
+    const lyricK = 1.0;
+    const nextK = A.next.T2;
     const modeK = state === 'R' ? A.mode.R : state === 'T2' ? A.mode.T2 : 1.0;
     const dim = state === 'T3' ? 0.28 : 1.0;
     const a = frame.alpha;
     a.timeBig = k(vis.timeBig, A.time.big);
     a.timeSmall = k(vis.timeSmall, A.time.small);
-    a.avatr = k(vis.avatr, 0.76);
-    a.greeting = k(vis.greeting, 0.76);
+    a.avatr = k(vis.avatr, 1.0);
+    a.greeting = k(vis.greeting, 1.0);
     a.modeTag = k(vis.modeTag, modeK) * dim;
     a.navCard = k(vis.navCard, cardK) * dim;
     a.map = k(vis.map, 1.0) * dim;
@@ -184,9 +188,9 @@
     a.nextLyric = k(vis.nextLyric, nextK) * dim;
     a.musicWing = k(vis.musicWing, wingK);
     a.cabinWing = k(vis.cabinWing, wingK);
-    a.voice = k(vis.voice, state === 'T0' ? 1.0 : 0.76);
+    a.voice = k(vis.voice, 1.0);
     a.R = k(vis.R, 1.0);
-    a.hint = k(vis.hint, 0.92);
+    a.hint = k(vis.hint, 1.0);
     a.max = k(vis.max, 1.0);
 
     frame.alphaMul = { lane: laneK, card: cardK, ring: ringK, wing: wingK, lyric: lyricK, next: nextK, mode: modeK };

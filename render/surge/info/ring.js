@@ -7,6 +7,7 @@
   const C = INFO.CFG || {};
   const RG = C.RING_GFX || { r: 36, w: 3.6, arcW: 4.5, gapDeg: 24, startDeg: -78, sweepDeg: 336, trackAlpha: 0.30, ss: 3, glow: { color: 'rgba(96,226,190,0.80)', blur: 42 } };
   const RING = C.RING || { r: 36, cy: 172 };
+  const D = C.DAY || {};
   const SS = RG.ss || 3;
   const RAD = Math.PI / 180;
   const canvases = new Map();
@@ -35,13 +36,17 @@
     c.translate(half, half);
     c.lineCap = RG.cap || 'butt';
 
-    const color = o.colorCss || 'rgb(96,226,190)';
+    const day = INFO.skin === 'day';
+    const cycle = o.colorKey || 'green';
+    const color = day
+      ? (cycle === 'red' ? (D.red || '#A32626') : cycle === 'amber' ? (D.amber || '#8A5A00') : (D.go || '#0A6F5C'))
+      : (o.colorCss || 'rgb(96,226,190)');
     const a0 = (RG.startDeg) * RAD, sweep = (RG.sweepDeg) * RAD;
-    /* 暗轨：336° 以内，白 / 灯色 α0.30 */
+    /* 暗轨：336° 以内，白 / 灯色 α0.30；日间为深灰蓝实色轨 #5B6F85 */
     c.beginPath();
     c.arc(0, 0, r, a0, a0 + sweep);
     c.lineWidth = RG.w;
-    c.strokeStyle = o.trackColor || `rgba(255,255,255,${o.trackAlpha != null ? o.trackAlpha : RG.trackAlpha})`;
+    c.strokeStyle = day ? (o.trackColor || D.ringTrack || '#5B6F85') : (o.trackColor || `rgba(255,255,255,${o.trackAlpha != null ? o.trackAlpha : RG.trackAlpha})`);
     c.stroke();
 
     /* 亮弧：剩余比例 × 336°，4.5px + GO 柔光（SS 下 blur 42） */
@@ -55,8 +60,10 @@
         c.arc(0, 0, r, a0, a0 + sweep * frac);
         c.lineWidth = RG.arcW || 4.5;
         c.strokeStyle = color;
-        c.shadowColor = o.glowColor || RG.glow.color;
-        c.shadowBlur = (RG.glow.blur || 42) * (o.glowMul != null ? o.glowMul : 1);
+        /* 语义元素发光配额：灯环亮弧 4.5px + GO 柔光；SS=3 离屏上下文写 42（=14×SS，v16 §2.6② 原值）
+         * 日间皮 D-22 / §11.1：day 关闭 shadowBlur */
+        c.shadowColor = day ? 'transparent' : (o.glowColor || RG.glow.color);
+        c.shadowBlur = day ? 0 : (RG.glow.blur || 42) * (o.glowMul != null ? o.glowMul : 1);
         c.stroke();
         c.restore();
       }
@@ -71,21 +78,17 @@
     /* 数字：Saira 42 / 500，墨框几何居中（基线由墨框反算，画在 cy+14） */
     if (remain != null && o.showNumber !== false) {
       const n = Math.max(1, Math.min(9, Math.ceil(remain)));
-      INFO.sprites.draw(ctx, 'light:' + n, cx, cy + 14, alpha);
+      INFO.sprites.drawHL(ctx, 'light:' + n, cx, cy + 14, alpha, o.boostNum || 0);
     }
 
-    /* 标签：绿灯 30/400 基线 130；前方路口 30/400 基线 232（T1/T2 同位） */
+    /* v7 灯环组只留「绿灯 + 秒数」：「前方路口」标签已删除（环与数字几何不动） */
     if (o.labels === false) return;
-    const labelKey = 'goLabel:' + (o.colorKey || 'green');
+    const labelKey = 'goLabel:' + cycle;
     if (o.profile === 'film') {
       const sp = INFO.sprites.get(labelKey);
-      if (sp) INFO.sprites.draw(ctx, labelKey, cx + r + 20 + sp.visW / 2, cy - 12, 0.94 * alpha);
-      const ls = INFO.sprites.get('lightLabel');
-      if (ls) INFO.sprites.draw(ctx, 'lightLabel', cx + r + 20 + ls.visW / 2, cy + 28, 0.62 * alpha);
+      if (sp) INFO.sprites.drawHL(ctx, labelKey, cx + r + 20 + sp.visW / 2, cy - 12, alpha, o.boostLabel || 0);
     } else {
-      INFO.sprites.draw(ctx, labelKey, cx, o.goBase != null ? o.goBase : 130, 0.92 * alpha);
-      const labelDx = RG.labelDx != null ? RG.labelDx : -132;
-      INFO.sprites.draw(ctx, 'lightLabel', cx + labelDx, o.subBase != null ? o.subBase : 232, 0.76 * alpha);
+      INFO.sprites.drawHL(ctx, labelKey, cx, o.goBase != null ? o.goBase : 130, alpha, o.boostLabel || 0);
     }
   }
 

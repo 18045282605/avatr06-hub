@@ -1,7 +1,7 @@
-/* 驭光 SURGE v6 · 合成：文字 / 悬浮信息层（沉浸歌词 / 右边缘音乐小卡 / 导航 + 微地图 + 红绿灯）/ 驾驶模式标 / 原车不可覆盖三处示意叠层
- * 信息层版式：微标签（基线 74）· 主信息（地平线上方，基线 152）· 次信息（地面一侧，基线 220）；
- * 微地图、红绿灯、模式标骑在地平线上并遮住发丝线，主信息在湿地面留倒影，整层缓慢起伏并滞后于车身俯仰 —— 悬浮感来自遮挡、倒影与滞后。
- * 专辑封面与曲名不再占主角位，统一收进右边缘小卡。 */
+/* 驭光 SURGE v6 · 合成：影片光场底板 + INFO 整套信息层
+ * 底板/氛围层保留 field.js（天空、极光、光斑、刻度、光流、闪电、速度线、湿地面倒影、发丝线、量程、模式涟漪、颗粒、暗角）；
+ * 全部信息（文字精灵 / 歌词 / 音乐翼 / 座舱翼 / 模式标 / 导航卡 / 微地图 / 灯环 / 车道 / MAX）统一由 render/surge/info/* 绘制，
+ * 影片时间轴只负责把 wake / navIn / navOut / T2 歌词段 / 爆发窗口 / fadeOut 映射为 INFO 形态与 envelope。 */
 const cv = document.getElementById('cv');
 const m = cv.getContext('2d');
 const bg = document.createElement('canvas');
@@ -11,148 +11,278 @@ const tx = document.createElement('canvas');
 tx.width = W; tx.height = H;
 const x = tx.getContext('2d');
 
-const Y_MICRO = 64, Y_MAIN = 148, Y_SUB = 9;   // 副标骑在发丝线上：基线 = 地平线 + 9
-let SPR = null, MOCK_FS = 94;
+let MOCK_FS = 96;
 
-/* 沉浸歌词：当前句在地平线上方逐字点亮，下一句在地面一侧候场，到点升上来 */
-const LYRICS = ['夜色被雨洗得很轻', '路灯一盏一盏后退', '我们踩着光往前飞'];
-const LYR_SIZE = 66, LYR_TRACK = 0.1, LYR_SMALL = 42 / 66, LYR_UY = 152, LYR_LY = 220;
-const CARD = { cx: 3918, size: 76, title: -14, bars: 26 };      // 右边缘小卡：封面骑线，曲名在线上，电平柱在线下
-let LYR = null, LAY = null, coverCv = null;
+/* ---------- 影片事件 → INFO 形态 / envelope ---------- */
+const FILM_NAV = { d0: 320, dMin: 215, speed: 50 / 3.6 };
+const FILM_T2_X = 1.5, FILM_NAV_X = 1.5, FILM_NAV_CRUISE = 0.2, FILM_T3_IN = 0.28, FILM_T3_OUT = 0.36;
+const FILM_HERO = [
+  /* READY / D / P 是影片独有主角文字（INFO 九形态无对应项）：精灵仍由 INFO.sprites.define/draw，位置走 INFO 三轨基线 */
+  { micro: 'avatr', main: 'filmReady', sub: 'filmReadySub', tIn: ST.bIn, tOut: ST.bOut, din: 0.5, dout: 0.42 },
+  { micro: null, main: 'filmD', sub: null, tIn: ST.gear, tOut: ST.dOut, din: 0.25, dout: 0.36 },
+  { micro: 'filmParkMicro', main: 'filmParkTime', sub: 'filmParkSub', tIn: ST.eIn, tOut: ST.eOut, din: 0.7, dout: 0.42 }
+];
 
-function buildSprites() {
-  const micro = text => makeTextSprite(text, { size: 18, wght: 400, track: 0.42, color: 'rgba(255,255,255,0.68)', glow: 'rgba(255,214,170,0.4)', glowBlur: 9 });
-  const sub = (text, track) => makeTextSprite(text, { size: 25, wght: 400, track, color: 'rgba(255,255,255,0.9)', shade: true });
-  const main = text => makeTextSprite(text, { size: 100, wght: 500, track: 0.02, color: '#fff3e2', glow: 'rgba(255,196,130,0.55)', glowBlur: 28 });
-  SPR = {
-    micro: micro('AVATR 06'),
-    aMain: main('21:47'),
-    aSub: sub('晚上好 · 雨夜 18°C', 0.2),
-    bMain: makeTextSprite('READY', { size: 56, wght: 500, track: 0.5, color: '#eef4ff', glow: 'rgba(190,216,255,0.55)', glowBlur: 24 }),
-    bSub: sub('夜路有光', 0.34),
-    dMain: makeTextSprite('D', { size: 60, wght: 500, track: 0, color: '#fff6ea', glow: 'rgba(255,200,150,0.6)', glowBlur: 24 }),
-    eMicro: micro('P · AVATR 06'),
-    eMain: main('21:48'),
-    eSub: sub('下次见', 0.34),
-    track: makeTextSprite('夜航 · 雾屿', { size: 20, wght: 400, track: 0.3, color: 'rgba(255,255,255,0.92)', glow: 'rgba(190,216,255,0.4)', glowBlur: 8 }),
-    max: makeTextSprite('MAX', { size: 16, wght: 500, track: 0.5, color: '#fff6e0', shade: true, glow: 'rgba(255,214,150,0.8)', glowBlur: 12 }),
-    navLabel: makeTextSprite('前方 · 右转', { size: 20, wght: 400, track: 0.3, color: 'rgba(255,255,255,0.66)', glow: 'rgba(190,216,255,0.35)', glowBlur: 8 }),
-    road: makeTextSprite('星澜路', { size: 34, wght: 400, cjkWght: 400, track: 0.16, color: 'rgba(255,255,255,0.88)', shade: true }),
-    unit: makeTextSprite('m', { size: 30, wght: 400, track: 0, color: 'rgba(255,255,255,0.64)' }),
-    goLabel: makeTextSprite('绿灯', { size: 30, wght: 400, cjkWght: 400, track: 0.2, color: rgba(GO, 0.96), glow: rgba(GO, 0.5), glowBlur: 10 }),
-    lightLabel: makeTextSprite('前方路口', { size: 18, wght: 400, track: 0.3, color: 'rgba(255,255,255,0.58)' }),
-    dist: {}, light: {}, mode: []
+function filmNavDist(t) {
+  return clamp(Math.round((FILM_NAV.d0 - FILM_NAV.speed * Math.max(0, t - ST.navIn)) / 5) * 5, FILM_NAV.dMin, FILM_NAV.d0);
+}
+
+/* ---------- 次级文字「按需提亮」触发曲线 ----------
+ * 值发生变化的瞬间触发：200ms 线性升到 1 → 保持 800ms → 200ms 线性落回（共 1.2s）；
+ * 相邻触发重叠时保持 1 不跳变；α 增量 0.144×boost → 升降每帧 Δα≈0.012（远低于 0.12）。
+ * 触发点：距离跳数（T1-nav 每 5m 一跳）、切歌（T2 音乐入场）、路口（红绿灯倒计时每秒跳）、天气刷新（影片无，合成验）。 */
+function hlCurve(times, t) {
+  const RISE = 0.2, WIN = 1.0, FALL = 0.2;
+  if (!times.length || t < times[0]) return 0;
+  const ev = [];
+  for (const s of times) { if (s > t) break; ev.push([s, 1]); if (s + WIN <= t) ev.push([s + WIN, 0]); }
+  let active = 0, v = 0, prev = ev[0][0], k = 0;
+  while (k < ev.length) {
+    const time = ev[k][0];
+    if (time > prev) {
+      const dt = time - prev;
+      if (active > 0) v = Math.min(1, v + dt / RISE); else v = Math.max(0, v - dt / FALL);
+      prev = time;
+    }
+    while (k < ev.length && ev[k][0] === time) { active += ev[k][1] ? 1 : -1; k++; }
+  }
+  if (t > prev) { const dt = t - prev; if (active > 0) v = Math.min(1, v + dt / RISE); else v = Math.max(0, v - dt / FALL); }
+  return v;
+}
+const NAV_TICK_TIMES = (() => {
+  const a = []; let prev = filmNavDist(ST.navIn);
+  for (let t = ST.navIn + 1 / 240; t < ST.navOut; t += 1 / 240) { const v = filmNavDist(t); if (v !== prev) { a.push(t); prev = v; } }
+  return a;
+})();
+const LIGHT_TICK_TIMES = [ST.lightIn, ST.lightIn + 1, ST.lightIn + 2, ST.lightIn + 3];
+const MUSIC_TICK_TIMES = [ST.musicIn];
+function filmHighlights(t) {
+  return {
+    dist: hlCurve(NAV_TICK_TIMES, t),
+    music: hlCurve(MUSIC_TICK_TIMES, t),
+    light: hlCurve(LIGHT_TICK_TIMES, t),
+    weather: 0
   };
-  for (let d = NAV.d0; d >= NAV.dMin; d -= 5) SPR.dist[d] = makeTextSprite(String(d), { size: 88, wght: 500, track: 0.02, color: '#f6f8ff', glow: 'rgba(190,216,255,0.45)', glowBlur: 18 });
-  for (let n = 1; n <= LIGHT_N; n++) SPR.light[n] = makeTextSprite(String(n), { size: 42, wght: 500, track: 0, color: '#f4fffb', shade: true });
-  for (const M of MODES) SPR.mode.push({
-    zh: makeTextSprite(M.zh, { size: 36, wght: 500, cjkWght: 500, track: 0.16, color: rgba(M.text), shade: true }),
-    en: makeTextSprite(M.en, { size: 16, wght: 500, track: 0.42, color: rgba(M.col, 0.88), shade: true })
-  });
-  /* 歌词两态：未唱 = 冷白满亮（与时间数字同一亮度档，不再用半透明压暗）；唱到 = 叠一层暖白辉光 */
-  const lyrBase = { size: LYR_SIZE, wght: 400, cjkWght: 400, track: 0 };
-  LYR = LYRICS.map(line => line.split('').map(ch => ({
-    dim: makeTextSprite(ch, { ...lyrBase, color: '#f4f7ff', shade: true }),
-    lit: makeTextSprite(ch, { ...lyrBase, color: '#fff3e2', glow: 'rgba(255,196,130,0.55)', glowBlur: 24 })
-  })));
-  const cjk = LYR_SIZE * 0.94, adv = LYR[0][0].dim.visW + LYR_TRACK * cjk, textW = adv * (LYR[0].length - 1) + LYR[0][0].dim.visW;
-  LAY = { x0: SCX - textW / 2, xc: SCX, hw: textW / 2, textW };
-  /* 合成预览里的车速字号：按实测数字高 67 反推 */
-  const pc = document.createElement('canvas').getContext('2d');
-  pc.font = '500 100px "SairaNorm"';
-  const mt = pc.measureText('0');
-  MOCK_FS = Math.round(67 / (mt.actualBoundingBoxAscent / 100));
 }
 
-/* 程序化专辑封面（虚构曲目《夜航》）：月、海平线、一片三角帆；降饱和到暖白，不再做全片唯一的冷色块 */
-function buildCover() {
-  const N = 256, c = document.createElement('canvas');
-  c.width = c.height = N;
-  const k = c.getContext('2d');
-  const gr = k.createLinearGradient(0, 0, 0, N);
-  gr.addColorStop(0, '#0e0d0e'); gr.addColorStop(0.62, '#231f1d'); gr.addColorStop(1, '#100e0e');
-  k.fillStyle = gr;
-  k.fillRect(0, 0, N, N);
-  const rg = k.createRadialGradient(N * 0.4, N * 0.42, 0, N * 0.4, N * 0.42, N * 0.3);
-  rg.addColorStop(0, 'rgba(255,248,238,0.95)'); rg.addColorStop(0.7, 'rgba(240,216,190,0.9)'); rg.addColorStop(1, 'rgba(226,198,170,0)');
-  k.fillStyle = rg;
-  k.beginPath(); k.arc(N * 0.4, N * 0.42, N * 0.3, 0, Math.PI * 2); k.fill();
-  k.fillStyle = 'rgba(14,12,12,0.86)';
-  k.fillRect(0, N * 0.62, N, N * 0.38);
-  const rf = k.createLinearGradient(0, N * 0.62, 0, N);
-  rf.addColorStop(0, 'rgba(255,228,200,0.5)'); rf.addColorStop(1, 'rgba(255,228,200,0)');
-  k.fillStyle = rf;
-  k.fillRect(N * 0.33, N * 0.62, N * 0.14, N * 0.38);
-  k.fillStyle = 'rgba(255,240,226,0.55)';
-  k.fillRect(0, N * 0.62, N, 2);
-  k.fillStyle = '#fff8ee';
-  k.beginPath(); k.moveTo(N * 0.7, N * 0.62); k.lineTo(N * 0.7, N * 0.42); k.lineTo(N * 0.82, N * 0.62); k.closePath(); k.fill();
-  coverCv = c;
+function filmSignalFor(form, t) {
+  if (form === 'T3') {
+    /* 爆发表：走 INFO T3（MAX + 信息压 0.28），但不复活已收场的歌词/导航/微地图 */
+    const s = INFO.baseSignal();
+    s.guideState = 'cruise'; s.nav = null; s.lanes = INFO.LANES5;
+    s.light = { color: 'green', remainSec: 6, totalSec: 9 };
+    s.music = { playing: false }; s.cabin = null;
+    s.event = 'surge'; s.origin = 'T2';
+    s.clock = { text: '21:47', valid: true };
+    return s;
+  }
+  const sig = INFO.signalFor(form, 'default');
+  /* 封面改走「无封面」半档：不出封面、不出电平柱，避免合成假专辑像不可点的播放键；其余锚点不动 */
+  if (sig.music && typeof sig.music === 'object') sig.music = Object.assign({}, sig.music, { coverMode: 'none' });
+  if (form === 'T1-nav') {
+    sig.nav = Object.assign({}, sig.nav, { distanceM: filmNavDist(t) });
+    const remain = Math.max(0, LIGHT_N - Math.max(0, t - ST.lightIn));
+    sig.light = Object.assign({}, sig.light, { remainSec: remain, totalSec: LIGHT_N });
+  }
+  return sig;
 }
 
-/* 主角坑位固定同位置接力：21:47 → READY → D → 21:48 */
-function textPlan(t) {
-  const mk = (micro, main, sub, tIn, tOut, din, dout) => ({
-    micro, main, sub,
-    stTop: micro ? textState(t, tIn + 0.12, tOut, din, dout) : null,
-    stMain: main ? textState(t, tIn, tOut, din, dout) : null,
-    stSub: sub ? textState(t, tIn + 0.25, tOut, din, dout) : null
-  });
-  return [
-    mk(SPR.micro, SPR.aMain, SPR.aSub, ST.aIn, ST.aOut, 0.55, 0.42),
-    mk(SPR.micro, SPR.bMain, SPR.bSub, ST.bIn, ST.bOut, 0.5, 0.42),
-    mk(null, SPR.dMain, null, ST.gear, ST.dOut, 0.16, 0.36),
-    mk(SPR.eMicro, SPR.eMain, SPR.eSub, ST.eIn, ST.eOut, 0.7, 0.42)
-  ];
+const filmLaneState = { lanes: null, lanesPrev: null, mix: 1 };
+function filmLaneSw() {
+  filmLaneState.lanes = INFO.LANES5;
+  return filmLaneState;
 }
 
-/* 主角文字身后把光流压下来，保证读数干净 */
-function makeTextEnv(plan) {
-  let a = 0, hw = 0;
-  for (const p of plan) if (p.stMain) { a = Math.max(a, p.stMain.a); hw = Math.max(hw, p.main.visW / 2); }
-  return px => 1 - 0.8 * a * (1 - smooth(hw + 40, hw + 280, Math.abs(px - SCX)));
+/* ---------- 影片驾驶模式标：4 档动态名称 + 4 枚档位三角 + 切换瞬时色晕（D-13） ----------
+ * 常驻模式色只弥漫在背景光场（field.js，低饱和、R−B 收敛）；UI 层保持中性。
+ * 切换瞬间模式标 + 墨框外扩 ≤24px 椭圆色晕：0–120ms 线性升到 α≤0.35，120–400ms 线性淡出，
+ * 400ms 后色晕 α=0（回到常驻水平：常驻段色晕本身为 0，背景保持常驻弥漫色）。
+ * 文字单层 180ms 线性 Δα=0.0926（≤0.10）；三角单层 165ms 线性 Δα=0.1010（≤0.11）；旧退/新进错峰 ≤400ms。 */
+const FILM_MODE_T = {
+  textDur: 0.18, textInStart: 0.15, enOutStart: 0.03, enInStart: 0.21,
+  pipDur: 0.165, pipOutStagger: 0.010, pipInStart: 0.16, pipInStagger: 0.015,
+  haloRise: 0.12, haloFall: 0.28, haloPeak: 0.35
+};
+function filmModeFor(t, S) {
+  const M = S.M, age = M.age, sw = age < 0.60, T = FILM_MODE_T;
+  let halo = 0;
+  if (age < T.haloRise + T.haloFall) {
+    halo = T.haloPeak * (age < T.haloRise ? clamp(age / T.haloRise) : clamp((T.haloRise + T.haloFall - age) / T.haloFall));
+  }
+  const out = start => sw ? 1 - clamp((age - start) / T.textDur) : 0;
+  const inn = start => sw ? clamp((age - start) / T.textDur) : 1;
+  const pipOld = [], pipNew = [];
+  for (let i = 0; i < 4; i++) {
+    pipOld.push(sw ? 1 - clamp((age - i * T.pipOutStagger) / T.pipDur) : 0);
+    pipNew.push(sw ? clamp((age - (T.pipInStart + i * T.pipInStagger)) / T.pipDur) : 1);
+  }
+  const a = sw ? M.a : M.b, b = M.b;
+  return {
+    a, b, sw, age: sw ? age : 99, halo, col: MODES[b].peakCol || MODES[b].col, colA: MODES[a].col, markA: MODE_MARK_COL[a], markB: MODE_MARK_COL[b], pipsA: MODES[a].pips, pipsB: MODES[b].pips,
+    zhOut: out(0), zhIn: inn(T.textInStart), enOut: out(T.enOutStart), enIn: inn(T.enInStart),
+    miOut: out(0), miIn: inn(T.textInStart), pipOld, pipNew
+  };
 }
 
-/* 悬浮信息层身后，光流、光斑、刻度同样让位：歌词块 / 音乐小卡 / 微地图 / 转向 / 红绿灯 / 驾驶模式标 */
+/* 返回 INFO.evalInfoFrame 结果（含 frame / A / pos / microMode / ops） */
+function filmInfoState(t, S) {
+  const fadeK = 1 - clamp(S.fade);
+  const ops = (form, extra) => {
+    const o = Object.assign({
+      form, signal: filmSignalFor(form, t), gate: 1, t, now: t * 1000, laneState: filmLaneSw(),
+      filmMode: filmModeFor(t, S), highlights: filmHighlights(t),
+      /* 歌词逐字扫光进度：按该句在影片时间轴内的起止线性推进，与 __frame(t) 同源，不改句子起止 */
+      lyricProgress: info => clamp((info.t - ST.musicIn) / (ST.musicOut - ST.musicIn))
+    }, extra || {});
+    /* 左簇三坑位恒定（卡框 404 / 灯环 1104 / 车道·微地图 1190），切形态只换内容不挪位；
+     * 模式标恢复 36/16 大形态 + 四档三角 + D-13 色晕，锚点固定 (504,172)（压掉各分支旧迁移 pos）；
+     * 卡框内箭头右移 190px 给模式标让位，避免 36/16 墨迹与箭头重叠 */
+    o.microMode = false;
+    o.pos = { cardX: 404, laneX: 1190, mapX: 1190, ringCx: 1104, modeX: 504, modeY: 172, modeMix: 0, arrowX: 594 };
+    return o;
+  };
+  let o;
+  if (t < ST.modeIn) {
+    /* wake → T0 问候：开场黑场/唤醒前为 0，0.95 起淡入，2.35 起淡出 */
+    const t0In = smooth(ST.aIn - 0.12, ST.aIn + 0.55, t);
+    const t0Out = 1 - smooth(ST.aOut, ST.aOut + 0.42, t);
+    o = ops('T0', { gate: t0In * t0Out * fadeK });
+  } else if (t < ST.musicIn) {
+    /* 起步/巡航段：T1-cruise（车道 + 灯环 + 模式标 + 座舱翼） */
+    o = ops('T1-cruise', { gate: smooth(ST.modeIn, ST.modeIn + 0.6, t) * fadeK });
+  } else if (t < ST.musicIn + FILM_T2_X) {
+    /* T1-cruise → T2：车道/灯环左移 60/49px、歌词入、音乐翼入（不含 T1> T2 的 navCard/map 旧轨道） */
+    const ms = (t - ST.musicIn) * 1000;
+    const plan = INFO.motion.evaluate('T1', 'T2', ms);
+    const alpha = Object.assign({}, plan.alpha);
+    alpha.map = 0;
+    alpha.navCard = 1.0 * clamp(ms / 380);
+    o = ops('T2', { from: 'T1', to: 'T2', ms, alpha, gate: fadeK });
+  } else if (t < ST.navIn) {
+    o = ops('T2', { gate: fadeK });
+  } else if (t < ST.navIn + FILM_NAV_X) {
+    /* T2 → T1-nav：卡框 404→1696（1500ms，峰值 ≤39.26px/帧）、微地图 1180ms 起淡入、车道先淡出 */
+    const ms = (t - ST.navIn) * 1000;
+    const plan = INFO.motion.evaluate('T2', 'T1', ms);
+    const alpha = Object.assign({}, plan.alpha);
+    alpha.lane = 1.0 * (1 - smooth(0, 380, ms));
+    o = ops('T1-nav', { from: 'T2', to: 'T1', ms, alpha, gate: fadeK });
+  } else if (t < ST.navOut) {
+    o = ops('T1-nav', { gate: fadeK });
+  } else if (t < ST.navOut + 0.65) {
+    /* T1-nav → T1-cruise：
+     * - 微地图 19.60–19.80 淡出到 0（与车道同槽，先退净，杜绝同槽叠影）；
+     * - 车道 19.85–20.25 淡入；
+     * - navCard 单独留到 19.80–20.00 淡出，与车道形成 ≥60ms 交叠（19.85–20.00），
+     *   且 19.80–19.85 期间 navCard>0，不再出现 4 帧两边全零空档。 */
+    const ms = (t - ST.navOut) * 1000;
+    const fadeMap = clamp(ms / 200);
+    const fadeNav = clamp((t - (ST.navOut + 0.20)) / 0.20);
+    const laneIn = clamp((t - (ST.navOut + 0.25)) / 0.40);
+    const alpha = {
+      navCard: 1 - fadeNav, map: 1 - fadeMap, lane: laneIn,
+      ring: 1, modeTag: 1, cabinWing: 1,
+      lyrics: 0, nextLyric: 0, musicWing: 0, timeBig: 0, avatr: 0, greeting: 0, voice: 0, R: 0, hint: 0, max: 0
+    };
+    o = ops('T1-cruise', { from: 'T1-nav', to: 'T1-cruise', ms: Math.min(ms, 200), alpha, gate: fadeK });
+  } else if (t < ST.burst) {
+    o = ops('T1-cruise', { gate: smooth(ST.modeIn, ST.modeIn + 0.6, t) * (1 - smooth(ST.park, ST.park + 0.5, t)) * fadeK });
+  } else if (t < ST.burst + FILM_T3_IN) {
+    /* T1-cruise → T3：信息压到 0.28、座舱翼收、MAX 弹出，车道/灯环位置平滑收向 T3 槽位 */
+    const ms = (t - ST.burst) * 1000;
+    const u = clamp(ms / 140);
+    const p = clamp(ms / 280);
+    const alpha = {
+      lane: 1 - 0.72 * u, ring: 1 - 0.72 * u, modeTag: 1 - 0.72 * u,
+      cabinWing: 1 - smooth(0, 280, ms), max: clamp((ms - 60) / 140),
+      lyrics: 0, nextLyric: 0, musicWing: 0, navCard: 0, map: 0, timeBig: 0, avatr: 0, greeting: 0, voice: 0, R: 0, hint: 0
+    };
+    const m0 = INFO.modeAnchor('T1-cruise'), m1 = INFO.modeAnchor('T3');
+    /* 模式标字形交叉淡变放在后半段（140–280ms）：前半段 modeTag α 从 1→0.28 已占 Δα 0.0857/帧，
+     * 后半段 α 稳定在 0.28 再换字形，单层 Δα ≤0.034/帧，位置沿用 280ms 线性迁移 ≤6px/帧 */
+    const pos = { cardX: lerp(1696, 404, p), laneX: lerp(1250, 1190, p), ringCx: lerp(1153, 1104, p), modeX: lerp(m0.x, m1.x, p), modeY: lerp(m0.y, m1.y, p), modeMix: clamp((ms - 140) / 140) };
+    o = ops('T3', { alpha, pos, gate: fadeK, microMode: true });
+  } else if (t < ST.burstOver) {
+    o = ops('T3', { gate: fadeK, microMode: true });
+  } else if (t < ST.burstOver + FILM_T3_OUT) {
+    const ms = (t - ST.burstOver) * 1000;
+    const u = smooth(80, 360, ms);
+    const p = smooth(0, 360, ms);
+    const alpha = {
+      lane: 0.28 + 0.72 * u, ring: 0.28 + 0.72 * u, modeTag: 0.28 + 0.72 * u,
+      cabinWing: u, max: 1 - clamp(ms / 360),
+      lyrics: 0, nextLyric: 0, musicWing: 0, navCard: 0, map: 0, timeBig: 0, avatr: 0, greeting: 0, voice: 0, R: 0, hint: 0
+    };
+    const m0 = INFO.modeAnchor('T3'), m1 = INFO.modeAnchor('T1-cruise');
+    /* 模式标字形在 360ms 内 micro→non-micro 交叉淡变（1→0），与位置迁移同窗 */
+    const pos = { cardX: lerp(404, 1696, p), laneX: lerp(1190, 1250, p), ringCx: lerp(1104, 1153, p), modeX: lerp(m0.x, m1.x, p), modeY: lerp(m0.y, m1.y, p), modeMix: 1 - clamp(ms / 360) };
+    o = ops('T1-cruise', { from: 'T3', to: 'T1-cruise', ms, alpha, pos, gate: fadeK });
+  } else {
+    /* 驻车：巡航层与 park 主角同窗镜像交叉（32.20–32.90s），任一帧 max(信息, filmParkTime) ≥0.5，
+     * 不再出现 1933–1952 全屏 max α<0.5 的空场；尾部 fadeOut 由 fadeK / finish 接管 */
+    const parkCross = 1 - smooth(ST.eIn, ST.eIn + 0.7, t);
+    o = ops('T1-cruise', { gate: smooth(ST.modeIn, ST.modeIn + 0.6, t) * parkCross * fadeK });
+  }
+  const st = INFO.evalInfoFrame(o);
+  st.ops = o;
+  return st;
+}
+
+function filmHeroState(t, h) {
+  if (t < h.tIn || t > h.tOut + h.dout) return null;
+  if (t < h.tOut) return smooth(0, 1, (t - h.tIn) / h.din);
+  return 1 - smooth(0, 1, (t - h.tOut) / h.dout);
+}
+
+function drawFilmHero(c, t, S) {
+  const fadeK = 1 - clamp(S.fade);
+  for (const h of FILM_HERO) {
+    const a = filmHeroState(t, h);
+    if (a == null || a * fadeK <= 0.004) continue;
+    const ak = clamp(a * fadeK);
+    if (h.micro) {
+      const sp = INFO.sprites.get(h.micro);
+      if (sp) INFO.sprites.draw(c, h.micro, 404 + sp.visW / 2, 74, ak);
+    }
+    INFO.sprites.draw(c, h.main, 2016, 152, ak);
+    if (h.sub) INFO.sprites.draw(c, h.sub, 2016, 220, ak);
+  }
+}
+
+/* ---------- 影片氛围层：光场让位 / 发丝线断口 / 水面柔光（均由 INFO envelope 与落位驱动） ---------- */
 const band = (px, c, hw) => 1 - smooth(0, 50, Math.abs(px - c) - hw);
-function makeInfoEnv(S) {
-  const mk = S.music, nv = S.nav, md = S.modeEnv;
+
+function makeInfoEnv(A, pos, microMode) {
+  const spHw = (key, fallback) => { const sp = INFO.sprites.get(key); return sp ? sp.visW / 2 : fallback; };
+  const timeK = A('timeBig'), lyrK = A('lyrics'), nextK = A('nextLyric'), greetK = A('greeting');
+  const musicK = Math.max(A('musicWing'), A('cabinWing'));
+  const navK = A('navCard'), mapK = A('map'), laneK = A('lane'), ringK = A('ring'), modeK = A('modeTag');
+  const timeHw = spHw('timeBig', 150), lyrHw = spHw('lyric', 260), nextHw = spHw('nextLyric', 190);
   return px => {
     let e = 1;
-    if (mk > 0.01) { e *= 1 - 0.85 * mk * band(px, LAY.xc, LAY.hw); e *= 1 - 0.8 * mk * band(px, CARD.cx - 60, 130); }
-    if (nv > 0.01) { e *= 1 - 0.8 * nv * band(px, MAP.x + MAP.w / 2, MAP.w / 2); e *= 1 - 0.8 * nv * band(px, SCX, NAV.hw); e *= 1 - 0.8 * nv * band(px, LIGHT_X + 50, 110); }
-    if (md > 0.01) e *= 1 - 0.7 * md * band(px, MODE_X, 84);
+    if (timeK > 0.01) e *= 1 - 0.85 * timeK * band(px, 2016, timeHw);
+    if (lyrK > 0.01) e *= 1 - 0.85 * lyrK * band(px, 2016, lyrHw);
+    if (nextK > 0.01) e *= 1 - 0.55 * nextK * band(px, 2016, nextHw);
+    if (greetK > 0.01) e *= 1 - 0.55 * greetK * band(px, 2016, spHw('greeting', 220));
+    if (musicK > 0.01) e *= 1 - 0.8 * musicK * band(px, 3494, 374);
+    if (navK > 0.01) e *= 1 - 0.8 * navK * band(px, pos.cardX + 320, 320);
+    if (mapK > 0.01) e *= 1 - 0.8 * mapK * band(px, pos.cardX - 447 + 203, 203);
+    if (laneK > 0.01) e *= 1 - 0.8 * laneK * band(px, pos.laneX + 202, 202);
+    if (ringK > 0.01) e *= 1 - 0.7 * ringK * band(px, pos.ringCx, 60);
+    if (modeK > 0.01) e *= 1 - 0.7 * modeK * band(px, microMode ? 404 : 504, 100);
     return e;
   };
 }
 
-/* 发丝线与量程在悬浮物处断开：[x0, x1, 淡入宽度, 强度] */
-function makeGaps(S) {
+function makeInfoGaps(A, pos) {
   const q = [];
-  if (S.music > 0.01) q.push([CARD.cx - CARD.size / 2 - 10, CARD.cx + CARD.size / 2 + 10, 14, S.music]);
-  if (S.nav > 0.01) { q.push([MAP.x + 30, MAP.x + MAP.w - 30, 30, S.nav]); q.push([LIGHT_X - 46, LIGHT_X + 46, 16, S.nav]); }
-  if (S.modeEnv > 0.01) q.push([MODE_X - 36, MODE_X + 36, 14, S.modeEnv]);
+  if (A('lane') > 0.01) q.push([pos.laneX, pos.laneX + 404, 20, A('lane')]);
+  if (A('map') > 0.01) q.push([pos.cardX - 447 + 20, pos.cardX - 447 + 386, 30, A('map')]);
+  if (A('ring') > 0.01) q.push([pos.ringCx - 44, pos.ringCx + 44, 16, A('ring')]);
+  if (A('modeTag') > 0.01) q.push([446, 562, 14, A('modeTag')]);
   return q;
 }
 
-function drawHeroText(plan) {
-  for (const p of plan) {
-    if (p.stTop) drawSprite(x, p.micro, SCX + p.stTop.drift, Y_MICRO, p.stTop.a, p.stTop.blur, p.stTop.sx);
-    if (p.stMain) drawSprite(x, p.main, SCX + p.stMain.drift, Y_MAIN, p.stMain.a, p.stMain.blur, p.stMain.sx);
-  }
-}
-
-function drawSubText(plan, hy) {
-  let gap = 0;
-  for (const p of plan) {
-    if (!p.stSub) continue;
-    drawSprite(m, p.sub, SCX + p.stSub.drift, hy + Y_SUB, p.stSub.a, p.stSub.blur, p.stSub.sx);
-    gap = (p.sub.visW / 2 + 34) * p.stSub.a;
-  }
-  return gap;
-}
-
-/* 悬浮物在水面投下的一片柔光（只落在地面一侧） */
 function drawPool(ctx, cx, hy, rx, col, a) {
   if (a <= 0.003) return;
   ctx.save();
@@ -171,205 +301,60 @@ function drawPool(ctx, cx, hy, rx, col, a) {
   ctx.fill();
   ctx.restore();
 }
-function drawPools(ctx, t, S, hy) {
-  drawPool(ctx, LAY.xc, hy, 540, [120, 214, 236], 0.11 * S.music);
-  drawPool(ctx, CARD.cx, hy, 150, [255, 232, 208], 0.08 * S.music);
-  drawPool(ctx, SCX, hy, 400, [190, 214, 255], 0.09 * S.nav);
+
+function drawPools(ctx, t, S, hy, A, pos, microMode) {
+  /* 水面柔光跟随当前模式弥漫色（等比例加白，保持色相）；不再引入额外青色/蓝色染舞台 */
+  const tintW = mix(modeColorAt(S.M), [255, 255, 255], 0.35);
+  drawPool(ctx, 2016, hy, 540, tintW, 0.11 * Math.max(A('lyrics'), A('timeBig')));
+  drawPool(ctx, 3494, hy, 300, [255, 232, 208], 0.08 * Math.max(A('musicWing'), A('cabinWing')));
+  drawPool(ctx, pos.laneX + 202, hy, 260, [238, 238, 236], 0.08 * A('lane'));
+  drawPool(ctx, pos.cardX + 320, hy, 200, [238, 238, 236], 0.07 * Math.max(A('navCard'), A('map')));
   const age = S.M.age, flash = age < 3 ? Math.exp(-age * 3) : 0;
-  drawPool(ctx, MODE_X, hy, 150 + 120 * flash, MODES[S.M.b].col, (0.09 + 0.2 * flash) * S.modeEnv);
+  /* 模式标脚下水面柔光是氛围层：固定中性白，不随模式染色（模式色只在模式标 + 墨框外扩 ≤24px 的瞬时色晕里） */
+  drawPool(ctx, microMode ? 404 : 504, hy, 150 + 120 * flash, UI_WARM, (0.09 + 0.2 * flash) * A('modeTag'));
 }
 
-/* ---------- 沉浸歌词 ---------- */
-function drawLyricChars(ctx, chars, baseY, scale, alphaFn, litFn) {
-  ctx.save();
-  ctx.translate(LAY.x0, baseY);
-  ctx.scale(scale, scale);
-  const adv = chars[0].dim.visW * (1 + LYR_TRACK);
-  for (let j = 0; j < chars.length; j++) {
-    const a = alphaFn(j);
-    if (a <= 0.004) continue;
-    const dim = chars[j].dim, lit = chars[j].lit, k = litFn ? clamp(litFn(j)) : 0;
-    ctx.globalAlpha = clamp(a);
-    ctx.drawImage(dim.cv, j * adv + dim.visW / 2 - dim.w / 2, -dim.baseY);
-    if (k > 0.004) {
-      ctx.globalAlpha = clamp(a * k);
-      ctx.drawImage(lit.cv, j * adv + lit.visW / 2 - lit.w / 2, -lit.baseY);
+/* 发丝线行亮度归一：仅 x336..3944 / y=172 一行；按 tx 信息层在该行的覆盖率预算提亮后的目标行均 luma≈57.5 */
+function lockHairlineRow(ctx, txCtx) {
+  const X0 = 336, X1 = 3944, Y = 172, n = X1 - X0, target = 57.5, white = 0.12 * 255;
+  const txRow = txCtx.getImageData(0, Y, W, 1).data;
+  let aSum = 0, bSum = 0;
+  let nT = 0;
+  for (let x = X0; x < X1; x++) {
+    /* 模式标瞬时色晕（x≈400–620）叠加在 tx 上：不计入整行亮度预算，避免色晕影响整条发丝线亮度（色晕只留在自身椭圆内） */
+    if (x >= 400 && x <= 620) continue;
+    const i = x * 4, a = txRow[i + 3] / 255;
+    nT++;
+    if (a > 0) { aSum += a; bSum += a * (0.2126 * txRow[i] + 0.7152 * txRow[i + 1] + 0.0722 * txRow[i + 2]); }
+  }
+  const A = aSum / Math.max(1, nT), B = bSum / Math.max(1, nT);
+  const img = ctx.getImageData(X0, Y, n, 1), d = img.data;
+  let L0 = 0;
+  for (let x = 0; x < n; x++) { const i = x * 4; L0 += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; }
+  L0 /= n;
+  const mLine = A < 0.98 ? (target - B) / (1 - A) : target;
+  let k = L0 > 0.05 ? (mLine - white) / (0.88 * L0) : 1;
+  k = Math.max(0.05, Math.min(8, k));
+  for (let x = 0; x < n; x++) {
+    const i = x * 4;
+    d[i] = Math.min(255, Math.round(d[i] * k));
+    d[i + 1] = Math.min(255, Math.round(d[i + 1] * k));
+    d[i + 2] = Math.min(255, Math.round(d[i + 2] * k));
+  }
+  ctx.putImageData(img, X0, Y);
+  /* 邻行逐像素压到半高以下：y=171 / y=173 的 luma 上限 34（保色相同比例缩放），保证 1px 线 FWHM≤1px */
+  for (const yy of [Y - 1, Y + 1]) {
+    const im = ctx.getImageData(X0, yy, n, 1), dd = im.data;
+    for (let x = 0; x < n; x++) {
+      const i = x * 4, L = 0.2126 * dd[i] + 0.7152 * dd[i + 1] + 0.0722 * dd[i + 2];
+      if (L > 34) { const kk = 34 / L; dd[i] = Math.round(dd[i] * kk); dd[i + 1] = Math.round(dd[i + 1] * kk); dd[i + 2] = Math.round(dd[i + 2] * kk); }
     }
+    ctx.putImageData(im, X0, yy);
   }
-  ctx.restore();
-}
-
-/* layer 1：主歌词；2：地面一侧候场的下一句 */
-function drawMusic(t, S, layer) {
-  const out = 1 - smooth(ST.musicOut, ST.musicOut + 0.45, t);
-  if (t < ST.musicIn || out <= 0.004) return;
-  const L = ST.lyric, fyG = S.fy * 0.5;                           // 地面一侧的次信息跟着水面
-  if (layer === 2) {                                              // 候场的下一句：画在地面一侧
-    for (let i = 1; i < LYR.length; i++) {
-      if (t >= L[i]) continue;
-      const a = smooth(L[i - 1] + 0.5, L[i - 1] + 0.9, t) * 0.62 * out;
-      if (a > 0.004) drawLyricChars(m, LYR[i], LYR_LY + fyG, LYR_SMALL, () => a);
-    }
-    return;
-  }
-  const fy = S.fy + 0.8 * Math.exp(-((t - ST.accelEnd) / BEAT - Math.floor((t - ST.accelEnd) / BEAT)) * 6);   // 主信息随拍轻浮
-  for (let i = 0; i < LYR.length; i++) {
-    const next = i < LYR.length - 1 ? L[i + 1] : ST.musicOut;
-    if (t < L[i]) continue;
-    if (t < next) {
-      const p = i === 0 ? 1 : easeOut((t - L[i]) / 0.45);                 // 升到主位
-      const chars = j => (i === 0 ? smooth(0, 0.28, t - (L[0] + 0.02 + j * 0.06)) : smooth(0, 0.24, t - L[i])) * out;
-      const lit = j => smooth(0, 0.2, t - (L[i] + 0.32 + j * 0.11));             // 逐字点亮
-      drawLyricChars(m, LYR[i], lerp(LYR_LY + fyG, LYR_UY + fy, p), lerp(LYR_SMALL, 1, p), chars, lit);
-    } else if (t < next + 0.3) {
-      const e = (t - next) / 0.3;                                         // 退场
-      drawLyricChars(m, LYR[i], LYR_UY + fy - 12 * e, 1, () => (1 - e) * out);
-    }
-  }
-}
-
-/* 右边缘音乐小卡：封面骑线（发丝线在卡处断开），曲名在线上、电平柱在线下；画进文字层，湿地面留倒影 */
-function drawMusicCard(t, S, hy) {
-  const out = 1 - smooth(ST.musicOut, ST.musicOut + 0.45, t);
-  if (t < ST.musicIn || out <= 0.004) return;
-  const kin = smooth(ST.musicIn, ST.musicIn + 0.6, t), beat = (t - ST.accelEnd) / BEAT;
-  const pulse = Math.exp(-(beat - Math.floor(beat)) * 6), fy = S.fy * 0.6, k = clamp(kin * out);
-  const cs = CARD.size / 2, rx = CARD.cx - cs - 18;            // 曲名右对齐到封面左缘
-  x.save();
-  x.globalAlpha = k;
-  x.translate(CARD.cx, hy + fy + 8 * (1 - easeOut(kin)));
-  const sc = 0.92 + 0.08 * easeOut(kin) + 0.02 * pulse;
-  x.scale(sc, sc);
-  x.beginPath();
-  x.roundRect(-cs, -cs, CARD.size, CARD.size, CARD.size * 0.18);
-  x.clip();
-  x.imageSmoothingEnabled = true;
-  x.imageSmoothingQuality = 'high';
-  x.drawImage(coverCv, -cs, -cs, CARD.size, CARD.size);
-  x.restore();
-  x.save();
-  x.fillStyle = 'rgba(255,255,255,0.76)';
-  const rate = [1, 2, 1.5, 3], ph = [0, 1.3, 2.6, 0.7];
-  for (let i = 0; i < 4; i++) {
-    const h = 4 + 9 * (0.5 + 0.5 * Math.sin(Math.PI * 2 * beat * rate[i] + ph[i]));
-    x.globalAlpha = clamp(k * (0.5 + 0.4 * pulse));
-    x.fillRect(rx - 26 + i * 6.5, hy + CARD.bars + fy - h, 2.4, h);
-  }
-  x.restore();
-  drawSprite(x, SPR.track, rx - SPR.track.visW / 2, hy + CARD.title + fy, 0.92 * k);
-}
-
-/* ---------- 导航：转向 + 微地图 + 红绿灯倒计时（全部无壳，直接浮在光场上） ---------- */
-const NAV = { d0: 320, dMin: 215, speed: 50 / 3.6, arrowW: 56, gap: 36, hw: 185 };   // 距离按巡航车速实时递减
-const MAP_S = 1.3, MAP = { x: 1209, y: 74, w: 406, h: 135, lw: 312, lh: 104, cx: 156, turn: 33, pxPerM: 1 / 6 };   // 逻辑坐标 312×104，×1.3 输出
-MAP.roads = [
-  [[156, 0], [156, 104]], [[0, 33], [312, 33]], [[74, 0], [74, 104]], [[240, 0], [240, 70]],
-  [[0, 96], [312, 96]], [[250, 104], null, [258, 60], [312, 54]], [[0, 70], [74, 33]]
-];
-let mapCv = null;
-const distAt = t => NAV.d0 - NAV.speed * Math.max(0, t - ST.navIn);
-
-function drawTurnArrow(ctx, cx, cy, alpha, dx) {
-  /* v14：箭头形状 / 线宽 2 / 圆头圆角 / 3× 超采样由 info/nav.js 统一提供（影片沿用同一造型） */
-  INFO.nav.drawTurnArrow(ctx, { x: cx - 28, y: cy - 28, w: 56, h: 56 }, alpha, dx);
-}
-
-function drawMiniMap(ctx, t, S) {
-  /* v13 精度微地图（SS=3 / 三级路网 / 虚线 5·5 / 圆角 r10 路线）由 info/nav.js 统一提供 */
-  const k = S.nav;
-  if (k <= 0.004) return;
-  const e = easeOut(k);
-  INFO.nav.drawMiniMap(ctx, { x: MAP.x - 14 * (1 - e), y: MAP.y + S.fy * 0.5 }, clamp(k));
-}
-
-/* 红绿灯倒计时：细环骑在发丝线上（线在环处断开），标签骑线上下；每秒一圈涟漪 */
-function drawLight(ctx, t, S, hy) {
-  /* v13 / v14 灯环：24° 缺口 + 336° 弧域 + 4.5px 亮弧 + SS=3 柔光，由 info/ring.js 统一提供 */
-  const k = S.lightK;
-  if (k <= 0.004) return;
-  INFO.ring.draw(ctx, {
-    cx: LIGHT_X, cy: hy, r: 36,
-    remainSec: S.lightLeft, totalSec: LIGHT_N,
-    colorCss: rgba(GO, 1), colorKey: 'green', profile: 'film', glowMul: 1
-  }, clamp(k));
-}
-
-function drawNav(ctx, t, S, hy) {
-  const k = S.nav;
-  if (k <= 0.004) return;
-  const fy = S.fy;
-  const numW = SPR.dist[NAV.d0].visW, total = NAV.arrowW + NAV.gap + numW + 12 + SPR.unit.visW;
-  const left = SCX - total / 2, numL = left + NAV.arrowW + NAV.gap, numR = numL + numW, e = easeOut(k);
-  const d = clamp(Math.round(distAt(t) / 5) * 5, NAV.dMin, NAV.d0), sp = SPR.dist[d];
-  const u = ((t - ST.navIn) / 1.4) % 1, nudge = u < 0.5 ? Math.sin(Math.PI * u * 2) * (1 - u * 2) : 0;
-  drawTurnArrow(ctx, left + NAV.arrowW / 2 - 14 * (1 - e), 132 + fy, k, 5 * nudge);
-  drawSprite(ctx, sp, numR - sp.visW / 2, 160 + fy, k);
-  drawSprite(ctx, SPR.unit, numR + 12 + SPR.unit.visW / 2, 160 + fy, 0.9 * k);
-  drawSprite(ctx, SPR.navLabel, numL + SPR.navLabel.visW / 2, 74 + fy, 0.9 * k);
-  drawSprite(ctx, SPR.road, numL + SPR.road.visW / 2, 218 + fy * 0.5, 0.92 * k);
-  drawMiniMap(ctx, t, S);
-  drawLight(ctx, t, S, hy);
-}
-
-/* ---------- 驾驶模式标：骑在发丝线上，行驶中常驻 ----------
- * 线上三枚三角是档位（节能 1 / 舒适 2 / 运动 3），线上是中文名、线下是英文名；
- * 切换时旧名向左擦出、新名自右擦入，三角逐枚弹出，同时涟漪与脉冲沿发丝线带出新模式。 */
-const backOut = u => { u = clamp(u); const c1 = 1.70158; return 1 + (c1 + 1) * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
-function drawMode(ctx, t, S, hy) {
-  const k = S.modeEnv;
-  if (k <= 0.004) return;
-  const M = S.M, age = M.age, sw = age < 3, cur = MODES[M.b];
-  if (sw && age < 1.2) {                                           // 切换瞬间：模式标自身亮一下
-    const e = Math.exp(-age * 3.2);
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.translate(MODE_X, hy);
-    ctx.scale(1, 0.42);
-    const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, 150);
-    rg.addColorStop(0, rgba(cur.col, 0.3 * e * k));
-    rg.addColorStop(1, rgba(cur.col, 0));
-    ctx.fillStyle = rg;
-    ctx.beginPath(); ctx.arc(0, 0, 150, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  }
-  const tri = (i, mode, al, sc) => {
-    if (al <= 0.004) return;
-    const lit = i < MODES[mode].pips, cx = MODE_X + (i - 1) * 19, hw = 6.5 * sc, hgt = 12 * sc;
-    ctx.save();
-    if (lit) { ctx.shadowColor = rgba(MODES[mode].col, 0.9 * al * k); ctx.shadowBlur = 8; }
-    ctx.fillStyle = rgba(lit ? MODES[mode].col : [255, 255, 255], clamp((lit ? 0.96 : 0.2) * al * k));
-    ctx.beginPath();
-    ctx.moveTo(cx - hw, hy - 1.5); ctx.lineTo(cx + hw, hy - 1.5); ctx.lineTo(cx, hy - 1.5 - hgt);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  };
-  if (sw) {
-    const out = 1 - smooth(0, 0.14, age);
-    for (let i = 0; i < 3; i++) tri(i, M.a, out, 1 - 0.3 * (1 - out));
-    for (let i = 0; i < 3; i++) { const u = (age - 0.1 - i * 0.07) / 0.3; tri(i, M.b, clamp(u * 3), u <= 0 ? 0 : backOut(u)); }
-  } else for (let i = 0; i < 3; i++) tri(i, M.b, 1, 1);
-  const name = (key, baseY, d) => {
-    if (sw) {
-      const o = smooth(d, d + 0.24, age), i = easeOut(clamp((age - 0.14 - d) / 0.45));
-      drawSprite(ctx, SPR.mode[M.a][key], MODE_X - 20 * easeIn(o), baseY, k * (1 - o), 18 * o);
-      drawSprite(ctx, SPR.mode[M.b][key], MODE_X + 16 * (1 - i), baseY, k * i, 22 * (1 - i));
-    } else drawSprite(ctx, SPR.mode[M.b][key], MODE_X, baseY, k);
-  };
-  name('zh', hy - 16, 0);
-  name('en', hy + 30, 0.04);
-}
-
-/* 爆表态：量程冲破轨道后，端帽旁闪出 MAX */
-function drawMax(ctx, t, S, hy) {
-  if (S.B <= 0.01) return;
-  const fr = Math.floor(t * 60);
-  for (const dir of [-1, 1]) drawSprite(ctx, SPR.max, SCX + dir * 572, hy - 14, S.B * (0.65 + 0.35 * hash1(fr * 5.3 + dir)), 0, 1);
 }
 
 /* 原车不可覆盖的三处（仅合成预览用，位置按实拍标定，X 有约 ±20 不确定度）：
- * 车速块（挂 D 档才出现）、顶部指示灯（在系统带内）、左下续航/油量/PWR 条。
- * 其余原车元素（SR 场景、限速圈、智驾三角、D 档位、时间温度、胎压、导航）都在可写区，被我方底层覆盖，不画。 */
+ * 车速块（挂 D 档才出现）、顶部指示灯（在系统带内）、左下续航/油量/PWR 条。 */
 function drawClusterMock(m, t, S) {
   m.save();
   m.textBaseline = 'alphabetic';
@@ -379,7 +364,6 @@ function drawClusterMock(m, t, S) {
   m.font = '500 15px "SairaNorm"';
   m.textAlign = 'center';
   m.fillText('READY', 577, 24);
-  /* 左下条：续航 / 油量 / PWR */
   const bar = (x0, x1, y, col, k) => { m.fillStyle = 'rgba(255,255,255,0.28)'; m.fillRect(x0, y, x1 - x0, 5); m.fillStyle = col; m.fillRect(x0, y, (x1 - x0) * k, 5); };
   m.textAlign = 'left';
   m.fillStyle = 'rgba(255,255,255,0.92)';
@@ -392,7 +376,6 @@ function drawClusterMock(m, t, S) {
   bar(62, 157, 256, 'rgba(90,225,140,0.95)', 0.5);
   bar(186, 280, 256, 'rgba(80,170,255,0.95)', 0.55);
   bar(300, 392, 256, 'rgba(255,255,255,0.85)', 0.02);
-  /* 车速：挂 D 档才出现 */
   if (t >= ST.gear && t < ST.park) {
     m.textAlign = 'center';
     m.font = `500 ${MOCK_FS}px "SairaNorm"`;
@@ -405,69 +388,106 @@ function drawClusterMock(m, t, S) {
   m.restore();
 }
 
-function renderFrame(t, overlay) {
-  const S = surgeState(t), hy = SHZ + S.pitch, plan = textPlan(t);
-  const env0 = makeTextEnv(plan), ienv = makeInfoEnv(S), env = px => env0(px) * ienv(px);
-  let subA = 0, mainA = 0;
-  for (const p of plan) { if (p.stSub) subA = Math.max(subA, p.stSub.a); if (p.stMain) mainA = Math.max(mainA, p.stMain.a); }
-  const ptrK = (1 - mainA) * (1 - subA) * (1 - S.music) * (1 - S.nav);
-  const gaps = makeGaps(S);
+function renderFrame(t, overlay, infoOn = true) {
+  const S = surgeState(t), hy = SHZ;   // 地平线/发丝线锁死 y=172（不再随车身俯仰上下漂移）
+  const info = infoOn ? filmInfoState(t, S) : null;
+  const A = info ? info.A : (() => 0);
+  const pos = info ? info.pos : { cardX: 1696, laneX: 1250, ringCx: 1153 };
+  const microMode = info ? info.microMode : false;
+  const ienv = info ? makeInfoEnv(A, pos, microMode) : (() => 1);
+  const env = ienv;
+  const heroK = (() => { let k = 0; for (const h of FILM_HERO) { const a = filmHeroState(t, h); if (a != null) k = Math.max(k, a); } return k; })();
+  const txtK = Math.max(A('timeBig'), A('lyrics'), A('imm'), A('R'), heroK);
+  const ptrK = (1 - txtK) * (1 - Math.max(A('navCard'), A('map')));
+  const gaps = info ? makeInfoGaps(A, pos) : [];
+
   g.clearRect(0, 0, W, H);
   drawSky(g, t, S, hy);
   drawAurora(g, t, S, hy);
   drawHorizonGlow(g, t, S, hy, ienv);
   drawGlints(g, t, S, hy, ienv);
-  drawRuler(g, t, S, hy, -1, ptrK, env);
+  /* 大数字/歌词底下的水平刻度尺按用户裁定移除：不再调用 drawRuler（g / m 两侧都不画） */
   drawFlow(g, t, S, hy, -1, env);
   drawBolts(g, t, hy);
   drawStreaks(g, t, S);
+
+  /* 信息层画进透明 tx：既有 INFO 全套；湿地面只反射背景底 bg，不反射 tx */
   x.clearRect(0, 0, W, H);
-  drawHeroText(plan);
-  drawMusicCard(t, S, hy);               // 封面画进文字层：遮住光条，也在湿地面留下倒影
+  if (info) {
+    INFO.drawInfoContent(x, {
+      frame: info.frame, pos: info.pos, A: info.A, targetForm: info.targetForm,
+      microMode: info.microMode, pair: info.pair, ms: info.ms, t, opts: info.ops
+    });
+    drawFilmHero(x, t, S);
+  }
+
   m.clearRect(0, 0, W, H);
   m.drawImage(bg, 0, 0);
   drawGround(m, bg, tx, t, S, hy);
-  drawRuler(m, t, S, hy, 1, 0, env);
   drawFlow(m, t, S, hy, 1, env);
   bloom(m, S);
-  drawPools(m, t, S, hy);
-  const subGap = drawSubText(plan, hy);
-  if (subGap > 1) gaps.push([SCX - subGap, SCX + subGap, 40, 1]);
+  /* 信息层彻底不发光：不再给信息锚点叠水面柔光池，高光只保留地平线 y=172 的 1px 发丝线 */
   const G = { gaps, env: ienv };
   drawReadyRing(m, t, S, hy);
-  drawHairline(m, t, S, hy, G);
-  drawGauge(m, t, S, hy, G);
-  drawMusic(t, S, 1);                    // 主歌词：光条上方
-  drawMusic(t, S, 2);                    // 候场的下一句：地面一侧
+  /* 模式涟漪恢复并修正：环心 (504,172)、r 上限 520、两圈间隔 160ms（v9 曾整条撤掉） */
   drawModeRipple(m, t, S, hy);
-  drawNav(m, t, S, hy);
-  drawMode(m, t, S, hy);
-  drawMax(m, t, S, hy);
-  m.drawImage(tx, 0, 0);
   finish(m, t, S, Math.round(t * FPS));
+  /* 发丝线：影片只保留 INFO 锁定线（y=172 / 1px / rgba(255,255,255,.12) / shadowBlur=0），
+   * 不再叠 field 的高亮动态线（原会随俯仰上下漂移、带脉冲柔光，导致行均 luma 超 60、FWHM>1）。
+   * 画线前把 y=172 这一行的底图按比例归一到目标亮度（保留横向明暗与色相），
+   * 使叠加 12% 白后的行均 luma 稳定落在 55–60（约 57.5）。 */
+  if (info && x) lockHairlineRow(m, x);
+  if (INFO.drawHairline) INFO.drawHairline(m);
+  if (info) m.drawImage(tx, 0, 0);
   drawBayScrim(m);                       // 日间 BAY / BAR 蒙层：仅 ?skin=day&bay=scrim 时生效
   if (overlay) drawClusterMock(m, t, S);
+  /* 合成末统一裁系统带：内容带硬约束 y∈[48,236)，带外一律回系统黑，杜绝任何元素越界 */
+  m.save();
+  m.globalCompositeOperation = 'source-over';
+  m.fillStyle = '#000';
+  m.fillRect(0, 0, W, STOP);
+  m.fillRect(0, SBOT, W, H - SBOT);
+  m.restore();
   return S;
 }
 
 window.__init = async () => {
   await loadFonts();
-  buildSprites();
-  buildCover();
+  INFO.sprites.init();
+  /* v9 尺寸分层：全片只在一个时刻出现 96（timeBig / 歌词 / 驻车时间），其余次级 60 / 36；
+   * 信息层不发光（无 glow / shade），文字统一由 INK_ALPHA 透出背景 */
+  INFO.sprites.define('filmReady', 'READY', { size: 60, wght: 500, track: 0.5, color: '#eef4ff' });
+  INFO.sprites.define('filmReadySub', '夜路有光', { size: 36, wght: 400, track: 0.30, color: '#ffffff' });
+  INFO.sprites.define('filmD', 'D', { size: 60, wght: 500, track: 0, color: '#fff6ea' });
+  INFO.sprites.define('filmParkMicro', 'P · AVATR 06', { size: 20, wght: 400, track: 0.42, color: '#ffffff' });
+  INFO.sprites.define('filmParkTime', '21:48', { size: 96, wght: 500, track: 0.02, color: '#fff3e2' });
+  INFO.sprites.define('filmParkSub', '下次见', { size: 36, wght: 400, track: 0.30, color: '#ffffff' });
+  /* 影片驾驶模式标：4 个模式（节能/舒适/运动/智能）各自的 36/16 骑线名与 20 微标签；
+   * 颜色 = 各模式色的低饱和同色相淡色（S≈7.5%，|R−B|≤20），模式标自身不常驻高饱和强调色 */
+  MODES.forEach((md, i) => {
+    const c = MODE_MARK_COL[i], rgb = c[0] + ',' + c[1] + ',' + c[2];
+    INFO.sprites.define('fmodeZh:' + i, md.zh, { size: 36, wght: 500, cjkWght: 500, track: 0.16, color: 'rgb(' + rgb + ')' });
+    INFO.sprites.define('fmodeEn:' + i, md.en, { size: 16, wght: 500, track: 0.42, color: 'rgb(' + rgb + ')' });
+    INFO.sprites.define('fmodeMicro:' + i, md.zh, { size: 20, wght: 500, cjkWght: 500, track: 0.10, color: 'rgb(' + rgb + ')' });
+  });
+  const pc = document.createElement('canvas').getContext('2d');
+  pc.font = '500 100px "SairaNorm"';
+  const mt = pc.measureText('0');
+  MOCK_FS = Math.round(67 / (mt.actualBoundingBoxAscent / 100));
   const N = Math.round(SDUR * 20);
   let iMax = 0, vPeak = 0, bMax = 0, aMax = 0;
   for (let i = 0; i <= N; i++) { const s = surgeState(i / 20); iMax = Math.max(iMax, s.I); vPeak = Math.max(vPeak, s.v); bMax = Math.max(bMax, s.B); aMax = Math.max(aMax, s.acc); }
   return Object.assign(fontProbe(), {
     skin: SKIN, scrim: BAY_SCRIM ? [BAY_SCRIM.edge, ...BAY_SCRIM.win.map(w => [w.id, w.a])] : null, glints: glints.length, ticks: RULER.length, dur: SDUR, vPeak, iMax, bMax, aMax,
     burst: [+ST.burst.toFixed(2), +ST.burstOver.toFixed(2)], bolts: BOLTS.map(b => [+b.t.toFixed(2), Math.round(b.x)]),
-    dist: [Math.round(distAt(ST.navIn)), Math.round(distAt(ST.navOut))],
-    modes: MODE_SW.map(s => [s.t, MODES[s.from].zh, MODES[s.to].zh]),
-    lyric: [Math.round(LAY.x0), Math.round(LAY.x0 + LAY.textW)], card: [CARD.cx - CARD.size / 2, CARD.cx + CARD.size / 2],
-    map: [MAP.x, MAP.x + MAP.w, MAP.y, MAP.y + MAP.h], lay: [LYR_UY, LYR_LY], mockFs: MOCK_FS
+    mockFs: MOCK_FS, info: 'INFO'
   });
 };
-window.__frame = t => { renderFrame(t, false); return cv.toDataURL('image/png'); };
-window.__frameComp = t => { renderFrame(t, true); return cv.toDataURL('image/png'); };
+window.__hlCurve = hlCurve;
+window.__filmHL = { navTicks: NAV_TICK_TIMES, lightTicks: LIGHT_TICK_TIMES, musicTicks: MUSIC_TICK_TIMES };
+window.__frame = t => { renderFrame(t, false, true); return cv.toDataURL('image/png'); };
+window.__frameComp = t => { renderFrame(t, true, true); return cv.toDataURL('image/png'); };
+window.__frameField = t => { renderFrame(t, false, false); return cv.toDataURL('image/png'); };
 
 /* 预览：直接打开本页可拖动时间轴；?t=3.2 定格；?overlay=1 叠加原车不可覆盖三处；?skin=day 日间提亮皮；?skin=day&bay=scrim 日间 BAY/BAR 蒙层（默认 2px 羽化，&edge=hard 为硬边）；#play 循环播放 */
 (async () => {
@@ -475,7 +495,7 @@ window.__frameComp = t => { renderFrame(t, true); return cv.toDataURL('image/png
   const q = new URLSearchParams(location.search), overlay = q.get('overlay') === '1';
   const bar = document.getElementById('bar'), lab = document.getElementById('lab');
   bar.max = SDUR;
-  const show = t => { renderFrame(t, overlay); bar.value = t; lab.textContent = t.toFixed(2) + 's'; };
+  const show = t => { renderFrame(t, overlay, true); bar.value = t; lab.textContent = t.toFixed(2) + 's'; };
   if (q.has('t')) { show(parseFloat(q.get('t'))); return; }
   if (location.hash === '#play') {
     const t0 = performance.now();
