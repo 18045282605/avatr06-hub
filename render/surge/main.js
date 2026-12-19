@@ -149,11 +149,11 @@ function filmInfoState(t, S) {
     }, extra || {});
     /* 左簇坑位（卡框 404 / 车道·微地图 1190）恒定；灯环固定在可见 SR 右上角 RING_CX=781，切形态/模式不挪位；
      * 模式标锚点移到接缝右对齐 MODE_TAG.seamX=1042（大标 y=172 / 微标 y=71），由 filmModeAnchor(form) 统一给出；
-     * 卡框内箭头右移 190px 给模式标让位，避免 36/16 墨迹与箭头重叠 */
+     * 卡框内箭头取 cardX+24=428（与预览 T1-nav 相对位一致），navLabel 锚点随之为 544，避让灯环 781/802（label 右缘 666 < 环左缘 759） */
     const mt = filmModeAnchor(form);
     const extraPos = (extra && extra.pos) ? extra.pos : null;
     o.microMode = (extra && extra.microMode != null) ? extra.microMode : mt.micro;
-    o.pos = Object.assign({ cardX: 404, laneX: 1190, mapX: 1190, ringCx: RING_CX, modeX: mt.x, modeY: mt.y, modeMix: mt.micro ? 1 : 0, arrowX: 594 }, extraPos || {});
+    o.pos = Object.assign({ cardX: 404, laneX: 1190, mapX: 1190, ringCx: RING_CX, modeX: mt.x, modeY: mt.y, modeMix: mt.micro ? 1 : 0, arrowX: 428 }, extraPos || {});
     return o;
   };
   let o;
@@ -183,7 +183,7 @@ function filmInfoState(t, S) {
     o = ops('T2', { gate: fadeK });
   } else if (t < ST.navIn + FILM_NAV_X) {
     /* T2 → T1-nav：卡框 404→1696（1500ms，峰值 ≤39.26px/帧）、微地图 1180ms 起淡入、车道先淡出；
-     * 标签/箭头两段交接：0–140ms 旧标签(544)淡出且箭头不可见；140–280ms 箭头与新标签(702)同步淡入 */
+     * 标签/箭头两段交接：0–140ms 旧标签(544)淡出且箭头不可见；140–280ms 箭头与新标签(544)同步淡入（锚点统一 544，不进入灯环 781/802） */
     const ms = (t - ST.navIn) * 1000;
     const plan = INFO.motion.evaluate('T2', 'T1', ms);
     const alpha = Object.assign({}, plan.alpha);
@@ -210,7 +210,7 @@ function filmInfoState(t, S) {
       ring: 1, modeTag: 1, cabinWing: 1,
       lyrics: 0, nextLyric: 0, musicWing: 0, timeBig: 0, avatr: 0, greeting: 0, voice: 0, R: 0, hint: 0, max: 0
     };
-    /* 19.60 起 0–140ms 标签与箭头在 T1-nav 锚点(702)一起淡出，不回跳 544；距离数字仍随 navCard 原 19.80–20.00 淡出 */
+    /* 19.60 起 0–140ms 标签与箭头在锚点(544)一起淡出；距离数字仍随 navCard 原 19.80–20.00 淡出 */
     const fadeLabel = 1 - clamp(ms / (FILM_NAV_XF * 1000));
     const navFx = { oldLabel: 0, label: fadeLabel, arrow: fadeLabel, newAnchor: true };
     const m0 = filmModeAnchor('T1-nav'), m1 = filmModeAnchor('T1-cruise');

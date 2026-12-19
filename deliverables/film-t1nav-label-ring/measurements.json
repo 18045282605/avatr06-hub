@@ -1,0 +1,167 @@
+{
+ "source": {
+  "next": "82f97cac848958808644ed6917586dd4c551c2a1",
+  "branch": "render/b-20261219-film-t1nav-label",
+  "target": "next"
+ },
+ "fix": {
+  "file": "render/surge/main.js",
+  "arrowX_before": 594,
+  "arrowX_after": 428,
+  "label_anchor_before": 702,
+  "label_anchor_after": 544,
+  "note": "newLabelX = max(cardX+140=544, arrowX+88+20)；428+88+20=536 < 544 → 新旧标签统一锚点 544"
+ },
+ "t17_before": {
+  "night": {
+   "label_bbox_tx_alpha4_skipdiff": [
+    703,
+    83,
+    824,
+    102
+   ],
+   "ring_bbox": [
+    759,
+    50,
+    802,
+    117
+   ],
+   "arrow_bbox_tx_alpha4": [
+    609,
+    85,
+    675,
+    159
+   ],
+   "label_ring_overlap_px": 26,
+   "overlap_bbox": [
+    784,
+    87,
+    796,
+    102
+   ],
+   "label_arrow_overlap_px": 0,
+   "mode_bbox": [
+    1002,
+    54,
+    1041,
+    73
+   ],
+   "nav_distance_bbox": [
+    846,
+    111,
+    1017,
+    152
+   ]
+  },
+  "day": {
+   "note": "影片日间提亮皮仅改底，信息层 tx 与 night 逐像素相同"
+  }
+ },
+ "t17_after": {
+  "night": {
+   "ring_bbox_tx_alpha4": [
+    759,
+    50,
+    802,
+    117
+   ],
+   "label_bbox_tx_alpha4": [
+    544,
+    83,
+    666,
+    102
+   ],
+   "label_bbox_gate_skipdiff": [
+    545,
+    83,
+    666,
+    102
+   ],
+   "arrow_bbox_gate": [
+    444,
+    85,
+    509,
+    159
+   ],
+   "arrow_bbox_tx_alpha4": [
+    443,
+    85,
+    509,
+    159
+   ],
+   "label_arrow_overlap_px": 0,
+   "label_ring_overlap_px": 0,
+   "arrow_ring_overlap_px": 0,
+   "mode_bbox_tx_alpha4": [
+    1002,
+    54,
+    1041,
+    73
+   ],
+   "nav_distance_bbox_tx_alpha4": [
+    846,
+    111,
+    1017,
+    152
+   ],
+   "mode_nav_overlap_px": 0,
+   "mode_nav_gap_y_px": 37,
+   "gap_arrow_label_px": 35,
+   "gap_label_ring_px": 92,
+   "gap_ring_nav_px": 43,
+   "ring_center": [
+    781,
+    72
+   ],
+   "ring_right_edge": 802,
+   "mode_right_edge": 1041
+  },
+  "day": {
+   "note": "tx 与 night 逐像素相同；ring/mode/nav bbox 同 night"
+  }
+ },
+ "invariants": {
+  "t2_t12_tx_equal_before_after": true,
+  "t2_t13_tx_equal_before_after": true,
+  "t17_mode_tx_equal_before_after": true,
+  "t17_nav_distance_tx_equal_before_after": true,
+  "t17_ring_geometry_before_after": [
+   759,
+   50,
+   802,
+   117
+  ],
+  "preview_files_touched": false,
+  "content_entries_touched": false
+ },
+ "gates": {
+  "check_redlines": "11 PASS / 0 FAIL",
+  "check_visual_gates": "5 PASS / 0 FAIL",
+  "boundary_15_70": {
+   "frames": 20,
+   "max_disp_px_per_frame": 0.0,
+   "max_delta_alpha_label": 0.119,
+   "max_delta_alpha_arrow": 0.119,
+   "overlap_label_arrow_px": 0,
+   "overlap_label_ring_px": 0,
+   "anchors": [
+    544
+   ],
+   "arrowX": 428,
+   "key_samples": "15.683[544,α=1.000;arrow=0] → 15.700[544,α=1.000;arrow=0] → 15.750[544,α=0.643;arrow=0] → 15.850[544,α=0.071;arrow=0.071] → 15.900[544,α=0.429;arrow=0.429] → 15.983[544,α=1.000;arrow=1.000]"
+  },
+  "boundary_19_60": {
+   "frames": 13,
+   "max_disp_px_per_frame": 0.0,
+   "max_delta_alpha_label": 0.119,
+   "max_delta_alpha_arrow": 0.119,
+   "overlap_label_arrow_px": 0,
+   "overlap_label_ring_px": 0,
+   "anchors": [
+    544
+   ],
+   "key_samples": "19.583[544,α=1.000;arrow=1.000] → 19.600[544,α=1.000;arrow=1.000] → 19.633[544,α=0.762;arrow=0.762] → 19.667[544,α=0.524;arrow=0.524] → 19.700[544,α=0.286;arrow=0.286] → 19.750[无;arrow=0.000]"
+  },
+  "build": "仅 5 个生成物时间戳行变化（data/{entries,files,index,manifest}.json + llms.txt），已还原不提交"
+ }
+}

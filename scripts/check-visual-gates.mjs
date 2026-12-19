@@ -354,7 +354,19 @@ const filmNavOverlapExpr = `(function(t){
       }
     }
   }
-  return { t, form: st.targetForm, cardX: pos.cardX, arrowX: ax, showTurn, label: lab.n ? lab : null, arrow, overlap };
+  /* 灯环墨隔离：skipped 已只去掉 navLabel，环区（x740–820 / y30–140）内只剩灯环/「绿灯」标签（T1-nav/T2 该区无其它元素） */
+  const ring = { x0: 1e9, y0: 1e9, x1: -1, y1: -1, n: 0 };
+  let ringOverlap = 0;
+  for (let y = 30; y < 140; y++) for (let x = 740; x < 820; x++) {
+    const i = (y * W + x) * 4;
+    if (skipped[i + 3] > 4) {
+      ring.n++;
+      if (x < ring.x0) ring.x0 = x; if (x > ring.x1) ring.x1 = x;
+      if (y < ring.y0) ring.y0 = y; if (y > ring.y1) ring.y1 = y;
+      if (labMask[y * W + x]) ringOverlap++;
+    }
+  }
+  return { t, form: st.targetForm, cardX: pos.cardX, arrowX: ax, showTurn, label: lab.n ? lab : null, arrow, overlap, ring: ring.n ? ring : null, ringOverlap };
 })`;
 
 /* 影片导航标签/箭头边界逐帧：捕获实际 draw 调用的层 α 与锚点，tx 差分给墨框/重叠（避免 8bit 像素量化把 Δα 测偏） */
@@ -362,10 +374,12 @@ const filmNavBoundaryExpr = `(function(times, labelRefT, arrowRefT){
   const W = 4032, H = 284;
   const S = INFO.sprites, origDraw = S.draw;
   const AR = INFO.CFG.ARROW;
+  const refSt = filmInfoState(labelRefT, surgeState(labelRefT));
+  const AX = refSt.pos.arrowX != null ? refSt.pos.arrowX : refSt.pos.cardX + 24;
   const txC = tx.getContext('2d');
   const origDI = txC.drawImage;
   const ac = document.createElement('canvas'); ac.width = W; ac.height = H;
-  INFO.nav.drawTurnArrow(ac.getContext('2d'), { x: 594, y: AR.yT1, w: AR.w, h: AR.h }, 1, 0, 0);
+  INFO.nav.drawTurnArrow(ac.getContext('2d'), { x: AX, y: AR.yT1, w: AR.w, h: AR.h }, 1, 0, 0);
   const ad = ac.getContext('2d').getImageData(0, 0, W, H).data;
   const arrowMask = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -381,7 +395,7 @@ const filmNavBoundaryExpr = `(function(times, labelRefT, arrowRefT){
       return origDraw.apply(S, arguments);
     };
     txC.drawImage = function(img, dx, dy, dw, dh) {
-      if (dw === AR.w && dh === AR.h && dy === AR.yT1 && dx >= 590 && dx <= 598) arrowCalls.push(txC.globalAlpha);
+      if (dw === AR.w && dh === AR.h && dy === AR.yT1 && Math.abs(dx - AX) <= 4) arrowCalls.push(txC.globalAlpha);
       return origDI.apply(this, arguments);
     };
     let normal, skip;
@@ -394,16 +408,17 @@ const filmNavBoundaryExpr = `(function(times, labelRefT, arrowRefT){
       skip = txC.getImageData(0, 0, W, H).data;
     } finally { S.draw = origDraw; txC.drawImage = origDI; }
     const lab = { x0: 1e9, y0: 1e9, x1: -1, y1: -1, n: 0 };
-    let overlapPx = 0;
-    for (let y = 78; y < 108; y++) for (let x = 535; x < 840; x++) {
+    let overlapPx = 0, ringOverlapPx = 0;
+    for (let y = 78; y < 108; y++) for (let x = 420; x < 840; x++) {
       const i = (y * W + x) * 4;
       if (normal[i + 3] - skip[i + 3] > 4) {
         if (x < lab.x0) lab.x0 = x; if (x > lab.x1) lab.x1 = x;
         if (y < lab.y0) lab.y0 = y; if (y > lab.y1) lab.y1 = y; lab.n++;
-        if (x >= 540 && x < 676 && y < 106 && arrowMask[y * W + x]) overlapPx++;
+        if (arrowMask[y * W + x]) overlapPx++;
+        if (x >= 740 && x < 820 && y >= 30 && y < 140 && skip[i + 3] > 4) ringOverlapPx++;
       }
     }
-    return { t, calls, arrowCalls, label: lab.n ? lab : null, overlapPx };
+    return { t, calls, arrowCalls, label: lab.n ? lab : null, overlapPx, ringOverlapPx };
   }
   const refL = captureFrame(labelRefT), refA = captureFrame(arrowRefT);
   let labelRef = 0, arrowRef = 0;
@@ -414,18 +429,17 @@ const filmNavBoundaryExpr = `(function(times, labelRefT, arrowRefT){
   const out = [];
   for (const t of times) {
     const m = captureFrame(t);
-    let oldA = 0, newA = 0, anchor = null, maxA = 0;
+    let labelA = 0, anchor = null;
     const anchors = [];
     for (const c of m.calls) {
       const a = c.a / labelRef, x = Math.round(c.x);
       anchors.push({ x, a });
-      if (a > maxA) { maxA = a; anchor = x; }
-      if (x < 620) oldA += a; else newA += a;
+      if (a > labelA) { labelA = a; anchor = x; }
     }
     let arrowA = 0;
     for (const a of m.arrowCalls) if (a > arrowA) arrowA = a;
     arrowA /= arrowRef;
-    out.push({ t, oldA, newA, arrowA, anchor, anchors, label: m.label, overlapPx: m.overlapPx });
+    out.push({ t, labelA, arrowA, anchor, anchors, label: m.label, overlapPx: m.overlapPx, ringOverlapPx: m.ringOverlapPx });
   }
   return out;
 })`;
@@ -657,6 +671,12 @@ export async function runVisualGates() {
       const okOverlap = !!r.label && r.overlap === 0 && (!r.showTurn || (!!r.arrow && r.arrow.n > 0));
       if (okOverlap) r4Details.push(ok(`${loc}: ${actual}`));
       else r4Details.push(fail(loc, actual, "标签墨与转向箭头墨重叠 0px（双方可检出）", "影片路径导航标签与转向箭头重叠"));
+      const locR = `surge-film.html ${r.form}（t=${t.toFixed(2)}s）· 导航标签不压灯环`;
+      const ringTxt = r.ring ? `x${r.ring.x0}–${r.ring.x1} × y${r.ring.y0}–${r.ring.y1}` : "unresolved（未检出灯环墨）";
+      const actualR = `标签墨 ${labelTxt}；灯环墨 ${ringTxt}；重叠=${r.ringOverlap}px`;
+      const okRing = !!r.label && !!r.ring && r.ring.n > 0 && r.ringOverlap === 0;
+      if (okRing) r4Details.push(ok(`${locR}: ${actualR}`));
+      else r4Details.push(fail(locR, actualR, "标签墨与灯环/「绿灯」标签墨重叠 0px（双方可检出）", "影片路径导航标签与红绿灯环重叠"));
     }
     /* 附加边界逐帧断言（仅新增检查）：15.70s / 19.60s 附近位移≤40px/帧、单层Δα≤0.12/帧、重叠0 */
     const b15Times = Array.from({ length: 20 }, (_, i) => 15.70 + (i - 1) / 60);
@@ -666,22 +686,21 @@ export async function runVisualGates() {
     const checkNavBoundary = (seq, kind) => {
       const isIn = kind === "in";
       const boundaryT = isIn ? 15.70 : 19.60;
-      const maxOldA = Math.max(...seq.map(r => r.oldA));
-      let maxDisp = 0, maxDLabel = 0, maxDArrow = 0, maxOverlap = 0;
+      let maxDisp = 0, maxDLabel = 0, maxDArrow = 0, maxOverlap = 0, maxRingOverlap = 0;
       const problems = [];
       let prev = null;
       for (let i = 0; i < seq.length; i++) {
         const r = seq[i], t = r.t;
         for (const c of r.anchors) {
-          if (c.a >= 0.05 && Math.abs(c.x - 544) > 0.5 && Math.abs(c.x - 702) > 0.5) {
-            problems.push(`t=${t.toFixed(3)}s 标签锚点 ${c.x} 不在 544/702`);
+          if (c.a >= 0.05 && Math.abs(c.x - 544) > 0.5) {
+            problems.push(`t=${t.toFixed(3)}s 标签锚点 ${c.x} 不在 544`);
           }
         }
-        const activeA = Math.max(r.oldA, r.newA);
+        const activeA = r.labelA;
         const activeX = r.anchor;
         if (activeA >= 0.15) {
-          if (!(Math.abs(activeX - 544) <= 0.5 || Math.abs(activeX - 702) <= 0.5)) {
-            problems.push(`t=${t.toFixed(3)}s 活动标签锚点 ${activeX} 不在 544/702`);
+          if (!(Math.abs(activeX - 544) <= 0.5)) {
+            problems.push(`t=${t.toFixed(3)}s 活动标签锚点 ${activeX} 不在 544`);
           }
           if (prev && prev.activeA >= 0.15) {
             const dx = Math.abs(activeX - prev.activeX);
@@ -690,24 +709,25 @@ export async function runVisualGates() {
           }
         }
         if (prev) {
-          const dOld = Math.abs(r.oldA - prev.oldA), dNew = Math.abs(r.newA - prev.newA), dArr = Math.abs(r.arrowA - prev.arrowA);
-          maxDLabel = Math.max(maxDLabel, dOld, dNew);
+          const dLabel = Math.abs(r.labelA - prev.labelA), dArr = Math.abs(r.arrowA - prev.arrowA);
+          maxDLabel = Math.max(maxDLabel, dLabel);
           maxDArrow = Math.max(maxDArrow, dArr);
-          if (dOld > 0.12 + 1e-9) problems.push(`t=${t.toFixed(3)}s 旧标签 Δα=${dOld.toFixed(4)} >0.12`);
-          if (dNew > 0.12 + 1e-9) problems.push(`t=${t.toFixed(3)}s 新标签 Δα=${dNew.toFixed(4)} >0.12`);
+          if (dLabel > 0.12 + 1e-9) problems.push(`t=${t.toFixed(3)}s 标签 Δα=${dLabel.toFixed(4)} >0.12`);
           if (dArr > 0.12 + 1e-9) problems.push(`t=${t.toFixed(3)}s 箭头 Δα=${dArr.toFixed(4)} >0.12`);
         }
         const visOverlap = r.arrowA > 0.05 ? r.overlapPx : 0;
         maxOverlap = Math.max(maxOverlap, visOverlap);
         if (visOverlap > 0) problems.push(`t=${t.toFixed(3)}s 标签/箭头可见重叠 ${visOverlap}px`);
-        if (!isIn && r.oldA > 0.001) problems.push(`t=${t.toFixed(3)}s 19.60 边界回跳旧锚点 544（α=${r.oldA.toFixed(3)}）`);
+        const ringOv = r.ringOverlapPx || 0;
+        maxRingOverlap = Math.max(maxRingOverlap, ringOv);
+        if (ringOv > 0) problems.push(`t=${t.toFixed(3)}s 标签/灯环可见重叠 ${ringOv}px`);
         prev = { ...r, activeA, activeX };
       }
       const bf = seq.find(r => Math.abs(r.t - boundaryT) < 0.005 + 1e-9);
       if (isIn) {
         if (!bf) problems.push("缺 15.70s 帧");
-        else if (bf.oldA < 0.995 || bf.newA > 0.001 || bf.arrowA > 0.001 || Math.round(bf.anchor) !== 544) {
-          problems.push(`15.70s 起点应为旧标签 α=1/箭头=0（old=${bf.oldA.toFixed(3)}, new=${bf.newA.toFixed(3)}, arrow=${bf.arrowA.toFixed(3)}, x=${bf.anchor}）`);
+        else if (bf.labelA < 0.995 || bf.arrowA > 0.001 || Math.round(bf.anchor) !== 544) {
+          problems.push(`15.70s 起点应为标签 α=1/箭头=0（label=${bf.labelA.toFixed(3)}, arrow=${bf.arrowA.toFixed(3)}, x=${bf.anchor}）`);
         }
         for (const r of seq) {
           if (r.t >= 15.70 - 1e-6 && r.t < 15.70 + 0.14 - 1e-6 && r.arrowA > 0.001) {
@@ -715,29 +735,28 @@ export async function runVisualGates() {
           }
         }
         const last = seq[seq.length - 1];
-        if (last.t >= 16.0 - 0.005 && (last.oldA > 0.001 || last.newA < 0.995 || last.arrowA < 0.995 || Math.round(last.anchor) !== 702)) {
-          problems.push(`16.00s 应收敛新标签 α=1/箭头=1（old=${last.oldA.toFixed(3)}, new=${last.newA.toFixed(3)}, arrow=${last.arrowA.toFixed(3)}, x=${last.anchor}）`);
+        if (last.t >= 16.0 - 0.005 && (last.labelA < 0.995 || last.arrowA < 0.995 || Math.round(last.anchor) !== 544)) {
+          problems.push(`16.00s 应收敛标签 α=1/箭头=1（label=${last.labelA.toFixed(3)}, arrow=${last.arrowA.toFixed(3)}, x=${last.anchor}）`);
         }
       } else {
         if (!bf) problems.push("缺 19.60s 帧");
-        else if (bf.newA < 0.995 || bf.arrowA < 0.995 || Math.round(bf.anchor) !== 702) {
-          problems.push(`19.60s 起点应保持 T1-nav 锚点 702 满 α（new=${bf.newA.toFixed(3)}, arrow=${bf.arrowA.toFixed(3)}, x=${bf.anchor}）`);
+        else if (bf.labelA < 0.995 || bf.arrowA < 0.995 || Math.round(bf.anchor) !== 544) {
+          problems.push(`19.60s 起点应保持锚点 544 满 α（label=${bf.labelA.toFixed(3)}, arrow=${bf.arrowA.toFixed(3)}, x=${bf.anchor}）`);
         }
-        if (maxOldA > 0.001) problems.push(`旧锚点 544 最大 α=${maxOldA.toFixed(3)}（不得回跳）`);
         const endFrames = seq.filter(r => r.t >= 19.75 - 0.005);
-        if (!endFrames.length || endFrames.some(r => r.newA > 0.001 || r.arrowA > 0.001)) {
+        if (!endFrames.length || endFrames.some(r => r.labelA > 0.001 || r.arrowA > 0.001)) {
           problems.push("19.75s 起标签/箭头应已淡出为 0");
         }
       }
       const keyTimes = isIn ? [15.6833, 15.70, 15.75, 15.85, 15.90, 15.9833] : [19.5833, 19.60, 19.6333, 19.6667, 19.70, 19.75];
       const keyTxt = keyTimes.map(kt => {
         const r = seq.reduce((best, x) => Math.abs(x.t - kt) < Math.abs(best.t - kt) ? x : best, seq[0]);
-        const act = Math.max(r.oldA, r.newA) > 0.001 ? `${r.anchor}, α=${Math.max(r.oldA, r.newA).toFixed(3)}` : "无";
+        const act = r.labelA > 0.001 ? `${r.anchor}, α=${r.labelA.toFixed(3)}` : "无";
         return `${r.t.toFixed(3)}s[${act};arrow=${r.arrowA.toFixed(3)}]`;
       }).join(" → ");
       const loc = `surge-film.html ${isIn ? "T2→T1-nav" : "T1-nav→T1-cruise"}（${boundaryT.toFixed(2)}s 边界逐帧）· 标签/箭头位移·Δα·重叠`;
-      const actual = `${seq.length} 帧：最大位移=${maxDisp.toFixed(1)}px/帧；最大 Δα 标签=${maxDLabel.toFixed(4)}、箭头=${maxDArrow.toFixed(4)}；可见重叠=${maxOverlap}px；关键帧 ${keyTxt}`;
-      const expect = "位移 ≤40px/帧；单层 Δα ≤0.12/帧；重叠 0px；15.70 0–140ms 箭头不可见/140–280ms 同步淡入；19.60 0–140ms 原锚点淡出且不回跳 544";
+      const actual = `${seq.length} 帧：最大位移=${maxDisp.toFixed(1)}px/帧；最大 Δα 标签=${maxDLabel.toFixed(4)}、箭头=${maxDArrow.toFixed(4)}；可见重叠(标签/箭头)=${maxOverlap}px；(标签/环)=${maxRingOverlap}px；关键帧 ${keyTxt}`;
+      const expect = "位移 ≤40px/帧；单层 Δα ≤0.12/帧；重叠 0px（标签/箭头、标签/环）；15.70 0–140ms 箭头不可见/140–280ms 同步淡入（统一锚点 544）；19.60 0–140ms 原锚点 544 淡出且不回跳";
       if (!problems.length) r4Details.push(ok(`${loc}: ${actual}`));
       else r4Details.push(fail(loc, actual + `；问题：${problems.join("；")}`, expect, problems.join("；")));
     };
@@ -747,8 +766,8 @@ export async function runVisualGates() {
       name: "v16 次级对比度逐区（D-14：静置≥2.5:1 / 歌手触发窗口≥10:1）",
       ok: r4Details.every(d => d.ok),
       details: r4Details,
-      passSummary: "7 个次级区静置 CR 均 ≥2.5:1；歌手切歌触发窗口（t=12.00s，0–800ms 内）CR ≥10:1；影片 T1-nav / T2 导航标签与转向箭头重叠 0px；15.70s/19.60s 边界逐帧位移≤40px、单层Δα≤0.12、重叠0",
-      expected: `7 区静置：WCAG CR=(lin(p99)+0.05)/(lin(p10)+0.05) ≥${D14_STATIC_MIN}；歌手触发窗口（t0=11.30s，采样 t=12.00s ∈ 0–800ms）CR ≥${D14_TRIGGER_MIN}（不再按静态 10:1 判）；新增影片导航标签墨与转向箭头墨重叠 0px（T1-nav t=17.00s 含箭头 / T2 t=13.00s 无箭头）；新增 15.70s/19.60s 边界逐帧：位移≤40px/帧、单层Δα≤0.12/帧、重叠0（仅加检查）`
+      passSummary: "7 个次级区静置 CR 均 ≥2.5:1；歌手切歌触发窗口（t=12.00s，0–800ms 内）CR ≥10:1；影片 T1-nav / T2 导航标签与转向箭头、灯环重叠均 0px；15.70s/19.60s 边界逐帧位移≤40px、单层Δα≤0.12、重叠0",
+      expected: `7 区静置：WCAG CR=(lin(p99)+0.05)/(lin(p10)+0.05) ≥${D14_STATIC_MIN}；歌手触发窗口（t0=11.30s，采样 t=12.00s ∈ 0–800ms）CR ≥${D14_TRIGGER_MIN}（不再按静态 10:1 判）；影片导航标签墨与转向箭头墨重叠 0px（T1-nav t=17.00s 含箭头 / T2 t=13.00s 无箭头）；影片导航标签墨与灯环/「绿灯」标签墨重叠 0px（T1-nav t=17.00s / T2 t=13.00s）；15.70s/19.60s 边界逐帧：位移≤40px/帧、单层Δα≤0.12/帧、重叠0（标签/箭头、标签/环）`
     };
 
     // ---------- rule 5: B5 D-13 模式色常驻（背景 / 模式标 / 其余 UI 三项拆开） ----------
