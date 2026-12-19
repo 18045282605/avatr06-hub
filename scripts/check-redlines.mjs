@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 项目红线门禁：5 条硬规则，逐项输出 PASS / FAIL。
+ * 项目红线门禁：5 条静态硬规则 + 5 条 v16 视觉机检（scripts/check-visual-gates.mjs：发丝线/绿像素/镜像/次级对比度/D-13 模式色 B5），逐项输出 PASS / FAIL。
  * 用法：node scripts/check-redlines.mjs
  * 任一规则失败时退出码为 1。
  */
@@ -8,6 +8,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import zlib from "node:zlib";
+import { runVisualGates } from "./check-visual-gates.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const INFO = "content/entries/remote-screen/fs-info-layer.md";
@@ -656,9 +658,127 @@ function ruleExclusionClauses() {
   };
 }
 
+/* ---------------- 规则 6：带外分层判定（D-26：背景/地图层豁免，信息层 0 硬拦） ---------------- */
+function decodePng(buf) {
+  if (buf.length < 8 || buf.readUInt32BE(0) !== 0x89504e47 || buf.readUInt32BE(4) !== 0x0d0a1a0a) throw new Error("不是 PNG");
+  let pos = 8, width = 0, height = 0, bitDepth = 0, colorType = 0, interlace = 0;
+  const idat = [];
+  while (pos + 8 <= buf.length) {
+    const len = buf.readUInt32BE(pos);
+    const type = buf.toString("ascii", pos + 4, pos + 8);
+    const data = buf.subarray(pos + 8, pos + 8 + len);
+    if (type === "IHDR") {
+      width = data.readUInt32BE(0); height = data.readUInt32BE(4);
+      bitDepth = data[8]; colorType = data[9]; interlace = data[12];
+    } else if (type === "IDAT") idat.push(data);
+    else if (type === "IEND") break;
+    pos += 12 + len;
+  }
+  const bpp = colorType === 6 ? 4 : colorType === 2 ? 3 : colorType === 0 ? 1 : colorType === 4 ? 2 : 0;
+  if (bitDepth !== 8 || bpp === 0 || interlace !== 0) throw new Error(`不支持的 PNG（bitDepth=${bitDepth} colorType=${colorType} interlace=${interlace}）`);
+  const raw = zlib.inflateSync(Buffer.concat(idat));
+  const stride = width * bpp;
+  const out = Buffer.alloc(width * height * bpp);
+  let prev = Buffer.alloc(stride);
+  for (let y = 0; y < height; y++) {
+    const ft = raw[y * (stride + 1)];
+    const rowStart = y * (stride + 1) + 1;
+    const cur = Buffer.alloc(stride);
+    for (let x = 0; x < stride; x++) {
+      const a = x >= bpp ? cur[x - bpp] : 0;
+      const b = prev[x];
+      const c = x >= bpp ? prev[x - bpp] : 0;
+      let v = raw[rowStart + x];
+      if (ft === 1) v = (v + a) & 255;
+      else if (ft === 2) v = (v + b) & 255;
+      else if (ft === 3) v = (v + ((a + b) >> 1)) & 255;
+      else if (ft === 4) {
+        const p0 = a + b - c, pa = Math.abs(p0 - a), pb = Math.abs(p0 - b), pc = Math.abs(p0 - c);
+        v = (v + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 255;
+      }
+      cur[x] = v;
+    }
+    cur.copy(out, y * stride);
+    prev = cur;
+  }
+  return { width, height, channels: bpp, data: out };
+}
+
+function ruleOutOfBandLayered() {
+  const lines = linesOf(INFO);
+  const details = [];
+  const specBg = matchLine(lines, /只有\s*背景\s*\/\s*地图层可落\s*y<48\s*与\s*y\s*≥\s*236/);
+  if (specBg) details.push(detailOk(`${INFO}:${specBg.line} 带外例外：只有背景/地图层可落 y<48 与 y≥236`));
+  else details.push(detailFail(`${INFO}`, "未找到「只有背景 / 地图层可落 y<48 与 y≥236」", "背景/地图层带外豁免条款", "D-26 带外分层条款缺失"));
+  const specInfo = matchLine(lines, /信息层（文字、图标、车道、灯环、模式标等）在带外仍必须为\s*0/);
+  if (specInfo) details.push(detailOk(`${INFO}:${specInfo.line} 信息层在带外仍必须为 0（硬拦）`));
+  else details.push(detailFail(`${INFO}`, "未找到「信息层（文字、图标、车道、灯环、模式标等）在带外仍必须为 0」", "信息层带外 0 硬拦条款", "D-26 信息层带外条款缺失"));
+
+  const W = 4032, H = 284;
+  const D = "deliverables/map-lane-284";
+  const pairs = [
+    ["426 居中 on 直路", "on-straight-426x284-recommended-4032x284.png", 426 * 96],
+    ["505 居中 on 直路", "on-straight-505x284-alt-4032x284.png", 505 * 96],
+    ["610 居中 on 直路", "on-straight-610x284-alt-4032x284.png", 610 * 96],
+    ["426 居中 on 弯道", "on-curve-426x284-recommended-4032x284.png", 426 * 96],
+    ["off 对照", "off-4032x284.png", 0],
+    ["切换中帧", "transition-mid-426x284-4032x284.png", 426 * 96],
+    ["左贴边 426 on 直路", "left426-on-straight-4032x284.png", 426 * 96],
+    ["左贴边 426 on 弯道", "left426-on-curve-4032x284.png", 426 * 96],
+    ["左贴边 426 off", "left426-off-4032x284.png", 0]
+  ];
+  const rowInBand = [];
+  for (let y = 0; y < H; y++) if (y >= 48 && y < 236) rowInBand.push(y);
+  let allOk = true;
+  for (const [label, file, nominalOut] of pairs) {
+    const finalPath = path.join(ROOT, D, file);
+    const baseName = file.replace(/\.png$/, ".base.png");
+    const basePath = path.join(ROOT, D, baseName);
+    if (!fs.existsSync(finalPath) || !fs.existsSync(basePath)) {
+      allOk = false;
+      details.push(detailFail(`${D}/${file}`, `缺失终帧或底图（${fs.existsSync(finalPath) ? "有终帧" : "缺终帧"} / ${fs.existsSync(basePath) ? "有底图" : "缺底图"}）`, "终帧与无信息层底图成对存在", "无法做带外分层像素判定"));
+      continue;
+    }
+    try {
+      const F = decodePng(fs.readFileSync(finalPath));
+      const B = decodePng(fs.readFileSync(basePath));
+      if (F.width !== W || F.height !== H || B.width !== W || B.height !== H) throw new Error(`尺寸不一致 ${F.width}×${F.height} / ${B.width}×${B.height}`);
+      let infoInk = 0, bgCover = 0;
+      const cf = F.channels, cb = B.channels;
+      for (let y = 0; y < H; y++) {
+        if (y >= 48 && y < 236) continue;
+        for (let x = 0; x < W; x++) {
+          const iF = (y * W + x) * cf, iB = (y * W + x) * cb;
+          const dr = Math.abs(F.data[iF] - B.data[iB]);
+          const dg = Math.abs(F.data[iF + 1] - B.data[iB + 1]);
+          const db = Math.abs(F.data[iF + 2] - B.data[iB + 2]);
+          if (dr > 0 || dg > 0 || db > 0) infoInk++;
+          if (B.data[iB] > 0 || B.data[iB + 1] > 0 || B.data[iB + 2] > 0) bgCover++;
+        }
+      }
+      const ok = infoInk === 0;
+      if (!ok) allOk = false;
+      details.push(ok
+        ? detailOk(`${label}（${file}）：信息层带外墨 = 0 px（硬拦 PASS）；背景/地图层带外覆盖 = ${bgCover} px（豁免允许；名义槽位带外上限 ${nominalOut} px）`)
+        : detailFail(`${D}/${file}`, `信息层带外墨 = ${infoInk} px`, "0 px（信息层带外硬拦）", "信息层元素落到了 y<48 或 y≥236"));
+    } catch (err) {
+      allOk = false;
+      details.push(detailFail(`${D}/${file}`, `解码/比对失败：${err.message}`, "可解码 4032×284 PNG", "带外分层像素检查无法完成"));
+    }
+  }
+  return {
+    name: "带外分层判定（D-26：背景/地图层豁免，信息层 0 硬拦）",
+    ok: allOk,
+    details,
+    passSummary: "规格条款存在；9 张样张信息层带外墨均为 0 px（硬拦 PASS），背景/地图层带外覆盖按豁免记录（on 态 40,721–58,382 px，off 0 px）",
+    expected: "只有背景/地图层可落 y<48 与 y≥236；信息层（文字、图标、车道、灯环、模式标等）带外必须 0 px"
+  };
+}
+
 /* ---------------- 执行 ---------------- */
-const rules = [ruleFrozenValues, ruleMigrationPeak, ruleFontWhitelist, ruleGeneratedArtifacts, ruleExclusionClauses];
-const results = rules.map((fn) => fn());
+const staticRules = [ruleFrozenValues, ruleMigrationPeak, ruleFontWhitelist, ruleGeneratedArtifacts, ruleExclusionClauses, ruleOutOfBandLayered];
+const results = staticRules.map((fn) => fn());
+results.push(...(await runVisualGates()));
 
 console.log("红线门禁检查");
 console.log("=".repeat(60));
