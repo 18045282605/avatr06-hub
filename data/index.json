@@ -1,7 +1,7 @@
 {
   "schema": "avatr06.index/2",
-  "generated_at": "2026-12-19T09:34:46.205Z",
-  "count": 78,
+  "generated_at": "2026-12-19T15:58:29.144Z",
+  "count": 80,
   "modules": [
     {
       "token": "remote-screen",
@@ -11,7 +11,7 @@
     {
       "token": "hmi",
       "label": "HMI 车机软件",
-      "entry_count": 23
+      "entry_count": 25
     },
     {
       "token": "music",
@@ -1154,6 +1154,54 @@
       "chars": 906,
       "path": "content/entries/hmi/hmi-car3d-assets.md",
       "url": "/content/entries/hmi/hmi-car3d-assets.md"
+    },
+    {
+      "id": "hmi-car3d-elements",
+      "title": "3D 车模页面元素清单与减法裁决（20261213 快照）",
+      "module": "hmi",
+      "module_label": "HMI 车机软件",
+      "type": "reference",
+      "type_label": "参考",
+      "tags": [
+        "HMI",
+        "3D资产",
+        "减法",
+        "交互",
+        "光影"
+      ],
+      "summary": "对 20261213 car_full.html 全量元素逐项判「保留并优化 / 隐藏 / 删除」：保留车模、六色漆、影棚光、三态相机、ORB 俯仰与性能自适应；隐藏或删除 S0/S1 叙事、星盘字标、音乐壳层、粒子光效和调试层等杂项，供主屏车模做减法采用。",
+      "source": "20261213 car_full.html 源码逐元素盘点",
+      "status": "draft",
+      "updated": "2026-12-19",
+      "chars": 10034,
+      "path": "content/entries/hmi/hmi-car3d-elements.md",
+      "url": "/content/entries/hmi/hmi-car3d-elements.md"
+    },
+    {
+      "id": "hmi-car3d-knowledge",
+      "title": "3D 车模知识卡：来源、相机、灯光、材质、三态、性能与交互",
+      "module": "hmi",
+      "module_label": "HMI 车机软件",
+      "type": "reference",
+      "type_label": "参考",
+      "tags": [
+        "HMI",
+        "3D资产",
+        "glTF",
+        "相机",
+        "材质",
+        "光影",
+        "三态",
+        "交互",
+        "性能"
+      ],
+      "summary": "从 20261213 快照提炼的 3D 车模全量知识：阿维塔 06 原厂提取模型（344,071 面、无许可文件）、fov21 三态与 PRESETS、影棚布光与六色车漆配方、自适应 DPR 与倒影预算，以及只改俯仰不改朝向、禁滚轮缩放的 ORB 交互。",
+      "source": "20261213 公开站镜像 / car_full.html / glTF 源包 README / 座舱知识库 / DESIGN.md / 镜头线裁决",
+      "status": "ready",
+      "updated": "2026-12-19",
+      "chars": 12862,
+      "path": "content/entries/hmi/hmi-car3d-knowledge.md",
+      "url": "/content/entries/hmi/hmi-car3d-knowledge.md"
     },
     {
       "id": "hmi-cockpit-kb-html",
