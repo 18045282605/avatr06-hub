@@ -59,7 +59,7 @@
       fill: { w: 68, stops: [[0, 0], [0.5, 0.11], [1, 0.03]], color: '255,244,226' },
       edge: { dx: 34, lw: 2, alpha: 1.0, color: 'rgba(255,244,226,1)', glow: 'rgba(255,214,170,0)', blur: 0 },
       dash: { lw: 1.5, alpha: 0.56, color: 'rgba(200,220,255,0.56)', pattern: [10, 10] },
-      outer: { inset: 12, lw: 1.3, alpha: 0.34, color: 'rgba(200,220,255,0.34)' },
+      outer: { inset: 12, lw: 1.3, alpha: 0.65, color: 'rgba(200,220,255,0.65)' },
       car: { dx: -11.5, y: 64.5, tri: [[0, -13], [9.5, 9], [0, 4], [-9.5, 9]], glow: 'rgba(255,244,226,0)', blur: 0 },
       fadeX: [0, 0.012, 0.988, 1], fadeY: [0, 0.14, 0.78, 0.99]
     },
@@ -166,6 +166,7 @@
     TEXT: {
       avatr: 'AVATR 06',
       greeting: '晚上好 · 雨夜 18°C · 注意湿滑',
+      navLabel: '前方 · 右转',
       goLabel: '绿灯',
       modeZh: '舒适', modeEn: 'COMFORT', modeMicro: '舒适',
       title: '夜航 · 雾屿', artist: '林屿', timecode: '1:42 / 3:28',

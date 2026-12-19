@@ -122,20 +122,27 @@ function modeCol(M, x, cool, warm, hot, ice) {
 }
 /* ---------- 常驻弥漫模式色（D-13 修订） ----------
  * 背景光场只保留低饱和、|R−B|≤20 的弥漫色：由各模式色等比例去饱和得到（色相不变）。
- * 模式标文字/三角用更淡的同色相（S≈7.5%）；背景用 S≈18–24%。
+ * 模式标文字/三角用 D-16 固定模式色（satBoost 同色相提纯，常驻验收 S≥15%）；背景用 S≈18–24%。
  * 色相切换与模式标文字同一组淡入淡出权重（旧退 0–180ms / 新进 150–330ms），
  * 使任意一帧「文字色相 vs 舞台/背景色相」偏差 ≤3°（修 165.30° bug）。
  * 空间扩散前沿只留给亮度/刻度/光流密度等非色参数。 */
-function tintDesat(col, S) {
-  const mx = Math.max(col[0], col[1], col[2]), mn = Math.min(col[0], col[1], col[2]), d = mx - mn;
-  if (d < 1e-6) return [255, 255, 255];
-  const d2 = 255 * S, base = 255 - d2;
-  return [0, 1, 2].map(i => Math.round(base + (col[i] - mn) / d * d2));
-}
 /* 背景弥漫色（等比例降饱和、色相保持=模式色相；亮场渲染后再做小幅色相补偿，使舞台均值色相落在模式色 ±3° 内）
- * 2026-12-17 模式色新基准：舒适冷青 187.5° / 运动琥珀橙红 ~22° / 节能苔绿 ~84°（背景 G−max(R,B) 必须 ≤7）/ 智能不变 */
+ * 2026-12-17 模式色新基准：舒适冷青 187.5° / 运动琥珀橙红 ~22° / 节能苔绿 ~84°（背景 G−max(R,B) 必须 ≤7）/ 智能不变
+ * 2026-12-19 D-16 修正：模式标常驻色保持固定色板色相，提升色彩饱和以抵消 INK_ALPHA 0.82 叠加后的去饱和，验收目标色相 ±6° 且 S≥15% */
 const MODE_BG_TINT = [[236, 250, 218], [215, 250, 255], [255, 230, 215], [209, 224, 255]];
-const MODE_MARK_COL = MODES.map(m => tintDesat(m.col, 0.075));
+function satBoost(col, S) {
+  const r = col[0] / 255, g = col[1] / 255, b = col[2] / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  if (d < 1e-6) return col.slice();
+  const l = (mx + mn) / 2;
+  const den = 1 - Math.abs(2 * l - 1);
+  if (den < 1e-9) return col.slice();
+  const h = mx === r ? (((g - b) / d) % 6 + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const C = den * S, X = C * (1 - Math.abs((h % 2) - 1)), m = l - C / 2;
+  const seg = h < 1 ? [C, X, 0] : h < 2 ? [X, C, 0] : h < 3 ? [0, C, X] : h < 4 ? [0, X, C] : h < 5 ? [X, 0, C] : [C, 0, X];
+  return seg.map(v => Math.round((v + m) * 255));
+}
+const MODE_MARK_COL = MODES.map(m => satBoost(m.col, 0.68));
 function modeColorAt(M) {
   const a = M.a, b = M.b;
   if (M.age >= 0.60 || a === b) return MODE_BG_TINT[b];

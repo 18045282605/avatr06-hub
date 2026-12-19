@@ -463,7 +463,7 @@ window.__init = async () => {
   INFO.sprites.define('filmParkTime', '21:48', { size: 96, wght: 500, track: 0.02, color: '#fff3e2' });
   INFO.sprites.define('filmParkSub', '下次见', { size: 36, wght: 400, track: 0.30, color: '#ffffff' });
   /* 影片驾驶模式标：4 个模式（节能/舒适/运动/智能）各自的 36/16 骑线名与 20 微标签；
-   * 颜色 = 各模式色的低饱和同色相淡色（S≈7.5%，|R−B|≤20），模式标自身不常驻高饱和强调色 */
+   * 颜色 = D-16 固定模式色经 satBoost 同色相提纯（常驻验收目标色相 ±6° 且 S≥15%） */
   MODES.forEach((md, i) => {
     const c = MODE_MARK_COL[i], rgb = c[0] + ',' + c[1] + ',' + c[2];
     INFO.sprites.define('fmodeZh:' + i, md.zh, { size: 36, wght: 500, cjkWght: 500, track: 0.16, color: 'rgb(' + rgb + ')' });
