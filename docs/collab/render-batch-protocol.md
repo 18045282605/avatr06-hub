@@ -2,7 +2,7 @@
 
 > **性质**：把 `docs/handoff/20261218-to-team.md` §6「协作机制」落到「创始人主控、团队跑渲染」这一具体场景的执行协议。
 > **版本**：创始人裁决版（2026-12-19）。三条裁决原文、优先级与 §6 归属见 `docs/protocol/20261219-founder-rulings.md`；本协议已按裁决改为可执行口径，**与裁决冲突时以裁决为准**。除裁决明确作废/改写的条款外，§6 的批次制、契约同文、热点文件回灌条款保留。
-> **§6 归属（2026-12-19）**：协作机制以 `next@3fa6b02` 的 §6 为准；`docs/handoff-final-20261218@591f0cd` 里的 §6 是「权限」章节、属旧版，不再引用，避免两份并存。
+> **§6 归属（2026-12-19）**：协作机制以 `next@3fa6b02` 的 §6 为准（`3fa6b02` 是当前 `next@62afddb` 的祖先，§6 正文未变、sha256 一致）；`docs/handoff-final-20261218@591f0cd` 里的 §6 是「权限」章节、属旧版，不再引用，避免两份并存。
 > **本分支**：`docs/render-batch-protocol-founder`，从 `docs/render-batch-protocol@551a0f6` 切出，PR base=`next`；未动 `main`、未合并任何分支、未改代码。
 > **本轮改动范围**：仅文档——更新 `docs/collab/render-batch-protocol.md`（本文件）、`docs/collab/render-batch-template.md`，新增 `docs/protocol/20261219-founder-rulings.md`；未改 `content/entries/**`、`data/**`、`llms.txt`。
 
@@ -12,13 +12,13 @@
 
 | 项 | 事实 | 核实方式 |
 | --- | --- | --- |
-| §6 正文出处 | hub `next@3fa6b025a7ae8d51b1495886d1422be4ac42aac8` 的 `docs/handoff/20261218-to-team.md` §6「协作机制（接手方 + 当前方 共享执行）」 | `git show origin/next:docs/handoff/20261218-to-team.md` |
-| §6 正文一致性 | 同一 §6 正文在 `docs/handoff-20261218@10c4176`、`docs/consolidation-4981126@9025341` 上 sha256 一致：`859cc5ddb0063ff0a371167e8609121be7fb8af3b29b3f3da0f2794e9021693f` | 逐分支取 §6 段 `sha256sum`（本轮实算） |
+| §6 正文出处 | hub `docs/handoff/20261218-to-team.md` §6「协作机制（接手方 + 当前方 共享执行）」；正文取自祖先 `3fa6b025a7ae8d51b1495886d1422be4ac42aac8`，当前 `next@62afddb` 上未变 | `git show origin/next:docs/handoff/20261218-to-team.md` + §6 段 `sha256sum` |
+| §6 正文一致性 | 同一 §6 正文在 `3fa6b02`、`docs/handoff-20261218@10c4176`、`docs/consolidation-4981126@9025341` 与当前 `next@62afddb` 上 sha256 一致：`859cc5ddb0063ff0a371167e8609121be7fb8af3b29b3f3da0f2794e9021693f` | 逐分支取 §6 段 `sha256sum`（本轮实算） |
 | 基线分支状态 | `docs/handoff-final-20261218@591f0cd` 的同文件 **§6 是「权限」，没有「协作机制」**，属旧版、不再引用（见上方 §6 归属）；其禁止双写清单在 §10.3（next 上为 §11.3） | `git show 591f0cd:... \| grep '^## '` |
 | 整文件 sha256 | 基线 `5c0f7659893e359dd7368d98e762e042c956d1931a3ee77e747bf08b90fc5426`；next `c795256b58215a1f3ba3f9792724af1e68403f47492ce769f169bcfb0833755c` | 本轮实算 |
 | 整合交接单 | `docs/handoff/20261218-team-consolidated.md`，sha256 `7cd11dd3c3ff929a08d36a7fcc2dc41210b41ff328236f90d925c9b24c38a644`；该文件**只在基线分支上，next 上没有** | `git show` + `git cat-file -e` |
 | 冻结值 | 不在本协议复述；以 `to-team` §7（基线）/ §8（next）的表与 `content/entries/remote-screen/fs-info-layer.md` 正文为准 | 同上 |
-| 本轮实跑门禁 | 基线上 `node scripts/check-redlines.mjs` = **5 PASS / 0 FAIL**（脚本无任何写操作，只读） | 本轮实跑 |
+| 本轮实跑门禁 | `node scripts/check-redlines.mjs` = **11 PASS / 0 FAIL**（6 条静态规则 + 5 条 v16 视觉机检；会起本地 HTTP + Chrome；脚本只读、不改文件） | 本轮实跑 |
 | 生成物影响 | `scripts/build.mjs` 只读 `content/entries/**` 与 `content/files/**`；`check-redlines.mjs` 只扫 `content/entries/**`、`content/files/**`、`data/**`、`llms.txt`、`render/**`。新增 `docs/**` 文档**不触发**生成物变化 | 读脚本源码（`ENTRIES_DIR` / `FILES_DIR` / `walkFiles` 调用点） |
 
 > **未核**：surge 侧仓库不在本沙箱，本协议所有 surge 相关表述均引自 hub 侧文档，标 `[未核]`。
@@ -58,7 +58,7 @@
 
 **现状核对（2026-12-19 `git ls-remote --heads origin` 实查）**
 
-- hub 远端已有 `next` = `3fa6b025a7ae8d51b1495886d1422be4ac42aac8`。
+- hub 远端已有 `next` = `62afddb6fc3947867bd14888e8d0ce90c76f994b`（§6 引用其祖先 `3fa6b02`；§6 正文在 `next` 上未变）。
 - 远端现有 `render/*`：`render/film-info-unify@66c4ea4`、`render/film-lanes@b4c3517`、`render/lane-arrow-v3@70afc62`；**无 `render/b-*`**，命名空间空闲。
 - 基线文档 `20261218-reconciliation.md` §0.3 记「两仓远端均不存在 `next` 分支」——**与当前实查不符**（hub 已有），见 §11 冲突 C-5。
 
@@ -74,7 +74,7 @@
 | 证据 | 随批次单给仓库相对路径；**实车证据与模拟器/开发机证据严格分开，不得混引** | 整合交接单「实车证据现状」 |
 | 生成物 | `data/**`、`llms.txt`，**只由 `node scripts/build.mjs` 生成** | 整合交接单 §3.1 / §7 |
 
-**`deliverables/` 口径冲突（不自行裁定）**：next 的 `notes-to-team` §六 #7 写「`deliverables/` 下产物**不入库**、不作为真源」；但 next 上 `deliverables/**` 实有 **195 个文件已入库**（基线上为 3 个 .md）。整合交接单 §3.1 的措辞是「只作产物，不入真源、不作为规格依据」。三者口径不一致 → C-4。
+**`deliverables/` 口径冲突（不自行裁定）**：next 的 `notes-to-team` §六 #7 写「`deliverables/` 下产物**不入库**、不作为真源」；但 next 上 `deliverables/**` 实有 **285 个文件已入库**（基线上为 3 个 .md）。整合交接单 §3.1 的措辞是「只作产物，不入真源、不作为规格依据」。三者口径不一致 → C-4。
 
 ---
 
@@ -109,21 +109,24 @@
 
 **裁决口径**：当前批次准入**只卡** ② `check-redlines` + ④ 生成物一致 + 视觉验收；① `check-linkage`、③ 契约同文 CI 目前未就绪，单列「待补、补齐后自动纳入」。**这是明确当前可执行集合，不是放宽任何判据或阈值。**
 
+> 编号映射：本协议/裁决新编号为 ① `check-linkage`、② `check-redlines`、③ 契约同文 CI、④ 生成物一致；§6.1 原编号为 ① 联动、② 红线、③ 构建产物一致性（APK / dist zip）、④ 契约同文，两者并非一一对应；完整映射见 `docs/protocol/20261219-founder-rulings.md`。
+
 | # | 门禁 | 现状（hub `next`） | 当前批次准入 | 说明 |
 | --- | --- | --- | --- | --- |
 | ① | 联动 `check-linkage`：`scripts/check-linkage.mjs`（hub）或 surge 侧联动门禁脚本 | **未就绪**（`next` 的 `scripts/` 下无 `check-linkage.mjs`，只在 `feat/linkage-sync`；surge 侧待补） | 否 — 待补，补齐后自动纳入 | 脚本落到 `next` 后自动成为准入硬门禁 |
-| ② | 红线 `check-redlines`：`scripts/check-redlines.mjs`（hub）或等价红线门禁 | **已就绪**（`next` 有脚本，`.github/workflows/ci.yml` 有 `Check project redlines` 步骤；实跑 5 PASS / 0 FAIL） | **是（卡）** | 判据与阈值保持原样，不放宽 |
-| ③ | 契约同文 CI：两仓同名契约文件 sha256 一致（`scripts/check-contract-sync.mjs` / job `contract-sync`，见 §6.4） | **未就绪**（两仓均无 `check-contract-sync.mjs`、无 `contract-sync` job） | 否 — 待补，补齐后自动纳入 | 契约 CI 落到 `next` 后自动成为准入硬门禁；契约两仓同步义务保留（见 §6.4 / §7） |
-| ④ | 生成物一致：`data/**`、`llms.txt` 由 `node scripts/build.mjs` 生成并与提交一致 | **已就绪**（`ci.yml` 的 `Build` + `Verify build output is committed` 硬校验；`check-redlines.mjs` 规则 4 同口径） | **是（卡）** | 不得手改 `data/**`、`llms.txt` |
+| ② | 红线 `check-redlines`：`scripts/check-redlines.mjs`（hub）或等价红线门禁 | **已就绪**（`next` 有脚本，`.github/workflows/ci.yml` 有 `Check project redlines` 步骤；6 条静态 + 5 条 v16 视觉机检，实跑 **11 PASS / 0 FAIL**） | **是（卡）** | 判据与阈值保持原样，不放宽；**成本/失败面**：会起本地 HTTP + headless Chrome（`check-visual-gates.mjs`），依赖浏览器可执行文件可启动；缺浏览器、启动失败或渲染超时即红灯 |
+| ③ | 契约同文 CI（§6.1 原 ④）：两仓同名契约文件 sha256 一致（`scripts/check-contract-sync.mjs` / job `contract-sync`，见 §6.4） | **未就绪**（两仓均无 `check-contract-sync.mjs`、无 `contract-sync` job） | 否 — 待补，补齐后自动纳入 | 契约 CI 落到 `next` 后自动成为准入硬门禁；契约两仓同步义务保留（见 §6.4 / §7） |
+| ④ | 生成物一致：`data/**`、`llms.txt` 由 `node scripts/build.mjs` 生成并与提交一致 | **已就绪**（`ci.yml` 的 `Build` + `Verify build output is committed` 硬校验；`check-redlines.mjs` 规则 4 同口径） | **是（卡）** | 不得手改 `data/**`、`llms.txt`；§6.1 原 ③ APK/zip 不在此行，见下方待补项 |
 | — | 视觉验收：按当前批次验收判据逐项给出 `PASS` / `FAIL` / `未验` 与证据 | 随批次执行 | **是（卡）** | 实车 / 开发机 / 模拟器证据严格分开；不改冻结值 |
 
 **执行口径**
 
 - 当前可执行准入集合 = ② `check-redlines` + ④ 生成物一致 + 视觉验收；任一红灯，批次 PR 不可合。
+- **② 的成本与失败面**：6 条静态规则 + 5 条 v16 视觉机检（`scripts/check-visual-gates.mjs` 会起本地 HTTP 服务与 headless Chrome/Chromium）；依赖浏览器存在且可启动，缺浏览器、启动失败、页面渲染/截图超时都会红灯；耗时明显高于纯静态检查。
 - ①、③ 在就绪前**不阻塞**当前批次；批次单必须如实写「未齐备 / 未跑」，**不得**写成已过。
-- ①、③ 在 `next` 上落地后**自动纳入**准入硬门禁，无需再改本协议。
+- §6.1 原 ③「CI 成功产出 APK / dist zip，SHA256 上传到 PR comments」**标待补、补齐后自动纳入**；补齐前不占当前批次准入集合，也不得写成已过。hub 渲染批次当前按 ④「生成物一致」执行。
+- ①、③ 与 §6.1 原 ③ 在 `next` 上落地后**自动纳入**准入硬门禁，无需再改本协议。
 - **不放宽任何判据或阈值**：②、④ 与视觉验收继续按既有判据执行。
-- §6.1 原 ③「CI 成功产出 APK / dist zip，SHA256 上传到 PR comments」不纳入当前批次准入；hub 渲染批次按 ④「生成物一致」执行。
 
 ---
 
@@ -202,13 +205,13 @@
 | --- | --- | --- |
 | **C-1** | 角色映射与 `next` 合并权 | **已裁决（裁决一）**：批次分支/PR 由创始人一侧合并；接手方（团队）只提交分支或 PR，不直接合 `next`；`main` 只由我方发布。 |
 | **C-2** | 门禁未齐备是否放行 | **已裁决（裁决二）**：当前批次准入只卡 ② `check-redlines` + ④ 生成物一致 + 视觉验收；① `check-linkage`、③ 契约同文 CI 未就绪，单列「待补、补齐后自动纳入」；明确的是当前可执行集合，不放宽任何判据或阈值。 |
-| **C-3** | §6.1 原门禁 ③「产物（APK / dist zip）」未定义 | **按裁决二口径执行**：APK / dist zip 条款不纳入当前批次准入；hub 渲染批次按 ④「生成物一致」（`data/**`、`llms.txt` 与 `node scripts/build.mjs` 产出及提交一致）执行。 |
+| **C-3** | §6.1 原门禁 ③「产物（APK / dist zip）」未定义 | **按裁决二口径执行**：APK / dist zip **标待补、补齐后自动纳入**；补齐前不占当前批次准入集合，hub 渲染批次按 ④「生成物一致」（`data/**`、`llms.txt` 与 `node scripts/build.mjs` 产出及提交一致）执行。 |
 | **C-4** | `deliverables/` 是否入库 | **仍待裁决**。团队暂按「产物放 `deliverables/<批次>/`、不作为规格依据」执行，是否入库待定。 |
-| **C-5** | `next` 存在性与文档不符 | **已按实查关闭**：hub 远端 `next` 存在（本轮复核 tip `62afddb`，协议引用 §6 文本自 `3fa6b02`）；surge 侧 `[未核]`。 |
+| **C-5** | `next` 存在性与文档不符 | **已按实查关闭**：hub 远端 `next` 存在（本轮复核 tip `62afddb`；§6 引用其祖先 `3fa6b02`，§6 正文在两者间未变）；surge 侧 `[未核]`。 |
 | **C-6** | 文档分支是否也要 base=`next` | **已对齐**：本协议分支 `docs/render-batch-protocol-founder` 从 `docs/render-batch-protocol@551a0f6` 切出，**PR base=`next`**。 |
 | **C-7** | 规格改动的落点 | **已裁决（裁决三）**：next §11.3「必须在 hub main 上改」**作废**；规格改动一律改 `content/entries/**` 并走 PR 进 `next`；`main` 只做发布；`data/` 与 `llms.txt` 仍只能由 `node scripts/build.mjs` 生成，不得手改。 |
 | **C-8** | merge commit 口径 | **仍待裁决**（未在 2026-12-19 三条裁决内）；§6.5 回灌 merge 与 §6.1「禁用 create merge commit」的适用范围待创始人明确，团队不自行解释。 |
-| **C-9** | `notes-to-team` §六 两版冲突 | **按 §6 归属裁决关闭**：协作机制以 `next@3fa6b02` 的 §6 为准；`docs/handoff-final-20261218@591f0cd` 的 §6 是「权限」章节、属旧版，不再引用，避免两份并存；基线冲突条款以 next 版为准。 |
+| **C-9** | `notes-to-team` §六 两版冲突 | **按 §6 归属裁决关闭**：协作机制以 `next@3fa6b02` 的 §6 为准（`3fa6b02` 是当前 `next@62afddb` 的祖先，§6 正文未变）；`docs/handoff-final-20261218@591f0cd` 的 §6 是「权限」章节、属旧版，不再引用，避免两份并存；基线冲突条款以 next 版为准。 |
 
 ---
 
@@ -238,11 +241,11 @@ Exclusive-file: <path>
 
 **已核**
 
-- §6 正文出处与三处 sha256 一致；§6 归属以 `next@3fa6b02` 为准，`docs/handoff-final-20261218@591f0cd` 的 §6 为旧版「权限」、不再引用。
-- hub 远端 `next` 存在（本轮复核 tip `62afddb`，协议引用 §6 文本自 `3fa6b02`）；远端 `render/*` 现有三条、无 `render/b-*`。
-- `next` 上门禁齐备度：② 红线已就绪；④ 生成物一致已就绪（`ci.yml` 的 `Build` + `Verify build output is committed`）；① `check-linkage`、③ 契约同文 CI 未就绪，按裁决二列为「待补、补齐后自动纳入」。
-- 本分支 `docs/render-batch-protocol-founder` 从 `551a0f6` 切出，只改文档（`docs/**`），PR base=`next`。
-- 本分支 `node scripts/check-redlines.mjs` = 5 PASS / 0 FAIL（只读脚本）。
+- §6 正文在祖先 `3fa6b02` 与当前 `next@62afddb` 上 sha256 一致（文本未变）；§6 归属以 `next@3fa6b02` 的 §6 为准，`docs/handoff-final-20261218@591f0cd` 的 §6 为旧版「权限」、不再引用。
+- hub 远端 `next` 当前 tip 为 `62afddb`（`3fa6b02` 是其祖先，§6 文本自该祖先未变）；远端 `render/*` 现有三条、无 `render/b-*`；`deliverables/**` 已入库 285 个文件。
+- `next` 上门禁齐备度：② 红线已就绪（6 条静态 + 5 条 v16 视觉机检，会起本地 HTTP + Chrome，依赖浏览器可启动）；④ 生成物一致已就绪（`ci.yml` 的 `Build` + `Verify build output is committed`）；① `check-linkage`、③ 契约同文 CI、§6.1 原 ③ APK/zip 未就绪，均标「待补、补齐后自动纳入」。
+- 本分支 `docs/render-batch-protocol-founder` 从 `551a0f6` 切出并已同步 `next@62afddb`，对 `next` 的 diff 仅 3 份 docs，PR base=`next`。
+- 本分支 `node scripts/check-redlines.mjs` = **11 PASS / 0 FAIL**（6 条静态 + 5 条 v16 视觉机检；会起本地 HTTP + headless Chrome；只读、不改文件）。
 - `build.mjs` / `check-redlines.mjs` 的扫描范围不含 `docs/**`，新增/修改本目录文档不触发生成物变化。
 - 本沙箱为浅克隆（`is-shallow-repository = true`）。
 
