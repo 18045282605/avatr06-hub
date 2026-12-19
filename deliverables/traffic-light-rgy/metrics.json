@@ -1,6 +1,6 @@
 {
  "source": "render/surge-info.html?demo=light-rgy&form=T1-nav&skin=night",
- "note": "演示序列（非实车数据）；实车红绿灯信号未接。复用现有 ring 几何（r=36 / 轨3.6px / 弧4.5px / 24°缺口 / 336°）；黄灯 remainSec=4 非空但 D-21 不出数字。",
+ "note": "演示序列（非实车数据）；实车红绿灯信号未接。D-32 §4.10 紧凑环（环心 1012,72 / r=20 / 轨3.6px / 弧4.0px / 24°缺口 / 336° / 数字25 / 标签20 基线115）；夜墨 [990,50,1033,117] / 日墨 [987,49,1036,121]；黄灯 remainSec=4 非空但 D-21 不出数字。",
  "sequence": {
   "duration_sec": 4.0,
   "fps": 60,
@@ -112,9 +112,9 @@
   "hard_cut_frames": []
  },
  "pixel_smoothness": {
-  "max_frame_mean_abs_diff_ring_region": 0.459,
-  "at_frame": 109,
-  "note": "240 帧逐帧环区(1040..1270 × 80..240)平均绝对 RGB 变化；无单帧硬切。"
+  "max_frame_mean_abs_diff_ring_region": 0.419,
+  "at_frame": 49,
+  "note": "240 帧逐帧环区(942..1082 × 40..130)平均绝对 RGB 变化；无单帧硬切。"
  },
  "states": [
   {
@@ -124,26 +124,26 @@
    "timecode_sec": 0.4,
    "timecode_str": "0.400s",
    "ring": {
-    "colored_px": 515,
+    "colored_px": 214,
     "median_hue_deg": 163.7,
     "mean_rgb": [
-     86,
-     201,
-     171
+     91,
+     213,
+     180
     ]
    },
    "label": {
-    "colored_px": 559,
-    "median_hue_deg": 166.3,
+    "colored_px": 241,
+    "median_hue_deg": 166.5,
     "mean_rgb": [
-     64,
-     150,
-     130
+     60,
+     143,
+     124
     ]
    },
    "number_box": {
-    "bright_px_luma_gt100": 223,
-    "max_luma": 210.9
+    "bright_px_luma_gt100": 92,
+    "max_luma": 189.7
    },
    "number_present": true,
    "target_hue_deg": 163.4,
@@ -156,26 +156,26 @@
    "timecode_sec": 1.45,
    "timecode_str": "1.450s",
    "ring": {
-    "colored_px": 505,
+    "colored_px": 212,
     "median_hue_deg": 37.9,
     "mean_rgb": [
-     213,
-     165,
-     84
+     225,
+     174,
+     87
     ]
    },
    "label": {
-    "colored_px": 592,
-    "median_hue_deg": 38.0,
+    "colored_px": 267,
+    "median_hue_deg": 37.9,
     "mean_rgb": [
-     160,
-     126,
-     68
+     145,
+     115,
+     61
     ]
    },
    "number_box": {
     "bright_px_luma_gt100": 0,
-    "max_luma": 56.6
+    "max_luma": 8.7
    },
    "number_present": false,
    "target_hue_deg": 38.0,
@@ -188,26 +188,26 @@
    "timecode_sec": 2.45,
    "timecode_str": "2.450s",
    "ring": {
-    "colored_px": 526,
+    "colored_px": 211,
     "median_hue_deg": 5.5,
     "mean_rgb": [
-     206,
-     98,
-     88
+     220,
+     104,
+     92
     ]
    },
    "label": {
-    "colored_px": 472,
+    "colored_px": 200,
     "median_hue_deg": 3.9,
     "mean_rgb": [
      152,
      74,
-     69
+     68
     ]
    },
    "number_box": {
-    "bright_px_luma_gt100": 228,
-    "max_luma": 219.9
+    "bright_px_luma_gt100": 81,
+    "max_luma": 130.2
    },
    "number_present": true,
    "target_hue_deg": 5.5,
@@ -220,26 +220,26 @@
    "timecode_sec": 3.55,
    "timecode_str": "3.550s",
    "ring": {
-    "colored_px": 517,
+    "colored_px": 214,
     "median_hue_deg": 163.4,
     "mean_rgb": [
-     88,
-     208,
-     176
+     94,
+     220,
+     185
     ]
    },
    "label": {
-    "colored_px": 572,
-    "median_hue_deg": 165.6,
+    "colored_px": 246,
+    "median_hue_deg": 166.4,
     "mean_rgb": [
-     66,
-     156,
-     135
+     62,
+     146,
+     127
     ]
    },
    "number_box": {
-    "bright_px_luma_gt100": 228,
-    "max_luma": 219.9
+    "bright_px_luma_gt100": 93,
+    "max_luma": 195.8
    },
    "number_present": true,
    "target_hue_deg": 163.4,
@@ -263,12 +263,12 @@
      "timecode_sec": 0.8,
      "weight": 0.0,
      "ring": {
-      "colored_px": 515,
+      "colored_px": 214,
       "median_hue_deg": 163.3,
       "mean_rgb": [
-       86,
-       202,
-       171
+       91,
+       214,
+       180
       ]
      }
     },
@@ -278,12 +278,12 @@
      "timecode_sec": 0.867,
      "weight": 0.2222,
      "ring": {
-      "colored_px": 504,
-      "median_hue_deg": 144.2,
+      "colored_px": 213,
+      "median_hue_deg": 143.8,
       "mean_rgb": [
-       100,
-       164,
-       128
+       104,
+       171,
+       131
       ]
      }
     },
@@ -293,11 +293,11 @@
      "timecode_sec": 0.95,
      "weight": 0.5,
      "ring": {
-      "colored_px": 486,
-      "median_hue_deg": 69.6,
+      "colored_px": 211,
+      "median_hue_deg": 69.4,
       "mean_rgb": [
-       130,
-       140,
+       135,
+       143,
        93
       ]
      }
@@ -308,11 +308,11 @@
      "timecode_sec": 1.017,
      "weight": 0.7222,
      "ring": {
-      "colored_px": 491,
-      "median_hue_deg": 43.0,
+      "colored_px": 211,
+      "median_hue_deg": 42.9,
       "mean_rgb": [
-       163,
-       140,
+       169,
+       144,
        80
       ]
      }
@@ -323,12 +323,12 @@
      "timecode_sec": 1.1,
      "weight": 1.0,
      "ring": {
-      "colored_px": 503,
+      "colored_px": 212,
       "median_hue_deg": 38.0,
       "mean_rgb": [
-       211,
-       164,
-       83
+       222,
+       172,
+       86
       ]
      }
     }
@@ -350,12 +350,12 @@
      "timecode_sec": 1.8,
      "weight": 0.0,
      "ring": {
-      "colored_px": 505,
+      "colored_px": 213,
       "median_hue_deg": 38.0,
       "mean_rgb": [
-       215,
-       167,
-       85
+       226,
+       176,
+       88
       ]
      }
     },
@@ -365,12 +365,12 @@
      "timecode_sec": 1.867,
      "weight": 0.2222,
      "ring": {
-      "colored_px": 501,
-      "median_hue_deg": 29.7,
+      "colored_px": 211,
+      "median_hue_deg": 30.0,
       "mean_rgb": [
-       181,
-       127,
-       75
+       188,
+       132,
+       76
       ]
      }
     },
@@ -380,11 +380,11 @@
      "timecode_sec": 1.95,
      "weight": 0.5,
      "ring": {
-      "colored_px": 517,
+      "colored_px": 211,
       "median_hue_deg": 16.4,
       "mean_rgb": [
-       161,
-       95,
+       169,
+       98,
        71
       ]
      }
@@ -395,12 +395,12 @@
      "timecode_sec": 2.017,
      "weight": 0.7222,
      "ring": {
-      "colored_px": 513,
-      "median_hue_deg": 8.2,
+      "colored_px": 211,
+      "median_hue_deg": 8.7,
       "mean_rgb": [
-       171,
-       88,
-       75
+       178,
+       91,
+       76
       ]
      }
     },
@@ -410,12 +410,12 @@
      "timecode_sec": 2.1,
      "weight": 1.0,
      "ring": {
-      "colored_px": 520,
+      "colored_px": 211,
       "median_hue_deg": 5.5,
       "mean_rgb": [
-       207,
-       99,
-       88
+       220,
+       104,
+       92
       ]
      }
     }
@@ -437,12 +437,12 @@
      "timecode_sec": 2.8,
      "weight": 0.0,
      "ring": {
-      "colored_px": 526,
+      "colored_px": 211,
       "median_hue_deg": 5.5,
       "mean_rgb": [
-       206,
-       98,
-       88
+       220,
+       104,
+       92
       ]
      }
     },
@@ -452,12 +452,12 @@
      "timecode_sec": 2.867,
      "weight": 0.2222,
      "ring": {
-      "colored_px": 509,
-      "median_hue_deg": 5.6,
+      "colored_px": 211,
+      "median_hue_deg": 6.1,
       "mean_rgb": [
-       173,
-       92,
-       83
+       181,
+       94,
+       84
       ]
      }
     },
@@ -467,12 +467,12 @@
      "timecode_sec": 2.95,
      "weight": 0.5,
      "ring": {
-      "colored_px": 436,
-      "median_hue_deg": 19.5,
+      "colored_px": 200,
+      "median_hue_deg": 20.5,
       "mean_rgb": [
-       135,
-       109,
-       97
+       138,
+       112,
+       98
       ]
      }
     },
@@ -482,12 +482,12 @@
      "timecode_sec": 3.017,
      "weight": 0.7222,
      "ring": {
-      "colored_px": 90,
-      "median_hue_deg": 156.9,
+      "colored_px": 16,
+      "median_hue_deg": 153.3,
       "mean_rgb": [
-       78,
-       117,
-       104
+       85,
+       120,
+       105
       ]
      }
     },
@@ -497,12 +497,12 @@
      "timecode_sec": 3.1,
      "weight": 1.0,
      "ring": {
-      "colored_px": 517,
+      "colored_px": 214,
       "median_hue_deg": 163.4,
       "mean_rgb": [
-       88,
-       208,
-       176
+       94,
+       220,
+       185
       ]
      }
     }

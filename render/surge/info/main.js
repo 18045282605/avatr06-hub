@@ -453,40 +453,34 @@
   function layoutFor(pair, ms, form) {
     let cardX = (form === 'T2' || form === 'IMM' || form === 'T3' || form === 'R') ? 404 : 1696;
     let laneX = (form === 'T2' || form === 'IMM' || form === 'T3' || form === 'R') ? 1190 : 1250;
-    /* T1 灯环进 SR 槽：环心 x=1000 / y=172，环体 bbox 964–1036，完整落 x≤1042 且在 SR 内容右缘 803 之外 */
-    let ringCx = (form === 'T2' || form === 'IMM' || form === 'T3' || form === 'R') ? 1104 : 1000;
+    /* D-32 §4.10：T1/T2/R（含 IMM/T3）红绿灯统一在 SR 右上角环心 (1012,72)、r20；切换位移 0 */
+    let ringCx = 1012;
     const E = bezierEase;
     if (pair === 'T0>T1') {
       cardX = lerp(1936, 1696, E((ms - 120) / 380));
       laneX = lerp(1490, 1250, E((ms - 160) / 380));
-      ringCx = lerp(1393, 1000, E((ms - 200) / 380));
     } else if (pair === 'T1>T0') {
       cardX = lerp(1696, 1936, E(ms / 300));
       laneX = lerp(1250, 1490, E(ms / 300));
       /* 规格表：导航组含灯环 240px / 300ms，峰值 36.46px/帧（原 260ms 实测 41.42 超线） */
-      ringCx = lerp(1000, 1393, E(ms / 300));
     } else if (pair === 'T0>T2') {
       cardX = lerp(644, 404, E((ms - 280) / 380));
       laneX = lerp(1250, 1190, E((ms - 280) / 380));
-      ringCx = lerp(1000, 1104, E((ms - 280) / 380));
     } else if (pair === 'T2>T0') {
       cardX = lerp(404, 644, E((ms - 80) / 280));
       laneX = lerp(1190, 1250, E((ms - 80) / 280));
-      ringCx = lerp(1104, 1000, E((ms - 80) / 280));
     } else if (pair === 'T1>T2') {
       cardX = lerp(1696, 404, E(ms / 1500));
       laneX = lerp(1250, 1190, E(ms / 380));
-      ringCx = lerp(1000, 1104, E(ms / 380));
     } else if (pair === 'T2>T1') {
       cardX = lerp(404, 1696, E(ms / 1500));
       laneX = lerp(1190, 1250, E(ms / 380));
-      ringCx = lerp(1104, 1000, E(ms / 380));
     } else if (pair === 'R>T0') {
       /* R 出到 T0：导航组 0.28→0 退场，待在 R 原位不瞬移（目标 T0 无导航组，不可见） */
-      cardX = 404; laneX = 1190; ringCx = 1104;
+      cardX = 404; laneX = 1190; ringCx = 1012;
     } else if (pair === 'T2>IMM' || pair === 'IMM>T2') {
       /* 沉浸式与 T2 同槽位：只切显示内容/氛围层，左簇与卡框零位移 */
-      cardX = 404; laneX = 1190; ringCx = 1104;
+      cardX = 404; laneX = 1190; ringCx = 1012;
     }
     /* 模式标锚点：骑线 (504,172) ⇄ 微标签 (404+visW/2,71)，按 180ms 线性位移，源/目标 seam 与静态帧一致 */
     const srcForm = pair ? pair.split('>')[0] : form;
@@ -553,7 +547,7 @@
     }
     if (A('map') > 0.01) add(pos.cardX - 441, 80, pos.cardX - 47, 202);
     if (A('lane') > 0.01) add(pos.laneX, 122, pos.laneX + 404, 220);
-    if (A('ring') > 0.01) add(pos.ringCx - 40, 132, pos.ringCx + 40, 212);
+    if (A('ring') > 0.01) add(pos.ringCx - 24, 46, pos.ringCx + 24, 122);
     if (A('lyrics') > 0.01) txt((targetForm === 'IMM') ? 'imm' : 'lyric', 2016, 152);
     if (A('nextLyric') > 0.01) txt('nextLyric', 2016, 220);
     if (A('voice') > 0.01) txt('voice', 2016, 74);
@@ -808,7 +802,7 @@
       for (const ly of ringLayers) {
         if (!(ly.alpha > 0.003)) continue;
         INFO.ring.draw(c, {
-          cx: pos.ringCx, cy: 172, r: 36,
+          cx: pos.ringCx, cy: 72, r: 20, profile: 'd32',
           remainSec: ly.remainSec, totalSec: ly.totalSec,
           colorCss: ly.colorCss, colorKey: ly.colorKey,
           showNumber: ly.showNumber !== false,
@@ -1046,7 +1040,7 @@
   /* 灯环：缺口角 / 径向 FWHM / r40·r44·r55 柔光残余 */
   function ringMetrics(cx, cy, r, remain, total) {
     const c = scratch(), g = c.getContext('2d');
-    INFO.ring.draw(g, { cx, cy, r, remainSec: remain, totalSec: total, colorCss: 'rgb(96,226,190)', colorKey: 'green', showNumber: false, labels: false }, 1);
+    INFO.ring.draw(g, { cx, cy, r, profile: 'd32', remainSec: remain, totalSec: total, colorCss: 'rgb(96,226,190)', colorKey: 'green', showNumber: false, labels: false }, 1);
     const d = pixels(c);
     const at = (x, y) => d[((y | 0) * W + (x | 0)) * 4 + 3] / 255;
     /* 角向：r 34–38 的最大 alpha（50% 阈值口径，与 §7 第 40 条一致） */
@@ -1065,7 +1059,7 @@
     const th = 0.5 * peakAll;                    // 50% 阈值
     /* 结构缺口单独量：只画 0.30 暗轨（无亮弧 / 无柔光），50% 阈值下即几何缺口 */
     const c2 = scratch(), g2 = c2.getContext('2d');
-    INFO.ring.draw(g2, { cx, cy, r, remainSec: null, totalSec: 20, colorCss: 'rgb(96,226,190)', colorKey: 'green', showNumber: false, labels: false }, 1);
+    INFO.ring.draw(g2, { cx, cy, r, profile: 'd32', remainSec: null, totalSec: 20, colorCss: 'rgb(96,226,190)', colorKey: 'green', showNumber: false, labels: false }, 1);
     const d2 = pixels(c2);
     const at2 = (x, y) => d2[((y | 0) * W + (x | 0)) * 4 + 3] / 255;
     let peakTrack = 0;
@@ -1089,13 +1083,13 @@
     }
     /* 径向（取 0° 即亮弧中段，避开 12 点缺口） */
     const prof = [];
-    for (let rr = 28; rr <= 58; rr += 1) prof.push({ r: rr, a: at(cx + rr, cy) });
+    for (let rr = 12; rr <= 44; rr += 1) prof.push({ r: rr, a: at(cx + rr, cy) });
     const peak = prof.reduce((m, p) => Math.max(m, p.a), 0);
     const half = peak / 2;
     let fw = 0;
     for (const p of prof) if (p.a >= half) fw++;
-    const resid = rr => { const p = prof.find(p => p.r === rr); return p ? +(p.a / (peak || 1)).toFixed(3) : 0; };
-    return { gapDeg: best, gapFrom: bestStart, fwhm: fw, peak: +peak.toFixed(3), r40: resid(40), r44: resid(44), r55: resid(55) };
+    const resid = d => { const p = prof.find(p => p.r === r + d); return p ? +(p.a / (peak || 1)).toFixed(3) : 0; };
+    return { gapDeg: best, gapFrom: bestStart, fwhm: fw, peak: +peak.toFixed(3), rNear: resid(4), rMid: resid(8), rFar: resid(19) };
   }
 
   function arrowMetrics() {
@@ -1332,9 +1326,9 @@
     out.lane['T1-nav'] = { inkPx: 0, sumAlpha: 0, bbox: null };
     out.laneGlowTest = laneGlowTest();
     /* 灯环 */
-    out.ring.T1 = ringMetrics(1000, 172, 36, 6, 9);
-    out.ring.T2 = ringMetrics(1104, 172, 36, 6, 9);
-    out.ring.R = ringMetrics(1104, 172, 36, 6, 9);
+    out.ring.T1 = ringMetrics(1012, 72, 20, 6, 9);
+    out.ring.T2 = ringMetrics(1012, 72, 20, 6, 9);
+    out.ring.R = ringMetrics(1012, 72, 20, 6, 9);
     /* 箭头 / 时间 */
     out.arrow = arrowMetrics();
     out.time = timeMetrics();
@@ -1414,9 +1408,8 @@
       laneNavHidden: frameLane('T1-nav') === 0,
       ringGap24: Math.abs(out.ring.T1.gapDeg - 24) <= 3,
       ringWidth: out.ring.T1.fwhm >= 4 && out.ring.T1.fwhm <= 5,
-      ringGlowR40: out.ring.T1.r40 >= 0.10,
-      ringGlowR44: out.ring.T1.r44 >= 0.03,
-      ringGlowR55Zero: out.ring.T1.r55 < 0.02,
+      /* D-32 紧凑环：夜间无宽柔光外溢（夜墨 [990,50,1033,117]），仅 1px 抗锯齿边 */
+      ringD32NoGlow: out.ring.T1.rNear < 0.02 && out.ring.T1.rMid < 0.02 && out.ring.T1.rFar < 0.02,
       arrowNoOverlap: out.arrow.overlapY170_173 === 0,
       occlusion090: Object.values(out.occlusion).every(o => Math.abs(o.kMed - 0.90) <= 0.03 && o.p10 >= 0.82 && o.p90 <= 0.98),
       textGlowZero: ['lyric', 'imm', 'title', 'dist'].every(k => out.glow[k].p90 <= 1 && out.glow[k].max <= 1),

@@ -1,9 +1,26 @@
-# 红绿灯三态演示（green → amber → red → green）· 实测与验收记录
+# 红绿灯三态演示（green → amber → red → green）· D-32 §4.10 环位修正与实测验收
 
-- 分支：`feat/traffic-light-rgy`（从 `next@62afddb` 切出；PR base = `next`，不合并）
-- 规格/基线 commit：`62afddb6fc3947867bd14888e8d0ce90c76f994b`
+- 分支：`feat/traffic-light-rgy`（PR #18，base = `next`；不合并）
+- 基线规格：`next@62afddb`；D-32 §4.10 红绿灯环位（SR 右上角），**不使用** A++ 旧 `781/803` 环位
 - 日期：2026-12-19
-- 范围：红绿灯红/黄/绿三态演示序列；复用现有 `ring.js` 几何；补 D-21 黄灯无数字保护；颜色/透明度 ≥140ms 交叉淡变；**真实车信号仍无通道，保留「未接」标注，不编造实车数据**。
+- 范围：T1/T2/R 灯环对齐 D-32（夜 `[990,50,1033,117]` / 日 `[987,49,1036,121]`，右缘不越 1042）；red/amber/green 三态演示；D-21 黄灯无数字；300ms 交叉淡变；真实车红绿灯信号仍无通道，保留「未接」标注，不编造实车数据。
+
+## 0. D-32 环位几何（取代旧 r36 / cy172）
+
+| 参数 | 旧（r36/cy172） | 新（D-32 §4.10） |
+| --- | --- | --- |
+| 环心 | T1 1153,172 / T2·R 1104,172 | **1012,72**（T1/T2/R 统一，切换位移 0） |
+| 半径 / 线宽 | r=36 / 轨 3.6px / 弧 4.5px | **r=20 / 轨 3.6px / 弧 4.0px** |
+| 缺口 / 弧域 | 24° / 336°（12 点缺口） | 24° / 336°（不变） |
+| 数字 | Saira 36/500 白 | **Saira 25/500 语义色**（基线 cy+9=81） |
+| 标签 | 36/400 环上 baseline 130 | **20/400 环下 baseline 115**（夜 GO α0.92；日 `#044438`） |
+| 夜间投影 | GO 柔光 blur14 | 无宽柔光外溢（夜墨仅 1px 抗锯齿边） |
+| 日间投影 | 关闭 | `#0B1220` α.22 轻投影（整环经暗轨单次投影 + 标签） |
+| 实测墨框（vs 无信息层 diff>2） | 夜 `[1115,101,1190,209]` | **夜 `[990,50,1033,117]` / 日 `[987,49,1036,121]`**（T1-cruise、T1-nav 实测一致） |
+
+- 模式标 `[441,143,567,203]` 未动；SR 内容右缘 x=803；环墨左缘 990 > 803，不压车；右缘 1033/1036 ≤ 1042。
+- `ring.js` 新增 `profile:'d32'` 紧凑环路径；`config.js` 更新 `RING`/`RING_GFX`；`sprites.js` 新增 `lightD32:*`（25/500 语义色）与 `goLabelD32:*`（20/400）；`main.js` 统一环心 1012/72、环 r20、遮挡盒 (cx±24, 46..122)、自测环指标改 D-32。
+- 门禁兼容：`scripts/check-visual-gates.mjs` 中旧「前方路口」对比区（x1070–1235, y202–234，旧环位已撤）改测新「绿灯」标签区 `[987,95,1036,121]`；**判据/阈值不变**（D-14 次级静置 ≥2.5:1），其余 6 区不变。
 
 ## 1. 序列与时间码（4.00s @60fps = 240 帧）
 
@@ -20,68 +37,58 @@
 - 静帧时间码：绿 **f24 / 0.400s**、黄 **f87 / 1.450s**、红 **f147 / 2.450s**、绿（回到）**f213 / 3.550s**。
 - 过渡中点：绿→黄 **f57 / 0.950s w=0.500**；黄→红 **f117 / 1.950s w=0.500**；红→绿 **f177 / 2.950s w=0.500**。
 - 过渡 5 采样帧（k=0/4/9/13/18，w=0/0.222/0.500/0.722/1.000）见 `transitions/`。
-- MP4：4.000s / 240 帧 / 60fps；全幅 4032×284 与环区裁切 780×480 各一份。
+- MP4：4.000s / 240 帧 / 60fps；全幅 4032×284 与环区裁切 720×480 各一份。
 
-## 2. 实现（复用几何，不另起形态）
+## 2. 三态量测（`metrics.json`，由 `tools/measure_rgy.py` 从 240 帧实测）
 
-- `render/surge/info/ring.js`
-  - D-21 保护：`cycle === 'amber'` 时无论 `remainSec` 是否有值都不绘制数字、不占位（仍绘制灯环/剩余弧/黄灯标签）。
-  - 夜间柔光改为按当前灯色同色相生成（绿 `96,226,190` 保持不变；红/黄不再套绿灯柔光）；几何 r=36 / 轨 3.6px / 弧 4.5px / 24° 缺口 / 336° 全部沿用。
-- `render/surge/info/signal.js`：`vis.lightNumber` 排除 `amber`（D-21 可见性同步）。
-- `render/surge/info/light-seq.js`（新增）：4.0s 序列/相位/α 轨；三态共用 `remainSec=4 / totalSec=9`，`showNumber` 仅黄灯为 false；交叉淡变 300ms 线性。
-- `render/surge/info/main.js`：`?demo=light-rgy` 演示模式；`drawInfoContent` 环绘制支持多层 α 交叉叠加（常规路径仍单层、逐像素不变）；HUD 标注「演示序列；实车红绿灯信号未接」；页面按钮 / `__setDemo` 入口。
-- `render/surge-info.html`：引入 `light-seq.js`，新增「红绿灯三态演示」按钮（title 标注实车信号未接）。
-- **未接标注**：演示页 HUD、按钮 title、contact sheet（`DEMO · 实车未接`）、本报告与 PR 均保留「实车红绿灯信号未接」；`baseSignal()` 仍只写死绿灯，不编造实车红/黄数据。
-
-## 3. 量测（`metrics.json`，由 `tools/measure_rgy.py` 从 240 帧实测）
-
-### 3.1 交叉淡变与逐帧约束
+### 2.1 交叉淡变与逐帧约束
 
 - 交叉淡变：**300ms = 18 帧 @60fps（≥140ms）**，线性。
 - 逐帧 **Δα 最大值 = 0.055556**（= 1/18 = **5.556% = 14.17/255**）**≤ 40**；硬切帧 0。
-- 环区逐帧像素平均绝对变化 max = **0.459**（帧 109），无单帧硬切。
-- 三段过渡各自 `max_delta_alpha = 0.055556`。
+- 环区（942..1082 × 40..130）逐帧像素平均绝对变化 max = **0.419**（帧 49），无单帧硬切。
 
-### 3.2 三态可见性（环区彩色像素 + 色相）
+### 2.2 三态可见性（环区径向 14–28px 彩色像素 + 色相）
 
 | 状态 | 帧 / 时间 | 环区彩色像素 | 环色相中位 | 目标色相 | 误差 | 标签彩色像素 | 结论 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 绿 | f24 / 0.400s | 515 | 163.7° | 163.4° | 0.3° | 559（166.3°） | 可见 |
-| 黄 | f87 / 1.450s | 505 | 37.9° | 38.0° | 0.1° | 592（38.0°） | 可见 |
-| 红 | f147 / 2.450s | 526 | 5.5° | 5.5° | 0.0° | 472（3.9°） | 可见 |
-| 绿（回到） | f213 / 3.550s | 517 | 163.4° | 163.4° | 0.0° | 572（165.6°） | 可见 |
+| 绿 | f24 / 0.400s | 214 | 163.7° | 163.4° | 0.3° | 241（166.5°） | 可见 |
+| 黄 | f87 / 1.450s | 212 | 37.9° | 38.0° | 0.1° | 267（37.9°） | 可见 |
+| 红 | f147 / 2.450s | 211 | 5.5° | 5.5° | 0.0° | 200（3.9°） | 可见 |
+| 绿（回到） | f213 / 3.550s | 214 | 163.4° | 163.4° | 0.0° | 246（166.4°） | 可见 |
 
-**红/黄/绿三态均可见**（环区彩色像素 505–526，色相误差 ≤0.3°；标签同步换色）。
+**红/黄/绿三态均可见**（紧凑环区彩色像素 211–214，色相误差 ≤0.3°；标签同步换色）。
 
-### 3.3 黄灯数字为空
+### 2.3 黄灯数字为空
 
-- 数字检测盒 `[1135..1171] × [158..186]` 亮像素（luma>100）：
-  - 绿 **223**（max luma 210.9）
-  - 黄 **0**（max luma 56.6，仅背景/发丝线）
-  - 红 **228**（max luma 219.9）
+- 数字检测盒 `[1004..1020] × [63..82]`（避开 r18–22 环弧）亮像素（luma>100）：
+  - 绿 **92**（max luma 189.7）
+  - 黄 **0**（max luma 8.7，纯背景）
+  - 红 **81**（max luma 130.2）
 - 黄灯 `remainSec=4`（非空）、`showNumber=false`：**数字为空**（D-21 生效）。
 
-## 4. 交付物
+## 3. 交付物
 
 - `deliverables/traffic-light-rgy/stills/`：`green_f0024_t0.400s.png`、`amber_f0087_t1.450s.png`、`red_f0147_t2.450s.png`、`green_return_f0213_t3.550s.png`（4032×284）
-- `deliverables/traffic-light-rgy/transitions/`：三段过渡各 5 帧（f48/52/57/61/66、f108/112/117/121/126、f168/172/177/181/186），文件名含帧号/时间码/w
+- `deliverables/traffic-light-rgy/transitions/`：三段过渡各 5 帧（f48/52/57/61/66、f108/112/117/121/126、f168/172/177/181/186）
 - `deliverables/traffic-light-rgy/traffic-light-rgy_4032x284_60fps_4s.mp4`（4032×284 / 60fps / 4.000s / 240 帧）
-- `deliverables/traffic-light-rgy/traffic-light-rgy_ring-crop_780x480_60fps_4s.mp4`（环区 3× 裁切 / 780×480 / 60fps / 4.000s）
-- `deliverables/traffic-light-rgy/contact-sheet.png`（2400×1854，三态静帧 + 过渡中点 + 量测/时间码）
-- `deliverables/traffic-light-rgy/crops/`（各状态/过渡帧 3× 环区裁切 780×480）
+- `deliverables/traffic-light-rgy/traffic-light-rgy_ring-crop_720x480_60fps_4s.mp4`（环区 4× 裁切 / 720×480 / 60fps / 4.000s）
+- `deliverables/traffic-light-rgy/contact-sheet.png`（2400×1931，三态静帧 + 过渡中点 + 量测/时间码）
+- `deliverables/traffic-light-rgy/crops/`（各状态/过渡中点 3× 环区裁切 540×360）
 - `deliverables/traffic-light-rgy/metrics.json`、`evidence/lightseq-selftest.json`、`tools/capture_rgy.mjs`、`tools/measure_rgy.py`、`report.md`
+- 终稿布局（PR #17 + PR #18 合并树渲染，4032×284 1:1）：`deliverables/final-layout/final-layout-night.png`、`final-layout-day.png`、`final-layout-annotated.png`
 
-## 5. 逐项验证
+## 4. 逐项验证
 
 | 项 | 命令 | 结果 |
 | --- | --- | --- |
-| 红线门禁 | `node scripts/check-redlines.mjs` | **11 PASS / 0 FAIL** |
-| 视觉子门禁 | `node scripts/check-visual-gates.mjs` | **5 PASS / 0 FAIL** |
+| 红线门禁（PR #18 分支与合并树） | `node scripts/check-redlines.mjs` | **11 PASS / 0 FAIL** |
+| 视觉子门禁（PR #18 分支与合并树） | `node scripts/check-visual-gates.mjs` | **5 PASS / 0 FAIL** |
 | 构建一致 | `node scripts/build.mjs` | **除时间戳外无差异**：仅 `data/{entries,files,index,manifest}.json` + `llms.txt` 各 1 行生成时间变化（5 files, 5 insertions, 5 deletions）；验证后 `git checkout -- data llms.txt` 还原 |
 | 序列自测 | `INFO.lightSeq.selfTest()`（浏览器） | `maxDeltaAlpha=0.055556`、`deltaAlphaUnder40=true`、`amberSample.showNumber=false` |
+| 环位实测（合并树 T1-cruise） | 对无信息层同帧 diff>2 | 夜 **[990,50,1033,117]**（误差 0px） / 日 **[987,49,1036,121]**（误差 0px）；车道区 diff=0；模式标 `[441,143,567,203]` 未动 |
 | 像素量测 | `python3 deliverables/traffic-light-rgy/tools/measure_rgy.py` | 三态可见、黄灯数字盒 0 亮像素、Δα 0.0556 ≤40、无硬切 |
 
-## 6. 复算
+## 5. 复算
 
 ```bash
 # 1) 渲染 240 帧（需要本机 Chrome；输出到临时目录）
@@ -92,8 +99,8 @@ python3 deliverables/traffic-light-rgy/tools/measure_rgy.py /tmp/rgy_frames deli
 # render/surge-info.html?demo=light-rgy&form=T1-nav&skin=night&t=1.45
 ```
 
-## 7. 未验 / 待裁
+## 6. 未验 / 待裁
 
 - **未接（不改标）**：真实车红绿灯信号仍无独立通道（仅演示序列/SIM 口径），未接实车数据；本轮未编造实车红/黄数据。
 - 未验：实车灯色/倒计时信号、日间皮下的三态样张（演示页支持 `skin=day` 切换，本轮样张为夜间皮）、实车帧率/长稳。
-- 待裁：演示序列是否需要并入正式 9 形态/时间轴（本轮仅新增 `?demo=light-rgy` 演示路径，未改 9 形态、未改冻结值/时间轴/门禁判据）。
+- 待裁：演示序列是否并入正式 9 形态/时间轴（本轮仅新增 `?demo=light-rgy` 演示路径，未改冻结值/时间轴/正式 9 形态）。

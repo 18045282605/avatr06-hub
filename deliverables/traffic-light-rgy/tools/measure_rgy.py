@@ -14,7 +14,7 @@ OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file_
 FPS = 60
 DUR = 4.0
 NFR = 240
-CX, CY = 1000, 172  # T1 灯环进 SR 槽（环体 bbox 964–1036，落在 x≤1042 且 >803）
+CX, CY = 1012, 72  # D-32 §4.10：SR 右上角紧凑环（r20；夜墨 [990,50,1033,117] / 日墨 [987,49,1036,121]）
 PHASES = [
     (0.0, 0.8, "steady", "green"),
     (0.8, 1.1, "mix", "green", "amber"),
@@ -58,10 +58,10 @@ def load(f):
 
 YY, XX = np.mgrid[0:284, 0:4032]
 RAD = np.hypot(XX - CX, YY - CY)
-ANN = (RAD >= 28) & (RAD <= 48)
-LAB = (XX >= CX - 53) & (XX <= CX + 53) & (YY >= 90) & (YY <= 126)
-NUMBOX = (XX >= CX - 18) & (XX <= CX + 18) & (YY >= 158) & (YY <= 186)
-REGION = (XX >= CX - 113) & (XX <= CX + 117) & (YY >= 80) & (YY <= 240)
+ANN = (RAD >= 14) & (RAD <= 28)
+LAB = (XX >= CX - 35) & (XX <= CX + 35) & (YY >= 93) & (YY <= 121)
+NUMBOX = (XX >= CX - 8) & (XX <= CX + 8) & (YY >= 63) & (YY <= 82)  # 环内数字墨框（r≤12，避开 r18–22 环弧）
+REGION = (XX >= CX - 70) & (XX <= CX + 70) & (YY >= 40) & (YY <= 130)
 
 def hue_stats(img, mask):
     px = img[mask] / 255.0
@@ -89,7 +89,7 @@ def hue_stats(img, mask):
     }
 
 def num_box(img):
-    nb = img[158:187, CX - 18:CX + 19]
+    nb = img[63:83, CX - 8:CX + 9]
     luma = 0.2126 * nb[:, :, 0] + 0.7152 * nb[:, :, 1] + 0.0722 * nb[:, :, 2]
     return {"bright_px_luma_gt100": int((luma > 100).sum()), "max_luma": round(float(luma.max()), 1)}
 
@@ -152,7 +152,7 @@ max_pix_f = pix_diffs.index(max_pix) + 1
 
 metrics = {
     "source": "render/surge-info.html?demo=light-rgy&form=T1-nav&skin=night",
-    "note": "演示序列（非实车数据）；实车红绿灯信号未接。复用现有 ring 几何（r=36 / 轨3.6px / 弧4.5px / 24°缺口 / 336°）；T1 灯环移入 SR 槽 cx=1000,cy=172（环体 bbox 964–1036）；黄灯 remainSec=4 非空但 D-21 不出数字。",
+    "note": "演示序列（非实车数据）；实车红绿灯信号未接。D-32 §4.10 紧凑环（环心 1012,72 / r=20 / 轨3.6px / 弧4.0px / 24°缺口 / 336° / 数字25 / 标签20 基线115）；夜墨 [990,50,1033,117] / 日墨 [987,49,1036,121]；黄灯 remainSec=4 非空但 D-21 不出数字。",
     "sequence": {
         "duration_sec": DUR, "fps": FPS, "frames": NFR,
         "crossfade_ms": 300, "crossfade_frames": 18,
@@ -179,12 +179,12 @@ metrics = {
     "pixel_smoothness": {
         "max_frame_mean_abs_diff_ring_region": round(max_pix, 3),
         "at_frame": max_pix_f,
-        f"note": f"240 帧逐帧环区({CX-113}..{CX+117} × 80..240)平均绝对 RGB 变化；无单帧硬切。",
+        f"note": f"240 帧逐帧环区({CX-70}..{CX+70} × 40..130)平均绝对 RGB 变化；无单帧硬切。",
     },
     "states": states,
     "transitions": transitions,
     "checks": {
-        "three_colors_visible": all(s["ring"]["colored_px"] > 300 and s["hue_error_deg"] is not None and s["hue_error_deg"] <= 15 for s in states[:3]),
+        "three_colors_visible": all(s["ring"]["colored_px"] > 150 and s["hue_error_deg"] is not None and s["hue_error_deg"] <= 15 for s in states[:3]),
         "amber_number_empty": states[1]["number_present"] is False and states[1]["number_box"]["bright_px_luma_gt100"] == 0,
         "green_red_number_present": states[0]["number_present"] and states[2]["number_present"],
         "crossfade_ge_140ms": True,
