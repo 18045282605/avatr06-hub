@@ -16,6 +16,8 @@ let MOCK_FS = 96;
 /* ---------- 影片事件 → INFO 形态 / envelope ---------- */
 const FILM_NAV = { d0: 320, dMin: 215, speed: 50 / 3.6 };
 const FILM_T2_X = 1.5, FILM_NAV_X = 1.5, FILM_NAV_CRUISE = 0.2, FILM_T3_IN = 0.28, FILM_T3_OUT = 0.36;
+/* 导航标签/箭头在 T2↔T1-nav 边界的两段式淡变时长（单层 α 每帧变化 1/(0.14·60)=0.119≤0.12） */
+const FILM_NAV_XF = 0.14;
 const FILM_HERO = [
   /* READY / D / P 是影片独有主角文字（INFO 九形态无对应项）：精灵仍由 INFO.sprites.define/draw，位置走 INFO 三轨基线 */
   { micro: 'avatr', main: 'filmReady', sub: 'filmReadySub', tIn: ST.bIn, tOut: ST.bOut, din: 0.5, dout: 0.42 },
@@ -161,12 +163,17 @@ function filmInfoState(t, S) {
   } else if (t < ST.navIn) {
     o = ops('T2', { gate: fadeK });
   } else if (t < ST.navIn + FILM_NAV_X) {
-    /* T2 → T1-nav：卡框 404→1696（1500ms，峰值 ≤39.26px/帧）、微地图 1180ms 起淡入、车道先淡出 */
+    /* T2 → T1-nav：卡框 404→1696（1500ms，峰值 ≤39.26px/帧）、微地图 1180ms 起淡入、车道先淡出；
+     * 标签/箭头两段交接：0–140ms 旧标签(544)淡出且箭头不可见；140–280ms 箭头与新标签(702)同步淡入 */
     const ms = (t - ST.navIn) * 1000;
     const plan = INFO.motion.evaluate('T2', 'T1', ms);
     const alpha = Object.assign({}, plan.alpha);
     alpha.lane = 1.0 * (1 - smooth(0, 380, ms));
-    o = ops('T1-nav', { from: 'T2', to: 'T1', ms, alpha, gate: fadeK });
+    const xfMs = FILM_NAV_XF * 1000;
+    const oldK = 1 - clamp(ms / xfMs);
+    const newK = clamp((ms - xfMs) / xfMs);
+    const navFx = { oldLabel: oldK, label: newK, arrow: newK };
+    o = ops('T1-nav', { from: 'T2', to: 'T1', ms, alpha, gate: fadeK, navFx });
   } else if (t < ST.navOut) {
     o = ops('T1-nav', { gate: fadeK });
   } else if (t < ST.navOut + 0.65) {
@@ -184,7 +191,10 @@ function filmInfoState(t, S) {
       ring: 1, modeTag: 1, cabinWing: 1,
       lyrics: 0, nextLyric: 0, musicWing: 0, timeBig: 0, avatr: 0, greeting: 0, voice: 0, R: 0, hint: 0, max: 0
     };
-    o = ops('T1-cruise', { from: 'T1-nav', to: 'T1-cruise', ms: Math.min(ms, 200), alpha, gate: fadeK });
+    /* 19.60 起 0–140ms 标签与箭头在 T1-nav 锚点(702)一起淡出，不回跳 544；距离数字仍随 navCard 原 19.80–20.00 淡出 */
+    const fadeLabel = 1 - clamp(ms / (FILM_NAV_XF * 1000));
+    const navFx = { oldLabel: 0, label: fadeLabel, arrow: fadeLabel, newAnchor: true };
+    o = ops('T1-cruise', { from: 'T1-nav', to: 'T1-cruise', ms: Math.min(ms, 200), alpha, gate: fadeK, navFx });
   } else if (t < ST.burst) {
     o = ops('T1-cruise', { gate: smooth(ST.modeIn, ST.modeIn + 0.6, t) * (1 - smooth(ST.park, ST.park + 0.5, t)) * fadeK });
   } else if (t < ST.burst + FILM_T3_IN) {
@@ -463,7 +473,7 @@ window.__init = async () => {
   INFO.sprites.define('filmParkTime', '21:48', { size: 96, wght: 500, track: 0.02, color: '#fff3e2' });
   INFO.sprites.define('filmParkSub', '下次见', { size: 36, wght: 400, track: 0.30, color: '#ffffff' });
   /* 影片驾驶模式标：4 个模式（节能/舒适/运动/智能）各自的 36/16 骑线名与 20 微标签；
-   * 颜色 = 各模式色的低饱和同色相淡色（S≈7.5%，|R−B|≤20），模式标自身不常驻高饱和强调色 */
+   * 颜色 = D-16 固定模式色经 satBoost 同色相提纯（常驻验收目标色相 ±6° 且 S≥15%） */
   MODES.forEach((md, i) => {
     const c = MODE_MARK_COL[i], rgb = c[0] + ',' + c[1] + ',' + c[2];
     INFO.sprites.define('fmodeZh:' + i, md.zh, { size: 36, wght: 500, cjkWght: 500, track: 0.16, color: 'rgb(' + rgb + ')' });

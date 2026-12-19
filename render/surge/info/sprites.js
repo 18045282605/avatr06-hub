@@ -74,6 +74,7 @@
     mk('modeZh', T.modeZh, { size: 36, wght: 500, cjkWght: 500, track: 0.16, color: 'rgb(255,246,234)' });
     mk('modeEn', T.modeEn, { size: 16, wght: 500, track: 0.42, color: 'rgb(255,235,206)' });
     mk('modeMicro', T.modeMicro, { size: 20, wght: 500, cjkWght: 500, track: 0.10, color: 'rgb(255,255,255)' });
+    mk('navLabel', T.navLabel, { size: 20, wght: 400, cjkWght: 400, track: 0.42, color: 'rgb(255,255,255)' });
     mk('unit', 'm', { size: 20, wght: 400, track: 0, color: 'rgb(255,255,255)', tabular: true });
     mk('unitT2', 'm', { size: 20, wght: 400, track: 0, color: 'rgb(255,255,255)', tabular: true });
     mk('goLabel', T.goLabel, { size: 36, wght: 400, cjkWght: 400, track: 0.20, color: GO + '1)' });
@@ -168,8 +169,8 @@
     drawSprite(ctx, sp, rightX - sp.visW / 2, baseY, alphaOf(alpha));
   }
 
-  /* 次级文字「按需提亮」：值变化时叠加一层同字形 add 光，α 增量 0.144×hl（200ms 线性升降 → 单帧 Δα≈0.012） */
-  const HL_BOOST = 0.144;
+  /* 次级文字「按需提亮」：值变化时叠加一层同字形 add 光，α 增量 0.24×hl（200ms 线性升降 → 单帧 Δα≈0.016） */
+  const HL_BOOST = 0.24;
   function highlightEnv(age) {
     if (!(age > 0)) return age === 0 ? 1 : 0;
     const rise = 0.2, hold = 0.8, fall = 0.2;

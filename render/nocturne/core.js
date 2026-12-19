@@ -78,15 +78,19 @@ function sceneAt(t) {
 const edgeX = (te, p, t) => CX + (camAt(te) - camAt(t)) * p;
 
 /* ---------- 字体 ---------- */
-const CJK_STACK = '"Noto Sans SC","Source Han Sans CN","Microsoft YaHei",sans-serif';
+const CJK_STACK = '"SurgeCJK","Noto Sans SC","Source Han Sans CN","Microsoft YaHei",sans-serif';
 async function loadFonts() {
   const src = 'url(assets/fonts/saira-latin-standard-normal.woff2) format("woff2")';
   const wide = new FontFace('SairaWide', src, { weight: '100 900', stretch: '125%' });
   const norm = new FontFace('SairaNorm', src, { weight: '100 900', stretch: '100%' });
-  await Promise.all([wide.load(), norm.load()]);
+  /* 中文字形随仓库入库（Noto Sans CJK SC Regular 子集），不依赖 CI/本机系统字体；
+   * 否则 Linux runner 缺中文字体时会回退 DejaVu 缺字框，歌手区 p99 从 188 掉到 111。 */
+  const cjk = new FontFace('SurgeCJK', 'url(assets/fonts/noto-sans-cjk-sc-regular-subset.woff2) format("woff2")', { weight: '100 900' });
+  await Promise.all([wide.load(), norm.load(), cjk.load()]);
   document.fonts.add(wide);
   document.fonts.add(norm);
-  await document.fonts.load('300 30px "Noto Sans SC"', '晚上好雨夜早安晴');
+  document.fonts.add(cjk);
+  await document.fonts.load('400 30px "SurgeCJK"', '晚上好雨夜早安晴林屿夜航雾屿');
 }
 function fontProbe() {
   const c = document.createElement('canvas').getContext('2d');
