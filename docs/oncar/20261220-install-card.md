@@ -1,250 +1,139 @@
-# 装车测试卡 · 2026-12-20 · 主屏 vc173 + 远端叠层 remote-ddcf13de
+# 远端屏元素/特效核对卡 · 2026-12-20（66 条 · 候选包待补）
 
-> **状态：未实车。** 本卡是待执行清单，不是通过结论；所有勾选项须实车实测并留截图/logcat 后才能改写。  
-> **本轮范围：只测远端屏叠层新包**（solid/hole、背景/背景元素/光效、RGY、l3、auto 日夜、clear 复位、overlay_fps、息屏/亮屏、10m 长稳）。**主屏 vc173 与主副屏联动「本轮不测，等远端屏通过后再排」**；下方标【本轮不测】项仅备查，本轮不勾选、不写主屏通过。  
-> 车机：`R3258H241597`，Android 12 / API 31，活跃 user **12**，无 root、无 car_service；所有 adb 带 `--user 12`。  
-> 主屏 2560×1440 / 426dpi（UI 画布 2474×1184≈929×445dp）；远端 `display 1` **4032×284 @ 60Hz**。  
-> 冻结值不动：`4032×284` / `60fps` / SURGE `34.20s·2052 帧` / NOCTURNE `14.00s·840 帧`。  
-> 只读测试：不写车控、不 root、不碰 `main`；结束时按 §4 回滚。`--user 12` 不可省，`-s R3258H241597` 不可省。
+> **状态：未实车。** 本卡是待执行清单，不是通过结论；每项须实车核对并填「实测 / 证据」后才有效。  
+> **本轮范围：只测远端屏叠层元素/特效是否齐全。主屏、联动、10 分钟长稳本轮不测（已从本卡删除）。**  
+> 依据：hub PR #30《远端屏完整方案 v1》`docs/oncar/20261220-remote-element-matrix.md`（PR #30 head `2f7a290`；66 条 = 元素 E01–E37 + 特效 F01–F29）。  
+> 车机：`R3258H241597`，Android 12 / API 31，活跃 user **12**；远端 `display 1` **4032×284 @ 60Hz**。  
+> 判定用词：`PASS` / `FAIL` / `缺失` / `差异` / `未验`；每项「实测」填判定，「证据」填截图文件名 / logcat 行 / 时间。
 
-## 0. 两包清单（先校验大小 / sha256，再上车）
+## 0. 候选包（待补）与基线
 
-| 顺序 | 包 | 包名 / 版本 | 大小 / sha256 | 下载 |
-|---|---|---|---|---|
-| 1 主屏（**本轮不测，等远端屏通过后再排**） | `avatr06-main-integration-vc173.apk` | `com.avatar06.overview`<br>vc173 / 2.31.73 | 39,089,281 B<br>`a09db9619b30e03d72e458cbe3c3fb98dfe55d2aa7182ff480571f3c0c21a38c` | GitHub Release：<br>https://github.com/18045282605/avatr06-hub/releases/download/main-integration-vc173-20261220/avatr06-main-integration-vc173.apk |
-| 2 远端叠层 | `sr-overlay-proto-debug-20261220-remote-ddcf13de.apk` | `com.avatar06.overlay`<br>debug / v0.1.0 | 57,794 B<br>`ddcf13de7a00eff071c248209ee341ac3c2c66d178f6b8df75f3684eee817d3f` | transfr（到 **2026-12-27 10:03** 北京时间；长期 GitHub 链接待补，拿到就换）：<br>https://transfr.one/6b3071f8-99/sr-overlay-proto-debug-20261220-remote-ddcf13de.apk?raw=1 |
+| 项 | 值 |
+|---|---|
+| 本轮候选包（overlay） | `待补`（包名/大小/sha256/下载链接等提供后填入） |
+| 候选包文件名 | 待补 |
+| 候选包大小 | 待补 |
+| 候选包 sha256 | 待补 |
+| 候选包下载链接 | 待补（到期时间待补） |
+| 对照在车基线（仅参考，不作为本轮候选包） | `sr-overlay-proto-debug-20261220-remote-ddcf13de.apk`，57,794 B，sha256 `ddcf13de7a00eff071c248209ee341ac3c2c66d178f6b8df75f3684eee817d3f` |
+| 包名 / 目标 | `com.avatar06.overlay` / `display 1` 4032×284 |
 
-```bash
-sha256sum avatr06-main-integration-vc173.apk sr-overlay-proto-debug-20261220-remote-ddcf13de.apk
-# Windows: certutil -hashfile <文件> SHA256
-adb devices
-```
+**本卡口径（与 PR #30 一致）**：可见 SR `220–803` 零 ink；`803–1042` 黑边允许模式标；模式标 `MODE_CX=1042`、大标基线 y=172 / EN +32、微标基线 y=71；红绿灯环心 781,72 / 右缘 802；日底 `#E8EAEE` / 夜底 `#0A0C10`；solid 为整屏不透明底 + 完整正式 UI。
 
-> 两包均为**测试包**（未合 `next`）：主屏仍为 `vc173 / a09db961…`（`integ/main-debug-3d-signals-20261220`，#11+#13），**本轮不测**；叠层换为 `remote-ddcf13de` 新包（57,794 B / `ddcf13de…`），本轮只测它。
+## 1. 安装 / 启动 / 权限（只装 overlay 候选包）
 
-## 1. 先查版本（必做，不改基线）
-
-```bash
-adb -s R3258H241597 shell dumpsys package com.avatar06.overview | grep -E "versionCode|versionName|lastUpdateTime"
-adb -s R3258H241597 shell dumpsys package com.avatar06.overlay  | grep -E "versionCode|versionName|lastUpdateTime"
-```
-
-- 记录车上现有版本；**若车上是 vc367（2.31.78 / 40,433,430 B / sha 前 8 `33e92b4e`），先如实记录，不把它当基线**，也不要用本卡包覆盖它前不备份。
-- 目标：主屏安装版本仍为 `vc173 / 2.31.73`（本轮不测）；叠层应为 `0.1.0` debug（**57,794 B / `ddcf13de…`**）。当前旧实车包：主屏 `vc172 / 38,925,197 B / d84906ec…`，overlay `49,541 B / 4576a3a0…`（仅作回滚参照）。
-
-## 2. 安装顺序与命令（主屏 → overlay，HDB 直装）
-
-> 车机 `adb install` 被 `installpolicy=4` 拦；不要反复试 `adb install`，统一走 HDB 直装。先确认 `/data/local/tmp/directinstallhdb.dex` 存在。  
-> **投屏注意**：`am start --display 1 -S` 返回成功是**假成功**（`DisplayControlPolicy` 仍拦 `result=102`），不要据此认为已投屏；必须由 `start-oncar.sh` 回退 `am display move-stack`（约 5.1s 瞬态，仅停车 P 档），并校验实际窗口在 display 1 / 4032×284。  
-> **HDB 安装后必查**：`pm path` 指向的 `base.apk` sha256 与 `lastUpdateTime`，与本节期望值一致才继续。
+> 主屏、联动本轮不装不测；若车上已有主屏包保持不动。车机 `adb install` 被 `installpolicy=4` 拦，统一 HDB 直装；**`am start --display 1 -S` 返回成功是假成功**（`DisplayControlPolicy` 仍拦 `result=102`），必须走 `am display move-stack` 并校验窗口。
 
 ```bash
 ADB="adb -s R3258H241597"
+$ADB shell am get-current-user     # 期望 12
 $ADB shell ls -l /data/local/tmp/directinstallhdb.dex
-
-# 1) 先装主屏 vc173（HDB 直装，user 12）
-$ADB push avatr06-main-integration-vc173.apk /data/local/tmp/avatr06-main-integration-vc173.apk
-$ADB shell "CLASSPATH=/data/local/tmp/directinstallhdb.dex app_process /system/bin DirectInstallHdb5 /data/local/tmp/avatr06-main-integration-vc173.apk 12"
-$ADB shell dumpsys package com.avatar06.overview | grep -E "versionCode|versionName|lastUpdateTime"
-P=$($ADB shell pm path --user 12 com.avatar06.overview | sed 's/^package://; s/\r$//')
-$ADB shell sha256sum "$P"    # 期望 a09db9619b30e03d72e458cbe3c3fb98dfe55d2aa7182ff480571f3c0c21a38c
-
-# 2) 再装 overlay remote-ddcf13de（HDB 直装；install-oncar.sh 的 adb install 会被拦）
-$ADB push sr-overlay-proto-debug-20261220-remote-ddcf13de.apk /data/local/tmp/sr-overlay-proto-debug-20261220-remote-ddcf13de.apk
-$ADB shell "CLASSPATH=/data/local/tmp/directinstallhdb.dex app_process /system/bin DirectInstallHdb5 /data/local/tmp/sr-overlay-proto-debug-20261220-remote-ddcf13de.apk 12"
+# 候选包到位后：先校验本地 sha256 与大小（待补）再安装
+$ADB push <候选包>.apk /data/local/tmp/<候选包>.apk
+$ADB shell "CLASSPATH=/data/local/tmp/directinstallhdb.dex app_process /system/bin DirectInstallHdb5 /data/local/tmp/<候选包>.apk 12"
 $ADB shell dumpsys package com.avatar06.overlay | grep -E "versionCode|versionName|lastUpdateTime"
 P=$($ADB shell pm path --user 12 com.avatar06.overlay | sed 's/^package://; s/\r$//')
-$ADB shell sha256sum "$P"    # 期望 ddcf13de7a00eff071c248209ee341ac3c2c66d178f6b8df75f3684eee817d3f
-# 若脚本在车机上可用，也可先试（失败自动忽略，随后仍走上面 HDB）：
-# ADB="$ADB" bash overlay-proto/scripts/install-oncar.sh sr-overlay-proto-debug-20261220-remote-ddcf13de.apk 12
-
-# 3) 权限（两包都要）
-$ADB shell appops set --user 12 com.avatar06.overview SYSTEM_ALERT_WINDOW allow
-$ADB shell pm grant --user 12 com.avatar06.overview android.permission.READ_LOGS
+$ADB shell sha256sum "$P"    # 必须等于候选包 sha256（待补）
 $ADB shell appops set --user 12 com.avatar06.overlay SYSTEM_ALERT_WINDOW allow
 $ADB shell pm grant --user 12 com.avatar06.overlay android.permission.READ_LOGS
-
-# 4) 启动主屏
-$ADB shell am start --user 12 -n com.avatar06.overview/com.avatar06.composelab.OverviewActivity
-
-# 5) 启动远端叠层（先 hole；--display 1 -S 是假成功 → 必须 move-stack 并校验窗口）
-ADB="$ADB" bash overlay-proto/scripts/start-oncar.sh hole 12 1
-# 记录：DisplayControlPolicy result=102 / launch_path=move_stack / sr_transient_ms≈5100 / overlay_attach_ok display=1 size=4032x284
-$ADB shell dumpsys window windows | grep -A8 -E 'com.avatar06.overlay'   # 必须实际看到 display 1 的叠层窗口
-$ADB shell dumpsys window displays | grep -iE 'displayId|4032|284' | head
-```
-
-**权限校验**（应均为 `allow` / granted）：
-
-```bash
-$ADB shell appops get --user 12 com.avatar06.overview SYSTEM_ALERT_WINDOW
 $ADB shell appops get --user 12 com.avatar06.overlay SYSTEM_ALERT_WINDOW
-$ADB shell dumpsys package com.avatar06.overview | grep -E "READ_LOGS|versionName"
-$ADB shell dumpsys package com.avatar06.overlay | grep -E "READ_LOGS|versionName"
+ADB="$ADB" bash overlay-proto/scripts/start-oncar.sh hole 12 1
+# 记录：launch_path=move_stack / sr_transient_ms≈5100 / overlay_attach_ok display=1 size=4032x284
+$ADB shell dumpsys window windows | grep -A8 -E "com.avatar06.overlay"   # 必须实际看到 display 1 窗口
 ```
 
-- 覆盖安装会重置 appops，重装后必须重跑权限；重启后权限/叠层是否自恢复记为待验。
-- 可选无障碍（仅主屏 SR 遮挡壳用，非本卡主链路，首测建议不开）：`SrGuardService`；如开启，回滚时恢复原值。
-- 全程日志（不要先 `logcat -c`，会清掉事件驱动信号种子）：
-  `$ADB logcat -v time -s SrOverlayProto:I MainLinkage:I Overview:I VEHICLE_SIGNAL:I VSS:I Tuanjie:I > oncar-20261220.log`
+- overlay 覆盖安装后重跑 appops/READ_LOGS；日志：`$ADB logcat -v time -s SrOverlayProto:I OverlayInput:I OverlayService:I > oncar-20261220-remote.log`。
+- 状态注入：`ADB="$ADB" bash overlay-proto/scripts/switch-ui.sh mode hole|solid|hide`、`... skin day|night|auto`、`... sim ...`、`... profile ...`、`... clear`；具体字段按候选包脚本 `--help`/日志记录。
 
-## 3. 测试项（全部未实车，逐项勾选并留证；标【本轮不测】项不计入本轮）
+## 2. 元素清单 E01–E37（37 条，逐项填 期望 / 实测 / 证据）
 
-> **本轮只验收远端屏叠层**。主屏 vc173 与主副屏联动标记为 **「本轮不测，等远端屏通过后再排」**；下方标【本轮不测】项只保留备查，不得写主屏通过。
+| ID | 项 | 期望 | 实测 | 证据 |
+|---|---|---|---|---|
+| E01 | 时间 `hh:mm`（T0/导航） | 居中 2537、基线 152、100px；T0 与导航态时间正确、不缺字/不裁切 | 待测 | 待填 |
+| E02 | 时间副行（问候/日期+ETA/导航中） | 居中 2537、基线 220、25px；idle 问候/日期、导航中/ETA 副行正确 | 待测 | 待填 |
+| E03 | 模式标（中 36 / 英 16 / 微标 20） | 右对齐 `MODE_CX=1042`；中文基线 172 / EN 204 / 微标 71，完整不越 1042 | 待测 | 待填 |
+| E04 | `AVATR 06` 品牌标 | x1236、基线 74、15px、字距 .42、次色 | 待测 | 待填 |
+| E05 | 能耗标签/数值/单位 | 标签 1235/116/20；数值 1285/117/34；单位 1357/116/16；真实值或 `--` | 待测 | 待填 |
+| E06 | 能耗曲线（真实序列/占位） | x1235–1496、y180–208、线宽 2.2；按真实序列/占位 10 点核对（P0-3 重点） | 待测 | 待填 |
+| E07 | 能耗 footer（里程/续航） | x1235、基线 232、16px；光斑 1235–1496 y210–224；P0-3 不得出现「曲线占位」 | 待测 | 待填 |
+| E08 | 歌词主句 104 | 居中 2537、基线 152、104px；translateY 8→0 / 360ms 过渡 | 待测 | 待填 |
+| E09 | 下一句歌词 34 | 居中 2537、基线 210、34px、次色 | 待测 | 待填 |
+| E10 | 歌名（右翼 74 轨） | x3120、基线 74、22px、字距 .04、限宽 330 | 待测 | 待填 |
+| E11 | 歌手（歌名后 16px） | 歌名宽+12、基线 74、16px、次色×0.85；仅宽 <3440 才画（待定是否保留） | 待测 | 待填 |
+| E12 | 导航指令槽（微标签/箭头/距离） | bbox `[1553,56,1870,158]`；微标签 1553/74/20；箭头 1578–1622/82–150 3px；`m` 1870 右/152/20；距离 1850 右/152/88；距离分级按表 | 待测 | 待填 |
+| E13 | 微地图（网格+静态路线+起终点） | bbox `[1895,74,2299,208]`（406×135）；网格、静态路线、起终点可见 | 待测 | 待填 |
+| E14 | 导引（三条/一条） | 导航/共存 `[313,48,812,85]`；音乐 `[424,48,624,86]`（规格 `[429,49,620,83]`） | 待测 | 待填 |
+| E15 | 天气 W2（图标/天况名/室外温度/区间） | bbox `[3121,87,3414,221]`；图标 3120/80；天况名 3168/116/34；温度 3121/220/34；区间 3212/220/20 | 待测 | 待填 |
+| E16 | 气候组（设定温度/风量/5 柱） | bbox `[3481,92,3683,151]`；设定 3481/116/20 + 3535/116/34；风量 3482/148/20 + 3532/148/20；5 柱 x3591+20i w12 底151 | 待测 | 待填 |
+| E17 | 空气组（香氛/净化/PM2.5 点/AQI 轨/读数/等级） | bbox `[3721,97,3943,231]`；图标 3721/y96,128,190；香氛/净化 3749/116,148；AQI 轨 3721–3943 y182；读数 3749/210；光斑 3721–3921 y218–232；缺数 `--` | 待测 | 待填 |
+| E18 | 红绿灯 RGY 环+数字+三态标签 | 环心 781,72；右缘 802；标签基线 117；绿/红有数字、黄无数字；**idle 直接给 `light=` 也要出环** | 待测 | 待填 |
+| E19 | R 档大字 R + 缓行提示 + 微标 R | 提示 2537/96/25；R 2537/152/88 medium，scale .94→1；微标 R 20/71 | 待测 | 待填 |
+| E20 | 沉浸式态（仅当前句歌词+发丝线） | `imm` 仅保留当前句歌词（E08）+发丝线（F13），其余层收净；记录是否含 F26 氛围层 | 待测 | 待填 |
+| E21 | 充电态 CHG（全层收净） | `chg` 信息层/发丝线/灯环收净，仅保留底色+光场 | 待测 | 待填 |
+| E22 | L3 告警态（全层收净） | `l3` 全层收净（含 SR 复合元素与发丝线），仅底色+光场；不压 SR 可见区 | 待测 | 待填 |
+| E23 | 日夜皮 auto/manual | auto：`MODE_NIGHT_YES→night`、`NO→day`；手动优先；夜底 `#0A0C10` / 日底 `#E8EAEE` | 待测 | 待填 |
+| E24 | 缺数占位 `--` | NaN/未接显示 `--`，绝不显示 `0` / `NaN` / `null` | 待测 | 待填 |
+| E25 | 语音助手（在听/应答/波形柱） | 待定：规格主角位一行/微标签轨一行；记录候选包是否纳入及实际显示 | 待测 | 待填 |
+| E26 | 音乐封面 | 不做：核对不出现 | 待测 | 待填 |
+| E27 | 音乐进度条/时间码/电平柱 | 不做：核对不出现 | 待测 | 待填 |
+| E28 | 车速读数 | 不做：叠层不画车速，原车 SR 可见 | 待测 | 待填 |
+| E29 | 原车挡位 P/R/D 仪表 | 不做：叠层不画，原车 SR 自带 | 待测 | 待填 |
+| E30 | TSR 限速 | 仅信号：远端屏无坐标、无 UI（确认不出现） | 待测 | 待填 |
+| E31 | 刹车相关指示 | 不做：确认不出现 | 待测 | 待填 |
+| E32 | 转向/双闪指示 | 仅信号：远端屏无坐标/无 UI（确认不出现） | 待测 | 待填 |
+| E33 | ACC / NCA / ADAS 小标 | 仅信号：远端屏无坐标/无 UI（确认不出现） | 待测 | 待填 |
+| E34 | DMS 驾驶员监测 | 仅信号：远端屏无坐标/无 UI（确认不出现） | 待测 | 待填 |
+| E35 | 车门 6 门/近光/充电读取 | 仅信号：远端屏无坐标/无 UI（确认不出现） | 待测 | 待填 |
+| E36 | 接管请求（智驾退出/请接管） | 仅信号：远端屏无坐标/无 UI（确认不出现） | 待测 | 待填 |
+| E37 | 跟车时距 | 仅信号：远端屏无坐标/无 UI（确认不出现） | 待测 | 待填 |
 
-### 口径（本次更新，先对齐）
-- **洞内 ink**：可见 SR `220–803` **零 ink**；`803–1042` 黑边**允许模式标**；洞外 `x≥1042` 可见**背景 / 背景元素 / 光效**与信息层。
-- **solid**：整屏不透明底 + **完整正式 UI**（含光场/发丝线/HUD/灯环），不再是纯 (10,10,10) 安全基线。
-- **红绿灯环**：环心 `781,72`、右缘 `802`（墨框约 `[759,50,802,117]`），不越过 x=803；旧 1012/1042 作废。
-- **模式标**：`MODE_CX=1042`，大标基线 y=172（英文行 +32）、微标基线 y=71；右对齐接缝。
-- **灯光**：主屏 3D 按**单主光**（key，rim/hemi/fill/side 已撤）；车灯信号按单灯（近光开/关/自动），不做多灯。
-- 叠层目标 **24fps**（Choreographer 41.667ms）；屏刷新 60Hz；主屏 3D 目标 60fps。
-- 主屏两个调试入口（覆盖只活进程内存，点「恢复真信号」清除）：
-  - ① 右上角滑杆图标「调试」面板（`am start ... --ez openSettings true` 可直达）：驾驶模式 / 挡位 / 车速 / 充电 / 灯光（近光开/关/自动）/ 车门·尾箱·前备箱 / 7 开关 / 日夜皮 / 地图槽位 / 恢复真信号。
-  - ② 信号调试页：`adb -s R3258H241597 shell am start --user 12 -n com.avatar06.overview/com.avatar06.hmi.ui.debug.DebugActivity`（转向 左/右/双闪/关、智驾 NCA/ACC/DMS/关、导航 导航中/空闲、样例 注入氛围/座舱/里程）。
+## 3. 特效清单 F01–F29（29 条，逐项填 期望 / 实测 / 证据）
 
-### 3.1 solid / hole
-- [ ] `hole`：`ADB="$ADB" bash overlay-proto/scripts/switch-ui.sh mode hole` → 抓 `display 1`：
-  - 可见 SR `220–803` **零 ink**（与 `mode hide` 基线逐像素差=0）；`803–1042` 允许模式标墨迹，不越 x=1042；边界无羽化。
-- [ ] **背景 / 背景元素 / 光效**：`hole` 下 `x≥1042` 可见背景底色、背景元素（曲线/发丝线/弧光等）与光效（柔光/极光/光场）；不向 `220–803` 漏墨、不穿到 `803–1042`（模式标除外）。
-- [ ] `mode solid` / `hole` 切换时背景元素与光效不闪断/不残留；`holiday`/动态光效若开，记录帧表现。
-- [ ] `solid`：`switch-ui.sh mode solid` → 整屏不透明底 + 完整正式 UI（光场/发丝线/HUD/灯环可见），洞区也被底色铺满；记录 Android 12 alpha 实拍（旧模拟器 Android 13 限 0.80 不作准）。
-- [ ] `hide`：`switch-ui.sh mode hide` → 叠层窗口移除、`attached=false`、原厂 SR 恢复。
-- [ ] 可选：抓基线/`solid`/6 张 `hole` 用 `python3 probe/adb/check-hole.py --rect 0,0,1042,284 ...`（退出码 0/2/1；注意新口径下 803–1042 允许模式标，人工按本卡口径判读）。
-
-### 3.2 RGY 三态
-```bash
-ADB="$ADB" bash overlay-proto/scripts/switch-ui.sh sim light=green  light_sec=9 light_total=9
-ADB="$ADB" bash overlay-proto/scripts/switch-ui.sh sim light=yellow light_sec=9 light_total=9
-ADB="$ADB" bash overlay-proto/scripts/switch-ui.sh sim light=red    light_sec=9 light_total=9
-```
-- [ ] 三态环心 `781,72` / 右缘 `802` 不变；绿/红有倒计时数字，**黄灯无数字**；三态颜色正确、切换无残影/硬闪（记录实际过渡）。
-- [ ] **从 idle 直接给 `light=` 也要出环**：先 `switch-ui.sh clear`（不切 profile/档位），再 `switch-ui.sh sim light=green|yellow|red light_sec=9 light_total=9`，三态分别出环且有/无数字规则正确；无灯色时不落墨。
-- [ ] 实车红/黄/绿真实数据源未接，本节只验 SIM 渲染；真实信号列「未验」。
-
-### 3.3 l3 组合态
-```bash
-ADB="$ADB" bash overlay-proto/scripts/switch-ui.sh profile alert
-ADB="$ADB" bash overlay-proto/scripts/switch-ui.sh sim gear=R charging=true light=green light_sec=9
-ADB="$ADB" bash overlay-proto/scripts/switch-ui.sh clear
-```
-- [ ] 日志出现 `ui_init effective=l3` / `ui_transition ... to=l3`；信息层/发丝线/红绿灯全部收净，**仅保留常驻底色 + 驾驶模式光场**。
-- [ ] 优先级 `alert(l3) > chg > R > imm > 基础态`：l3 叠加 R/CHG/IMM/音乐/导航仍为 l3，不被覆盖；`clear` 后回原基础组合态，不卡死、无残留。
-- [ ] 记录 l3 与 `profile music` + `sim alert=true` 组合的过渡时间（应为线性 α 过渡，无整屏硬切）。
-
-### 3.3b `clear` 复位（gear / weather / energy / hvac）
-```bash
-ADB="$ADB" bash overlay-proto/scripts/switch-ui.sh sim gear=R
-# 再按包内支持方式注入 weather / energy / hvac 非默认值（样例或信号覆盖）
-ADB="$ADB" bash overlay-proto/scripts/switch-ui.sh clear
-```
-- [ ] `clear` 后日志 `sim_clear gear=...` 中 gear / weather / energy / hvac 全复位为空/默认，界面不残留 R 档高亮、天气卡、能耗曲线/数值、HVAC 温度/风量等旧值。
-- [ ] 先 `profile alert`/`chg`/`music` 再 `clear` 也能回到基础 idle，不卡在旧 profile、不残留 `locked` 键；继续正常接收真实信号。
-
-### 3.4 auto 日夜
-```bash
-ADB="$ADB" bash overlay-proto/scripts/switch-ui.sh skin auto
-$ADB shell cmd uimode night yes     # 或中控切深色；失败则用中控 UI，记录失败原因
-$ADB shell cmd uimode night no      # 或中控切浅色
-```
-- [ ] 日志/状态：`skinMode=auto`，`MODE_NIGHT_YES(2)→night`、`MODE_NIGHT_NO(1)→day`（不再反向）；夜底 `#0A0C10`、日底 `#E8EAEE`，切换后信息层颜色正确。
-- [ ] 手动 `skin day` / `skin night` 覆盖 auto 正常；`skin auto` 恢复跟随系统；光感/隧道未接，不验。
-
-### 3.5 【本轮不测】主屏日间对比度（等远端屏通过后再排）
-- 主屏调试面板（右上角滑杆图标「调试」；或先 force-stop 后 `am start ... --ez openSettings true`）→「日夜皮」切「日间 · 正极性」。
-- [ ] 主屏蒙层只压底图/场景，不遮 3D 车模；HUD 日间色（ink `#0A111E` / glass `#E8EAEE` / accent `#0A6F5C`）文字清晰、无低对比/压字/漏字。
-- [ ] 抓主屏截图并量对比度、记录实测值；主屏 `CarTheme.lightColors` 仍为占位（`TODO(light)`），日间色值未定稿/未实车校准，如实记「未验」不写通过。
-
-### 3.6 【本轮不测】主屏帧率（含 3D 基本态；等远端屏通过后再排）
-```bash
-$ADB shell am force-stop --user 12 com.avatar06.overview
-$ADB shell am start --user 12 -n com.avatar06.overview/com.avatar06.composelab.OverviewActivity --ez perf 1
-$ADB shell dumpsys gfxinfo com.avatar06.overview | head -40
-```
-- [ ] 3D 车模加载可见、无黑屏/崩溃；可自由拖动，松手不回弹、不被机位抢回；俯仰不穿地/不越顶。
-- [ ] 单主光观感：车身高光连续、暗侧不脏不过曝；无 rim/hemi/fill/side 多灯补光痕迹。
-- [ ] 灯光信号（按单灯）：右上角「调试」面板 → 灯光「近光开 / 近光关 / 自动」→ 3D `setLightMode(1/3/0)` 光束/状态对应；真车开/关近光复核，不扩多灯口径。
-- [ ] 记录 perf 面板/dumpsys 实测 fps、卡顿/掉档（DPR <44fps 降、≥54fps 升）；目标 60fps，实车基线先量，不写假数。
-
-### 3.7 【本轮不测】转向 / 双闪（主屏 HUD/联动；等远端屏通过后再排）
-- 实车打左/右转向、开双闪；或信号调试页 → 转向 左/右/双闪/关（见 §3 开头入口 ②）。
-- [ ] 主屏 HUD 左上 `◀ / ▶ / ◆` 与文字（左转 on / 右转 on / 双闪 on / 转向 关 / 转向 --）正确；1.5Hz 同相位闪烁（半周期 333ms，亮相位不熄灭成假关）。
-- [ ] 映射：`TurnWorkStatus` 1/3=左、4=右、8=双闪、0=灭；5/7 不猜；灯开关交叉校验/600ms 保持窗生效；无信号显示 `--`。
-- [ ] 叠层本版**无可见转向图形**（提案未实施），只记录日志/状态，不要按叠层失败记。
-
-### 3.8 【本轮不测】ACC / NCA（主屏 HUD/联动；等远端屏通过后再排）
-- 实车激活 ACC/NCA（或信号调试页 → 智驾 NCA / ACC / DMS / 关，见 §3 开头入口 ②）。
-- [ ] 主屏「巡航态 · ACC/NCA」卡：`ADAS=1 && NICA=10` → 「NCA 激活」；`ADAS=1 && ACC=3` → 「ACC 激活」；其余 `--`/未激活；原始值行 `ACC … · NCA … · DMS … · 时距 MISSING` 正确。
-- [ ] NICA 6/7、DMS 非 0 仅保留原值不猜；跟车时距恒 MISSING 明示；无信号 `--`。
-- [ ] 叠层无可见 ACC/NCA 小标（提案未实施），记录日志/状态即可。
-
-### 3.9 【本轮不测】氛围灯（主屏/联动；等远端屏通过后再排）
-- 实车改氛围灯颜色/亮度/模式/律动/自适应；或信号调试页 →「样例」→「注入氛围/座舱/里程」（入口 ②）。
-- [ ] 主屏右下「氛围 色… · 亮… · 模式… · 律动… · 自适应…」逐项更新；缺失显示 `--`。
-- [ ] 叠层底色低 α 染色（夜 ≤5%、日 ≤3.5%，按亮度 0–10 缩放），只染现有底色、不新增块/不遮 HUD；色号→RGB 为临时色环近似，未校色如实记录。
-- [ ] 记录 `ambientColour/Brightness/Mode` 原始值与实车灯光差异。
-
-### 3.10 【本轮不测】里程 / 能耗（主屏/联动；等远端屏通过后再排）
-- 实车读取或信号调试页「注入氛围/座舱/里程」样例（入口 ②）；叠层 `profile idle`/`nav` 看 footer 文本槽。
-- [ ] 主屏右下「里程 … · 小计 … · 电耗 … kWh/100km」与实车一致（样例：13986.0 / 小计 13943.6 / 21.1）；无数据 `--`。
-- [ ] 叠层能耗卡 footer 文本槽显示「里程 …km · 续航 …km」（几何不变）；记录文本宽度/截断/像素是否越界；曲线仍占位，不冒充历史序列。
-- [ ] `BATTERY_CURRENT_TRIP_AVERAGE_POWER_CONSUMPTION` 未上卡、AVG 键实时性未验，如实记录。
-
-### 3.11 【本轮不测】HVAC / 座舱（主屏/联动；等远端屏通过后再排）
-- 实车改温度/风量/AC/AUTO/香氛/净化/内循环/出风/扫风；或信号调试页「注入氛围/座舱/里程」样例（入口 ②）。
-- [ ] 主屏右下「座舱 左/右温度 · 风 · AC · AUTO · 香氛 · 净化 · 内循环 · 出风 · 扫风」逐项与实车一致，缺项 `--`。
-- [ ] 叠层气候/空气组（温度、风量柱、AC、离子/净化、AQI 轨）显示与缺失 `--`；AQI 换算无证据保持 `--`。
-- [ ] `HVAC_RECIRCULATION_MODE` 只透传 1/2 原始值，不硬判内外循环；记录实车原始值与 UI 对应。
-
-### 3.12 【本轮不测】导航（主屏/联动；等远端屏通过后再排）
-- 实车开始导航 / 退出导航；或信号调试页 → 导航「导航中 / 空闲」（入口 ②）。
-- [ ] 主屏导航卡：「导航卡 · 导航中/未导航/--」，副行「剩余 … · 用时 … · naviStatus …」；`-1` 哨兵显示 `--`，不读成 1；`naviStatus=0` 清空距离/用时。
-- [ ] 叠层进入/退出 nav 基础态（导引/指令槽/微地图）；5s 无新包退回 `--`；`navTurn/navRoad` 仅 SIM，实车缺失记 MISSING。
-- [ ] `MetaDataCallback / AdsHmiApp / RemoteScreen` 标签与日志格式复验并留样本；不一致记录待补解析，不现场猜。
-
-### 3.13 【本轮不测】doorBL（左后门；主屏/联动；等远端屏通过后再排）
-- 实车开/关左后门记录主屏 3D 左后门与日志；再用主屏右上角「调试」面板 → 调试覆盖 → 车门「左后门」开/关验证渲染路径（入口 ①）。
-- [ ] 主屏 3D `setPart('doorBL', 1/0)` 对应开合平滑（约 0.9s）、不抢镜头。
-- [ ] 实车真信号：`DOOR_DOOR_OPEN_STATUS_ROW2_LEFT` 当前 **MISSING**；若左后门无变化，记录日志/键缺失，不判通过、不猜用 `RearDoorOpenStatusLiveData`。
-- [ ] 叠层无车门可见元素，只记录日志/状态。
-
-### 3.14 【本轮不测】充电（主屏/联动；等远端屏通过后再排）
-- 实车插枪/拔枪；或叠层 `switch-ui.sh profile chg` / `sim charging=true`，主屏右上角「调试」面板 → 充电 开/关（入口 ①）。
-- [ ] 主屏 3D `setCharging(true/false)` 充电环/状态切换，**不自动绕车/不抢镜头**（本轮已去 `chargeOrbitStart/Stop`）。
-- [ ] 叠层 `effective=chg` 时信息层/发丝线/灯环收净，仅留底色+光场；500ms（5×100ms）防抖生效；`clear` 恢复。
-- [ ] 核实 `BATTERY_CHARGING_STATUS` 枚举 1..5（契约临时规则）、`BATTERY_AC_GUN_STATUS` 与电流门限；seed=8 非充电态；实车插枪后记录真实值与日志。
-
-### 3.14b overlay_fps 每 15s 周期日志
-- [ ] 启动/稳定运行后日志出现 `<overlay_frame_probe_start frames=48 period_s=15 target=24fps`，之后每约 **15s** 打一条 `overlay_fps frames=… fps=… avg_ms=… p50_ms=… p95_ms=… max_ms=… dropped_window=… dropped_total=… target=24fps frame_index=… probe=…`。
-- [ ] 连续至少 4 条周期日志：`fps≈24`、`p95_ms≤50`、`max_ms≤58`、`dropped_total` 不持续增长；记录每条时间戳间隔（14–16s），`probe=1` 仅启动预热，`probe=0` 为周期统计。
-
-### 3.15 息屏 / 亮屏（本轮只验叠层/原厂 SR；主屏 3D 恢复本轮不测）
-- 中控熄屏再亮屏（或 `$ADB shell input keyevent 26`），保持主屏 + 叠层 + 原厂 SR 运行。
-- [ ] 叠层 `overlay_frame_loop_pause reason=screen_off` 后亮屏能恢复、时间/灯环/状态继续刷新；无重复窗口/无残影/无黑屏。
-- [ ] 【本轮不测】主屏 3D 回前台正常恢复渲染与帧率，不崩不卡；记录恢复耗时（等远端屏通过后再排）。
-
-### 3.16 10 分钟长稳（本轮验叠层 + 原厂 SR；主屏/联动长稳另排）
-- 主屏 3D + 叠层 + 原厂 SR 同跑 **≥10 分钟**（建议 30 分钟），记录起止时间、电量/温度。
-- [ ] `overlay_fps` 每 15s 周期日志完整（10 分钟约 40 条），尾段 `p95_ms≤50 / max_ms≤58 / dropped_total=0`（叠层目标 24fps）。【本轮不测】主屏 fps 不持续劣化（主屏/联动另排）。
-- [ ] 无崩溃/ANR（`$ADB logcat -d -s AndroidRuntime:E` 无本包栈）、无重复窗口、内存无持续上涨（`dumpsys meminfo` 起止对比）。
-- [ ] 期间至少做一次 `mode` 切换与一次息屏/亮屏，恢复后仍稳定。
+| ID | 项 | 期望 | 实测 | 证据 |
+|---|---|---|---|---|
+| F01 | z0 夜/日底色 | 夜 `#0A0C10`、日 `#E8EAEE`，全高覆盖 | 待测 | 待填 |
+| F02 | z0 氛围灯低α染底 | 夜 ≤5% / 日 ≤3.5%，色号→RGB 临时近似；记录是否校色 | 待测 | 待填 |
+| F03 | z0 三道极光 | 3 道 `(1760,104,520×118,-16)` 等；夜 α .090–.110；日需明显可见（P0-2） | 待测 | 待填 |
+| F04 | z0 地平线光带 | 柔光 `(2537,190,1450×26)` + 亮线 y187.5–189.5；夜/日均可见 | 待测 | 待填 |
+| F05 | z0 湿地面镜像（只反光场） | y192–284 渐变 + 2 柔光 + 4 湿纹；只反光场，夜/日可见 | 待测 | 待填 |
+| F06 | z0 柔光场（舞台/地平/镜像） | `drawSoftGlow` 椭圆径向渐变；夜/日 α 按候选规格可见 | 待测 | 待填 |
+| F07 | z1 量程刻度 x1496–2536 | x1496–2536、步长 40、底线 y171、短 h7/长 h14；夜白 11%/22%，日墨色可读 | 待测 | 待填 |
+| F08 | z1 光流 | 2 条带 y132/168、高 4、宽 440、120px/s；夜 α .11，日可见 | 待测 | 待填 |
+| F09 | z1 光斑 | 4 处椭圆 `(1700,196,250×32)` 等；夜 α .055–.09，日可见 | 待测 | 待填 |
+| F10 | z1 模式涟漪（舞台） | 中心 `(2537,132)` rx260/430/620 ry58/96/136；记录与旧环心位置口径 | 待测 | 待填 |
+| F11 | z1 速度线 | 5 条 y=80+32i，长 420+80i；`speedKph≥20` 渐显 | 待测 | 待填 |
+| F12 | z1 闪电 | 按规格/候选实现核对：事件触发、布局、时长；无则记「缺失」 | 待测 | 待填 |
+| F13 | 发丝线核心（y172 / 1px / 40px 淡入 / nav 断槽） | x1042–3944、y172、1px；x1042 起 40px 淡入；nav 断 1886–2307 | 待测 | 待填 |
+| F14 | 发丝外发光 | 两层竖向渐变；夜 mix(fieldTint,#CDEBFF,.6)；半径夜 7+20·sp / 日 8+16·sp；峰值 α 夜 .42·strength / 日 .34·strength | 待测 | 待填 |
+| F15 | 发丝发光随速度（0→120km/h） | `sp=clamp(speedKph/120,0,1)`；静止基础可见（日 .85 / 夜 .78）；strength=base+0.65·sp | 待测 | 待填 |
+| F16 | 字体发光·模式标 | 夜 blur 10/7/9 α .54/.40/.52；日 blur 7/5/6 α .40/.30/.38；记录是否落白名单 | 待测 | 待填 |
+| F17 | 字体发光·挡位/READY | READY 夜 α.55/blur8、日 .38/5；挡位夜 .48/8、日 .34/5；R 夜 .50/12、日 .36/9 | 待测 | 待填 |
+| F18 | 字体发光·关键数字 | 时间 14/10 α.44/.34、距离 12/9 α.44/.34、能耗/温度 9/6 α.38/.28；记录白名单外项 | 待测 | 待填 |
+| F19 | 驾驶模式标附近光效（柔光+光带+呼吸） | 柔光 `(1004,158,180×64)`（微标 78/115×34）+ 光带 `(1130,172.5,380×24)` + 1.5px 线 x900–1560；3.6s 呼吸 .74±.26；裁剪 x≥803 | 待测 | 待填 |
+| F20 | 驾驶模式切换色晕/峰值过渡 | 峰值色晕 `rgb(244,136,88)` α≤0.35，120ms 上/280ms 下；切换不得硬切 | 待测 | 待填 |
+| F21 | 日间背景纹理/光效可见性（含候选薄雾） | 整片薄雾 `(44,84,118)` α .075→.115→.060；日间背景样区 ≥6DN 需可见（P0-2） | 待测 | 待填 |
+| F22 | 夜间接缝渐变（803–1042 + 1042–1162 淡入） | 803–1042 `(8,10,11)` 平到 52% 再线性到 `ambientBg`；1042–1162 淡入；日间起点 `#E8EAEE`（记录日旧色修正） | 待测 | 待填 |
+| F23 | 上电序列（AVATR 06/READY/夜路有光 2.0s） | 48 帧@24fps（2.0s），8 帧淡入/保持/10 帧淡出；居中 2537：AVATR 06 y82 15px、READY y150 56px、夜路有光 y204 20px | 待测 | 待填 |
+| F24 | 常驻 READY 小标 | x1058、基线 76、15px、字距 .22；`in.ready` 显示；l3/chg/R 隐藏 | 待测 | 待填 |
+| F25 | P/D/N 挡位小标 + 挂档弹入 250ms | x1058、基线 122、34px、模式色；挡位变化 6 帧@24fps，scale .86→1.0 | 待测 | 待填 |
+| F26 | 沉浸式氛围层（地轨光晕带/轻暗晕/32 粒子） | 区域 x1216–2816；光晕 `(2016,202,680×34)`；暗晕 `(2016,128,580×46)` α≤.10（k .90±.03）；32 粒子（种子 20261216）；α_bright=.18·fade·M | 待测 | 待填 |
+| F27 | 背景随油门/加速度强度（SURGE 成片） | 不做：确认不接、不出现 | 待测 | 待填 |
+| F28 | 遮挡轻压 0.90±0.03（信息层背后底板压暗） | 信息层背后 z0/z1 底板统一 ×0.90±0.03；发丝线在物后断开 | 待测 | 待填 |
+| F29 | 灯环亮弧柔光（shadowBlur 14） | 亮弧 blur 14（夜允许、日应 0）；记录环柔光是否出现 | 待测 | 待填 |
 
 ## 4. 回滚五步（测试结束必须执行）
 
 1. **叠层 HIDE**：`ADB="$ADB" bash overlay-proto/scripts/switch-ui.sh mode hide`（或广播 `--es mode hide`），确认 `attached=false`。
 2. **还原叠层包**：`ADB="$ADB" bash overlay-proto/scripts/restore-oncar.sh 12`（HIDE + force-stop + `appops ... default` + 撤销 `READ_LOGS`）；无脚本时手工补跑同样命令。
-3. **停主屏与 cluster**：`adb -s R3258H241597 shell am force-stop --user 12 com.avatar06.overview`；撤销主屏 `READ_LOGS`、`SYSTEM_ALERT_WINDOW` 设回 `default`；如开过无障碍则恢复原值。
-4. **确认清场**：`appops get` 两包均回 `default`；`dumpsys window windows | grep -iE 'avatar06|overlay'` 远端屏无残留叠层；`ps -A | grep avatar06` 无进程；原厂 SR 正常。
-5. **回退基线包（如需）**：卸载新包（`adb -s R3258H241597 uninstall --user 12 com.avatar06.overlay` / `com.avatar06.overview`，被拦则车机应用管理卸载），用 HDB 直装保留的旧基线包（overlay 49,541 B / `4576a3a0…`；主屏 vc172 38,925,197 B / `d84906ec…`；若车上原为 vc367 则恢复 vc367），重启复验。
+3. **停止残留进程**：`adb -s R3258H241597 shell am force-stop --user 12 com.avatar06.overlay`；`appops get` 回 `default`。
+4. **确认清场**：`dumpsys window windows | grep -iE 'avatar06|overlay'` 远端屏无残留叠层；`ps -A | grep avatar06` 无进程；原厂 SR 正常。
+5. **回退基线包（如需）**：卸载候选包（`adb -s R3258H241597 uninstall --user 12 com.avatar06.overlay`，被拦则车机应用管理卸载），HDB 直装回旧 `remote-ddcf13de`（57,794 B / `ddcf13de…`）或车上原版；重启复验。
 
-## 5. 已知未验 / 风险（不得写成通过）
+## 5. 已知未验 / 风险
 
-- **未实车**：两包均未实车安装/未起模拟器；叠层 `remote-ddcf13de`（57,794 B / `ddcf13de…`）未实车验证，无车机截图/像素/长稳证据；主屏 vc173 与主副屏联动**本轮不测，等远端屏通过后再排**，不得写主屏通过。
-- 车上可能存在 **vc367 / 2.31.78**（另一线更新版本），务必先记录；本卡基线是 vc173/2.31.73，不要混用版本线。
-- 红绿灯真实信号、天气、歌词、红/黄/绿实时数据源仍未接（仅 SIM）；TSR 用户跳过、刹车未采、跟车时距 MISSING。
-- 转向箭头、ACC/NCA 小标在叠层仅到映射/日志，**无可见绘制**（提案未实施）；`doorBL` 真信号 `DOOR_DOOR_OPEN_STATUS_ROW2_LEFT` MISSING；导航实车标签/格式、`navTurn/navRoad` 未验。
-- 充电 `BATTERY_CHARGING_STATUS` 1..5 枚举为临时规则；氛围灯色号→RGB 为临时色环近似未校色；HVAC 内循环 1/2 语义未硬映射；AQI 无换算；主屏 `CarTheme.lightColors` 为占位，日间对比度未定稿。
-- 3D 单主光/自由镜头/充电不绕车仅 headless SwiftShader 验证，真车 WebGL2/KTX2、GPU 帧率、冷启、内存/温度未验；主屏日间蒙层 `DAY_SCRIM_ALPHA` 色值未实车校准。
-- `am start --display 1 -S` 被 `DisplayControlPolicy` 拦 `result=102`，`move-stack` 回退约 5.1s 瞬态并重建 SR；安全层（倒车/告警/转向弹层）层级、叠层触摸穿透、开机自启/默认 HOME、重启权限保持、10m 长稳与息屏恢复均未验。
-- overlay transfr 链接为短期地址（到 2026-12-27 10:03 北京时间），**长期 GitHub Release 链接待补**；拿到后替换本卡 §0 链接。
-- 叠层新包重点未验：背景/背景元素/光效在实车 display 1 的像素/亮度层级、`clear` 后 gear/weather/energy/hvac 复位、`overlay_fps` 15s 周期日志实测、HDB 后 `base.apk` sha/lastUpdateTime 校验、`am display move-stack` 窗口校验均未实车。
+- **未实车**：本轮候选 overlay 包尚未提供（链接/sha 待补），66 条均为待测；不得把 PR #30 矩阵中的 R2 历史结果或候选 WIP 结果当作本轮候选包通过。
+- 本轮明确**不测主屏、联动、10 分钟长稳**，不写主屏/联动通过。
+- 实车 `am start --display 1 -S` 被 `DisplayControlPolicy` 拦 `result=102`，必须 `am display move-stack`（约 5.1s 瞬态、重建原厂 SR）并校验实际窗口在 display 1 / 4032×284。
+- HDB 安装后必须核对 `base.apk` sha256 与 `lastUpdateTime`；覆盖安装会重置 appops/READ_LOGS。
+- 待补候选包若包含 PR #30 列出的 P0/P1 修复（E06/E07/F03–F09/F14–F26/F28/F29 等），逐项以本卡「实测/证据」为准；未测项记 `未验`，不得默认通过。
+- 候选包长期 GitHub 链接待补；transfr 临时链接到期后需替换。
