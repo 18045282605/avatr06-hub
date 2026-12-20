@@ -1,5 +1,7 @@
 # 远端屏第一轮探测卡 · 2026-12-20（cardwall201-diag 候选）
 
+> **配套手册（先读）**：本目录 [`20261220-local-test-ai-handbook.md`](./20261220-local-test-ai-handbook.md) —— 本地测试 AI 的人设 + 资料库（工作方式 / 角色边界 / 当前基线 / 已知结论 / 接口矩阵 / 首日清单 / 回报格式 / 禁止项）。手册与测试卡、元素对照表同为探测包内文件、同级存放；**本卡只写执行项，背景与判据以手册为准**。
+
 ## 测试 AI 的工作方式（带脑子）
 
 1. **每步先看现状/日志/截图，再说判断和下一步**；不要照卡从头跑到尾。
@@ -338,6 +340,7 @@ $ADB logcat -b all -d | grep -E 'InvalidDisplayException|overlay_attach_try|over
 
 ## 5. 66 条对照表（引用，不另写一份）
 
+- 探测包同级文件：`20261220-install-card.md`（本卡）、`20261220-local-test-ai-handbook.md`（测试 AI 手册）、`element-comparison-table.md`、`element-comparison-table.csv`。
 - 探测包内文件：`element-comparison-table.md`、`element-comparison-table.csv`（来源 hub PR #30 commit `3f0973e`；文件名保持不变，与本 PR 内文件逐字节一致）。
 - 校验：`element-comparison-table.md` 20,886 B / sha256 `ea1e568b693247b818fb19d456574179943fd5777a65bd050b5bcd86f38cb84d`（git blob `9317f1ff046b4b806c9eaddd3aa42bc73b47537b`）；`element-comparison-table.csv` 17,356 B / sha256 `8b90ab1a6a7c31b429230ad33d3462b9003abf7996b359d790d8190321b23c54`（git blob `4085ff65c591ee1a85cfedbfdf30c370cb81193d`）。
 - 66 条统计：做 47 / 不做 9 / 仅信号 7 / 待定 3；P0 1 / P1 5。
