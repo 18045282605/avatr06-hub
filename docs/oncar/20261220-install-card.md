@@ -12,7 +12,7 @@
 | 项 | 值 |
 |---|---|
 | 当前候选包（overlay） | `sr-overlay-proto-debug-20261220-authattach-diag-candidate.apk` |
-| 大小 / sha256 | **111,042 B** / `02bfa2a73090e3a8d0d8eb1c4ff3e7b3cc2acaad6d01d449119c948b975d1bda`（完整 sha256 以 overlay 的 v3 测试卡为准；已下载复核大小/sha 一致） |
+| 大小 / sha256 / MD5 | **111,042 B** / `02bfa2a73090e3a8d0d8eb1c4ff3e7b3cc2acaad6d01d449119c948b975d1bda` / `43e41452342d992636237f8906db6c0c`（完整校验值已确认；已下载复核一致） |
 | 链接 / 到期 | https://transfr.one/6b30d96a-16/sr-overlay-proto-debug-20261220-authattach-diag-candidate.apk?raw=1<br>到期 **2026-12-27 17:24:58（北京时间；UTC 2026-12-27T09:24:58Z）**；长期 GitHub 链接待补 |
 | 备注 | **候选包、未实车**；第一轮只做 A/B + 附带 logcat 对照 |
 
@@ -46,7 +46,7 @@
 | 项 | 值 |
 |---|---|
 | 当前候选包（overlay，未实车） | `sr-overlay-proto-debug-20261220-authattach-diag-candidate.apk` |
-| 大小 / sha256 | **111,042 B** / `02bfa2a73090e3a8d0d8eb1c4ff3e7b3cc2acaad6d01d449119c948b975d1bda`（完整 sha256 以 overlay 的 v3 测试卡为准） |
+| 大小 / sha256 / MD5 | **111,042 B** / `02bfa2a73090e3a8d0d8eb1c4ff3e7b3cc2acaad6d01d449119c948b975d1bda` / `43e41452342d992636237f8906db6c0c`（完整校验值已确认） |
 | 链接 / 到期 | https://transfr.one/6b30d96a-16/sr-overlay-proto-debug-20261220-authattach-diag-candidate.apk?raw=1<br>到期 **2026-12-27 17:24:58（北京时间；UTC 2026-12-27T09:24:58Z）**；长期 GitHub 链接待补 |
 | 备注 | **候选包、未实车**；第一轮只做 A/B + 附带 logcat 对照；cardwall / HMI 3D 为三路 logcat，非隐藏真接口；唯一额外真实通道 `content://com.avatr.extendreev.ExtendreevProvider`（增程器） |
 | 上一候选（realsignal，已实车判读 FAIL/部分 FAIL，不签收） | `sr-overlay-proto-debug-20261220-realsignal-candidate.apk`，90,562 B，sha256 `b5b8d627cd6f4536f3770c23ea855a3805c7845ec8233f4d3e64a6270608d288`；链接 https://transfr.one/6b30ca7c-bf/sr-overlay-proto-debug-20261220-realsignal-candidate.apk?raw=1 （到期 2026-12-27 16:21:16 北京时间） |
@@ -65,12 +65,14 @@
 ADB="adb -s R3258H241597"
 $ADB shell am get-current-user     # 期望 12
 $ADB shell ls -l /data/local/tmp/directinstallhdb.dex
-# 先校验本地大小 111,042 B 与 sha256 02bfa2a7…b975d1bda，再 HDB 直装
+# 安装前本地校验：体积 111,042 B；sha256 02bfa2a73090e3a8d0d8eb1c4ff3e7b3cc2acaad6d01d449119c948b975d1bda；MD5 43e41452342d992636237f8906db6c0c
+sha256sum sr-overlay-proto-debug-20261220-authattach-diag-candidate.apk
+md5sum sr-overlay-proto-debug-20261220-authattach-diag-candidate.apk
 $ADB push sr-overlay-proto-debug-20261220-authattach-diag-candidate.apk /data/local/tmp/sr-overlay-proto-debug-20261220-authattach-diag-candidate.apk
 $ADB shell "CLASSPATH=/data/local/tmp/directinstallhdb.dex app_process /system/bin DirectInstallHdb5 /data/local/tmp/sr-overlay-proto-debug-20261220-authattach-diag-candidate.apk 12"
 $ADB shell dumpsys package com.avatar06.overlay | grep -E "versionCode|versionName|lastUpdateTime"
 P=$($ADB shell pm path --user 12 com.avatar06.overlay | sed 's/^package://; s/\r$//')
-$ADB shell sha256sum "$P"    # 必须等于 02bfa2a7…b975d1bda
+$ADB shell sha256sum "$P"    # 安装后核对车机 base.apk：必须等于 02bfa2a73090e3a8d0d8eb1c4ff3e7b3cc2acaad6d01d449119c948b975d1bda
 $ADB shell appops set --user 12 com.avatar06.overlay SYSTEM_ALERT_WINDOW allow
 $ADB shell pm grant --user 12 com.avatar06.overlay android.permission.READ_LOGS
 $ADB shell appops get --user 12 com.avatar06.overlay SYSTEM_ALERT_WINDOW
