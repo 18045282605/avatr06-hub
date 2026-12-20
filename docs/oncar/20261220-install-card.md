@@ -1,19 +1,32 @@
-# 远端屏本轮测试卡 · 2026-12-20（自动 attach + 真实信号硬验收 · 手动联调保留 · 66 条对照引用）
+# 远端屏实车判读与下一轮接口探测卡 · 2026-12-20（realsignal 候选）
 
-> **状态：未实车。** 本卡是待执行清单，不是通过结论；每步须实车核对并填「实测 / 证据」后才有效。  
+> **状态：已实车判读——FAIL / 部分 FAIL，不签收。** 本卡记录本轮实车改判与下一轮接口探测清单。  
 > **本轮两项硬验收：H1 自动 attach；H2 真实信号读取。视觉 66 条不重跑**（对照表仍用探测包内 `element-comparison-table.md` / `.csv`）；R4 视觉回归保留作参考。  
 > **手动联调节保留**（冷启动 → 上电/READY → 挂挡 → 驾驶模式 → 灯/门/充电 → 导航/空调/氛围/里程 → 语音唤醒）；**只远端屏**；**主屏、联动、10 分钟长稳仍不测**。  
 > 车机：`R3258H241597`，Android 12 / API 31，活跃 user **12**；远端 `display 1` **4032×284 @ 60Hz**；判定：`PASS` / `FAIL` / `差异` / `未验` / `待定`。  
 > 真实信号源标签：**`LIVE`** = 真实实时信号；**`BUFFER`** = 真实缓存/保持/事件窗；**`SIM`** = 调试页 SIM 注入（必须带角标）；**`MISS`** = 未接/超时/无源/`--`。每步调试页截图并标注。
 
-## 0. 候选包（realsignal）与参考基线
+## 本轮实车改判（2026-12-20）
+
+| 项 | 判读 | 实测事实 | 下一步 / 证据要求 |
+|---|---|---|---|
+| **H1 自动 attach** | **FAIL（不签收）** | 连续 **10 次 `InvalidDisplayException`**；只能手动 `move-stack` 才上屏 | **不能算通过**；测试卡必须抓完整异常栈 + `overlay_attach_try` / `overlay_attach_fail` 日志；**修好前不签收**；人工 `move-stack` 仅兜底 |
+| **H2 真实信号** | **部分 FAIL** | 仅 **5 类实时**：挡位、车速、风量、氛围、续航；**READY、驾驶模式、四门、充电、近光、转向、空调温度**为缓存/未接；`gear=D` 读到但屏上 `DRIVE` 是驾驶模式未接的英文占位 | 调试页逐项标 `LIVE/BUFFER/SIM/MISS`；刹车不测，只测 READY + 车速；先跑车机真实接口探测（见下节） |
+| **auto 日夜** | **FAIL** | 代码写死 **day**，不跟实车 | 改为跟随真实原车日夜信号；修复后复验 |
+| **视觉：日间时钟右后** | **差异/FAIL** | 右后暗降约 **23DN** | 记录样区/截图；修复后复验 |
+| **视觉：日间 SR 接缝** | **差异/FAIL** | x=803 硬接缝约 **24.4DN**；应在 `DRIVE` 左侧约 **x=965** 做渐变 | 记录 x=803 / x=965 剖面；修复后复验 |
+| **视觉：夜间 SR 接缝** | **差异/FAIL** | x=803 白→黑硬跳约 **224DN** | 夜间接缝渐变修复后复验 |
+
+**下一轮范围（只先跑两件）**：**车机真实接口探测**（见「车机真实接口探测」节）+ **H1 attach 日志/栈**；**不跑元素 66、不跑 10 分钟长稳**；主屏/联动仍不测；修好前不签收。
+
+## 0. 候选包（realsignal，已实车判读 FAIL/不签收）与参考基线
 
 | 项 | 值 |
 |---|---|
 | 本轮候选包（overlay） | `sr-overlay-proto-debug-20261220-realsignal-candidate.apk` |
 | 候选包大小 / sha256 | **90,562 B** / `b5b8d627cd6f4536f3770c23ea855a3805c7845ec8233f4d3e64a6270608d288` |
 | 候选包链接 / 到期 | https://transfr.one/6b30ca7c-bf/sr-overlay-proto-debug-20261220-realsignal-candidate.apk?raw=1<br>到期 **2026-12-27 16:21:16（北京时间；UTC 2026-12-27T08:21:16Z）**；长期 GitHub 链接待补 |
-| 候选包备注 | **候选包、未实车**；自动 attach、日夜主题、天气、能耗曲线、MediaSession 媒体/歌词**已接**；**语音唤醒仍未找到真实入口**（按 §2.3 留原始取证） |
+| 候选包备注 | **候选包，已实车判读 FAIL/部分 FAIL，不签收**；备注称自动 attach、日夜主题、天气、能耗曲线、MediaSession 媒体/歌词已接；**实测 H1 FAIL、H2 部分 FAIL、auto 日夜 FAIL**；语音唤醒仍未找到真实入口 |
 | 上一候选（manualdebug，保留作参考） | `sr-overlay-proto-debug-20261220-manualdebug-candidate.apk`，78,274 B，sha256 `02d5420b15b2607484b3c6786f72acefd5a15ac132ef2cde2f93a9640b6d92f0`；链接 https://transfr.one/6b30be28-d2/sr-overlay-proto-debug-20261220-manualdebug-candidate.apk?raw=1 （到期 2026-12-27 15:28:40 北京时间） |
 | 保留参考：R4 视觉回归基线 | `sr-overlay-proto-debug-20261220-r4fix-candidate.apk`，65,986 B，sha256 `7993733386ae6daa3c77ec58162b2bd20fe99001b907203ba94d51799d7dbf71`（R4 视觉回归保留作参考） |
 | 历史基线（仅留档） | R3FIX `e074f9a8…`（8 PASS / 2 FAIL）；`pr30-candidate` 65b40751…（R3：57 PASS / 6 差异 / 2 FAIL / 1 未验） |
@@ -51,15 +64,27 @@ $ADB shell am broadcast --user 12 -n com.avatar06.overlay/.ControlReceiver -a co
 
 ## 2. 两项硬验收（视觉 66 不重跑）
 
-### 2.1 H1 自动 attach（冷启动 / 重启不手动 am start）
+### 2.1 H1 自动 attach（本轮 FAIL，修好前不签收）
+
+> **本轮实车结果：FAIL。** 连续 **10 次 `InvalidDisplayException`**，手动 `move-stack` 才上屏；不能算通过，修好前不签收。必须抓：完整异常栈 + `overlay_attach_try` / `overlay_attach_fail` 日志（时间、PID、displayId、调用栈）；抓取命令见「车机真实接口探测」节。
 
 | 编号 | 验收场景 | 操作 / 判定 | 期望 | 实测 | 证据 |
 |---|---|---|---|---|---|
-| H1-1 | 冷启动自动 attach | 整机熄火/断电后冷启动；**不执行 `am start`、不跑 `start-oncar.sh`**，等待车机起完 | 叠层自动出现在 `display 1`：`APPLICATION_OVERLAY`、4032×284；记录 key-on→attach 时间与 `overlay_attach` 日志；**无人工启动步骤** | 待测 | 待填（窗口 dump + `overlay_attach` 日志） |
-| H1-2 | 重启自动 attach | `$ADB reboot` 或中控重启；重启后**不手动 `am start`**，等待系统起完 | 同上：自动上 `display 1` 4032×284；记录重启→attach 耗时、窗口校验（`dumpsys window windows`）与日志 | 待测 | 待填（window dump + logcat） |
-| H1-3 | 失败取证与兜底 | 若 H1-1/H1-2 未自动 attach：**先抓日志** `$ADB logcat -d \| grep -E 'overlay_attach\|DisplayControlPolicy'`；记录 `dumpsys activity/window`；再决定人工兜底 | 自动 attach 失败即记 **H1 FAIL**；抓齐 `overlay_attach` / `DisplayControlPolicy` 日志；人工执行 `am display move-stack` **只能作兜底**（记录前后状态），不得把兜底成功写成自动 attach 通过 | 待测 | 待填（失败日志 + 兜底记录） |
+| H1-1 | 冷启动自动 attach | 整机熄火/断电后冷启动；**不执行 `am start`、不跑 `start-oncar.sh`**，等待车机起完 | 叠层自动出现在 `display 1`：`APPLICATION_OVERLAY`、4032×284；无人工启动步骤 | **FAIL**（连续 10 次 `InvalidDisplayException`；手动 `move-stack` 才上屏） | 待附（完整异常栈 + `overlay_attach_try` / `overlay_attach_fail` 日志） |
+| H1-2 | 重启自动 attach | `$ADB reboot` 或中控重启；重启后**不手动 `am start`**，等待系统起完 | 同上：自动上 `display 1` 4032×284（修复后复验） | **FAIL**（同 H1-1；修复前不签收） | 待附（window dump + 栈/日志） |
+| H1-3 | 失败取证与兜底 | 若 H1-1/H1-2 未自动 attach：**先抓栈和日志** `$ADB logcat -b all -d > attach-full.log`，再 `grep -E 'InvalidDisplayException\|overlay_attach_try\|overlay_attach_fail\|DisplayControlPolicy'`；记录 `dumpsys activity/window`；再决定人工兜底 | 自动 attach 失败即记 **H1 FAIL**；必须抓完整 `InvalidDisplayException` 栈 + `overlay_attach_try` / `overlay_attach_fail` 日志；人工 `am display move-stack` **只能作兜底**，不得写成自动 attach 通过；**修好前不签收** | 已触发 FAIL | 待附（完整栈 + `attach-full.log` / `attach-grep.log` + 兜底记录） |
 
-### 2.2 H2 真实信号读取（调试页截图，每步标 LIVE/BUFFER/SIM/MISS）
+### 2.2 H2 真实信号读取（本轮部分 FAIL）
+
+**本轮实车判读（部分 FAIL）**
+
+| 类别 | 本轮实车结果 |
+|---|---|
+| 真实实时（5 类） | **挡位、车速、风量、氛围、续航** |
+| 缓存 / 未接 | **READY、驾驶模式、四门、充电、近光、转向、空调温度**（调试页按实际标 `BUFFER` / `MISS`） |
+| 占位问题 | `gear=D` 已读到，但屏上 **`DRIVE` 是驾驶模式未接的英文占位**；不得把 `DRIVE` 当作真实驾驶模式通过 |
+
+> 调试页截图，每步标 `LIVE/BUFFER/SIM/MISS`；以下 R1–R7 字段定义与证据要求保留（下一轮先做接口探测，不重跑元素 66/长稳）。
 
 > 必须使用真实车端动作；每项在调试页截图，并在「信号源」列/证据里明确标 `LIVE` / `BUFFER` / `SIM` / `MISS`（定义见卡首）。SIM 仅作对照，不能代替真实动作记 PASS。**刹车不测；车辆动态只测 READY + 车速。**
 
@@ -69,7 +94,7 @@ $ADB shell am broadcast --user 12 -n com.avatar06.overlay/.ControlReceiver -a co
 | R2 | 媒体 / 歌词（星河屏 `com.example.galaxylyrics`） | 确认包/拉 APK（按 §2.3），实际播放/切歌/滚动歌词 | 歌名/歌手/主句/下一句歌词真实更新，来源为星河屏（MediaSession）；SIM 不能代替真实播放 | 待标 | 待测 | 调试页截图 + 媒体截图 + **galaxy APK/dumpsys + `galaxy-full.txt`/`galaxy-grep.txt`** / 待填 |
 | R3 | 天气 | 实车真实天气动作/刷新车端天气 | 天况/温度/区间真实更新，缺数 `--`；不得用 SIM 冒充真实源 | 待标 | 待测 | 调试页截图 + 屏幕截图 / 待填 |
 | R4 | 能耗曲线 | 实车行驶/真实能耗数据积累后查看曲线/里程/续航 | 真实序列可见或按规则隐藏；不得显示假占位曲线；无真实序列标 MISS/未验 | 待标 | 待测 | 调试页截图 + 截图 / 待填 |
-| R5 | 日夜 | 实车真实动作切日/夜（灯光/自动大灯/环境等，不以 shell/SIM 单独代替） | auto 跟随真实原车日夜；无原车信号默认 day；记录来源与切换结果 | 待标 | 待测 | 调试页截图 + 日夜截图 / 待填 |
+| R5 | 日夜 | 实车真实动作切日/夜（灯光/自动大灯/环境等，不以 shell/SIM 单独代替） | **本轮 FAIL：代码写死 day，不跟实车**；修复后 auto 跟随真实原车日夜，无原车信号默认 day；记录来源与切换结果 | 待标 | **FAIL（写死 day）** | 调试页截图 + 日夜截图 / 待附 |
 | R6 | 导航（**必须开导航**） | 实车设目的地并**实际开启导航**（必须导航中，不能 idle/SIM 代替） | 指令/微地图/剩余/ETA 真实更新；发丝线智绘地图处连续；来源标 LIVE/BUFFER/SIM/MISS | 待标 | 待测 | 调试页截图 + 导航截图 / 待填 |
 | R7 | READY + 车速（刹车不测） | 实车上电 READY 与安全条件下真实车速变化 | READY 与车速真实更新；**刹车不测**；调试页逐项标来源 | 待标 | 待测 | 调试页截图 + 车速截图/log / 待填 |
 
@@ -86,7 +111,53 @@ $ADB shell am broadcast --user 12 -n com.avatar06.overlay/.ControlReceiver -a co
 
 > H2 判定：至少逐项核对 R1–R7 的真实动作、来源标签与调试页截图；语音唤醒只做原始探测、未实车确认前不判 PASS；任一必需真实项无证据记 `未验/MISS`，不得用 SIM 或历史结果替代。
 
-## 3. 手动联调步骤保留（每步填 期望 / 实测 / 证据）
+## 车机真实接口探测（下一轮先跑）
+
+> **下一轮先跑本节 + H1 attach 日志/栈**；**不跑元素 66、不跑 10 分钟长稳**；主屏/联动不测。车机 `R3258H241597`，user 12；全部输出落盘到 `probe-<时间戳>/`，并填完下方「服务→方法→权限→实测结果」矩阵。
+
+### 采集命令（全量留证）
+
+```bash
+ADB="adb -s R3258H241597"
+OUT="probe-$(date +%Y%m%d-%H%M%S)"; mkdir -p "$OUT"
+$ADB shell service list > "$OUT/service-list.txt"
+$ADB shell pm list packages > "$OUT/pm-list-packages.txt"
+$ADB shell dumpsys package > "$OUT/dumpsys-package.txt"
+$ADB shell dumpsys activity services > "$OUT/dumpsys-services.txt"
+$ADB shell dumpsys activity providers > "$OUT/dumpsys-providers.txt"
+$ADB shell cmd -l > "$OUT/cmd-l.txt"
+$ADB shell dumpsys car_service > "$OUT/dumpsys-car_service.txt" 2>&1 || true
+$ADB shell dumpsys vehicle > "$OUT/dumpsys-vehicle.txt" 2>&1 || true
+$ADB shell getprop > "$OUT/getprop.txt"
+$ADB shell dumpsys media_session > "$OUT/dumpsys-media_session.txt"
+$ADB shell dumpsys notification > "$OUT/dumpsys-notification.txt"
+# H1 失败栈与 attach 日志（必抓）
+$ADB logcat -b all -d > "$OUT/attach-full.log"
+$ADB logcat -b all -d | grep -E 'InvalidDisplayException|overlay_attach_try|overlay_attach_fail|DisplayControlPolicy' > "$OUT/attach-grep.log" 2>&1 || true
+```
+
+- `dumpsys car_service/vehicle` 若无输出、无服务或权限被拒，**原样记录报错**，不省略、不写通过。
+- 同时保留 `cmd -l`、`service list` 原始文件；Galaxy 星河屏相关可加抓 `dumpsys package/services/providers/broadcasts/notification/media_session`（此前取证要求仍有效）。
+
+### 输出矩阵：服务 → 方法 → 权限 → 实测结果
+
+| 服务 | 方法 / 调用 | 权限（所需 / 实际） | 实测结果（LIVE/BUFFER/SIM/MISS/异常） | 证据文件 / 行 |
+|---|---|---|---|---|
+| `car_service` / `vehicle` | `dumpsys car_service`、`dumpsys vehicle`、`service list` / `cmd -l` 对应项 | 待填（shell / 系统 / OEM 权限实查） | 待填（READY、驾驶模式、四门、充电、近光、转向、空调温度等是否可用） | 待填（`dumpsys-car_service.txt` / `dumpsys-vehicle.txt` 行号） |
+| `media_session` | `dumpsys media_session`、MediaSession/MediaController | 待填 | 待填（星河屏 `com.example.galaxylyrics` 真实媒体/歌词） | 待填（`dumpsys-media_session.txt`） |
+| `notification` | `dumpsys notification` | 待填 | 待填（媒体/通知相关） | 待填（`dumpsys-notification.txt`） |
+| `activity`（services / providers） | `dumpsys activity services`、`dumpsys activity providers` | 待填 | 待填（provider / service 可见性） | 待填（`dumpsys-services.txt` / `dumpsys-providers.txt`） |
+| `package` | `pm list packages`、`dumpsys package` | 待填 | 待填（`com.example.galaxylyrics`、`com.avatar06.overlay`） | 待填（`pm-list-packages.txt` / `dumpsys-package.txt`） |
+| `display` / `window` | `service list`、`dumpsys window`、`dumpsys display` | 待填 | 待填（H1 自动 attach 失败；display 1 / move-stack） | 待填（`attach-full.log` / `attach-grep.log` / `dumpsys window`） |
+| 其他在 `service list` 发现的服务 | `cmd -l` / `dumpsys` / binder 调用 | 待填 | 待填（按发现逐项补；不猜） | 待填 |
+| 系统属性（补充） | `getprop` | 待填 | 待填（版本/车型/display/属性） | 待填（`getprop.txt`） |
+
+### 判读要求
+- 每个服务填实际「服务→方法→权限→实测结果」；权限以 `dumpsys package` / 实际执行报错为准，不猜测。
+- 重点回答：README/驾驶模式/四门/充电/近光/转向/空调温度、天气、能耗、日夜、MediaSession/歌词、语音唤醒是否有真实服务/接口可用；H1 为何连续 `10 次 InvalidDisplayException`，`overlay_attach_try` / `overlay_attach_fail` 栈指向何处。
+- 结果按 `LIVE/BUFFER/SIM/MISS/异常` 记录并附证据文件/行；接口不存在或无权限也如实写，不写通过。
+
+## 3. 手动联调步骤保留（本轮已测/修好后复验；下一轮不跑）
 
 ### 3.1 联调包行为前置核对
 
@@ -144,9 +215,9 @@ $ADB shell am broadcast --user 12 -n com.avatar06.overlay/.ControlReceiver -a co
 
 ## 7. 已知未验 / 风险
 
-- **候选包 `realsignal`（90,562 B / `b5b8d627…`）未实车**；备注称自动 attach、日夜主题、天气、能耗曲线、MediaSession 媒体/歌词已接，**语音唤醒仍未找到真实入口**；逐项以实测/证据为准，不得把候选备注或历史 R4/R3 结果当作通过。
-- H1 自动 attach 是硬验收：**冷启动/重启后不手动 `am start`**；失败必须先抓 `overlay_attach` / `DisplayControlPolicy` 日志，人工 `am display move-stack` 只作兜底（不替代自动 attach）。
-- H2 真实信号读取是硬验收：调试页截图并逐项标 `LIVE/BUFFER/SIM/MISS`；语音唤醒、媒体/歌词（星河屏 `com.example.galaxylyrics`）、天气、能耗曲线、日夜、导航（必须开导航）均按真实动作测；**刹车不测，只测 READY + 车速**。
+- **候选包 `realsignal`（90,562 B / `b5b8d627…`）已实车判读：H1 FAIL、H2 部分 FAIL、auto 日夜 FAIL、视觉 3 项未过，不签收**；H1 连续 10 次 `InvalidDisplayException`（手动 move-stack 不算通过），必须抓栈与 `overlay_attach_try/fail` 日志，修好前不签收。
+- H1 自动 attach 是硬验收且**本轮 FAIL**：连续 10 次 `InvalidDisplayException`，手动 `move-stack` 才上屏；测试卡抓完整栈 + `overlay_attach_try` / `overlay_attach_fail` 日志，人工 `am display move-stack` 仅兜底；修好前不签收。
+- H2 真实信号本轮**部分 FAIL**：仅挡位、车速、风量、氛围、续航 5 类实时；READY、驾驶模式、四门、充电、近光、转向、空调温度为缓存/未接；`gear=D` 读到但屏上 `DRIVE` 是驾驶模式未接的英文占位；auto 日夜写死 day。**刹车不测，只测 READY + 车速**。
 - 本轮只做远端屏；**主屏、联动、10 分钟长稳仍不测**；视觉 66 条不重跑（以探测包对照表为准）；R4 视觉回归保留作参考。
 - 仍未接/未确认：左后门、原始 AQI、红绿灯等（如实记未验/MISS）；语音唤醒需按 §2.3 留 `voice-full.txt`/`voice-grep.txt`，星河屏需留 APK（或写「APK 不可得」）+ dumpsys + `galaxy-full.txt`/`galaxy-grep.txt`；天气/媒体/日夜等若无真实源记 MISS，不以 SIM 或 shell 冒充通过。
 - 实车 `am start --display 1 -S` 假成功（`DisplayControlPolicy result=102`），人工兜底必须 `am display move-stack` 并按 `mDisplayId=1 + APPLICATION_OVERLAY + 4032×284` 校验窗口；HDB 后核对 `base.apk` sha256 与 `lastUpdateTime`；覆盖装重置 appops/READ_LOGS。
