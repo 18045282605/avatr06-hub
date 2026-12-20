@@ -1,12 +1,34 @@
-# 远端屏实车判读与下一轮接口探测卡 · 2026-12-20（realsignal 候选）
+# 远端屏第一轮探测卡 · 2026-12-20（authattach-diag 候选）
 
-> **状态：已实车判读——FAIL / 部分 FAIL，不签收。** 本卡记录本轮实车改判与下一轮接口探测清单。  
-> **本轮两项硬验收：H1 自动 attach；H2 真实信号读取。视觉 66 条不重跑**（对照表仍用探测包内 `element-comparison-table.md` / `.csv`）；R4 视觉回归保留作参考。  
-> **手动联调节保留**（冷启动 → 上电/READY → 挂挡 → 驾驶模式 → 灯/门/充电 → 导航/空调/氛围/里程 → 语音唤醒）；**只远端屏**；**主屏、联动、10 分钟长稳仍不测**。  
-> 车机：`R3258H241597`，Android 12 / API 31，活跃 user **12**；远端 `display 1` **4032×284 @ 60Hz**；判定：`PASS` / `FAIL` / `差异` / `未验` / `待定`。  
-> 真实信号源标签：**`LIVE`** = 真实实时信号；**`BUFFER`** = 真实缓存/保持/事件窗；**`SIM`** = 调试页 SIM 注入（必须带角标）；**`MISS`** = 未接/超时/无源/`--`。每步调试页截图并标注。
+> **当前候选包：`authattach-diag-candidate`（候选包、未实车；第一轮只做 A/B 两项 + 附带 logcat 对照）。**
+> **第一轮范围只写两项**：**A 接口探测**（`oncar-interface-probe.sh` / app 内 `InterfaceProbe`，输出服务→方法→权限→实测矩阵）；**B attach 日志**（`overlay_attach_ok display=1 shell_display=1` 或 `shell_activity_wrong_display actual=0`，附 `overlay_attach_fail`/栈）；**附带 logcat 对照（adb vs app）**。
+> **已确认结论**：**cardwall 与 HMI 3D 都是三路 logcat，不是隐藏真接口；唯一额外真实通道是 `content://com.avatr.extendreev.ExtendreevProvider`（增程器）**。
+> **不跑元素 66、不跑 10 分钟长稳；主屏/联动不测。** 上一候选 realsignal 的实车判读保留作背景（H1 FAIL / H2 部分 FAIL / auto 日夜 FAIL / 视觉差异，修好前不签收）。
+> 车机：`R3258H241597`，Android 12 / API 31，活跃 user **12**；远端 `display 1` **4032×284 @ 60Hz**；判定：`PASS` / `FAIL` / `差异` / `未验` / `待定`。
+> 真实信号源标签：**`LIVE`** = 真实实时信号；**`BUFFER`** = 真实缓存/保持/事件窗；**`SIM`** = 调试页 SIM 注入（必须带角标）；**`MISS`** = 未接/超时/无源/`--`。
 
-## 本轮实车改判（2026-12-20）
+## 当前候选包与第一轮范围（authattach-diag）
+
+| 项 | 值 |
+|---|---|
+| 当前候选包（overlay） | `sr-overlay-proto-debug-20261220-authattach-diag-candidate.apk` |
+| 大小 / sha256 | **111,042 B** / `02bfa2a73090e3a8d0d8eb1c4ff3e7b3cc2acaad6d01d449119c948b975d1bda`（完整 sha256 以 overlay 的 v3 测试卡为准；已下载复核大小/sha 一致） |
+| 链接 / 到期 | https://transfr.one/6b30d96a-16/sr-overlay-proto-debug-20261220-authattach-diag-candidate.apk?raw=1<br>到期 **2026-12-27 17:24:58（北京时间；UTC 2026-12-27T09:24:58Z）**；长期 GitHub 链接待补 |
+| 备注 | **候选包、未实车**；第一轮只做 A/B + 附带 logcat 对照 |
+
+### 第一轮范围（只两项 + 附带 logcat 对照）
+
+| 编号 | 项 | 内容 / 命令 | 期望 / 判读 | 实测 | 证据 |
+|---|---|---|---|---|---|
+| A | 接口探测 | 跑 `oncar-interface-probe.sh` / app 内 `InterfaceProbe`；输出「服务 → 方法 → 权限 → 实测矩阵」 | 矩阵覆盖服务/方法/权限/实测结果；重点验证 `ExtendreevProvider` 与其余可用服务；无服务/无权限如实记，不猜 | 待测 | 待附（脚本/接口探测原始输出 + 矩阵） |
+| B | attach 日志 | 冷启动/重启后抓 attach 日志；确认命中 `overlay_attach_ok display=1 shell_display=1` 或 `shell_activity_wrong_display actual=0`；失败附 `overlay_attach_fail` + 完整栈 | 记录实际命中哪条；失败必须附 `overlay_attach_fail`/栈；人工 `am display move-stack` 仅兜底，不替代自动 attach | 待测 | 待附（attach 日志 / logcat + 栈） |
+| L | 附带 logcat 对照（adb vs app） | 同一时间抓 `adb -s R3258H241597 logcat -b all -d` 与 app 调试页（44 行）；逐行标 `adb可见/app可见`、`仅adb可见`、`两边都没有` | 判因：仅 adb 可见 = tag/READ_LOGS/SELinux；两边都没有 = 信号没打印；app 可见但值旧 = reader/缓存问题 | 待测 | 待附（`adb logcat -b all -d` 原始文件 + app 调试页截图 + 键清单） |
+
+**结论（写进卡）**：`com.avatar06.cardwall` 与 HMI 3D 都是**三路 logcat**，不是隐藏真接口；**唯一额外真实通道**是 `content://com.avatr.extendreev.ExtendreevProvider`（增程器）。第一轮不再把 cardwall / HMI 3D 当隐藏接口猜。
+
+**不跑**：元素 66、10 分钟长稳、主屏/联动。
+
+## 上一候选实车判读（realsignal，背景保留）
 
 | 项 | 判读 | 实测事实 | 下一步 / 证据要求 |
 |---|---|---|---|
@@ -17,16 +39,17 @@
 | **视觉：日间 SR 接缝** | **差异/FAIL** | x=803 硬接缝约 **24.4DN**；应在 `DRIVE` 左侧约 **x=965** 做渐变 | 记录 x=803 / x=965 剖面；修复后复验 |
 | **视觉：夜间 SR 接缝** | **差异/FAIL** | x=803 白→黑硬跳约 **224DN** | 夜间接缝渐变修复后复验 |
 
-**下一轮范围**：**探针 vs 调试页对照（§2.4）+ 拉取拆解 `com.avatar06.cardwall`（§2.5）+ 拉取 HMI 3D 车模项目/包（§2.6）+ H1 attach 日志/栈 + 车机真实接口探测**；**不跑元素 66、不跑 10 分钟长稳**；主屏/联动仍不测；修好前不签收。
+以上为上一候选 realsignal 的实车背景；**当前第一轮范围只写两项（A 接口探测 / B attach 日志）+ 附带 logcat 对照**，见上。
 
-## 0. 候选包（realsignal，已实车判读 FAIL/不签收）与参考基线
+## 0. 候选包记录（当前 authattach-diag + 历史参考）
 
 | 项 | 值 |
 |---|---|
-| 本轮候选包（overlay） | `sr-overlay-proto-debug-20261220-realsignal-candidate.apk` |
-| 候选包大小 / sha256 | **90,562 B** / `b5b8d627cd6f4536f3770c23ea855a3805c7845ec8233f4d3e64a6270608d288` |
-| 候选包链接 / 到期 | https://transfr.one/6b30ca7c-bf/sr-overlay-proto-debug-20261220-realsignal-candidate.apk?raw=1<br>到期 **2026-12-27 16:21:16（北京时间；UTC 2026-12-27T08:21:16Z）**；长期 GitHub 链接待补 |
-| 候选包备注 | **候选包，已实车判读 FAIL/部分 FAIL，不签收**；备注称自动 attach、日夜主题、天气、能耗曲线、MediaSession 媒体/歌词已接；**实测 H1 FAIL、H2 部分 FAIL、auto 日夜 FAIL**；语音唤醒仍未找到真实入口 |
+| 当前候选包（overlay，未实车） | `sr-overlay-proto-debug-20261220-authattach-diag-candidate.apk` |
+| 大小 / sha256 | **111,042 B** / `02bfa2a73090e3a8d0d8eb1c4ff3e7b3cc2acaad6d01d449119c948b975d1bda`（完整 sha256 以 overlay 的 v3 测试卡为准） |
+| 链接 / 到期 | https://transfr.one/6b30d96a-16/sr-overlay-proto-debug-20261220-authattach-diag-candidate.apk?raw=1<br>到期 **2026-12-27 17:24:58（北京时间；UTC 2026-12-27T09:24:58Z）**；长期 GitHub 链接待补 |
+| 备注 | **候选包、未实车**；第一轮只做 A/B + 附带 logcat 对照；cardwall / HMI 3D 为三路 logcat，非隐藏真接口；唯一额外真实通道 `content://com.avatr.extendreev.ExtendreevProvider`（增程器） |
+| 上一候选（realsignal，已实车判读 FAIL/部分 FAIL，不签收） | `sr-overlay-proto-debug-20261220-realsignal-candidate.apk`，90,562 B，sha256 `b5b8d627cd6f4536f3770c23ea855a3805c7845ec8233f4d3e64a6270608d288`；链接 https://transfr.one/6b30ca7c-bf/sr-overlay-proto-debug-20261220-realsignal-candidate.apk?raw=1 （到期 2026-12-27 16:21:16 北京时间） |
 | 上一候选（manualdebug，保留作参考） | `sr-overlay-proto-debug-20261220-manualdebug-candidate.apk`，78,274 B，sha256 `02d5420b15b2607484b3c6786f72acefd5a15ac132ef2cde2f93a9640b6d92f0`；链接 https://transfr.one/6b30be28-d2/sr-overlay-proto-debug-20261220-manualdebug-candidate.apk?raw=1 （到期 2026-12-27 15:28:40 北京时间） |
 | 保留参考：R4 视觉回归基线 | `sr-overlay-proto-debug-20261220-r4fix-candidate.apk`，65,986 B，sha256 `7993733386ae6daa3c77ec58162b2bd20fe99001b907203ba94d51799d7dbf71`（R4 视觉回归保留作参考） |
 | 历史基线（仅留档） | R3FIX `e074f9a8…`（8 PASS / 2 FAIL）；`pr30-candidate` 65b40751…（R3：57 PASS / 6 差异 / 2 FAIL / 1 未验） |
@@ -42,12 +65,12 @@
 ADB="adb -s R3258H241597"
 $ADB shell am get-current-user     # 期望 12
 $ADB shell ls -l /data/local/tmp/directinstallhdb.dex
-# 先校验本地大小 90,562 B 与 sha256 b5b8d627…08d288，再 HDB 直装
-$ADB push sr-overlay-proto-debug-20261220-realsignal-candidate.apk /data/local/tmp/sr-overlay-proto-debug-20261220-realsignal-candidate.apk
-$ADB shell "CLASSPATH=/data/local/tmp/directinstallhdb.dex app_process /system/bin DirectInstallHdb5 /data/local/tmp/sr-overlay-proto-debug-20261220-realsignal-candidate.apk 12"
+# 先校验本地大小 111,042 B 与 sha256 02bfa2a7…b975d1bda，再 HDB 直装
+$ADB push sr-overlay-proto-debug-20261220-authattach-diag-candidate.apk /data/local/tmp/sr-overlay-proto-debug-20261220-authattach-diag-candidate.apk
+$ADB shell "CLASSPATH=/data/local/tmp/directinstallhdb.dex app_process /system/bin DirectInstallHdb5 /data/local/tmp/sr-overlay-proto-debug-20261220-authattach-diag-candidate.apk 12"
 $ADB shell dumpsys package com.avatar06.overlay | grep -E "versionCode|versionName|lastUpdateTime"
 P=$($ADB shell pm path --user 12 com.avatar06.overlay | sed 's/^package://; s/\r$//')
-$ADB shell sha256sum "$P"    # 必须等于 b5b8d627…08d288
+$ADB shell sha256sum "$P"    # 必须等于 02bfa2a7…b975d1bda
 $ADB shell appops set --user 12 com.avatar06.overlay SYSTEM_ALERT_WINDOW allow
 $ADB shell pm grant --user 12 com.avatar06.overlay android.permission.READ_LOGS
 $ADB shell appops get --user 12 com.avatar06.overlay SYSTEM_ALERT_WINDOW
@@ -84,7 +107,7 @@ $ADB shell am broadcast --user 12 -n com.avatar06.overlay/.ControlReceiver -a co
 | 缓存 / 未接 | **READY、驾驶模式、四门、充电、近光、转向、空调温度**（调试页按实际标 `BUFFER` / `MISS`） |
 | 占位问题 | `gear=D` 已读到，但屏上 **`DRIVE` 是驾驶模式未接的英文占位**；不得把 `DRIVE` 当作真实驾驶模式通过 |
 
-> 调试页截图，每步标 `LIVE/BUFFER/SIM/MISS`；以下 R1–R7 字段定义与证据要求保留（下一轮先做 §2.4 探针 vs 调试页对照 + §2.5 `com.avatar06.cardwall` 拆解 + §2.6 HMI 3D 车模包/项目 + 接口探测 + attach 日志，不重跑元素 66/长稳）。
+> 调试页截图，每步标 `LIVE/BUFFER/SIM/MISS`；以下 R1–R7 字段定义与证据要求保留（第一轮只做 A/B + 附带 logcat 对照，不重跑元素 66/长稳；其余为背景参考）。
 
 > 必须使用真实车端动作；每项在调试页截图，并在「信号源」列/证据里明确标 `LIVE` / `BUFFER` / `SIM` / `MISS`（定义见卡首）。SIM 仅作对照，不能代替真实动作记 PASS。**刹车不测；车辆动态只测 READY + 车速。**
 
@@ -111,7 +134,7 @@ $ADB shell am broadcast --user 12 -n com.avatar06.overlay/.ControlReceiver -a co
 
 > H2 判定：至少逐项核对 R1–R7 的真实动作、来源标签与调试页截图；语音唤醒只做原始探测、未实车确认前不判 PASS；任一必需真实项无证据记 `未验/MISS`，不得用 SIM 或历史结果替代。
 
-### 2.4 探针 vs 调试页对照（H2 增项；下一轮先跑）
+### 2.4 探针 vs 调试页对照（第一轮附带项，与上方 L 同项）
 
 | 编号 | 项 | 执行要求 | 期望 / 判因规则 | 实测 | 证据 |
 |---|---|---|---|---|---|
@@ -120,9 +143,9 @@ $ADB shell am broadcast --user 12 -n com.avatar06.overlay/.ControlReceiver -a co
 
 **必交文件**：`adb logcat -b all -d` 原始文件、app 调试页截图（完整 44 行）、之前探到的键清单（及逐行对齐/分类结果）。
 
-### 2.5 拉取并拆 `com.avatar06.cardwall` 卡片墙 app（与 §2.4 并列；优先于继续猜 logcat tag）
+### 2.5 拉取并拆 `com.avatar06.cardwall` 卡片墙 app（背景参考；第一轮不跑——结论：三路 logcat，非隐藏真接口）
 
-> **优先级**：与「探针 vs 调试页」并列，**优先于继续猜 logcat tag**；下一轮先跑。若 carwall 暴露系统接口/binder/广播，直接对照调试页 44 行判断哪些可复用。
+> **已确认结论：cardwall 是三路 logcat，不是隐藏真接口；第一轮不跑。** 保留取证方法作背景；唯一额外真实通道为 `content://com.avatr.extendreev.ExtendreevProvider`（增程器）。
 
 ```bash
 # 先定位并拉取 APK（含 splits 也要记录/拉取）
@@ -141,9 +164,9 @@ $ADB shell dumpsys activity services > "$OUT/cardwall-activity-services.txt"
 | C2 | 拆包与组件清单 | 附 **manifest**、`dumpsys package`、`services/providers/receivers/permissions`、`dumpsys activity services`；标注是否系统签名/预置（`SYSTEM`/`PRIVILEGED`/`updatedSystemApp` 等 flags + 签名证书） | 待测 | 待附（manifest + 各 dumpsys 输出） |
 | C3 | 系统签名/预置与可复用接口 | 若是系统签名/预置 app：记录它实际使用的**权限、binder 调用、广播**；与调试页 **44 行**逐行对齐，输出「可复用 / 不可复用 / 待确认」；不猜、不反编译脑补 | 待测 | 待附（权限/binder/广播证据 + 44 行对齐表） |
 
-### 2.6 拉取 HMI 3D 车模项目 / 包（与 §2.4、§2.5 并列）
+### 2.6 拉取 HMI 3D 车模项目 / 包（背景参考；第一轮不跑——结论：三路 logcat，非隐藏真接口）
 
-> 下一轮先跑；与 §2.4 探针对照、§2.5 `cardwall` 拆解及调试页 **44 行**一起对齐。不得猜包名、文件名或接口。
+> **已确认结论：HMI 3D 车模也是三路 logcat，不是隐藏真接口；第一轮不跑。** 若仅在 PC `E:\车机工程\carwork\caroverview`，按下方 M3 列缺失文件，不猜；唯一额外真实通道为 `content://com.avatr.extendreev.ExtendreevProvider`（增程器）。
 
 ```bash
 # 1) 先找 3D 车模候选包（可能是 com.avatar06.overview，也可能有旧 caroverview 包）
@@ -162,9 +185,9 @@ $ADB shell dumpsys activity services > "$OUT/dumpsys-services-3d.txt"
 | M2 | 包结构取证 | 附 **manifest、services、AIDL、providers、receivers、permissions**；记录系统签名/预置状态；与 `cardwall`、调试页 **44 行**一起逐项对齐，标出可复用接口与差异 | 待测 | 待附（manifest、AIDL/binder 声明、组件/权限 dumpsys） |
 | M3 | 仅 PC 有工程时 | 若项目只在用户 PC `E:\车机工程\carwork\caroverview`：**不猜**，列出需要用户提供的文件：**`VehState`、`SignalEngine`、`CarModelActivity`、AIDL、manifest**；写清缺失清单，不自行补写/推断 | 待测 | 待附（缺失文件清单 + 用户提供记录） |
 
-## 车机真实接口探测（下一轮先跑）
+## 车机真实接口探测（背景资料；第一轮跑 A：oncar-interface-probe.sh / InterfaceProbe）
 
-> **下一轮先跑：§2.4 探针 vs 调试页对照 + §2.5 `com.avatar06.cardwall` 拆解 + §2.6 HMI 3D 车模包/项目 + 本节接口探测 + H1 attach 日志/栈**；**不跑元素 66、不跑 10 分钟长稳**；主屏/联动不测。车机 `R3258H241597`，user 12；全部输出落盘到 `probe-<时间戳>/`，并填完下方「服务→方法→权限→实测结果」矩阵。
+> **第一轮只跑 A/B 两项 + 附带 logcat 对照**（见卡首）；A 即输出下方「服务→方法→权限→实测结果」矩阵；B 抓 attach 日志/栈；**不跑元素 66、不跑 10 分钟长稳**；主屏/联动不测。车机 `R3258H241597`，user 12；全部输出落盘到 `probe-<时间戳>/`。**已确认：cardwall 与 HMI 3D 都是三路 logcat，不是隐藏真接口；唯一额外真实通道是 `content://com.avatr.extendreev.ExtendreevProvider`（增程器）。**
 
 ### 采集命令（全量留证）
 
@@ -206,11 +229,12 @@ $ADB logcat -b all -d | grep -E 'InvalidDisplayException|overlay_attach_try|over
 | 系统属性（补充） | `getprop` | 待填 | 待填（版本/车型/display/属性） | 待填（`getprop.txt`） |
 
 ### 判读要求
+- **已确认结论**：`com.avatar06.cardwall` 与 HMI 3D 都是三路 logcat，不是隐藏真接口；唯一额外真实通道是 `content://com.avatr.extendreev.ExtendreevProvider`（增程器）。
 - 每个服务填实际「服务→方法→权限→实测结果」；权限以 `dumpsys package` / 实际执行报错为准，不猜测。
 - 重点回答：README/驾驶模式/四门/充电/近光/转向/空调温度、天气、能耗、日夜、MediaSession/歌词、语音唤醒是否有真实服务/接口可用；H1 为何连续 `10 次 InvalidDisplayException`，`overlay_attach_try` / `overlay_attach_fail` 栈指向何处。
 - 结果按 `LIVE/BUFFER/SIM/MISS/异常` 记录并附证据文件/行；接口不存在或无权限也如实写，不写通过。
 
-## 3. 手动联调步骤保留（本轮已测/修好后复验；下一轮不跑）
+## 3. 手动联调步骤保留（背景参考；第一轮不跑）
 
 ### 3.1 联调包行为前置核对
 
@@ -270,8 +294,8 @@ $ADB logcat -b all -d | grep -E 'InvalidDisplayException|overlay_attach_try|over
 
 - **候选包 `realsignal`（90,562 B / `b5b8d627…`）已实车判读：H1 FAIL、H2 部分 FAIL、auto 日夜 FAIL、视觉 3 项未过，不签收**；H1 连续 10 次 `InvalidDisplayException`（手动 move-stack 不算通过），必须抓栈与 `overlay_attach_try/fail` 日志，修好前不签收。
 - H1 自动 attach 是硬验收且**本轮 FAIL**：连续 10 次 `InvalidDisplayException`，手动 `move-stack` 才上屏；测试卡抓完整栈 + `overlay_attach_try` / `overlay_attach_fail` 日志，人工 `am display move-stack` 仅兜底；修好前不签收。
-- H2 真实信号本轮**部分 FAIL**：仅挡位、车速、风量、氛围、续航 5 类实时；READY、驾驶模式、四门、充电、近光、转向、空调温度为缓存/未接；`gear=D` 读到但屏上 `DRIVE` 是驾驶模式未接的英文占位；auto 日夜写死 day。**刹车不测，只测 READY + 车速**；下一轮先做 §2.4 探针 vs 调试页对照（44 行 + `adb logcat -b all -d` 三类标注 + 判因），附原始 log、调试页截图、键清单。
+- H2 真实信号本轮**部分 FAIL**：仅挡位、车速、风量、氛围、续航 5 类实时；READY、驾驶模式、四门、充电、近光、转向、空调温度为缓存/未接；`gear=D` 读到但屏上 `DRIVE` 是驾驶模式未接的英文占位；auto 日夜写死 day。**刹车不测，只测 READY + 车速**；第一轮附带 logcat 对照（§2.4 / 上方 L：44 行 + `adb logcat -b all -d` 三类标注 + 判因），附原始 log、调试页截图、键清单。
 - 本轮只做远端屏；**主屏、联动、10 分钟长稳仍不测**；视觉 66 条不重跑（以探测包对照表为准）；R4 视觉回归保留作参考。
 - 仍未接/未确认：左后门、原始 AQI、红绿灯等（如实记未验/MISS）；语音唤醒需按 §2.3 留 `voice-full.txt`/`voice-grep.txt`，星河屏需留 APK（或写「APK 不可得」）+ dumpsys + `galaxy-full.txt`/`galaxy-grep.txt`；天气/媒体/日夜等若无真实源记 MISS，不以 SIM 或 shell 冒充通过。
 - 实车 `am start --display 1 -S` 假成功（`DisplayControlPolicy result=102`），人工兜底必须 `am display move-stack` 并按 `mDisplayId=1 + APPLICATION_OVERLAY + 4032×284` 校验窗口；HDB 后核对 `base.apk` sha256 与 `lastUpdateTime`；覆盖装重置 appops/READ_LOGS。
-- 控制广播不带 `-n` 假成功；`clear` 后被真实信号回填并可能触发 boot，稳态前等 ≥2.6s；本轮候选 transfr 链接到期 **2026-12-27 16:21:16 北京时间（UTC 08:21:16Z）** 后需替换；长期 GitHub 链接待补。
+- 控制广播不带 `-n` 假成功；`clear` 后被真实信号回填并可能触发 boot，稳态前等 ≥2.6s；当前候选 transfr 链接到期 **2026-12-27 17:24:58 北京时间（UTC 09:24:58Z）** 后需替换；长期 GitHub 链接待补。
