@@ -6,11 +6,14 @@
 > 车机：`R3258H241597`，Android 12 / API 31，活跃 user **12**；远端 `display 1` **4032×284 @ 60Hz**；判定：`PASS` / `FAIL` / `差异` / `未验` / `待定`。  
 > 真实信号源标签：**`LIVE`** = 真实实时信号；**`BUFFER`** = 真实缓存/保持/事件窗；**`SIM`** = 调试页 SIM 注入（必须带角标）；**`MISS`** = 未接/超时/无源/`--`。每步调试页截图并标注。
 
-## 0. 候选包（新候选待补）与参考基线
+## 0. 候选包（realsignal）与参考基线
 
 | 项 | 值 |
 |---|---|
-| 本轮候选包（overlay） | **待补**（等 overlay 出包后更新文件名 / 大小 / sha256 / 链接 / 到期） |
+| 本轮候选包（overlay） | `sr-overlay-proto-debug-20261220-realsignal-candidate.apk` |
+| 候选包大小 / sha256 | **90,562 B** / `b5b8d627cd6f4536f3770c23ea855a3805c7845ec8233f4d3e64a6270608d288` |
+| 候选包链接 / 到期 | https://transfr.one/6b30ca7c-bf/sr-overlay-proto-debug-20261220-realsignal-candidate.apk?raw=1<br>到期 **2026-12-27 16:21:16（北京时间；UTC 2026-12-27T08:21:16Z）**；长期 GitHub 链接待补 |
+| 候选包备注 | **候选包、未实车**；自动 attach、日夜主题、天气、能耗曲线、MediaSession 媒体/歌词**已接**；**语音唤醒仍未找到真实入口**（按 §2.3 留原始取证） |
 | 上一候选（manualdebug，保留作参考） | `sr-overlay-proto-debug-20261220-manualdebug-candidate.apk`，78,274 B，sha256 `02d5420b15b2607484b3c6786f72acefd5a15ac132ef2cde2f93a9640b6d92f0`；链接 https://transfr.one/6b30be28-d2/sr-overlay-proto-debug-20261220-manualdebug-candidate.apk?raw=1 （到期 2026-12-27 15:28:40 北京时间） |
 | 保留参考：R4 视觉回归基线 | `sr-overlay-proto-debug-20261220-r4fix-candidate.apk`，65,986 B，sha256 `7993733386ae6daa3c77ec58162b2bd20fe99001b907203ba94d51799d7dbf71`（R4 视觉回归保留作参考） |
 | 历史基线（仅留档） | R3FIX `e074f9a8…`（8 PASS / 2 FAIL）；`pr30-candidate` 65b40751…（R3：57 PASS / 6 差异 / 2 FAIL / 1 未验） |
@@ -26,12 +29,12 @@
 ADB="adb -s R3258H241597"
 $ADB shell am get-current-user     # 期望 12
 $ADB shell ls -l /data/local/tmp/directinstallhdb.dex
-# 新候选包到位后：先校验本地大小/sha256（待补），再 HDB 直装
-$ADB push <本轮新候选包>.apk /data/local/tmp/<本轮新候选包>.apk
-$ADB shell "CLASSPATH=/data/local/tmp/directinstallhdb.dex app_process /system/bin DirectInstallHdb5 /data/local/tmp/<本轮新候选包>.apk 12"
+# 先校验本地大小 90,562 B 与 sha256 b5b8d627…08d288，再 HDB 直装
+$ADB push sr-overlay-proto-debug-20261220-realsignal-candidate.apk /data/local/tmp/sr-overlay-proto-debug-20261220-realsignal-candidate.apk
+$ADB shell "CLASSPATH=/data/local/tmp/directinstallhdb.dex app_process /system/bin DirectInstallHdb5 /data/local/tmp/sr-overlay-proto-debug-20261220-realsignal-candidate.apk 12"
 $ADB shell dumpsys package com.avatar06.overlay | grep -E "versionCode|versionName|lastUpdateTime"
 P=$($ADB shell pm path --user 12 com.avatar06.overlay | sed 's/^package://; s/\r$//')
-$ADB shell sha256sum "$P"    # 必须等于新候选包 sha256（待补）
+$ADB shell sha256sum "$P"    # 必须等于 b5b8d627…08d288
 $ADB shell appops set --user 12 com.avatar06.overlay SYSTEM_ALERT_WINDOW allow
 $ADB shell pm grant --user 12 com.avatar06.overlay android.permission.READ_LOGS
 $ADB shell appops get --user 12 com.avatar06.overlay SYSTEM_ALERT_WINDOW
@@ -44,7 +47,7 @@ $ADB shell am broadcast --user 12 -n com.avatar06.overlay/.ControlReceiver -a co
 - 广播必须带 `-n com.avatar06.overlay/.ControlReceiver`；不带 `-n` 会返回 `result=0` 但实际不生效；每次注入/控制后读日志确认。
 - **真实优先**：默认 SIM 关闭；有真实车端信号时不得被 SIM 覆盖；调试页仅用于查看/必要时注入并显示 SIM 角标；测完 `debug false` 并清 SIM。
 - **只测 READY + 车速，刹车不测**；只有实时 READY 上升沿触发一次 2s 上电序列；`clear` 不等于干净 idle，真实信号回填且 `ready=false→true` 可能触发 boot；`clear` 后等 ≥2.6s 再拍稳态。
-- 日志：`$ADB logcat -v time -s SrOverlayProto:I OverlayInput:I OverlayService:I DisplayControlPolicy:* ControlReceiver:I > manualdebug-logcat.log`；HDB 覆盖装后 `SYSTEM_ALERT_WINDOW/READ_LOGS` 会重置。
+- 日志：`$ADB logcat -v time -s SrOverlayProto:I OverlayInput:I OverlayService:I DisplayControlPolicy:* ControlReceiver:I > realsignal-logcat.log`；HDB 覆盖装后 `SYSTEM_ALERT_WINDOW/READ_LOGS` 会重置。
 
 ## 2. 两项硬验收（视觉 66 不重跑）
 
@@ -62,13 +65,24 @@ $ADB shell am broadcast --user 12 -n com.avatar06.overlay/.ControlReceiver -a co
 
 | 编号 | 真实信号项 | 真实动作（必须） | 期望 | 信号源 LIVE/BUFFER/SIM/MISS | 实测 | 证据（调试页截图） |
 |---|---|---|---|---|---|---|
-| R1 | 语音唤醒 | 实车唤醒词/语音唤醒动作；调试页看是否捕捉到原始事件 | 仅原始探测，记录事件/原始值/来源；E25 待定；未确认不判 PASS | 待标 | 待测 | 调试页截图 + logcat / 待填 |
-| R2 | 媒体 / 歌词（星河屏 `com.example.galaxylyrics`） | 确认包存在（`adb shell pm list packages \| grep example.galaxylyrics`）并实际播放/切歌/滚动歌词 | 歌名/歌手/主句/下一句歌词真实更新，来源为星河屏；SIM 不能代替真实播放 | 待标 | 待测 | 调试页截图 + 媒体截图 + logcat / 待填 |
+| R1 | 语音唤醒 | 实车唤醒词/语音唤醒动作；调试页看是否捕捉到原始事件；按 §2.3 留原始命令/log | 仅原始探测，记录事件/原始值/来源；**候选包尚未找到真实入口**，按实际记录；E25 待定；未确认不判 PASS | 待标 | 待测 | 调试页截图 + **`voice-full.txt` + `voice-grep.txt`** / 待填 |
+| R2 | 媒体 / 歌词（星河屏 `com.example.galaxylyrics`） | 确认包/拉 APK（按 §2.3），实际播放/切歌/滚动歌词 | 歌名/歌手/主句/下一句歌词真实更新，来源为星河屏（MediaSession）；SIM 不能代替真实播放 | 待标 | 待测 | 调试页截图 + 媒体截图 + **galaxy APK/dumpsys + `galaxy-full.txt`/`galaxy-grep.txt`** / 待填 |
 | R3 | 天气 | 实车真实天气动作/刷新车端天气 | 天况/温度/区间真实更新，缺数 `--`；不得用 SIM 冒充真实源 | 待标 | 待测 | 调试页截图 + 屏幕截图 / 待填 |
 | R4 | 能耗曲线 | 实车行驶/真实能耗数据积累后查看曲线/里程/续航 | 真实序列可见或按规则隐藏；不得显示假占位曲线；无真实序列标 MISS/未验 | 待标 | 待测 | 调试页截图 + 截图 / 待填 |
 | R5 | 日夜 | 实车真实动作切日/夜（灯光/自动大灯/环境等，不以 shell/SIM 单独代替） | auto 跟随真实原车日夜；无原车信号默认 day；记录来源与切换结果 | 待标 | 待测 | 调试页截图 + 日夜截图 / 待填 |
 | R6 | 导航（**必须开导航**） | 实车设目的地并**实际开启导航**（必须导航中，不能 idle/SIM 代替） | 指令/微地图/剩余/ETA 真实更新；发丝线智绘地图处连续；来源标 LIVE/BUFFER/SIM/MISS | 待标 | 待测 | 调试页截图 + 导航截图 / 待填 |
 | R7 | READY + 车速（刹车不测） | 实车上电 READY 与安全条件下真实车速变化 | READY 与车速真实更新；**刹车不测**；调试页逐项标来源 | 待标 | 待测 | 调试页截图 + 车速截图/log / 待填 |
+
+### 2.3 两条取证项（测试 AI 必交；附原始文件/日志）
+
+| 编号 | 取证项 | 执行要求（测试 AI） | 期望 / 交付物 | 实测 | 证据 |
+|---|---|---|---|---|---|
+| V1 | 语音唤醒原始取证 | 真实唤醒动作时记录**唤醒时的原始 log 行**与执行命令（时间、命令、整段 logcat、过滤结果）；不要只写结论；按候选包现状（语音唤醒仍未找到真实入口）如实留证。 | 附 **`voice-full.txt`**（完整原始 logcat/记录）+ **`voice-grep.txt`**（唤醒相关过滤结果，附所用 grep 命令）；无命中也要留命令与原始输出，并说明「未找到真实入口/未捕捉」。 | 待测 | 待附（`voice-full.txt` / `voice-grep.txt`） |
+| G1 | 星河屏（`com.example.galaxylyrics`）取证 | 测试 AI 从车机或 U 盘拉取 `com.example.galaxylyrics` APK（记录来源路径、大小、sha256）；并抓取 `dumpsys package` / `services` / `providers` / `broadcasts` / `notification` / `media_session`（含 galaxylyrics 相关条目）与完整/过滤日志；**拉不到 APK 必须明确写「APK 不可得」**，不得省略或编造。 | 附 APK（或明确 **「APK 不可得」**）+ 上述 dumpsys 输出 + **`galaxy-full.txt`** + **`galaxy-grep.txt`** 日志；能对应包名/服务/provider/broadcast/notification/media_session。 | 待测 | 待附（APK 或「APK 不可得」+ dumpsys + `galaxy-full.txt` / `galaxy-grep.txt`） |
+
+**取证命名与命令约定（可调整实现，文件名不变）**
+- 语音：`adb -s R3258H241597 logcat -v time > voice-full.txt`；唤醒窗口另存 `voice-grep.txt`（含实际执行命令与 grep 关键词/时间窗）。
+- 星河屏：优先 `adb shell pm path com.example.galaxylyrics` 找到 APK 后 `adb pull`（或从车机/U 盘复制）并记录 sha256；抓 `dumpsys package`、`dumpsys activity services`、`dumpsys activity providers`、`dumpsys activity broadcasts`、`dumpsys notification`、`dumpsys media_session` 中 galaxylyrics/媒体会话相关输出；全量/过滤 logcat 存 `galaxy-full.txt` / `galaxy-grep.txt`；APK 拉不到时在证据栏明确写 **「APK 不可得」** 并保留尝试记录。
 
 > H2 判定：至少逐项核对 R1–R7 的真实动作、来源标签与调试页截图；语音唤醒只做原始探测、未实车确认前不判 PASS；任一必需真实项无证据记 `未验/MISS`，不得用 SIM 或历史结果替代。
 
@@ -130,10 +144,10 @@ $ADB shell am broadcast --user 12 -n com.avatar06.overlay/.ControlReceiver -a co
 
 ## 7. 已知未验 / 风险
 
-- **新候选包链接/sha 待补**（overlay 出包后更新第 0 节与安装命令）；全卡未实车，两项硬验收与手动步骤均为待测，不得把上一候选/历史 R4/R3 结果当作通过。
+- **候选包 `realsignal`（90,562 B / `b5b8d627…`）未实车**；备注称自动 attach、日夜主题、天气、能耗曲线、MediaSession 媒体/歌词已接，**语音唤醒仍未找到真实入口**；逐项以实测/证据为准，不得把候选备注或历史 R4/R3 结果当作通过。
 - H1 自动 attach 是硬验收：**冷启动/重启后不手动 `am start`**；失败必须先抓 `overlay_attach` / `DisplayControlPolicy` 日志，人工 `am display move-stack` 只作兜底（不替代自动 attach）。
 - H2 真实信号读取是硬验收：调试页截图并逐项标 `LIVE/BUFFER/SIM/MISS`；语音唤醒、媒体/歌词（星河屏 `com.example.galaxylyrics`）、天气、能耗曲线、日夜、导航（必须开导航）均按真实动作测；**刹车不测，只测 READY + 车速**。
 - 本轮只做远端屏；**主屏、联动、10 分钟长稳仍不测**；视觉 66 条不重跑（以探测包对照表为准）；R4 视觉回归保留作参考。
-- 仍未接/未确认：左后门、原始 AQI、红绿灯等（如实记未验/MISS）；**语音唤醒只做原始探测、未实车确认**；天气/媒体/日夜等若无真实源记 MISS，不以 SIM 或 shell 冒充通过。
+- 仍未接/未确认：左后门、原始 AQI、红绿灯等（如实记未验/MISS）；语音唤醒需按 §2.3 留 `voice-full.txt`/`voice-grep.txt`，星河屏需留 APK（或写「APK 不可得」）+ dumpsys + `galaxy-full.txt`/`galaxy-grep.txt`；天气/媒体/日夜等若无真实源记 MISS，不以 SIM 或 shell 冒充通过。
 - 实车 `am start --display 1 -S` 假成功（`DisplayControlPolicy result=102`），人工兜底必须 `am display move-stack` 并按 `mDisplayId=1 + APPLICATION_OVERLAY + 4032×284` 校验窗口；HDB 后核对 `base.apk` sha256 与 `lastUpdateTime`；覆盖装重置 appops/READ_LOGS。
-- 控制广播不带 `-n` 假成功；`clear` 后被真实信号回填并可能触发 boot，稳态前等 ≥2.6s；上一候选 manualdebug 链接到期 2026-12-27 15:28:40 北京时间。
+- 控制广播不带 `-n` 假成功；`clear` 后被真实信号回填并可能触发 boot，稳态前等 ≥2.6s；本轮候选 transfr 链接到期 **2026-12-27 16:21:16 北京时间（UTC 08:21:16Z）** 后需替换；长期 GitHub 链接待补。
