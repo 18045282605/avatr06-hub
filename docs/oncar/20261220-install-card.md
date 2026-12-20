@@ -17,7 +17,7 @@
 | **视觉：日间 SR 接缝** | **差异/FAIL** | x=803 硬接缝约 **24.4DN**；应在 `DRIVE` 左侧约 **x=965** 做渐变 | 记录 x=803 / x=965 剖面；修复后复验 |
 | **视觉：夜间 SR 接缝** | **差异/FAIL** | x=803 白→黑硬跳约 **224DN** | 夜间接缝渐变修复后复验 |
 
-**下一轮范围（只先跑两件）**：**车机真实接口探测**（见「车机真实接口探测」节）+ **H1 attach 日志/栈**；**不跑元素 66、不跑 10 分钟长稳**；主屏/联动仍不测；修好前不签收。
+**下一轮范围**：**探针 vs 调试页对照（§2.4）+ H1 attach 日志/栈 + 车机真实接口探测**；**不跑元素 66、不跑 10 分钟长稳**；主屏/联动仍不测；修好前不签收。
 
 ## 0. 候选包（realsignal，已实车判读 FAIL/不签收）与参考基线
 
@@ -84,7 +84,7 @@ $ADB shell am broadcast --user 12 -n com.avatar06.overlay/.ControlReceiver -a co
 | 缓存 / 未接 | **READY、驾驶模式、四门、充电、近光、转向、空调温度**（调试页按实际标 `BUFFER` / `MISS`） |
 | 占位问题 | `gear=D` 已读到，但屏上 **`DRIVE` 是驾驶模式未接的英文占位**；不得把 `DRIVE` 当作真实驾驶模式通过 |
 
-> 调试页截图，每步标 `LIVE/BUFFER/SIM/MISS`；以下 R1–R7 字段定义与证据要求保留（下一轮先做接口探测，不重跑元素 66/长稳）。
+> 调试页截图，每步标 `LIVE/BUFFER/SIM/MISS`；以下 R1–R7 字段定义与证据要求保留（下一轮先做 §2.4 探针 vs 调试页对照 + 接口探测 + attach 日志，不重跑元素 66/长稳）。
 
 > 必须使用真实车端动作；每项在调试页截图，并在「信号源」列/证据里明确标 `LIVE` / `BUFFER` / `SIM` / `MISS`（定义见卡首）。SIM 仅作对照，不能代替真实动作记 PASS。**刹车不测；车辆动态只测 READY + 车速。**
 
@@ -111,9 +111,18 @@ $ADB shell am broadcast --user 12 -n com.avatar06.overlay/.ControlReceiver -a co
 
 > H2 判定：至少逐项核对 R1–R7 的真实动作、来源标签与调试页截图；语音唤醒只做原始探测、未实车确认前不判 PASS；任一必需真实项无证据记 `未验/MISS`，不得用 SIM 或历史结果替代。
 
+### 2.4 探针 vs 调试页对照（H2 增项；下一轮先跑）
+
+| 编号 | 项 | 执行要求 | 期望 / 判因规则 | 实测 | 证据 |
+|---|---|---|---|---|---|
+| P1 | 探针键清单 vs 调试页 44 行逐行对齐 | 测试 AI 把**之前探到的键清单**拉出来（保留原始清单）；与当前 app 调试页 **44 行**逐行对齐（键名/位置/值/有无一一对应，缺失也标出）。 | 输出逐行对齐结果；44 行与键清单无漏行、无错配；同一时间窗取证。 | 待测 | 待附（键清单 + app 调试页 44 行完整截图 + 对齐稿） |
+| P2 | 同时抓全量 logcat 并逐行分类 | **同一时间**执行 `adb -s R3258H241597 logcat -b all -d > adb-logcat-full.txt`；对照键清单/调试页，每行标：`adb可见/app可见`、`仅adb可见`、`两边都没有`。 | 每行完成三分类标注；**判因**：仅 adb 可见 = tag / READ_LOGS / SELinux（写具体原因与证据）；两边都没有 = 信号没打印；app 可见但值旧 = reader / 缓存问题。 | 待测 | 待附（`adb logcat -b all -d` 原始文件 + 分类标注结果 + app 调试页截图 + 键清单） |
+
+**必交文件**：`adb logcat -b all -d` 原始文件、app 调试页截图（完整 44 行）、之前探到的键清单（及逐行对齐/分类结果）。
+
 ## 车机真实接口探测（下一轮先跑）
 
-> **下一轮先跑本节 + H1 attach 日志/栈**；**不跑元素 66、不跑 10 分钟长稳**；主屏/联动不测。车机 `R3258H241597`，user 12；全部输出落盘到 `probe-<时间戳>/`，并填完下方「服务→方法→权限→实测结果」矩阵。
+> **下一轮先跑：§2.4 探针 vs 调试页对照 + 本节接口探测 + H1 attach 日志/栈**；**不跑元素 66、不跑 10 分钟长稳**；主屏/联动不测。车机 `R3258H241597`，user 12；全部输出落盘到 `probe-<时间戳>/`，并填完下方「服务→方法→权限→实测结果」矩阵。
 
 ### 采集命令（全量留证）
 
@@ -217,7 +226,7 @@ $ADB logcat -b all -d | grep -E 'InvalidDisplayException|overlay_attach_try|over
 
 - **候选包 `realsignal`（90,562 B / `b5b8d627…`）已实车判读：H1 FAIL、H2 部分 FAIL、auto 日夜 FAIL、视觉 3 项未过，不签收**；H1 连续 10 次 `InvalidDisplayException`（手动 move-stack 不算通过），必须抓栈与 `overlay_attach_try/fail` 日志，修好前不签收。
 - H1 自动 attach 是硬验收且**本轮 FAIL**：连续 10 次 `InvalidDisplayException`，手动 `move-stack` 才上屏；测试卡抓完整栈 + `overlay_attach_try` / `overlay_attach_fail` 日志，人工 `am display move-stack` 仅兜底；修好前不签收。
-- H2 真实信号本轮**部分 FAIL**：仅挡位、车速、风量、氛围、续航 5 类实时；READY、驾驶模式、四门、充电、近光、转向、空调温度为缓存/未接；`gear=D` 读到但屏上 `DRIVE` 是驾驶模式未接的英文占位；auto 日夜写死 day。**刹车不测，只测 READY + 车速**。
+- H2 真实信号本轮**部分 FAIL**：仅挡位、车速、风量、氛围、续航 5 类实时；READY、驾驶模式、四门、充电、近光、转向、空调温度为缓存/未接；`gear=D` 读到但屏上 `DRIVE` 是驾驶模式未接的英文占位；auto 日夜写死 day。**刹车不测，只测 READY + 车速**；下一轮先做 §2.4 探针 vs 调试页对照（44 行 + `adb logcat -b all -d` 三类标注 + 判因），附原始 log、调试页截图、键清单。
 - 本轮只做远端屏；**主屏、联动、10 分钟长稳仍不测**；视觉 66 条不重跑（以探测包对照表为准）；R4 视觉回归保留作参考。
 - 仍未接/未确认：左后门、原始 AQI、红绿灯等（如实记未验/MISS）；语音唤醒需按 §2.3 留 `voice-full.txt`/`voice-grep.txt`，星河屏需留 APK（或写「APK 不可得」）+ dumpsys + `galaxy-full.txt`/`galaxy-grep.txt`；天气/媒体/日夜等若无真实源记 MISS，不以 SIM 或 shell 冒充通过。
 - 实车 `am start --display 1 -S` 假成功（`DisplayControlPolicy result=102`），人工兜底必须 `am display move-stack` 并按 `mDisplayId=1 + APPLICATION_OVERLAY + 4032×284` 校验窗口；HDB 后核对 `base.apk` sha256 与 `lastUpdateTime`；覆盖装重置 appops/READ_LOGS。
