@@ -1,4 +1,4 @@
-# 远端屏元素/特效核对卡 · 2026-12-20（66 条 · 候选包待补）
+# 远端屏元素/特效核对卡 · 2026-12-20（66 条 · 候选包 pr30-candidate）
 
 > **状态：未实车。** 本卡是待执行清单，不是通过结论；每项须实车核对并填「实测 / 证据」后才有效。  
 > **本轮范围：只测远端屏叠层元素/特效是否齐全。主屏、联动、10 分钟长稳本轮不测（已从本卡删除）。**  
@@ -6,15 +6,16 @@
 > 车机：`R3258H241597`，Android 12 / API 31，活跃 user **12**；远端 `display 1` **4032×284 @ 60Hz**。  
 > 判定用词：`PASS` / `FAIL` / `缺失` / `差异` / `未验`；每项「实测」填判定，「证据」填截图文件名 / logcat 行 / 时间。
 
-## 0. 候选包（待补）与基线
+## 0. 候选包（pr30-candidate）与基线
 
 | 项 | 值 |
 |---|---|
-| 本轮候选包（overlay） | `待补`（包名/大小/sha256/下载链接等提供后填入） |
-| 候选包文件名 | 待补 |
-| 候选包大小 | 待补 |
-| 候选包 sha256 | 待补 |
-| 候选包下载链接 | 待补（到期时间待补） |
+| 本轮候选包（overlay） | `sr-overlay-proto-debug-20261220-pr30-candidate.apk` |
+| 候选包文件名 | `sr-overlay-proto-debug-20261220-pr30-candidate.apk` |
+| 候选包大小 | **65,986 B** |
+| 候选包 sha256 | `65b40751b1bdc6b1fa9936d4870896317b01d9ed35808c0ae2196a1215611fb6` |
+| 候选包下载链接 | https://transfr.one/6b309c31-f6/sr-overlay-proto-debug-20261220-pr30-candidate.apk?raw=1<br>到期 **2026-12-27 13:03:45（北京时间；UTC 2026-12-27T05:03:45Z）**；长期 GitHub 链接待补 |
+| 候选包备注 | **候选包、未实车**；P0 6 项全部处理，P1 12 项已逐项处理（其中若干口径/参数待裁，逐项以本卡「实测/证据」为准）；主屏/联动/长稳仍不测 |
 | 对照在车基线（仅参考，不作为本轮候选包） | `sr-overlay-proto-debug-20261220-remote-ddcf13de.apk`，57,794 B，sha256 `ddcf13de7a00eff071c248209ee341ac3c2c66d178f6b8df75f3684eee817d3f` |
 | 包名 / 目标 | `com.avatar06.overlay` / `display 1` 4032×284 |
 
@@ -28,12 +29,12 @@
 ADB="adb -s R3258H241597"
 $ADB shell am get-current-user     # 期望 12
 $ADB shell ls -l /data/local/tmp/directinstallhdb.dex
-# 候选包到位后：先校验本地 sha256 与大小（待补）再安装
-$ADB push <候选包>.apk /data/local/tmp/<候选包>.apk
-$ADB shell "CLASSPATH=/data/local/tmp/directinstallhdb.dex app_process /system/bin DirectInstallHdb5 /data/local/tmp/<候选包>.apk 12"
+# 候选包到位后：先校验本地 sha256（65b40751…）与大小（65,986 B）再安装
+$ADB push sr-overlay-proto-debug-20261220-pr30-candidate.apk /data/local/tmp/sr-overlay-proto-debug-20261220-pr30-candidate.apk
+$ADB shell "CLASSPATH=/data/local/tmp/directinstallhdb.dex app_process /system/bin DirectInstallHdb5 /data/local/tmp/sr-overlay-proto-debug-20261220-pr30-candidate.apk 12"
 $ADB shell dumpsys package com.avatar06.overlay | grep -E "versionCode|versionName|lastUpdateTime"
 P=$($ADB shell pm path --user 12 com.avatar06.overlay | sed 's/^package://; s/\r$//')
-$ADB shell sha256sum "$P"    # 必须等于候选包 sha256（待补）
+$ADB shell sha256sum "$P"    # 必须等于候选包 sha256 65b40751…61d3f
 $ADB shell appops set --user 12 com.avatar06.overlay SYSTEM_ALERT_WINDOW allow
 $ADB shell pm grant --user 12 com.avatar06.overlay android.permission.READ_LOGS
 $ADB shell appops get --user 12 com.avatar06.overlay SYSTEM_ALERT_WINDOW
@@ -131,9 +132,9 @@ $ADB shell dumpsys window windows | grep -A8 -E "com.avatar06.overlay"   # 必�
 
 ## 5. 已知未验 / 风险
 
-- **未实车**：本轮候选 overlay 包尚未提供（链接/sha 待补），66 条均为待测；不得把 PR #30 矩阵中的 R2 历史结果或候选 WIP 结果当作本轮候选包通过。
+- **未实车**：本轮候选包 `sr-overlay-proto-debug-20261220-pr30-candidate.apk`（65,986 B / `65b40751…`）尚未实车，66 条均为待测；「P0 6 项全部处理、P1 12 项逐项处理（若干口径/参数待裁）」是候选包交付说明，须逐项以本卡「实测/证据」验证，不得把 PR #30 的 R2 历史结果或候选包声明当作通过。
 - 本轮明确**不测主屏、联动、10 分钟长稳**，不写主屏/联动通过。
 - 实车 `am start --display 1 -S` 被 `DisplayControlPolicy` 拦 `result=102`，必须 `am display move-stack`（约 5.1s 瞬态、重建原厂 SR）并校验实际窗口在 display 1 / 4032×284。
 - HDB 安装后必须核对 `base.apk` sha256 与 `lastUpdateTime`；覆盖安装会重置 appops/READ_LOGS。
-- 待补候选包若包含 PR #30 列出的 P0/P1 修复（E06/E07/F03–F09/F14–F26/F28/F29 等），逐项以本卡「实测/证据」为准；未测项记 `未验`，不得默认通过。
-- 候选包长期 GitHub 链接待补；transfr 临时链接到期后需替换。
+- 候选包声明已处理 PR #30 的 P0 6 项与 P1 12 项（含若干口径/参数待裁项）；逐项以本卡「实测/证据」为准，未测项记 `未验`，不得默认通过。
+- 候选包长期 GitHub 链接待补；transfr 链接到期 **2026-12-27 13:03:45（北京时间）** 后需替换。
