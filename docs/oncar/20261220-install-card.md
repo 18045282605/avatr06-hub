@@ -1,5 +1,18 @@
 # 远端屏第一轮探测卡 · 2026-12-20（cardwall201-diag 候选）
 
+## 测试 AI 的工作方式（带脑子）
+
+1. **每步先看现状/日志/截图，再说判断和下一步**；不要照卡从头跑到尾。
+2. **先问“这条测什么、能证明什么”**；卡上不适用的标出来并说明，不要硬跑。
+3. **异常先形成假设，再做最小验证**；记录问题/尝试/命令/前后证据/结论。
+4. **能当场解决的先自己试，不要直接判 FAIL**：attach、权限、显示、skin、缓存、窗口；不能解决的写清卡在哪。
+5. **不许无脑重复 66 条/长稳**；先打阻塞项，按证据决定下一步。
+6. **不许假装 PASS**；没看到写未验；不许编数据。
+7. **破坏性动作先问用户**：reboot / 清数据 / 卸载 / 改系统设置 / 动冻结值 / 合 next/main。
+8. **每次回报先结论，再证据和下一步**；不要只贴命令输出。
+9. **觉得测试卡/方案有问题，直接指出**，不要照着错的做。
+10. **目标是现场联调搭档，不是执行器。**
+
 > **当前候选包：`cardwall201-diag-candidate`（候选包、未实车；第一轮仍只写 A/B 两项 + 附带 logcat 对照，新增 A3 抓取）。**
 > **第一轮范围只写两项**：**A 接口探测**（`oncar-interface-probe.sh` / app 内 `InterfaceProbe`，输出服务→方法→权限→实测矩阵）；**B attach 日志**（`overlay_attach_ok display=1 shell_display=1` 或 `shell_activity_wrong_display actual=0`，附 `overlay_attach_fail`/栈）；**附带 logcat 对照（adb vs app）**。
 > **已确认结论**：**cardwall 是普通 app、三路 logcat、无隐藏车控接口；HMI 3D 也是三路 logcat；唯一额外真实通道是增程器 `content://com.avatr.extendreev.ExtendreevProvider`**。
