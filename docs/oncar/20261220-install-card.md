@@ -4,6 +4,7 @@
 > **第一轮范围只写两项**：**A 接口探测**（`oncar-interface-probe.sh` / app 内 `InterfaceProbe`，输出服务→方法→权限→实测矩阵）；**B attach 日志**（`overlay_attach_ok display=1 shell_display=1` 或 `shell_activity_wrong_display actual=0`，附 `overlay_attach_fail`/栈）；**附带 logcat 对照（adb vs app）**。
 > **已确认结论**：**cardwall 是普通 app、三路 logcat、无隐藏车控接口；HMI 3D 也是三路 logcat；唯一额外真实通道是增程器 `content://com.avatr.extendreev.ExtendreevProvider`**。
 > **ADB 恢复**：网络 adb 断开后必须用 USB 连接执行 `adb -s R3258H241597 tcpip 5555` 恢复。
+> **接缝视觉候选（不装入第一轮）**：`sr-overlay-proto-debug-20261220-seam965-visual-candidate.apk`（115,138 B，sha256 `0acd4d3aa5fcfbad4338a40ae44fcda8a6409c8b68592b0000cc40c9a3d11a2a`，到期 2026-12-27 19:19 北京）**只做接缝最小回归**；**不替换 `cardwall201-diag` A/B 包**；第一轮仍装 A/B，不混装；**接缝包等 A/B 通过后再装**。
 > **不跑元素 66、不跑 10 分钟长稳；主屏/联动不测。** 上一候选 realsignal 的实车判读保留作背景（H1 FAIL / H2 部分 FAIL / auto 日夜 FAIL / 视觉差异，修好前不签收）。
 > 车机：`R3258H241597`，Android 12 / API 31，活跃 user **12**；远端 `display 1` **4032×284 @ 60Hz**；判定：`PASS` / `FAIL` / `差异` / `未验` / `待定`。
 > 真实信号源标签：**`LIVE`** = 真实实时信号；**`BUFFER`** = 真实缓存/保持/事件窗；**`SIM`** = 调试页 SIM 注入（必须带角标）；**`MISS`** = 未接/超时/无源/`--`。
@@ -24,6 +25,15 @@
 | A | 接口探测（含新增 A3 抓取） | 跑 `oncar-interface-probe.sh` / app 内 `InterfaceProbe`；输出「服务 → 方法 → 权限 → 实测矩阵」；**A3 抓取**见下 | 矩阵覆盖服务/方法/权限/实测结果；重点验证 `ExtendreevProvider` 与其余可用服务；无服务/无权限如实记，不猜 | 待测 | 待附（脚本/接口探测原始输出 + 矩阵 + A3 证据） |
 | B | attach 日志 | 冷启动/重启后抓 attach 日志；确认命中 `overlay_attach_ok display=1 shell_display=1` 或 `shell_activity_wrong_display actual=0`；失败附 `overlay_attach_fail` + 完整栈 | 记录实际命中哪条；失败必须附 `overlay_attach_fail`/栈；人工 `am display move-stack` 仅兜底，不替代自动 attach | 待测 | 待附（attach 日志 / logcat + 栈） |
 | L | 附带 logcat 对照（adb vs app） | 同一时间抓 `adb -s R3258H241597 logcat -b all -d` 与 app 调试页（44 行）；逐行标 `adb可见/app可见`、`仅adb可见`、`两边都没有` | 判因：仅 adb 可见 = tag/READ_LOGS/SELinux；两边都没有 = 信号没打印；app 可见但值旧 = reader/缓存问题 | 待测 | 待附（`adb logcat -b all -d` 原始文件 + app 调试页截图 + 键清单） |
+
+### 后续视觉候选（不装入第一轮；等 A/B 通过后再装）
+
+| 项 | 值 |
+|---|---|
+| 文件 | `sr-overlay-proto-debug-20261220-seam965-visual-candidate.apk` |
+| 大小 / sha256 | **115,138 B** / `0acd4d3aa5fcfbad4338a40ae44fcda8a6409c8b68592b0000cc40c9a3d11a2a`（已下载复核一致） |
+| 链接 / 到期 | https://transfr.one/6b30f434-64/sr-overlay-proto-debug-20261220-seam965-visual-candidate.apk?raw=1<br>到期 **2026-12-27 19:19 北京时间** |
+| 范围 / 关系 | **只做接缝最小回归**；**不替换 `cardwall201-diag` A/B 包**；第一轮仍装 `cardwall201-diag`（A/B）**不混装**；**接缝包等 A/B 通过后再装** |
 
 **A3 抓取（新增，归入 A 接口探测；第一轮必跑）**
 
@@ -65,6 +75,7 @@ $ADB shell dumpsys package <intelligencehap/caragent/selfadb 对应包名>
 | 大小 / sha256 / MD5 | **115,138 B** / `7bd8aa91d13f86b69ae7b6f1c693eabe2b48943bdde5c15267f71c36fb1d14b0` / `98894a01efec70027f6de83894326a51` |
 | 链接 / 到期 | https://transfr.one/6b30db24-38/sr-overlay-proto-debug-20261220-cardwall201-diag-candidate.apk?raw=1<br>到期 **2026-12-27 17:32:20（北京时间；UTC 2026-12-27T09:32:20Z）**；长期 GitHub 链接待补 |
 | 备注 | **候选包、未实车**；新增 `Extendreev` provider/service/bind 探测与 11 条 `ohos.permission.vehicle.*` 试用；第一轮仍只写 A/B + A3 抓取；不跑元素 66、不跑长稳；ADB 恢复用 USB `adb tcpip 5555` |
+| 后续视觉候选（不装入第一轮，等 A/B 通过后再装） | `sr-overlay-proto-debug-20261220-seam965-visual-candidate.apk`，115,138 B，sha256 `0acd4d3aa5fcfbad4338a40ae44fcda8a6409c8b68592b0000cc40c9a3d11a2a`；链接 https://transfr.one/6b30f434-64/sr-overlay-proto-debug-20261220-seam965-visual-candidate.apk?raw=1 （到期 2026-12-27 19:19 北京）；只做接缝最小回归，不替换此包、不混装 |
 | 上一候选（authattach-diag，仅留档） | `sr-overlay-proto-debug-20261220-authattach-diag-candidate.apk`，111,042 B，sha256 `02bfa2a73090e3a8d0d8eb1c4ff3e7b3cc2acaad6d01d449119c948b975d1bda`，md5 `43e41452342d992636237f8906db6c0c`；链接 https://transfr.one/6b30d96a-16/sr-overlay-proto-debug-20261220-authattach-diag-candidate.apk?raw=1 （到期 2026-12-27 17:24:58 北京时间） |
 | 上一候选（realsignal，已实车判读 FAIL/部分 FAIL，不签收） | `sr-overlay-proto-debug-20261220-realsignal-candidate.apk`，90,562 B，sha256 `b5b8d627cd6f4536f3770c23ea855a3805c7845ec8233f4d3e64a6270608d288`；链接 https://transfr.one/6b30ca7c-bf/sr-overlay-proto-debug-20261220-realsignal-candidate.apk?raw=1 （到期 2026-12-27 16:21:16 北京时间） |
 | 上一候选（manualdebug，保留作参考） | `sr-overlay-proto-debug-20261220-manualdebug-candidate.apk`，78,274 B，sha256 `02d5420b15b2607484b3c6786f72acefd5a15ac132ef2cde2f93a9640b6d92f0`；链接 https://transfr.one/6b30be28-d2/sr-overlay-proto-debug-20261220-manualdebug-candidate.apk?raw=1 （到期 2026-12-27 15:28:40 北京时间） |
