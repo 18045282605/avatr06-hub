@@ -17,7 +17,7 @@
 | **视觉：日间 SR 接缝** | **差异/FAIL** | x=803 硬接缝约 **24.4DN**；应在 `DRIVE` 左侧约 **x=965** 做渐变 | 记录 x=803 / x=965 剖面；修复后复验 |
 | **视觉：夜间 SR 接缝** | **差异/FAIL** | x=803 白→黑硬跳约 **224DN** | 夜间接缝渐变修复后复验 |
 
-**下一轮范围**：**探针 vs 调试页对照（§2.4）+ H1 attach 日志/栈 + 车机真实接口探测**；**不跑元素 66、不跑 10 分钟长稳**；主屏/联动仍不测；修好前不签收。
+**下一轮范围**：**探针 vs 调试页对照（§2.4）+ 拉取拆解 `com.avatar06.cardwall`（§2.5）+ H1 attach 日志/栈 + 车机真实接口探测**；**不跑元素 66、不跑 10 分钟长稳**；主屏/联动仍不测；修好前不签收。
 
 ## 0. 候选包（realsignal，已实车判读 FAIL/不签收）与参考基线
 
@@ -84,7 +84,7 @@ $ADB shell am broadcast --user 12 -n com.avatar06.overlay/.ControlReceiver -a co
 | 缓存 / 未接 | **READY、驾驶模式、四门、充电、近光、转向、空调温度**（调试页按实际标 `BUFFER` / `MISS`） |
 | 占位问题 | `gear=D` 已读到，但屏上 **`DRIVE` 是驾驶模式未接的英文占位**；不得把 `DRIVE` 当作真实驾驶模式通过 |
 
-> 调试页截图，每步标 `LIVE/BUFFER/SIM/MISS`；以下 R1–R7 字段定义与证据要求保留（下一轮先做 §2.4 探针 vs 调试页对照 + 接口探测 + attach 日志，不重跑元素 66/长稳）。
+> 调试页截图，每步标 `LIVE/BUFFER/SIM/MISS`；以下 R1–R7 字段定义与证据要求保留（下一轮先做 §2.4 探针 vs 调试页对照 + §2.5 `com.avatar06.cardwall` 拆解 + 接口探测 + attach 日志，不重跑元素 66/长稳）。
 
 > 必须使用真实车端动作；每项在调试页截图，并在「信号源」列/证据里明确标 `LIVE` / `BUFFER` / `SIM` / `MISS`（定义见卡首）。SIM 仅作对照，不能代替真实动作记 PASS。**刹车不测；车辆动态只测 READY + 车速。**
 
@@ -120,9 +120,30 @@ $ADB shell am broadcast --user 12 -n com.avatar06.overlay/.ControlReceiver -a co
 
 **必交文件**：`adb logcat -b all -d` 原始文件、app 调试页截图（完整 44 行）、之前探到的键清单（及逐行对齐/分类结果）。
 
+### 2.5 拉取并拆 `com.avatar06.cardwall` 卡片墙 app（与 §2.4 并列；优先于继续猜 logcat tag）
+
+> **优先级**：与「探针 vs 调试页」并列，**优先于继续猜 logcat tag**；下一轮先跑。若 carwall 暴露系统接口/binder/广播，直接对照调试页 44 行判断哪些可复用。
+
+```bash
+# 先定位并拉取 APK（含 splits 也要记录/拉取）
+$ADB shell pm path com.avatar06.cardwall | tee "$OUT/cardwall-pm-path.txt"
+$ADB pull "$( $ADB shell pm path com.avatar06.cardwall | head -1 | sed 's/^package://' | tr -d '\r' )" "$OUT/cardwall-base.apk"
+# 包信息、组件、权限、系统签名/预置状态
+$ADB shell dumpsys package com.avatar06.cardwall > "$OUT/cardwall-dumpsys-package.txt"
+$ADB shell dumpsys package com.avatar06.cardwall | grep -E 'services|providers|receivers|permissions|signatures|flags|grantedPermissions|userId' > "$OUT/cardwall-components.txt" 2>&1 || true
+$ADB shell dumpsys activity services > "$OUT/cardwall-activity-services.txt"
+# manifest：解包后取 AndroidManifest.xml（或 aapt/apkanalyzer 打印），原样留证
+```
+
+| 编号 | 取证项 | 要求 / 判读 | 实测 | 证据 |
+|---|---|---|---|---|
+| C1 | 拉取 `com.avatar06.cardwall` | `pm path` + `adb pull`；记录所有 APK 路径与拉取结果（失败/多 split 原样写） | 待测 | 待附（`cardwall-pm-path.txt`、APK 文件 sha256） |
+| C2 | 拆包与组件清单 | 附 **manifest**、`dumpsys package`、`services/providers/receivers/permissions`、`dumpsys activity services`；标注是否系统签名/预置（`SYSTEM`/`PRIVILEGED`/`updatedSystemApp` 等 flags + 签名证书） | 待测 | 待附（manifest + 各 dumpsys 输出） |
+| C3 | 系统签名/预置与可复用接口 | 若是系统签名/预置 app：记录它实际使用的**权限、binder 调用、广播**；与调试页 **44 行**逐行对齐，输出「可复用 / 不可复用 / 待确认」；不猜、不反编译脑补 | 待测 | 待附（权限/binder/广播证据 + 44 行对齐表） |
+
 ## 车机真实接口探测（下一轮先跑）
 
-> **下一轮先跑：§2.4 探针 vs 调试页对照 + 本节接口探测 + H1 attach 日志/栈**；**不跑元素 66、不跑 10 分钟长稳**；主屏/联动不测。车机 `R3258H241597`，user 12；全部输出落盘到 `probe-<时间戳>/`，并填完下方「服务→方法→权限→实测结果」矩阵。
+> **下一轮先跑：§2.4 探针 vs 调试页对照 + §2.5 `com.avatar06.cardwall` 拆解 + 本节接口探测 + H1 attach 日志/栈**；**不跑元素 66、不跑 10 分钟长稳**；主屏/联动不测。车机 `R3258H241597`，user 12；全部输出落盘到 `probe-<时间戳>/`，并填完下方「服务→方法→权限→实测结果」矩阵。
 
 ### 采集命令（全量留证）
 
@@ -157,6 +178,7 @@ $ADB logcat -b all -d | grep -E 'InvalidDisplayException|overlay_attach_try|over
 | `notification` | `dumpsys notification` | 待填 | 待填（媒体/通知相关） | 待填（`dumpsys-notification.txt`） |
 | `activity`（services / providers） | `dumpsys activity services`、`dumpsys activity providers` | 待填 | 待填（provider / service 可见性） | 待填（`dumpsys-services.txt` / `dumpsys-providers.txt`） |
 | `package` | `pm list packages`、`dumpsys package` | 待填 | 待填（`com.example.galaxylyrics`、`com.avatar06.overlay`） | 待填（`pm-list-packages.txt` / `dumpsys-package.txt`） |
+| `com.avatar06.cardwall`（系统/预置卡片墙） | `pm path` + `adb pull`、解包 manifest；`dumpsys package` services/providers/receivers/permissions；`dumpsys activity services` | 待填（系统签名/预置权限、binder、广播实查） | 待填（权限/binder/广播；与调试页 44 行对齐可复用接口） | 待填（`cardwall-pm-path.txt`、APK、manifest、`cardwall-dumpsys-package.txt`、`cardwall-components.txt`、`cardwall-activity-services.txt`） |
 | `display` / `window` | `service list`、`dumpsys window`、`dumpsys display` | 待填 | 待填（H1 自动 attach 失败；display 1 / move-stack） | 待填（`attach-full.log` / `attach-grep.log` / `dumpsys window`） |
 | 其他在 `service list` 发现的服务 | `cmd -l` / `dumpsys` / binder 调用 | 待填 | 待填（按发现逐项补；不猜） | 待填 |
 | 系统属性（补充） | `getprop` | 待填 | 待填（版本/车型/display/属性） | 待填（`getprop.txt`） |
