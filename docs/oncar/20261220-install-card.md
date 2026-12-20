@@ -1,84 +1,105 @@
-# 远端屏手动联调卡 · 2026-12-20（手动联调包 manualdebug · R4 视觉回归参考）
+# 远端屏本轮测试卡 · 2026-12-20（自动 attach + 真实信号硬验收 · 手动联调保留 · 66 条对照引用）
 
 > **状态：未实车。** 本卡是待执行清单，不是通过结论；每步须实车核对并填「实测 / 证据」后才有效。  
-> **本轮主测：远端屏手动联调包**（冷启动 → 上电/READY → 挂挡 → 驾驶模式 → 灯/门/充电 → 导航/空调/氛围/里程 → 语音唤醒）；**只远端屏**。  
-> **R4 视觉回归保留作参考**（不重跑 66 条）；**主屏、联动、10 分钟长稳仍不测**；对照表仍用探测包内 `element-comparison-table.md` / `.csv`。  
-> 车机：`R3258H241597`，Android 12 / API 31，活跃 user **12**；远端 `display 1` **4032×284 @ 60Hz**；判定：`PASS` / `FAIL` / `差异` / `未验` / `待定`。
+> **本轮两项硬验收：H1 自动 attach；H2 真实信号读取。视觉 66 条不重跑**（对照表仍用探测包内 `element-comparison-table.md` / `.csv`）；R4 视觉回归保留作参考。  
+> **手动联调节保留**（冷启动 → 上电/READY → 挂挡 → 驾驶模式 → 灯/门/充电 → 导航/空调/氛围/里程 → 语音唤醒）；**只远端屏**；**主屏、联动、10 分钟长稳仍不测**。  
+> 车机：`R3258H241597`，Android 12 / API 31，活跃 user **12**；远端 `display 1` **4032×284 @ 60Hz**；判定：`PASS` / `FAIL` / `差异` / `未验` / `待定`。  
+> 真实信号源标签：**`LIVE`** = 真实实时信号；**`BUFFER`** = 真实缓存/保持/事件窗；**`SIM`** = 调试页 SIM 注入（必须带角标）；**`MISS`** = 未接/超时/无源/`--`。每步调试页截图并标注。
 
-## 0. 手动联调包（远端屏）
+## 0. 候选包（新候选待补）与参考基线
 
 | 项 | 值 |
 |---|---|
-| 本轮候选包（overlay） | `sr-overlay-proto-debug-20261220-manualdebug-candidate.apk` |
-| 候选包大小 | **78,274 B** |
-| 候选包 sha256 | `02d5420b15b2607484b3c6786f72acefd5a15ac132ef2cde2f93a9640b6d92f0` |
-| 候选包下载链接 | https://transfr.one/6b30be28-d2/sr-overlay-proto-debug-20261220-manualdebug-candidate.apk?raw=1<br>到期 **2026-12-27 15:28:40（北京时间；UTC 2026-12-27T07:28:40Z）**；长期 GitHub 链接待补 |
-| 候选包备注 | **候选包、未实车**；只远端屏；**真实优先，SIM 默认关且带角标**；**不读刹车，只读上电/READY**；**只有实时 READY 上升沿触发 2s 上电序列** |
+| 本轮候选包（overlay） | **待补**（等 overlay 出包后更新文件名 / 大小 / sha256 / 链接 / 到期） |
+| 上一候选（manualdebug，保留作参考） | `sr-overlay-proto-debug-20261220-manualdebug-candidate.apk`，78,274 B，sha256 `02d5420b15b2607484b3c6786f72acefd5a15ac132ef2cde2f93a9640b6d92f0`；链接 https://transfr.one/6b30be28-d2/sr-overlay-proto-debug-20261220-manualdebug-candidate.apk?raw=1 （到期 2026-12-27 15:28:40 北京时间） |
 | 保留参考：R4 视觉回归基线 | `sr-overlay-proto-debug-20261220-r4fix-candidate.apk`，65,986 B，sha256 `7993733386ae6daa3c77ec58162b2bd20fe99001b907203ba94d51799d7dbf71`（R4 视觉回归保留作参考） |
 | 历史基线（仅留档） | R3FIX `e074f9a8…`（8 PASS / 2 FAIL）；`pr30-candidate` 65b40751…（R3：57 PASS / 6 差异 / 2 FAIL / 1 未验） |
 | 包名 / 目标 | `com.avatar06.overlay` / `display 1` 4032×284 |
 
-**口径（与 PR #30 / 探测包对照表一致）**：可见 SR `220–803` 零 ink；`803–1042` 黑边允许模式标；模式标 `MODE_CX=1042` / y172 / EN 204；E03 y71 微标不做；常驻 D/READY/舒适删除（上电 2s READY 保留）；环心 781,72 / 右缘 802；日底 `#E8EAEE` / 夜底 `#0A0C10`；solid 为整屏不透明底 + 完整正式 UI；66 条以探测包内 `element-comparison-table.md` / `.csv` 为准。
+**口径（与 PR #30 / 探测包对照表一致）**：可见 SR `220–803` 零 ink；`803–1042` 黑边允许模式标；模式标 `MODE_CX=1042` / y172 / EN 204；E03 y71 微标不做；常驻 D/READY/舒适删除（上电 2s READY 保留）；环心 781,72 / 右缘 802；日底 `#E8EAEE` / 夜底 `#0A0C10`；solid 为整屏不透明底 + 完整正式 UI；视觉 66 条不重跑，以探测包内对照表为准。
 
 ## 1. 安装 / 启动 / 权限 / 调试页（只装 overlay 候选包）
 
-> 主屏、联动本轮不装不测；若车上已有主屏包保持不动。车机 `adb install` 被 `installpolicy=4` 拦，统一 HDB 直装。**`am start --display 1 -S` 返回成功是假成功**（`DisplayControlPolicy` 仍拦 `result=102`），必须走 `am display move-stack` 并校验窗口 `mDisplayId=1 + APPLICATION_OVERLAY + 4032×284`。
+> 主屏、联动本轮不装不测；若车上已有主屏包保持不动。车机 `adb install` 被 `installpolicy=4` 拦，统一 HDB 直装。**本轮 H1 要验自动 attach：冷启动/重启后不要手动 `am start` / 不跑 `start-oncar.sh`**；`am start --display 1 -S` 返回成功是假成功（`DisplayControlPolicy result=102`）；人工 `am display move-stack` 仅作失败兜底，不替代自动 attach。
 
 ```bash
 ADB="adb -s R3258H241597"
 $ADB shell am get-current-user     # 期望 12
 $ADB shell ls -l /data/local/tmp/directinstallhdb.dex
-# 本地先校验大小 78,274 B 与 sha256 02d5420b…6d92f0 再安装
-$ADB push sr-overlay-proto-debug-20261220-manualdebug-candidate.apk /data/local/tmp/sr-overlay-proto-debug-20261220-manualdebug-candidate.apk
-$ADB shell "CLASSPATH=/data/local/tmp/directinstallhdb.dex app_process /system/bin DirectInstallHdb5 /data/local/tmp/sr-overlay-proto-debug-20261220-manualdebug-candidate.apk 12"
+# 新候选包到位后：先校验本地大小/sha256（待补），再 HDB 直装
+$ADB push <本轮新候选包>.apk /data/local/tmp/<本轮新候选包>.apk
+$ADB shell "CLASSPATH=/data/local/tmp/directinstallhdb.dex app_process /system/bin DirectInstallHdb5 /data/local/tmp/<本轮新候选包>.apk 12"
 $ADB shell dumpsys package com.avatar06.overlay | grep -E "versionCode|versionName|lastUpdateTime"
 P=$($ADB shell pm path --user 12 com.avatar06.overlay | sed 's/^package://; s/\r$//')
-$ADB shell sha256sum "$P"    # 必须等于 02d5420b…6d92f0
+$ADB shell sha256sum "$P"    # 必须等于新候选包 sha256（待补）
 $ADB shell appops set --user 12 com.avatar06.overlay SYSTEM_ALERT_WINDOW allow
 $ADB shell pm grant --user 12 com.avatar06.overlay android.permission.READ_LOGS
 $ADB shell appops get --user 12 com.avatar06.overlay SYSTEM_ALERT_WINDOW
-ADB="$ADB" bash overlay-proto/scripts/start-oncar.sh hole 12 1
-# 记录：launch_path=move_stack / sr_transient_ms≈5100 / overlay_attach_ok display=1 size=4032x284
-$ADB shell dumpsys window windows | grep -A8 -E "com.avatar06.overlay"
 # 调试页开 / 关（必须显式 -n 组件）
 $ADB shell am broadcast --user 12 -n com.avatar06.overlay/.ControlReceiver -a com.avatar06.overlay.CONTROL --ez debug true
 $ADB shell am broadcast --user 12 -n com.avatar06.overlay/.ControlReceiver -a com.avatar06.overlay.CONTROL --ez debug false
 ```
 
 **操作护栏**
-- 广播必须带 `-n com.avatar06.overlay/.ControlReceiver`；不带 `-n` 会返回 `result=0` 但实际不生效。每次注入/控制后读日志确认。
-- **真实优先**：默认 SIM 关闭；有真实车端信号时不得用 SIM 覆盖；调试页仅用于查看/必要时注入，并显示 SIM 角标；测完关闭 `debug false`、清 SIM。
-- **只读上电/READY、不读刹车**：只有实时 READY 上升沿触发一次 2s 上电序列；`clear` 不等于干净 idle，真实信号回填且 `ready=false→true` 可能触发 boot；`clear` 后等 ≥2.6s 再拍稳态。
-- 日志：`$ADB logcat -v time -s SrOverlayProto:I OverlayInput:I OverlayService:I > manualdebug-logcat.log`；HDB 覆盖装后 `SYSTEM_ALERT_WINDOW/READ_LOGS` 会重置。`cmd uimode night yes/no` 会影响自动皮肤，测完恢复 `no`。
+- 广播必须带 `-n com.avatar06.overlay/.ControlReceiver`；不带 `-n` 会返回 `result=0` 但实际不生效；每次注入/控制后读日志确认。
+- **真实优先**：默认 SIM 关闭；有真实车端信号时不得被 SIM 覆盖；调试页仅用于查看/必要时注入并显示 SIM 角标；测完 `debug false` 并清 SIM。
+- **只测 READY + 车速，刹车不测**；只有实时 READY 上升沿触发一次 2s 上电序列；`clear` 不等于干净 idle，真实信号回填且 `ready=false→true` 可能触发 boot；`clear` 后等 ≥2.6s 再拍稳态。
+- 日志：`$ADB logcat -v time -s SrOverlayProto:I OverlayInput:I OverlayService:I DisplayControlPolicy:* ControlReceiver:I > manualdebug-logcat.log`；HDB 覆盖装后 `SYSTEM_ALERT_WINDOW/READ_LOGS` 会重置。
 
-## 2. 手动联调步骤（每步填 期望 / 实测 / 证据）
+## 2. 两项硬验收（视觉 66 不重跑）
 
-### 2.1 联调包行为前置核对
+### 2.1 H1 自动 attach（冷启动 / 重启不手动 am start）
 
-| 编号 | 项 | 期望 | 实测 | 证据 |
-|---|---|---|---|---|
-| D1 | 调试页开关 | 执行 `am broadcast --user 12 -n com.avatar06.overlay/.ControlReceiver -a com.avatar06.overlay.CONTROL --ez debug true` 后调试页出现；执行 `... --ez debug false` 后关闭；必须带 `-n` 显式组件，否则假成功；留命令回执/截图/log。 | 待测 | 待填 |
-| D2 | SIM 默认关 + 角标 | 冷启动默认 **SIM 关闭**、画面无 SIM 角标/角标不显示；在调试页开启 SIM 后角标出现；关闭/清空后角标消失；记录角标位置与截图。 | 待测 | 待填 |
-| D3 | 真实优先 | 真实车端信号存在时与 SIM 冲突以**真实优先**；实车变化实时覆盖 SIM（含挡位/灯光/空调等）；日志/画面确认来源；不得被 SIM 锁死。 | 待测 | 待填 |
-| D4 | 不读刹车 / 只读上电·READY | 候选包**不读取刹车**；仅读取上电/READY；**只有实时 READY 上升沿**触发一次 2s 上电序列；`READY` 保持、重复、`clear`、SIM 注入均不得误触发；留 logcat/证据。 | 待测 | 待填 |
-
-### 2.2 实车手动步骤（冷启动 → 语音唤醒）
-
-| 步骤 | 阶段 | 操作 / 输入 | 期望 | 实测 | 证据 |
+| 编号 | 验收场景 | 操作 / 判定 | 期望 | 实测 | 证据 |
 |---|---|---|---|---|---|
-| S1 | 冷启动 | 车机熄火/断电后冷启动（叠层自启/启动脚本）；记录从 key-on 到叠层窗口可见；先不踩刹车。 | 叠层在 display 1 attach（4032×284、APPLICATION_OVERLAY）；真实信号优先、SIM 默认关无角标；不依赖刹车；READY 前不提前/重复触发 2s 上电序列；留窗口与启动日志。 | 待测 | 待填 |
-| S2 | 上电 / READY | 整车上电使 READY 由 false→true；等待 ≥2.6s 到稳定 idle；再重复 READY=true / 发 `clear` 检查不误触发。 | 仅实时 READY 上升沿触发**一次** 2s 上电序列（AVATR 06 / READY / 夜路有光，无底层叠字）；完成后进入真实 idle；重复/保持/clear 不重复触发；不读刹车。 | 待测 | 待填 |
-| S3 | 挂挡 | 实车在安全静止条件下切 P→D→N→R→P，逐一截图并记录 logcat；不依赖 SIM。 | 真实挡位实时更新：R 档显示大字 R + 缓行提示，不压时钟、底层信息层收净；P/D/N 按最新口径显示（常驻 D / READY / 舒适已删除，不再出现）；无旧挡位残留；SIM 不参与。 | 待测 | 待填 |
-| S4 | 驾驶模式 | 实车切换驾驶模式（舒适/智能/运动等当前可用模式），观察模式标与附近光效。 | 模式标右对齐 1042、中 36 / 英 16（基线 172/204）；y71 微标不出现（E03 不做）；F19 3.6s/.74±.26 呼吸与 F20 120ms/280ms 色晕符合更新口径；真实模式优先、无硬切/叠字。 | 待测 | 待填 |
-| S5 | 灯 / 门 / 充电 | 实车开关近光/自动等灯光；逐个开/关 6 门（含左后门观察）；插/拔充电枪，记录每步截图与日志。 | 灯光按**单灯**真实优先显示（近光开/关/自动），不扩多灯；车门真实信号对应，**左后门未接**无反应按未验/未接记录（不判回归失败）；充电 `chg` 全层收净仅留底色光场，真实插拔状态更新；SIM 默认关。 | 待测 | 待填 |
-| S6 | 导航 / 空调 / 氛围 / 里程 | 实车发起/退出导航；调 HVAC 温度/风量/AC/香氛/净化；改氛围灯颜色/亮度/模式；读取里程/续航。 | 真实值逐项更新（导航槽/微地图/剩余、HVAC、氛围、里程/续航），缺数显示 `--`、不残留旧值/补 0；**原始 AQI、天气、媒体、原车日/夜未接**，缺项按未验/`--` 记录；真实优先。 | 待测 | 待填 |
-| S7 | 语音唤醒 | 实车语音唤醒/说唤醒词，可开调试页看原始探测日志；重复多次并留 logcat。 | 只做**原始探测**（记录是否捕捉到唤醒事件/原始值）；E25 显示口径待定；**未实车确认前不判 PASS**，只留证据，不宣称语音全链路可用。 | 待测 | 待填 |
+| H1-1 | 冷启动自动 attach | 整机熄火/断电后冷启动；**不执行 `am start`、不跑 `start-oncar.sh`**，等待车机起完 | 叠层自动出现在 `display 1`：`APPLICATION_OVERLAY`、4032×284；记录 key-on→attach 时间与 `overlay_attach` 日志；**无人工启动步骤** | 待测 | 待填（窗口 dump + `overlay_attach` 日志） |
+| H1-2 | 重启自动 attach | `$ADB reboot` 或中控重启；重启后**不手动 `am start`**，等待系统起完 | 同上：自动上 `display 1` 4032×284；记录重启→attach 耗时、窗口校验（`dumpsys window windows`）与日志 | 待测 | 待填（window dump + logcat） |
+| H1-3 | 失败取证与兜底 | 若 H1-1/H1-2 未自动 attach：**先抓日志** `$ADB logcat -d \| grep -E 'overlay_attach\|DisplayControlPolicy'`；记录 `dumpsys activity/window`；再决定人工兜底 | 自动 attach 失败即记 **H1 FAIL**；抓齐 `overlay_attach` / `DisplayControlPolicy` 日志；人工执行 `am display move-stack` **只能作兜底**（记录前后状态），不得把兜底成功写成自动 attach 通过 | 待测 | 待填（失败日志 + 兜底记录） |
 
-> 判定：手动步骤按实际现象记 `PASS/FAIL/差异/未验`；未接项（左后门、原始 AQI、天气、红绿灯、媒体、原车日/夜）与语音唤醒原始探测只记录事实，不强行写成通过。
+### 2.2 H2 真实信号读取（调试页截图，每步标 LIVE/BUFFER/SIM/MISS）
 
-## 3. 参考：R4 视觉回归（保留作参考）
+> 必须使用真实车端动作；每项在调试页截图，并在「信号源」列/证据里明确标 `LIVE` / `BUFFER` / `SIM` / `MISS`（定义见卡首）。SIM 仅作对照，不能代替真实动作记 PASS。**刹车不测；车辆动态只测 READY + 车速。**
 
-> 以下为上一轮 R4 视觉回归清单，保留作参考口径，**本轮不重跑、不作为手动联调门槛**。
+| 编号 | 真实信号项 | 真实动作（必须） | 期望 | 信号源 LIVE/BUFFER/SIM/MISS | 实测 | 证据（调试页截图） |
+|---|---|---|---|---|---|---|
+| R1 | 语音唤醒 | 实车唤醒词/语音唤醒动作；调试页看是否捕捉到原始事件 | 仅原始探测，记录事件/原始值/来源；E25 待定；未确认不判 PASS | 待标 | 待测 | 调试页截图 + logcat / 待填 |
+| R2 | 媒体 / 歌词（星河屏 `com.example.galaxylyrics`） | 确认包存在（`adb shell pm list packages \| grep example.galaxylyrics`）并实际播放/切歌/滚动歌词 | 歌名/歌手/主句/下一句歌词真实更新，来源为星河屏；SIM 不能代替真实播放 | 待标 | 待测 | 调试页截图 + 媒体截图 + logcat / 待填 |
+| R3 | 天气 | 实车真实天气动作/刷新车端天气 | 天况/温度/区间真实更新，缺数 `--`；不得用 SIM 冒充真实源 | 待标 | 待测 | 调试页截图 + 屏幕截图 / 待填 |
+| R4 | 能耗曲线 | 实车行驶/真实能耗数据积累后查看曲线/里程/续航 | 真实序列可见或按规则隐藏；不得显示假占位曲线；无真实序列标 MISS/未验 | 待标 | 待测 | 调试页截图 + 截图 / 待填 |
+| R5 | 日夜 | 实车真实动作切日/夜（灯光/自动大灯/环境等，不以 shell/SIM 单独代替） | auto 跟随真实原车日夜；无原车信号默认 day；记录来源与切换结果 | 待标 | 待测 | 调试页截图 + 日夜截图 / 待填 |
+| R6 | 导航（**必须开导航**） | 实车设目的地并**实际开启导航**（必须导航中，不能 idle/SIM 代替） | 指令/微地图/剩余/ETA 真实更新；发丝线智绘地图处连续；来源标 LIVE/BUFFER/SIM/MISS | 待标 | 待测 | 调试页截图 + 导航截图 / 待填 |
+| R7 | READY + 车速（刹车不测） | 实车上电 READY 与安全条件下真实车速变化 | READY 与车速真实更新；**刹车不测**；调试页逐项标来源 | 待标 | 待测 | 调试页截图 + 车速截图/log / 待填 |
+
+> H2 判定：至少逐项核对 R1–R7 的真实动作、来源标签与调试页截图；语音唤醒只做原始探测、未实车确认前不判 PASS；任一必需真实项无证据记 `未验/MISS`，不得用 SIM 或历史结果替代。
+
+## 3. 手动联调步骤保留（每步填 期望 / 实测 / 证据）
+
+### 3.1 联调包行为前置核对
+
+| 编号 | 项 | 期望 | 信号源 | 实测 | 证据 |
+|---|---|---|---|---|---|
+| D1 | 调试页开关 | 执行 `am broadcast --user 12 -n com.avatar06.overlay/.ControlReceiver -a com.avatar06.overlay.CONTROL --ez debug true` 后调试页出现；`... --ez debug false` 后关闭；必须显式 `-n` 组件；留命令回执/截图/log。 | 待标 | 待测 | 待填 |
+| D2 | SIM 默认关 + 角标 | 冷启动默认 **SIM 关闭**、无 SIM 角标；调试页开启 SIM 后角标出现，关闭/清空后消失；角标位置与截图留证。 | 待标 | 待测 | 待填 |
+| D3 | 真实优先 | 真实车端信号存在时与 SIM 冲突以**真实优先**；实车变化实时覆盖 SIM，不得被 SIM 锁死；日志/调试页确认来源（并标 LIVE/BUFFER/SIM/MISS）。 | 待标 | 待测 | 待填 |
+| D4 | 刹车不测 / 只测 READY + 车速 / READY 规则 | **刹车不测**；车辆动态只核对 READY + 车速真实信号；只有实时 READY 上升沿触发一次 2s 上电序列；READY 保持、重复、`clear`、SIM 注入不得误触发。 | 待标 | 待测 | 待填 |
+
+### 3.2 实车手动步骤（冷启动 → 语音唤醒）
+
+| 步骤 | 阶段 | 操作 / 输入 | 期望 | 信号源 LIVE/BUFFER/SIM/MISS | 实测 | 证据（调试页截图） |
+|---|---|---|---|---|---|---|
+| S1 | 冷启动 | 车机熄火/断电后冷启动（不手动 `am start` / 不跑启动脚本，先测自动 attach）；记录 key-on 到叠层可见；不踩刹车。 | 叠层**自动**上 `display 1`（4032×284、APPLICATION_OVERLAY，无需人工启动）；真实信号优先、SIM 默认关无角标；READY 前不提前/重复触发 2s 上电序列；准备测试 READY + 车速。 | 待标 | 待测 | 待填 |
+| S2 | 上电 / READY | 整车上电使 READY 由 false→true；等待 ≥2.6s 到稳定 idle；再重复 READY=true / 发 `clear` 检查不误触发；实车安全条件下核对车速变化。 | 仅实时 READY 上升沿触发**一次** 2s 上电序列（AVATR 06 / READY / 夜路有光，无底层叠字）；完成后进入真实 idle；READY 与**车速**真实值/来源在调试页标 LIVE/BUFFER/SIM/MISS；刹车不测。 | 待标 | 待测 | 待填 |
+| S3 | 挂挡 | 实车在安全静止条件下切 P→D→N→R→P，逐一截图并记录 logcat；不依赖 SIM。 | 真实挡位实时更新：R 档显示大字 R + 缓行提示，不压时钟、底层信息层收净；P/D/N 按最新口径显示（常驻 D / READY / 舒适已删除）；无旧挡位残留；SIM 默认关。 | 待标 | 待测 | 待填 |
+| S4 | 驾驶模式 | 实车切换驾驶模式（舒适/智能/运动等当前可用模式），观察模式标与附近光效。 | 模式标右对齐 1042、中 36 / 英 16（基线 172/204）；y71 微标不出现（E03 不做）；F19 3.6s/.74±.26 呼吸与 F20 120ms/280ms 色晕符合口径；真实模式优先、无硬切/叠字。 | 待标 | 待测 | 待填 |
+| S5 | 灯 / 门 / 充电 | 实车开关近光/自动等灯光；逐个开/关 6 门（含左后门观察）；插/拔充电枪，记录每步截图与日志。 | 灯光按**单灯**真实优先（近光开/关/自动）；车门真实信号对应，**左后门未接**无反应记未验/未接；充电 `chg` 全层收净仅留底色光场，真实插拔状态更新；SIM 默认关。 | 待标 | 待测 | 待填 |
+| S6 | 导航 / 空调 / 氛围 / 里程 / 能耗 / 天气 / 媒体歌词 / 日夜 | 实车**必须实际开启导航**；调 HVAC 与氛围；读取里程/续航/能耗曲线；用真实天气动作刷新；用星河屏播放媒体/歌词；真实动作切日夜。 | 各项真实值逐项更新，缺数显示 `--`、不残留旧值/补 0；天气、媒体/歌词、能耗曲线、日夜、导航必须**真实动作**核对，调试页逐项标 LIVE/BUFFER/SIM/MISS；原始 AQI/左后门等未接项如实记录。 | 待标 | 待测 | 待填 |
+| S7 | 语音唤醒 | 实车语音唤醒/说唤醒词，可开调试页看原始探测；重复多次并留 logcat 与调试页截图。 | **仅做原始探测**（记录是否捕捉唤醒事件/原始值/来源标签）；E25 显示口径待定；未实车确认前不判 PASS、不宣称语音全链路可用。 | 待标 | 待测 | 待填 |
+
+> 判定：手动步骤按实际现象记 `PASS/FAIL/差异/未验`；未接项（左后门、原始 AQI、红绿灯等）与语音唤醒原始探测只记录事实；天气/媒体歌词/能耗曲线/日夜/导航必须按 §2.2 真实动作核对。
+
+## 4. 参考：R4 视觉回归（保留作参考，不重跑）
+
+> 以下为上一轮 R4 视觉回归清单，保留作参考口径，**本轮不重跑、不作为本轮硬验收门槛；视觉 66 条亦不重跑**。
 
 | 编号 | 项 | 期望 | 实测 | 证据 |
 |---|---|---|---|---|
@@ -91,27 +112,28 @@ $ADB shell am broadcast --user 12 -n com.avatar06.overlay/.ControlReceiver -a co
 | R4-5 | 车道线：两条灰线已删 / 绿色箭头暂留待定 | 两条灰色非推荐车道线已删除、画面不再出现；**绿色箭头暂留待定**，本轮只记录实际仍显示/不显示，不判缺失、不现场改包；留截图与待裁备注。 | 待测 | 待填 |
 | R4-6 | E25 语音助手（待定） | E25 维持**待定**；记录候选包是否出现触发口/在听/应答/波形柱及实际表现；无触发口记「未验/待定」，不阻塞本轮最小回归。 | 待测 | 待填 |
 
-## 4. 66 条对照表（引用，不另写一份）
+## 5. 66 条对照表（引用，不另写一份）
 
 - 探测包内文件：`element-comparison-table.md`、`element-comparison-table.csv`（来源 hub PR #30 commit `3f0973e`；文件名保持不变，与本 PR 内文件逐字节一致）。
 - 校验：`element-comparison-table.md` 20,886 B / sha256 `ea1e568b693247b818fb19d456574179943fd5777a65bd050b5bcd86f38cb84d`（git blob `9317f1ff046b4b806c9eaddd3aa42bc73b47537b`）；`element-comparison-table.csv` 17,356 B / sha256 `8b90ab1a6a7c31b429230ad33d3462b9003abf7996b359d790d8190321b23c54`（git blob `4085ff65c591ee1a85cfedbfdf30c370cb81193d`）。
 - 66 条统计：做 47 / 不做 9 / 仅信号 7 / 待定 3；P0 1 / P1 5。
-- 本卡不内嵌、不另写一份 66 条表；逐项状态 / 期望 / 实车结果 / 当前结论以该对照表为准（E01–E37 / F01–F29），本轮不重跑。
-- **本地 AI 对照方式**：以 `element-comparison-table.md` / `.csv` 为唯一对照表，逐项对照本卡手动联调步骤与 R4 参考口径，核对状态、期望、实车结果、当前结论是否一致；不一致先列差异再更新，不另写一份。
+- 本卡不内嵌、不另写一份 66 条表；逐项状态 / 期望 / 实车结果 / 当前结论以该对照表为准（E01–E37 / F01–F29）；**视觉 66 条本轮不重跑**。
+- **本地 AI 对照方式**：以 `element-comparison-table.md` / `.csv` 为唯一对照表，对照本卡硬验收、手动联调步骤与 R4 参考口径逐项核对状态/期望/结论；不一致先列差异再更新，不另写一份。
 
-## 5. 回滚五步（测试结束必须执行）
+## 6. 回滚五步（测试结束必须执行）
 
 1. **叠层 HIDE / 关调试页**：`ADB="$ADB" bash overlay-proto/scripts/switch-ui.sh mode hide`（或显式组件广播 `mode=hide`）；`am broadcast --user 12 -n com.avatar06.overlay/.ControlReceiver -a com.avatar06.overlay.CONTROL --ez debug false`；确认 `attached=false`。
 2. **还原叠层包**：`ADB="$ADB" bash overlay-proto/scripts/restore-oncar.sh 12`（HIDE + force-stop + `appops ... default` + 撤销 `READ_LOGS`）；无脚本时手工补跑同样命令。
 3. **停止残留进程**：`adb -s R3258H241597 shell am force-stop --user 12 com.avatar06.overlay`；`appops get` 回 `default`。
 4. **确认清场**：`dumpsys window windows | grep -iE 'avatar06|overlay'` 远端屏无残留叠层；`ps -A | grep avatar06` 无进程；原厂 SR 正常；恢复 `cmd uimode night no`。
-5. **回退基线包（如需）**：卸载候选包（`adb -s R3258H241597 uninstall --user 12 com.avatar06.overlay`，被拦则车机应用管理卸载），HDB 直装回 R4 基线 `sr-overlay-proto-debug-20261220-r4fix-candidate.apk`（65,986 B / `79937333…`）或车上原版；重启复验。
+5. **回退基线包（如需）**：卸载本轮候选包（`adb -s R3258H241597 uninstall --user 12 com.avatar06.overlay`，被拦则车机应用管理卸载），HDB 直装回上一候选 manualdebug（78,274 B / `02d5420b…`）或 R4 基线（65,986 B / `79937333…`）或车上原版；重启复验。
 
-## 6. 已知未验 / 风险
+## 7. 已知未验 / 风险
 
-- **未实车**：候选 `sr-overlay-proto-debug-20261220-manualdebug-candidate.apk`（78,274 B / `02d5420b…`）尚未实车；所有手动联调步骤均为待测，不得把候选包备注或历史 R4/R3 结果当作通过。
-- 本轮只做远端屏手动联调；**主屏、联动、10 分钟长稳仍不测**；R4 视觉回归保留作参考、不重跑；66 条不重跑，以探测包内对照表为准。
-- 候选包仅读上电/READY、**不读刹车**；只有实时 READY 上升沿触发 2s 上电序列；真实优先、SIM 默认关且带角标（须实测确认）。
-- **未接**：左后门、原始 AQI、天气、红绿灯、媒体、原车日/夜；**语音唤醒只做原始探测、未实车确认**，不写语音通过。
-- 实车 `am start --display 1 -S` 假成功（`DisplayControlPolicy result=102`），必须 `am display move-stack` 并校验 `mDisplayId=1 + APPLICATION_OVERLAY + 4032×284`；HDB 后核对 `base.apk` sha256（`02d5420b…`）与 `lastUpdateTime`；覆盖装重置 appops/READ_LOGS。
-- 控制广播不带 `-n` 假成功；`clear` 后真实信号回填并可能触发 boot，稳态前等 ≥2.6s；候选包长期 GitHub 链接待补；transfr 链接到期 **2026-12-27 15:28:40（北京时间；UTC 07:28:40Z）** 后需替换。
+- **新候选包链接/sha 待补**（overlay 出包后更新第 0 节与安装命令）；全卡未实车，两项硬验收与手动步骤均为待测，不得把上一候选/历史 R4/R3 结果当作通过。
+- H1 自动 attach 是硬验收：**冷启动/重启后不手动 `am start`**；失败必须先抓 `overlay_attach` / `DisplayControlPolicy` 日志，人工 `am display move-stack` 只作兜底（不替代自动 attach）。
+- H2 真实信号读取是硬验收：调试页截图并逐项标 `LIVE/BUFFER/SIM/MISS`；语音唤醒、媒体/歌词（星河屏 `com.example.galaxylyrics`）、天气、能耗曲线、日夜、导航（必须开导航）均按真实动作测；**刹车不测，只测 READY + 车速**。
+- 本轮只做远端屏；**主屏、联动、10 分钟长稳仍不测**；视觉 66 条不重跑（以探测包对照表为准）；R4 视觉回归保留作参考。
+- 仍未接/未确认：左后门、原始 AQI、红绿灯等（如实记未验/MISS）；**语音唤醒只做原始探测、未实车确认**；天气/媒体/日夜等若无真实源记 MISS，不以 SIM 或 shell 冒充通过。
+- 实车 `am start --display 1 -S` 假成功（`DisplayControlPolicy result=102`），人工兜底必须 `am display move-stack` 并按 `mDisplayId=1 + APPLICATION_OVERLAY + 4032×284` 校验窗口；HDB 后核对 `base.apk` sha256 与 `lastUpdateTime`；覆盖装重置 appops/READ_LOGS。
+- 控制广播不带 `-n` 假成功；`clear` 后被真实信号回填并可能触发 boot，稳态前等 ≥2.6s；上一候选 manualdebug 链接到期 2026-12-27 15:28:40 北京时间。
