@@ -32,5 +32,6 @@ jobs:
           git add content data llms.txt
           if git diff --cached --quiet; then echo "no changes"; else
             git commit -m "docs: refresh remotevideoplayer dissection stats"
+            git pull --rebase origin main
             git push
           fi
