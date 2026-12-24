@@ -1,8 +1,8 @@
 {
   "schema": "avatr06.files/1",
-  "generated_at": "2026-12-24T10:18:23.167Z",
-  "count": 93,
-  "total_bytes": 160877389,
+  "generated_at": "2026-12-24T15:12:47.369Z",
+  "count": 94,
+  "total_bytes": 160940002,
   "items": [
     {
       "id": "general/20261213/camera-line-receipt-v5.7.md",
@@ -200,12 +200,25 @@
       ]
     },
     {
+      "id": "general/20261224/remotevideoplayer_v2026.12.24_完整拆解_20261224.md",
+      "name": "remotevideoplayer_v2026.12.24_完整拆解_20261224.md",
+      "ext": "md",
+      "size_bytes": 62613,
+      "sha256": "54fa53fedfa22e5ea2c47b377cdd2d761f35a75347aeeb8f28cbe03a09cd4440",
+      "modified": "2026-12-24T15:09:35.000Z",
+      "path": "content/files/general/20261224/remotevideoplayer_v2026.12.24_完整拆解_20261224.md",
+      "url": "/content/files/general/20261224/remotevideoplayer_v2026.12.24_完整拆解_20261224.md",
+      "referenced_by": [
+        "remotevideoplayer-2026-12-24-dissection"
+      ]
+    },
+    {
       "id": "general/20261224/弦光1.77.24_完整拆解_20261224.md",
       "name": "弦光1.77.24_完整拆解_20261224.md",
       "ext": "md",
       "size_bytes": 70727,
       "sha256": "47d8980a0fddf8eb25d2b2a4b99a64e4d7a11537ee8badd4916b38877de00468",
-      "modified": "2026-12-24T10:16:49.000Z",
+      "modified": "2026-12-24T15:12:39.892Z",
       "path": "content/files/general/20261224/弦光1.77.24_完整拆解_20261224.md",
       "url": "/content/files/general/20261224/弦光1.77.24_完整拆解_20261224.md",
       "referenced_by": [
