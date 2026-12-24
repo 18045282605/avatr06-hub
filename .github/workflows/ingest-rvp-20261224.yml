@@ -18,7 +18,7 @@ jobs:
       - name: Ingest payload
         run: |
           set -euo pipefail
-          curl -fL --retry 3 -o /tmp/rvp_hub.zip "https://aka.doubaocdn.com/s/oTjurQ5vaQ"
+          curl -fL --retry 3 -o /tmp/rvp_hub.zip "https://aka.doubaocdn.com/s/NMcB97fclK"
           echo "payload sha256: $(sha256sum /tmp/rvp_hub.zip)"
           rm -rf /tmp/rvp_hub && mkdir -p /tmp/rvp_hub
           unzip -q /tmp/rvp_hub.zip -d /tmp/rvp_hub
@@ -32,6 +32,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add content data llms.txt
           if git diff --cached --quiet; then echo "no changes"; else
-            git commit -m "docs: add remotevideoplayer dissection (12 entries + report)"
+            git commit -m "docs: refresh remotevideoplayer dissection stats"
             git push
           fi
