@@ -1,8 +1,8 @@
 {
   "schema": "avatr06.files/1",
-  "generated_at": "2026-12-19T07:03:39.947Z",
-  "count": 92,
-  "total_bytes": 160806662,
+  "generated_at": "2026-12-24T10:18:23.167Z",
+  "count": 93,
+  "total_bytes": 160877389,
   "items": [
     {
       "id": "general/20261213/camera-line-receipt-v5.7.md",
@@ -197,6 +197,19 @@
       "url": "/content/files/general/20261213/verdict-ui.md",
       "referenced_by": [
         "gen-verdict-archive"
+      ]
+    },
+    {
+      "id": "general/20261224/弦光1.77.24_完整拆解_20261224.md",
+      "name": "弦光1.77.24_完整拆解_20261224.md",
+      "ext": "md",
+      "size_bytes": 70727,
+      "sha256": "47d8980a0fddf8eb25d2b2a4b99a64e4d7a11537ee8badd4916b38877de00468",
+      "modified": "2026-12-24T10:16:49.000Z",
+      "path": "content/files/general/20261224/弦光1.77.24_完整拆解_20261224.md",
+      "url": "/content/files/general/20261224/弦光1.77.24_完整拆解_20261224.md",
+      "referenced_by": [
+        "xianguang-1-77-24-dissection"
       ]
     },
     {
