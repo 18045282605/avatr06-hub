@@ -30,7 +30,7 @@ files: [content/files/general/20261224/remotevideoplayer_v2026.12.24_完整拆�
 | SDK | min 28 / target 29 / compile 33 |
 | 签名 | 仅 v2；`CN=RemotePlayer, O=RemotePlayer, C=CN`；证书 SHA-256 `d232d67013edf5ef671197b48334fa76b7e035049b8b39ab5d40d341b1bd8786` |
 | 入口 | `MainActivity`（LAUNCHER，exported=true，singleTask） |
-| 反编译 | jadx：主包 160 文件 + `coreapi` 3 文件 = 166 Java / 84,870 行；`MainActivity` 32,434 行 |
+| 反编译 | jadx：顶层 160 文件 + `coreapi` 3 + `we` 3 = 166 Java / 84,870 行；`MainActivity` 32,434 行 |
 | 外层 exe | 既有报告称 Go PE64 131,338,264 B，go:embed 内嵌本 APK（本轮未重切 exe） |
 
 ## 2. 拆解分册

@@ -1,8 +1,8 @@
 {
   "schema": "avatr06.files/1",
-  "generated_at": "2026-12-24T15:12:47.369Z",
+  "generated_at": "2026-12-24T15:18:16.887Z",
   "count": 94,
-  "total_bytes": 160940002,
+  "total_bytes": 160940011,
   "items": [
     {
       "id": "general/20261213/camera-line-receipt-v5.7.md",
@@ -203,9 +203,9 @@
       "id": "general/20261224/remotevideoplayer_v2026.12.24_完整拆解_20261224.md",
       "name": "remotevideoplayer_v2026.12.24_完整拆解_20261224.md",
       "ext": "md",
-      "size_bytes": 62613,
-      "sha256": "54fa53fedfa22e5ea2c47b377cdd2d761f35a75347aeeb8f28cbe03a09cd4440",
-      "modified": "2026-12-24T15:09:35.000Z",
+      "size_bytes": 62622,
+      "sha256": "3090228a1bd6db416ff7ddb00dbe906cdad5a1577be4c120776301db8e4514b9",
+      "modified": "2026-12-24T15:12:59.000Z",
       "path": "content/files/general/20261224/remotevideoplayer_v2026.12.24_完整拆解_20261224.md",
       "url": "/content/files/general/20261224/remotevideoplayer_v2026.12.24_完整拆解_20261224.md",
       "referenced_by": [

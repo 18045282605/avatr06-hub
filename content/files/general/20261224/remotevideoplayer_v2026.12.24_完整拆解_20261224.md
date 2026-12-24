@@ -93,7 +93,7 @@
 本轮独立复核后的口径：
 
 - 本轮拆出的 APK 与旧报告中的内嵌 APK 身份一致（包名、版本、dex/native 尺寸、1,617 条目一致）；
-- 本轮用 jadx 只反编译 `com.example.remotevideoplayer` 主包及 `coreapi`：**160 个顶层 Java 文件 + `coreapi` 3 个 = 166 个 Java 文件、84,870 行**；jadx 总进度 3,835 个类，84 个反编译错误（集中在第三方库，主包结构可读）；
+- 本轮用 jadx 只反编译 `com.example.remotevideoplayer` 的包内代码：**160 个顶层 Java 文件 + `coreapi` 3 个 + `we` 3 个 = 166 个 Java 文件、84,870 行**；jadx 总进度 3,835 个类，84 个反编译错误（集中在第三方库，主包结构可读）；
 - jadx 与 DAD 的文件数差异是**统计范围不同**（DAD 报告包含资源/生成代码/其他包或重复类；jadx 这里是主包源码），不影响主要结论；
 - 旧报告里的 `RemoteScreen`、`AdbRescueActivity`、`SilentApkInstaller`、`AvatrPermissionEnabler`、`PayloadStore`、`SmartSceneEngine` 等类本轮均已实测/读码复核；
 - 新增旧报告未展开的细节：`third_party_unlock.flag` 与电脑端安装器联动、`KeepAliveProvider` 导出接口、`displayPolicy` 只 disable 不 enable、`librvpsec.so` 的原生窗口上下文、`secret` 密钥盒与 AMap key、`core.enc` 动态载荷协议。
@@ -920,5 +920,5 @@ adb shell run-as com.example.remotevideoplayer ls -l lib/arm64-v8a/libadb.so
 | 原始 APK | 用户上传的 `remotevideoplayer_v2026.12.24.apk`（113,408,591 B） |
 | 已有报告 | 旧 `拆解报告.md`（外层 exe + 旧 DAD 统计） |
 | 清单文本 | `AndroidManifest_readable.txt`（UTF-16，aapt2 解码） |
-| 反编译源码 | 私有仓 `18045282605/avatr06-surge` → `third_party/remotevideoplayer/jadx-src/`（主包 166 个 Java + Manifest + 报告；仅内部研究，不公开再分发） |
+| 反编译源码 | 私有仓 `18045282605/avatr06-surge` → `third_party/remotevideoplayer/jadx-src/`（包内 166 个 Java + Manifest + 报告；仅内部研究，不公开再分发） |
 | 公开资料库 | `18045282605/avatr06-hub` → `content/entries/*/remotevideoplayer-*.md` 与完整报告附件 |

@@ -1,6 +1,6 @@
 {
   "schema": "avatr06.index/2",
-  "generated_at": "2026-12-24T15:12:47.369Z",
+  "generated_at": "2026-12-24T15:18:16.887Z",
   "count": 101,
   "modules": [
     {
@@ -2475,7 +2475,7 @@
       "source": "remotevideoplayer v2026.12.24 完整拆解 2026-12-24",
       "status": "ready",
       "updated": "2026-12-24",
-      "chars": 3462,
+      "chars": 3468,
       "path": "content/entries/general/remotevideoplayer-2026-12-24-dissection.md",
       "url": "/content/entries/general/remotevideoplayer-2026-12-24-dissection.md"
     },
