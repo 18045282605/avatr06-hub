@@ -9,7 +9,7 @@ source: 光幕座舱（先锋版）v1.0.0 完整拆解 2026-12-26
 status: ready
 created: 2026-12-26
 updated: 2026-12-26
-files: [content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解_20261226.md]
+files: [content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解_20261226.md, content/files/general/20261226/光幕座舱先锋版_v1.0.0_深度拆解_20261226.md]
 ---
 
 ## 0. 一句话结论
@@ -38,7 +38,19 @@ files: [content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解
 | 类索引与命令 | `guangmu-class-index-commands` | 181 业务类清单（按包）、logcat/ADB/dumpsys 速查、Prefs 全表 |
 
 > 完整原始报告：[光幕座舱先锋版 v1.0.0 完整拆解](content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解_20261226.md)（约 50 KB，含完整信号表、正则表、类清单、探针 42 项）。  
+> 第二轮深挖：[光幕座舱先锋版 v1.0.0 深度拆解](content/files/general/20261226/光幕座舱先锋版_v1.0.0_深度拆解_20261226.md)（算法/协议/隐私层）。  
 > 解包/反编译工作副本仅在 `/workspace/work/guangmu/`（jadx、apktool、auth-extract）；不随公开仓分发。
+
+### 1.1 第二轮深度分册
+
+| 主题 | 稳定 ID | 内容 |
+|---|---|---|
+| 外网与隐私面 | `guangmu-deep-network-privacy` | 5 个外网主机（Open-Meteo/BigDataCloud/Nominatim/GeoJS/ipwho.is）、UA/超时、天气定位回退链、6 个 ContentProvider |
+| 车辆信号与氛围灯量化 | `guangmu-deep-vehicle-ambient` | 驾驶模式/胎压/能量流换算、充电推理 240s/360s、26 色锚点、64 色号/10 级亮度、512 灯珠 8 模式算法 |
+| 红绿灯状态机与歌词引擎 | `guangmu-deep-navi-lyric` | 状态码与深浅色 RGB、0.24/0.35/0.32s 动画、200/21 项预生成文案、LRC 正则与 110-480ms 语速学习 |
+| Neo 宠物系统 | `guangmu-deep-neo-pet` | 15 Act + 5 Crossing 时长、20+ Scene/Cue、4 语气台词库、评分公式、926 字节 `neo_memory` 二进制记忆 |
+| 主题色带与动效时间线 | `guangmu-deep-render-math` | 14 主题色号带与转向取中位、浮窗 12 个动效常量 + 4 组插值器、NOËL/春禧/丝之歌逐段时间线 |
+| 探针与类规模勘误 | `guangmu-deep-probe-classes` | 42 项探针精确信号/API、Top 20 类行数、对第一轮报告的 8 处勘误与未决项 |
 
 ## 2. 官方仓库（2026-12-26 已核对）
 
@@ -65,4 +77,4 @@ files: [content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解
 2. `ClusterActivity` 借 `com.huawei.cariclauncher.dashboard` 包名，原厂升级/校验可能失效。
 3. 2032 依赖用户开无障碍；-system 收紧时退化 2038 会被原厂浮窗压住。
 4. logcat 正则全部硬编码，rom tag 变化即整模块降级。
-5. 未发现更新/上报；唯一外网是 `api.open-meteo.com` 天气；但 `MultiDisplayDataManager`/`MusicCardManager` 为私有 OEM 接口，版本敏感。
+5. 未发现更新/自研上报，但深度拆解确认外网不止 Open-Meteo：还有 BigDataCloud、Nominatim、GeoJS、ipwho.is 共 5 个主机，天气/城市回退时会发送经纬度或出口 IP（见 `guangmu-deep-network-privacy`）；`MultiDisplayDataManager`/`MusicCardManager` 为私有 OEM 接口，版本敏感。

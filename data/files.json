@@ -1,8 +1,8 @@
 {
   "schema": "avatr06.files/1",
-  "generated_at": "2026-12-26T07:18:53.570Z",
-  "count": 95,
-  "total_bytes": 161024055,
+  "generated_at": "2026-12-26T09:54:38.818Z",
+  "count": 96,
+  "total_bytes": 161057985,
   "items": [
     {
       "id": "general/20261213/camera-line-receipt-v5.7.md",
@@ -229,9 +229,9 @@
       "id": "general/20261226/光幕座舱先锋版_v1.0.0_完整拆解_20261226.md",
       "name": "光幕座舱先锋版_v1.0.0_完整拆解_20261226.md",
       "ext": "md",
-      "size_bytes": 84044,
-      "sha256": "095d4a87730ca9a9fefe4ce045e16d1c142229859abdf20860a5f250dde1ab67",
-      "modified": "2026-12-26T01:22:11.567Z",
+      "size_bytes": 84410,
+      "sha256": "27a3051528470e1472d2e628f3c0a2e049631ba9baf2871964efd49a0c75f4b2",
+      "modified": "2026-12-26T09:54:37.151Z",
       "path": "content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解_20261226.md",
       "url": "/content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解_20261226.md",
       "referenced_by": [
@@ -244,6 +244,25 @@
         "guangmu-reuse-checklist",
         "guangmu-themes-ui",
         "guangmu-vehicle-signals-ambient"
+      ]
+    },
+    {
+      "id": "general/20261226/光幕座舱先锋版_v1.0.0_深度拆解_20261226.md",
+      "name": "光幕座舱先锋版_v1.0.0_深度拆解_20261226.md",
+      "ext": "md",
+      "size_bytes": 33564,
+      "sha256": "345c89232612a3f8dec29a20151b5c69a595a0371c183b25cfc6f48f96a3b57f",
+      "modified": "2026-12-26T09:53:41.179Z",
+      "path": "content/files/general/20261226/光幕座舱先锋版_v1.0.0_深度拆解_20261226.md",
+      "url": "/content/files/general/20261226/光幕座舱先锋版_v1.0.0_深度拆解_20261226.md",
+      "referenced_by": [
+        "guangmu-deep-navi-lyric",
+        "guangmu-deep-neo-pet",
+        "guangmu-deep-network-privacy",
+        "guangmu-deep-probe-classes",
+        "guangmu-deep-render-math",
+        "guangmu-deep-vehicle-ambient",
+        "guangmu-horizon-1-0-0-dissection"
       ]
     },
     {
