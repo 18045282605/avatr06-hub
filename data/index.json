@@ -1,6 +1,6 @@
 {
   "schema": "avatr06.index/2",
-  "generated_at": "2026-12-26T01:23:30.388Z",
+  "generated_at": "2026-12-26T07:18:53.570Z",
   "count": 110,
   "modules": [
     {
@@ -2484,7 +2484,7 @@
       "source": "光幕座舱（先锋版）v1.0.0 完整拆解 2026-12-26",
       "status": "ready",
       "updated": "2026-12-26",
-      "chars": 2500,
+      "chars": 3531,
       "path": "content/entries/general/guangmu-adb-auth-tool.md",
       "url": "/content/entries/general/guangmu-adb-auth-tool.md"
     },
@@ -2537,7 +2537,7 @@
       "source": "光幕座舱（先锋版）v1.0.0 完整拆解 2026-12-26",
       "status": "ready",
       "updated": "2026-12-26",
-      "chars": 3793,
+      "chars": 4359,
       "path": "content/entries/general/guangmu-horizon-1-0-0-dissection.md",
       "url": "/content/entries/general/guangmu-horizon-1-0-0-dissection.md"
     },

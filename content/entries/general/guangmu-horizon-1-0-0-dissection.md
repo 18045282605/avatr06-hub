@@ -40,7 +40,16 @@ files: [content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解
 > 完整原始报告：[光幕座舱先锋版 v1.0.0 完整拆解](content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解_20261226.md)（约 50 KB，含完整信号表、正则表、类清单、探针 42 项）。  
 > 解包/反编译工作副本仅在 `/workspace/work/guangmu/`（jadx、apktool、auth-extract）；不随公开仓分发。
 
-## 2. 交付物与身份速查
+## 2. 官方仓库（2026-12-26 已核对）
+
+- 仓库：`https://gitee.com/cloudslook/avatr-horizon`（master，3 次提交，MulanPSL-2.0）
+- 作者：塔界绝绝塔（抖音 / 小红书）；声明「仅供学习交流，禁止售卖和用于任何商业用途」
+- 结构：`docs/INSTALL.md`（安装教程+手动 ADB 命令）、`releases/v1.0.0-beta2/`（APK 包 + RELEASE_NOTES）、`tools/adb-auth/`（Windows/Mac 授权工具 zip）
+- 最新 release：`v1.0.0-beta2`，APK 名 `avatr-horizon-1-0-0-beta-2.apk`；本拆解对象「先锋版」为更早的 `versionCode 1` 构建（APK 23.4MB vs beta2 zip 31.6MB）
+- **已交叉验证**：官方 `INSTALL.md` 的 7 条手动授权命令与逆向结果逐条一致（见 `guangmu-adb-auth-tool` 分册）
+- 大文件（APK/授权工具 zip）Gitee 需登录下载，beta2 二进制差异未比对；RELEASE_NOTES 目前为模板（「可在此补充」）
+
+## 3. 交付物与身份速查
 
 | 项 | 值 |
 |---|---|
@@ -50,7 +59,7 @@ files: [content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解
 | macOS 授权工具 | 57,952,432 B（universal），SHA-256 `d0a3f7b94a6aa5e3b3cea71d5027ee54f0660234e8f36e737f922d394ebdfc62` |
 | 代码量 | 237 Java 文件：顶层 182（业务 181 + R），内部 55；`HorizonTelemetryRepository` 约 1,700 行、`HosAutoVehicleBridge` 约 4,000 行、`HorizonRemoteNaviOverlay` 5,964 行、`RemoteOverlayWindowManager` 3,476 行 |
 
-## 3. 最需要注意的 5 个风险
+## 4. 最需要注意的 5 个风险
 
 1. 自签证书 + 大量系统/车辆权限，ROM 是否按 `HW_SIGNATURE_OR_SYSTEM` 放行未实车验证。
 2. `ClusterActivity` 借 `com.huawei.cariclauncher.dashboard` 包名，原厂升级/校验可能失效。

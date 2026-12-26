@@ -26,6 +26,24 @@ files: [content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解
 - 内部 `internal/adb.Manager`：`EnsureReady / RestartServer / ListDevices / IsPackageInstalled / RunAuth / ConnectWireless / DisconnectWireless / parseDevices / detectOutputError / configureCmd / runCmd`；内置二进制缺失时报“当前平台未内置 ADB 二进制文件”。
 - 前端文案：`请先选择一台已连接的设备`、`命令执行超时 (`、`服务已重启`、`检测设备失败:`、`无线连接失败:`、`断开连接失败:`、`重启 ADB 服务失败:`、`请输入设备 IP:端口`。
 
+## 1.5 官方仓库交叉验证（2026-12-26）
+
+官方仓库 `https://gitee.com/cloudslook/avatr-horizon`（作者：塔界绝绝塔，抖音/小红书；MulanPSL-2.0；声明仅供学习、禁止商用）的 `docs/INSTALL.md` 提供的**手动 ADB 授权命令（备用）**与逆向结果逐条一致：
+
+```bash
+adb shell pm grant com.avatr.horizon android.permission.READ_LOGS
+adb shell cmd notification allow_listener com.avatr.horizon/com.avatr.horizon.sdk.HorizonMediaListenerService
+adb shell dumpsys deviceidle whitelist +com.avatr.horizon
+adb shell cmd appops set com.avatr.horizon RUN_IN_BACKGROUND allow
+adb shell cmd appops set com.avatr.horizon RUN_ANY_IN_BACKGROUND allow
+adb shell cmd appops set com.avatr.horizon SYSTEM_ALERT_WINDOW allow
+adb shell am set-standby-bucket com.avatr.horizon active
+```
+
+- 顺序与 UI 展示略有差异（官方备用顺序把 `allow_listener` 放第 2 条），但 7 条命令逐条相同，**完全确认逆向结果无误**。
+- 官方说明「一键授权软件已经支持重启 app，一般无需手动重启」——印证我们在逆向中看到的授权后需杀后台重开的行为。
+- 官方最新 release 为 `v1.0.0-beta2`（APK 名 `avatr-horizon-1-0-0-beta-2.apk`，zip 31.60MB，SHA-256 `fc4ca641...`），与本仓库拆解的「先锋版」（versionName 1.0.0 / versionCode 1，APK 23.4MB）不是同一构建；beta2 的 APK 二进制因 Gitee 需登录未下载，差异未比对。
+
 ## 2. 七条授权命令（按 UI 顺序）
 
 | # | 标签 | 说明 | 命令 |
