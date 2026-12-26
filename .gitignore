@@ -1,8 +1,13 @@
 # 构建 / 导出产物
 out/
 
-# Trae IDE 缓存
+# Trae IDE 缓存与分享包
 .trae/
+.trae-html-share-packages/
+
+# 上传原包与解包工作副本（体积大，不入库）
+.uploads/
+work/
 
 # 打包快照（与 render/ scripts/ 重复）
 *.7z

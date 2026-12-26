@@ -1,8 +1,8 @@
 {
   "schema": "avatr06.files/1",
-  "generated_at": "2026-12-24T15:18:16.887Z",
-  "count": 94,
-  "total_bytes": 160940011,
+  "generated_at": "2026-12-26T01:23:30.388Z",
+  "count": 95,
+  "total_bytes": 161024055,
   "items": [
     {
       "id": "general/20261213/camera-line-receipt-v5.7.md",
@@ -223,6 +223,27 @@
       "url": "/content/files/general/20261224/弦光1.77.24_完整拆解_20261224.md",
       "referenced_by": [
         "xianguang-1-77-24-dissection"
+      ]
+    },
+    {
+      "id": "general/20261226/光幕座舱先锋版_v1.0.0_完整拆解_20261226.md",
+      "name": "光幕座舱先锋版_v1.0.0_完整拆解_20261226.md",
+      "ext": "md",
+      "size_bytes": 84044,
+      "sha256": "095d4a87730ca9a9fefe4ce045e16d1c142229859abdf20860a5f250dde1ab67",
+      "modified": "2026-12-26T01:22:11.567Z",
+      "path": "content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解_20261226.md",
+      "url": "/content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解_20261226.md",
+      "referenced_by": [
+        "guangmu-adb-auth-tool",
+        "guangmu-class-index-commands",
+        "guangmu-horizon-1-0-0-dissection",
+        "guangmu-keepalive-probe",
+        "guangmu-navi-lyric-logcat",
+        "guangmu-remote-display-overlay",
+        "guangmu-reuse-checklist",
+        "guangmu-themes-ui",
+        "guangmu-vehicle-signals-ambient"
       ]
     },
     {
