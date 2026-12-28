@@ -1,6 +1,6 @@
 {
   "schema": "avatr06.index/2",
-  "generated_at": "2026-12-28T14:26:42.230Z",
+  "generated_at": "2026-12-28T14:27:43.622Z",
   "count": 118,
   "modules": [
     {
@@ -2772,11 +2772,11 @@
         "logcat",
         "ADB授权"
       ],
-      "summary": "阿维塔06同车应用光幕座舱 v1.0.0 完整拆解入口：MultiDisplayManager 反射投屏 + 2032/2038 悬浮层、OEM 车辆 SDK 与氛围灯 Actuator、导航/歌词/频谱 logcat、14 套主题与 Wails 一键授权工具 7 条命令。",
-      "source": "光幕座舱（先锋版）v1.0.0 完整拆解 2026-12-26",
+      "summary": "阿维塔06同车应用光幕座舱 v1.0.0 完整拆解入口：MultiDisplayManager 反射投屏 + 2032/2038 悬浮层、OEM 车辆 SDK 与氛围灯 Actuator、导航/歌词/频谱 logcat、14 套主题与 Wails 一键授权工具 7 条命令；2026-12-28 增补 v1.0.0-beta2 歌词模式/字体/导航平滑。",
+      "source": "光幕座舱（先锋版）v1.0.0 完整拆解 2026-12-26；beta2 增量拆解 2026-12-28",
       "status": "ready",
-      "updated": "2026-12-26",
-      "chars": 5286,
+      "updated": "2026-12-28",
+      "chars": 5910,
       "path": "content/entries/general/guangmu-horizon-1-0-0-dissection.md",
       "url": "/content/entries/general/guangmu-horizon-1-0-0-dissection.md"
     },
@@ -2799,11 +2799,11 @@
         "SharedPreferences",
         "HorizonPreferences"
       ],
-      "summary": "光幕座舱 67 条权限、11 个开机/唤醒广播、前台服务+无障碍+15min Job+30s Alarm 组合保活；以及 avatr_horizon_prefs 全部 55+ key 默认值与设备加密区双写。",
-      "source": "光幕座舱（先锋版）v1.0.0 完整拆解 2026-12-26",
+      "summary": "光幕座舱 67 条权限、11 个开机/唤醒广播、前台服务+无障碍+15min Job+30s Alarm 组合保活；以及 avatr_horizon_prefs 全部 55+ key 默认值与设备加密区双写。2026-12-28 注：beta2 为 71 权限 / 64 个 Prefs key，新增 ConsoleLyricActivity 与 4 个歌词键。",
+      "source": "光幕座舱（先锋版）v1.0.0 完整拆解 2026-12-26；beta2 增量拆解 2026-12-28",
       "status": "ready",
-      "updated": "2026-12-26",
-      "chars": 4064,
+      "updated": "2026-12-28",
+      "chars": 4686,
       "path": "content/entries/general/guangmu-keepalive-probe.md",
       "url": "/content/entries/general/guangmu-keepalive-probe.md"
     },
