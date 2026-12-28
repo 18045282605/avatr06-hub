@@ -1,6 +1,6 @@
 {
   "schema": "avatr06.index/2",
-  "generated_at": "2026-12-28T14:27:43.622Z",
+  "generated_at": "2026-12-28T14:28:59.483Z",
   "count": 118,
   "modules": [
     {
@@ -2909,11 +2909,11 @@
         "ADB授权",
         "保活"
       ],
-      "summary": "按优先级列出可直接验证的复用项：P0 投屏反射/2032 浮层/导航正则/氛围灯 Actuator/7 条授权；P1 保活组合/歌词频谱/媒体双通道/信号补键/探针；P2 主题体系与 HUD 构图。",
-      "source": "光幕座舱（先锋版）v1.0.0 完整拆解 2026-12-26",
+      "summary": "按优先级列出可直接验证的复用项：P0 投屏反射/2032 浮层/导航正则/氛围灯 Actuator/7 条授权；P1 保活组合/歌词频谱/媒体双通道/信号补键/探针；P2 主题体系与 HUD 构图；2026-12-28 增补 beta2 避让地图羽化切口/距离稳定化/全屏页浮条让位。",
+      "source": "光幕座舱（先锋版）v1.0.0 完整拆解 2026-12-26；beta2 增量拆解 2026-12-28",
       "status": "ready",
-      "updated": "2026-12-26",
-      "chars": 2524,
+      "updated": "2026-12-28",
+      "chars": 3800,
       "path": "content/entries/general/guangmu-reuse-checklist.md",
       "url": "/content/entries/general/guangmu-reuse-checklist.md"
     },
@@ -2939,11 +2939,11 @@
         "数据探针",
         "ThemeField"
       ],
-      "summary": "14 套主题（6 标准 + 3 质感 + 2 节日 + 3 高定）及专属 Renderer、7.2/9.6/11.2s 双屏开场、横 1920×144 / 竖 384×888 画布、7 页控制台与 10 连点解锁开发工具、42 项探针清单。",
-      "source": "光幕座舱（先锋版）v1.0.0 完整拆解 2026-12-26",
+      "summary": "14 套主题（6 标准 + 3 质感 + 2 节日 + 3 高定）及专属 Renderer、7.2/9.6/11.2s 双屏开场、横 1920×144 / 竖 384×888 画布、7 页控制台与 10 连点解锁开发工具、42 项探针清单；2026-12-28 增补 beta2 字体 10 项与光幕歌词三风格。",
+      "source": "光幕座舱（先锋版）v1.0.0 完整拆解 2026-12-26；beta2 增量拆解 2026-12-28",
       "status": "ready",
-      "updated": "2026-12-26",
-      "chars": 3925,
+      "updated": "2026-12-28",
+      "chars": 4803,
       "path": "content/entries/general/guangmu-themes-ui.md",
       "url": "/content/entries/general/guangmu-themes-ui.md"
     },
