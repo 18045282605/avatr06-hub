@@ -4,13 +4,15 @@ title: 光幕座舱（先锋版）v1.0.0 同车应用完整拆解（总览）
 module: general
 type: meta
 tags: [光幕座舱, com.avatr.horizon, 同车应用, 拆解, 总览, 远端屏, 氛围灯, 车辆信号, logcat, ADB授权]
-summary: 阿维塔06同车应用光幕座舱 v1.0.0 完整拆解入口：MultiDisplayManager 反射投屏 + 2032/2038 悬浮层、OEM 车辆 SDK 与氛围灯 Actuator、导航/歌词/频谱 logcat、14 套主题与 Wails 一键授权工具 7 条命令。
-source: 光幕座舱（先锋版）v1.0.0 完整拆解 2026-12-26
+summary: 阿维塔06同车应用光幕座舱 v1.0.0 完整拆解入口：MultiDisplayManager 反射投屏 + 2032/2038 悬浮层、OEM 车辆 SDK 与氛围灯 Actuator、导航/歌词/频谱 logcat、14 套主题与 Wails 一键授权工具 7 条命令；2026-12-28 增补 v1.0.0-beta2 歌词模式/字体/导航平滑。
+source: 光幕座舱（先锋版）v1.0.0 完整拆解 2026-12-26；beta2 增量拆解 2026-12-28
 status: ready
 created: 2026-12-26
-updated: 2026-12-26
-files: [content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解_20261226.md, content/files/general/20261226/光幕座舱先锋版_v1.0.0_深度拆解_20261226.md]
+updated: 2026-12-28
+files: [content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解_20261226.md, content/files/general/20261226/光幕座舱先锋版_v1.0.0_深度拆解_20261226.md, content/files/general/20261228/光幕座舱v1.0.0-beta2_增量拆解_20261228.md]
 ---
+
+> **2026-12-28 beta2 增补**：`v1.0.0-beta2` 仍无源码，仅发布 APK/文档/授权工具。增量看 [`guangmu-beta2-lyrics-fonts-navi`](content/entries/general/guangmu-beta2-lyrics-fonts-navi.md)（光幕歌词三风格、中控全屏拆字、避让地图、字体 4→10、4 个新 Prefs）与 [`guangmu-navi-distance-smoothing`](content/entries/general/guangmu-navi-distance-smoothing.md)（导航距离两级稳定化）；原报告：[光幕座舱 v1.0.0-beta2 增量拆解](content/files/general/20261228/光幕座舱v1.0.0-beta2_增量拆解_20261228.md)。
 
 ## 0. 一句话结论
 
@@ -36,6 +38,8 @@ files: [content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解
 | ADB 一键授权工具 | `guangmu-adb-auth-tool` | Wails 应用结构、内置 ADB、7 条命令与 UI 文案、无线连接、安装验收 |
 | 对我们的复用清单 | `guangmu-reuse-checklist` | P0/P1/P2：投屏、2032 浮层、导航正则、氛围灯写入、7 条授权、保活、主题体系 |
 | 类索引与命令 | `guangmu-class-index-commands` | 181 业务类清单（按包）、logcat/ADB/dumpsys 速查、Prefs 全表 |
+| beta2 增量 | `guangmu-beta2-lyrics-fonts-navi` | 光幕歌词三风格、中控全屏拆字、避让地图羽化切口、字体 9 资产、4 个新 Prefs、ConsoleLyricActivity |
+| beta2 导航平滑 | `guangmu-navi-distance-smoothing` | ElasticDistance + DisplayDistanceFilter 参数表与移植步骤 |
 
 > 完整原始报告：[光幕座舱先锋版 v1.0.0 完整拆解](content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解_20261226.md)（约 50 KB，含完整信号表、正则表、类清单、探针 42 项）。  
 > 第二轮深挖：[光幕座舱先锋版 v1.0.0 深度拆解](content/files/general/20261226/光幕座舱先锋版_v1.0.0_深度拆解_20261226.md)（算法/协议/隐私层）。  

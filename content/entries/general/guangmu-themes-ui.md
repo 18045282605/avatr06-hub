@@ -4,12 +4,12 @@ title: 光幕座舱主题系统、渲染器、控制台与 42 项数据探针
 module: general
 type: reference
 tags: [光幕座舱, 主题, HorizonScheme, CoutureRenderer, NoelRenderer, ChunxiRenderer, SilksongRenderer, Doomsday, IronMan, Neo, 控制台, 数据探针, ThemeField]
-summary: 14 套主题（6 标准 + 3 质感 + 2 节日 + 3 高定）及专属 Renderer、7.2/9.6/11.2s 双屏开场、横 1920×144 / 竖 384×888 画布、7 页控制台与 10 连点解锁开发工具、42 项探针清单。
-source: 光幕座舱（先锋版）v1.0.0 完整拆解 2026-12-26
+summary: 14 套主题（6 标准 + 3 质感 + 2 节日 + 3 高定）及专属 Renderer、7.2/9.6/11.2s 双屏开场、横 1920×144 / 竖 384×888 画布、7 页控制台与 10 连点解锁开发工具、42 项探针清单；2026-12-28 增补 beta2 字体 10 项与光幕歌词三风格。
+source: 光幕座舱（先锋版）v1.0.0 完整拆解 2026-12-26；beta2 增量拆解 2026-12-28
 status: ready
 created: 2026-12-26
-updated: 2026-12-26
-files: [content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解_20261226.md]
+updated: 2026-12-28
+files: [content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解_20261226.md, content/files/general/20261228/光幕座舱v1.0.0-beta2_增量拆解_20261228.md]
 ---
 
 ## 1. 14 套主题（HorizonScheme）
@@ -54,7 +54,7 @@ files: [content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解
 
 - HUD 字段 `ThemeField` 16 项：NAVI、GEAR、DRIVE、BATTERY、ENERGY、TRIP、ODOMETER、ELECTRIC、FUEL、LYRICS、TIRES、DATE、WEEKDAY、TIME、CITY、WEATHER。
 - 远端导航项 `RemoteNaviItem` 16 项：TBT、TRAFFIC_LIGHT、NEXT_TRAFFIC_LIGHT、LANES、SPEED_LIMIT、SPEED_CAMERA、NEXT_MANEUVER、EXIT、REMAIN_DIST、REMAIN_TIME、ARRIVAL_TIME、REMAIN_LIGHTS、TMC_BAR、VIOLATION_CAMERA、CONGESTION_HINT、SERVICE_AREA。
-- 字体：`DEFAULT / SMILEY_SANS(smiley_sans.ttf) / LXGW_WENKAI(lxgw_wenkai_lite.ttf) / FUSION_PIXEL(fusion_pixel.ttf)`。
+- 字体（beta2 起 10 项枚举 / 9 个 ttf）：`DEFAULT` 系统默认、`SMILEY_SANS` 得意黑、`LXGW_WENKAI` 霞鹜文楷、`FUSION_PIXEL` 缝合像素、`LXGW_MARKER_GOTHIC` 霞鹜漫黑、`WENCANG_SHUFANG` 问藏书房、`ZCOOL_WENYI` 站酷文艺体、`ZHI_MANG_XING` 志莽行书、`ZHUQUE_FANGSONG` 朱雀仿宋、`CHILL_ROUND_F` 寒蝉全圆体；见 `guangmu-beta2-lyrics-fonts-navi`。
 - 歌名切主题：`song_switch_theme_enabled` + `song_switch_theme_pool`（默认全部主题）。
 - 待机语录可编辑（默认 3 条，12s 轮播）；避让包名可编辑（默认 23+ 项见 `guangmu-remote-display-overlay`）。
 - 预览：普通 3000ms、充电 5000ms；`预览`/`远端屏预览`/`悬浮条预览`/`氛围灯预览`。
@@ -71,3 +71,12 @@ files: [content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解
 6. **天气/定位/时钟/配置**：GPS、Open-Meteo + 中文反地理编码、System/TimeZone、`CdmManager.getVehicleInfo`、`ConfigurationManager.getVehicleVin`、`content://com.huawei.hmsauto.usercenter/getCurrentAccountInfo`、`content://com.avatr.ivi.remotescreen.pet_event`。
 
 探针失败原因示例：`已连接但 getMediaInfo()=null (三方App无权限)`、`无 getClusterSignal 方法`、`ClusterManager=null`、`getMusicCardManager() = null`。
+
+## 6. beta2 增补（2026-12-28）
+
+- 控制台仍 7 页；「屏幕显示」页新增投送模式二选一（**光幕主题 / 光幕歌词**）、歌词风格三选一（**天际幻彩 / 极光光幕 / 星河流光**）、**中控全屏拆字**与**避让地图**两个开关。完整文案与状态机见 `guangmu-beta2-lyrics-fonts-navi`。
+- 新增 `ConsoleLyricActivity`（中控全屏拆字，非导出、横屏、singleTop）与 `ConsoleSplitLyricView`（1920×1080 参考，56 字符池，5 行幕布/76 采样/28 星点/2 行倒影，入 680ms/出 820ms）。
+- 歌词模式挂载：`ClusterActivity` 的 `overlayCanvasRoot` 叠 `stripView`、三套歌词 View、左右转向边缘、氛围灯条，按 `remote_cast_mode + remote_lyric_style` 互斥显隐；主题模式下才挂 Neo。
+- 避让地图：D/R + `remote_lyric_avoid_map` 触发，展开 880ms / 收回 920ms；天际中心 0.5→0.7 wf，极光 `saveLayer` 左侧羽化切口约 0.385 wf，星河舞台 0.48→0.42 wf。
+- 字体见上条 10 项；`global_font` 仍是统一入口，各歌词/导航 View 用 `fontVersion` 感知切换。
+- 画面/导航叠加层同时新增距离稳定化与布局缓存，单列 `guangmu-navi-distance-smoothing`。

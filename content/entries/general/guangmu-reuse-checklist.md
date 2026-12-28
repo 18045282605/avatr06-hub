@@ -4,12 +4,12 @@ title: 光幕座舱拆解对阿维塔 06 项目的可复用清单（P0/P1/P2）
 module: general
 type: guide
 tags: [光幕座舱, 阿维塔06, 复用, 实车验证, castActivityToClusterDisplayAsUser, 2032, 氛围灯, 红绿灯, ADB授权, 保活]
-summary: 按优先级列出可直接验证的复用项：P0 投屏反射/2032 浮层/导航正则/氛围灯 Actuator/7 条授权；P1 保活组合/歌词频谱/媒体双通道/信号补键/探针；P2 主题体系与 HUD 构图。
-source: 光幕座舱（先锋版）v1.0.0 完整拆解 2026-12-26
+summary: 按优先级列出可直接验证的复用项：P0 投屏反射/2032 浮层/导航正则/氛围灯 Actuator/7 条授权；P1 保活组合/歌词频谱/媒体双通道/信号补键/探针；P2 主题体系与 HUD 构图；2026-12-28 增补 beta2 避让地图羽化切口/距离稳定化/全屏页浮条让位。
+source: 光幕座舱（先锋版）v1.0.0 完整拆解 2026-12-26；beta2 增量拆解 2026-12-28
 status: ready
 created: 2026-12-26
-updated: 2026-12-26
-files: [content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解_20261226.md]
+updated: 2026-12-28
+files: [content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解_20261226.md, content/files/general/20261228/光幕座舱v1.0.0-beta2_增量拆解_20261228.md]
 ---
 
 ## P0：先验证，收益最大
@@ -43,6 +43,18 @@ files: [content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解
 12. **HUD 构图规范**：横 1920×144、竖 384×888；ADAS 安全区 760/4032 + 内容 pad 160。
 13. **中控浮条交互**：贴顶/拖动持久化/左右 1/5 竖栏/贴边折叠/快捷栏 4s 自动隐藏/自动降透明 35%/全屏避让。
 14. **歌名切主题 + 待机语录 + 自定义避让列表** 都是低成本高感知功能。
+
+## beta2 增补（2026-12-28）
+
+清单位置：`guangmu-beta2-lyrics-fonts-navi`（功能/UI/字体）与 `guangmu-navi-distance-smoothing`（算法）。
+
+- **P0 避让地图羽化切口**：`remote_lyric_avoid_map=true` 且 D/R 时展开 880 ms / 收回 920 ms（`smootherstep`）；左侧切口 `clamp(adasFrac+0.1965, 0.36, 0.42)`≈0.385 wf，再叠 `0.095+0.01*avoid` wf 羽化带（`saveLayer` + 渐变 alpha，非硬矩形）；`adasFrac` 读 `instrumentWidthPx/screenW`（实测 760/4032）。用于我们地图模式/歌词叠层避开原厂地图或 SR。
+- **P0 导航距离两级稳定化**：`ElasticDistance`（车速外推 0~2 s、gain 0.72、回弹最多拉回 25 m、驻车 ≤12 m 不更新）+ `DisplayDistanceFilter`（五组近中远间隔/步进/跳变确认参数表）；纯数学无 OEM 依赖，可直接搬进 HMI 微地图与导航卡。
+- **P0 全屏页浮条让位/恢复**：`ConsoleLyricActivity` 进入 `onResume` 调 `hideForConsoleIntro()` 拿恢复闭包、`onPause/onDestroy` 恢复；D/R 或切回主题自动退出；双击 400 ms 退出。适合我们中控全屏预览/歌词页。
+- **P1 星河流光渲染管线**：`StarstreamGlyphLayout` 1/2 行自适应（96 单元）+ `StarstreamBloomCache` 0.5x 图集双层 blur + `StarstreamGlyphLight`（API 33+ AGSL，低版本 LinearGradient）+ 120 采样地平线 + 3 模式粒子/3 层星野 + 人声钟；按模块取用，不要把 AGSL 当唯一路径。
+- **P1 字体只挑 1~2 套**：beta2 扩到 9 个 ttf（约 48 MB，APK 23.4→40.9 MB 主因）；优先朱雀仿宋/站酷文艺体/霞鹜文楷，先做子集化并核对各自字体许可。
+- **P1 多模式转向边缘**：主题模式只显示左边缘，歌词模式左右 `rightTurnEdgeView` 都参与；我们做多模式 HUD 时沿用同一套可见性矩阵。
+- **P2 配置拆法**：`remote_cast_mode`（theme/lyrics）、`remote_lyric_style`（3 风格）、`remote_lyric_console_enabled`、`remote_lyric_avoid_map` 四键独立；待机语录按「当前歌词 → 自定义语录（9 s 轮播）→ 默认标题」回退。
 
 ## 不建议直接照搬
 

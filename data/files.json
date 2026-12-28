@@ -1,8 +1,8 @@
 {
   "schema": "avatr06.files/1",
-  "generated_at": "2026-12-26T09:54:38.818Z",
-  "count": 96,
-  "total_bytes": 161057985,
+  "generated_at": "2026-12-28T14:28:59.483Z",
+  "count": 97,
+  "total_bytes": 161083080,
   "items": [
     {
       "id": "general/20261213/camera-line-receipt-v5.7.md",
@@ -205,7 +205,7 @@
       "ext": "md",
       "size_bytes": 62622,
       "sha256": "3090228a1bd6db416ff7ddb00dbe906cdad5a1577be4c120776301db8e4514b9",
-      "modified": "2026-12-24T15:12:59.000Z",
+      "modified": "2026-12-28T14:28:58.346Z",
       "path": "content/files/general/20261224/remotevideoplayer_v2026.12.24_完整拆解_20261224.md",
       "url": "/content/files/general/20261224/remotevideoplayer_v2026.12.24_完整拆解_20261224.md",
       "referenced_by": [
@@ -218,7 +218,7 @@
       "ext": "md",
       "size_bytes": 70727,
       "sha256": "47d8980a0fddf8eb25d2b2a4b99a64e4d7a11537ee8badd4916b38877de00468",
-      "modified": "2026-12-24T15:12:39.892Z",
+      "modified": "2026-12-28T14:28:58.347Z",
       "path": "content/files/general/20261224/弦光1.77.24_完整拆解_20261224.md",
       "url": "/content/files/general/20261224/弦光1.77.24_完整拆解_20261224.md",
       "referenced_by": [
@@ -231,7 +231,7 @@
       "ext": "md",
       "size_bytes": 84410,
       "sha256": "27a3051528470e1472d2e628f3c0a2e049631ba9baf2871964efd49a0c75f4b2",
-      "modified": "2026-12-26T09:54:37.151Z",
+      "modified": "2026-12-28T14:28:58.347Z",
       "path": "content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解_20261226.md",
       "url": "/content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解_20261226.md",
       "referenced_by": [
@@ -252,7 +252,7 @@
       "ext": "md",
       "size_bytes": 33564,
       "sha256": "345c89232612a3f8dec29a20151b5c69a595a0371c183b25cfc6f48f96a3b57f",
-      "modified": "2026-12-26T09:53:41.179Z",
+      "modified": "2026-12-28T14:28:58.347Z",
       "path": "content/files/general/20261226/光幕座舱先锋版_v1.0.0_深度拆解_20261226.md",
       "url": "/content/files/general/20261226/光幕座舱先锋版_v1.0.0_深度拆解_20261226.md",
       "referenced_by": [
@@ -263,6 +263,24 @@
         "guangmu-deep-render-math",
         "guangmu-deep-vehicle-ambient",
         "guangmu-horizon-1-0-0-dissection"
+      ]
+    },
+    {
+      "id": "general/20261228/光幕座舱v1.0.0-beta2_增量拆解_20261228.md",
+      "name": "光幕座舱v1.0.0-beta2_增量拆解_20261228.md",
+      "ext": "md",
+      "size_bytes": 25095,
+      "sha256": "63198e8f3b48b21aeb5501d476b8064a6ef59607cb232e7a1aab21f9cf34b656",
+      "modified": "2026-12-28T14:28:58.347Z",
+      "path": "content/files/general/20261228/光幕座舱v1.0.0-beta2_增量拆解_20261228.md",
+      "url": "/content/files/general/20261228/光幕座舱v1.0.0-beta2_增量拆解_20261228.md",
+      "referenced_by": [
+        "guangmu-beta2-lyrics-fonts-navi",
+        "guangmu-horizon-1-0-0-dissection",
+        "guangmu-keepalive-probe",
+        "guangmu-navi-distance-smoothing",
+        "guangmu-reuse-checklist",
+        "guangmu-themes-ui"
       ]
     },
     {
