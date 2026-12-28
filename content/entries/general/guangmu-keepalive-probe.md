@@ -4,12 +4,12 @@ title: 光幕座舱 Manifest 权限面、保活体系与持久化全表
 module: general
 type: reference
 tags: [光幕座舱, Manifest, 权限, 保活, ForegroundService, AccessibilityService, JobScheduler, BootReceiver, SharedPreferences, HorizonPreferences]
-summary: 光幕座舱 67 条权限、11 个开机/唤醒广播、前台服务+无障碍+15min Job+30s Alarm 组合保活；以及 avatr_horizon_prefs 全部 55+ key 默认值与设备加密区双写。
-source: 光幕座舱（先锋版）v1.0.0 完整拆解 2026-12-26
+summary: 光幕座舱 67 条权限、11 个开机/唤醒广播、前台服务+无障碍+15min Job+30s Alarm 组合保活；以及 avatr_horizon_prefs 全部 55+ key 默认值与设备加密区双写。2026-12-28 注：beta2 为 71 权限 / 64 个 Prefs key，新增 ConsoleLyricActivity 与 4 个歌词键。
+source: 光幕座舱（先锋版）v1.0.0 完整拆解 2026-12-26；beta2 增量拆解 2026-12-28
 status: ready
 created: 2026-12-26
-updated: 2026-12-26
-files: [content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解_20261226.md]
+updated: 2026-12-28
+files: [content/files/general/20261226/光幕座舱先锋版_v1.0.0_完整拆解_20261226.md, content/files/general/20261228/光幕座舱v1.0.0-beta2_增量拆解_20261228.md]
 ---
 
 ## 1. Manifest 要点
@@ -66,3 +66,13 @@ song_switch_theme_enabled=false  song_switch_theme_pool=全部主题
 1. BootReceiver 的 `QUICKBOOT_POWERON`、`STR_WAKEUP` 与 `BT_STATE_CHANGED` 是华为车机特色唤醒源，值得对表原厂广播。
 2. `hmi.permission.KEEP_ALIVE` 与 `HW_SIGNATURE_OR_SYSTEM` 是否真放行需要实车确认；不可作为唯一保活假设。
 3. 双写 device-protected prefs 可在锁屏/开机未解锁阶段读取主题与开关，便于 `LOCKED_BOOT_COMPLETED` 后立即投屏。
+
+## beta2 增补（2026-12-28）
+
+- Manifest 权限 67 → **71 条**（未逐项 diff）；Activity 4 → **5**，新增 `com.avatr.horizon.ui.control.ConsoleLyricActivity`（exported=false、singleTop、横屏、NoTitleBar.Fullscreen、excludeFromRecents=true）；Service 仍 4 个、Receiver 3 个（含 androidx.profileinstaller）。
+- `HorizonPreferences` 共 **64 个 key**，beta2 新增 4 个：
+  - `remote_cast_mode` 默认 `theme`（`theme` / `lyrics`）
+  - `remote_lyric_style` 默认 `yu7_skyline`（`yu7_skyline` / `aurora_curtain` / `starstream`）
+  - `remote_lyric_console_enabled` 默认 `false`
+  - `remote_lyric_avoid_map` 默认 `false`
+- 7 条 ADB 授权命令、保活服务/Job/Alarm 结构、设备加密区双写均未变；授权工具重新编译但二进制内仍含同样 7 条命令。
